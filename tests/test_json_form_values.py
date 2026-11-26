@@ -228,7 +228,8 @@ def testAValueOfTheWrongKindIsRefusedNamingWhatItMustBe() -> None:
     (f'{{"jsonFormVersion": {pybers.jsonFormVersion}, "document": '
      '{"localeIdentifier": null, "sheets": [], "extra": 1}}', "the key 'extra'"),
     (f'{{"jsonFormVersion": {pybers.jsonFormVersion}, "document": '
-     '{"localeIdentifier": null}}', "lacks the key 'sheets'"),
+     '{"localeIdentifier": null, "styles": {"paragraphStyles": [], '
+     '"characterStyles": []}}}', "lacks the key 'sheets'"),
     (f'{{"jsonFormVersion": {pybers.jsonFormVersion}, "document": {{"sheets": []}}}}',
      "lacks the key 'localeIdentifier'"),
 ])

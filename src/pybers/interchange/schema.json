@@ -812,7 +812,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 12
+          "const": 13
         },
         "sheetName": {
           "anyOf": [
@@ -1029,6 +1029,91 @@
         "bottom"
       ]
     },
+    "CharacterStyle": {
+      "type": "object",
+      "description": "What a character style states about a run of text, nothing it inherits.",
+      "properties": {
+        "font": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fontWeight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TypefaceWeight"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fontSlant": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TypefaceSlant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fontSize": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "textColor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "archiveFields": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "CharacterStyleNamed": {
+      "type": "object",
+      "description": "A named character style, and whether Numbers lists it in its style menu.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "properties": {
+          "$ref": "#/$defs/CharacterStyle"
+        },
+        "listed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "properties",
+        "listed"
+      ],
+      "additionalProperties": false
+    },
     "Color": {
       "type": "object",
       "description": "A color in Numbers' own terms, never converted, and unequal across spaces.",
@@ -1062,7 +1147,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 12
+          "const": 13
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1129,6 +1214,9 @@
             }
           ]
         },
+        "styles": {
+          "$ref": "#/$defs/DocumentStyles"
+        },
         "sheets": {
           "type": "array",
           "items": {
@@ -1138,6 +1226,7 @@
       },
       "required": [
         "localeIdentifier",
+        "styles",
         "sheets"
       ],
       "additionalProperties": false
@@ -1148,7 +1237,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 12
+          "const": 13
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1158,6 +1247,26 @@
         "jsonFormVersion",
         "document"
       ],
+      "additionalProperties": false
+    },
+    "DocumentStyles": {
+      "type": "object",
+      "description": "The named paragraph and character styles a document keeps, each in file order.",
+      "properties": {
+        "paragraphStyles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ParagraphStyleNamed"
+          }
+        },
+        "characterStyles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CharacterStyleNamed"
+          }
+        }
+      },
+      "required": [],
       "additionalProperties": false
     },
     "FillGradient": {
@@ -1499,6 +1608,137 @@
       ],
       "additionalProperties": false
     },
+    "ParagraphStyle": {
+      "type": "object",
+      "description": "What a paragraph style states, its character properties and its paragraph's.",
+      "properties": {
+        "font": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fontWeight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TypefaceWeight"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fontSlant": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TypefaceSlant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fontSize": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "textColor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "archiveFields": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "textAlign": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TextAlign"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "indentFirstLine": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "indentLeft": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "indentRight": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "archiveParagraphFields": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ParagraphStyleNamed": {
+      "type": "object",
+      "description": "A named paragraph style, and whether Numbers lists it in its style menu.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "properties": {
+          "$ref": "#/$defs/ParagraphStyle"
+        },
+        "listed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "properties",
+        "listed"
+      ],
+      "additionalProperties": false
+    },
     "PartSkip": {
       "type": "object",
       "description": "A part a call matched and left as it was, and why, as a short phrase.",
@@ -1522,7 +1762,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 12
+          "const": 13
         },
         "sheetName": {
           "anyOf": [
@@ -1585,7 +1825,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 12
+          "const": 13
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -1928,7 +2168,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 12
+          "const": 13
         },
         "sheetName": {
           "anyOf": [
@@ -2067,6 +2307,15 @@
       ],
       "additionalProperties": false
     },
+    "TextAlign": {
+      "enum": [
+        "auto",
+        "left",
+        "center",
+        "right",
+        "justify"
+      ]
+    },
     "TypefaceFont": {
       "type": "object",
       "description": "One font: its typeface, its name in it, its PostScript name and its design.",
@@ -2118,6 +2367,12 @@
         "file"
       ]
     },
+    "TypefaceWeight": {
+      "enum": [
+        "normal",
+        "bold"
+      ]
+    },
     "Typefaces": {
       "type": "object",
       "description": "The fonts pybers knows, each PostScript name once, and each file it skipped.",
@@ -2146,7 +2401,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 12
+          "const": 13
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

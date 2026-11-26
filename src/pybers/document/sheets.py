@@ -21,6 +21,7 @@ learn by being wrong:
   is handled rather than assumed away.
 
 UPDATES
+2026-11-26  `styles`, the named paragraph and character styles, for PYB-268.
 2026-11-24  `save` takes `onProgress`, and a skipped cell is a `PartSkip`, for
             PYB-319.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
@@ -126,6 +127,7 @@ from pybers.style.cells import (
     updateCellStyles,
 )
 from pybers.style.strokes import StrokeError
+from pybers.style.typography import DocumentStyles
 from pybers.table.borders import (
     CellBorderPosition,
     CellBorderStyle,
@@ -335,6 +337,8 @@ class Document:
     """
 
     sheets: list[Sheet] = field(default_factory=list)
+    # Frozen, since Numbers shares a named style among every part that uses it.
+    styles: DocumentStyles = field(default_factory=DocumentStyles)
     _package: NumbersPackage | None = field(default=None, repr=False, compare=False)
     _sourcePath: Path | None = field(default=None, repr=False, compare=False)
     # Lives for the session alone, since the file has nowhere to keep a zone.

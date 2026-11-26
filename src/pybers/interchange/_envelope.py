@@ -10,6 +10,7 @@ tables, against which its formulas' text is read.
 Private. Part of the JSON form's mechanism.
 
 UPDATES
+2026-11-26  Version 13, a document carrying its named styles, for PYB-268.
 2026-11-24  Version 12, the typefaces' `skipped`, each font file a `PartSkip`, for
             PYB-319.
 2026-11-20  Version 9: Automatic's format is `computed`, and a cell carries its
@@ -49,7 +50,7 @@ from pybers.table._form import TableForm
 from pybers.typeface.typefaces import Typefaces
 
 # Any change to the form's shape is a new version, recorded in `docs/decisions.md`.
-jsonFormVersion: Final[int] = 12
+jsonFormVersion: Final[int] = 13
 
 
 @dataclass(frozen=True, slots=True)

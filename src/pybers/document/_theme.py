@@ -14,6 +14,8 @@ Measured 2026-11-03 and 2026-11-16 in findings-10-creation.md.
 Private. The document feature's archive half, reached by document creation.
 
 UPDATES
+2026-11-26  `readCreatedStyles`, the named styles a created document reports, for
+            PYB-268.
 2026-11-17  The table preset's table style states the model's reset, for PYB-266.
 2026-11-16  Composes every style Numbers looks up by key, the chart's text of its own,
             and the presets and flags Numbers adds on opening, for PYB-292.
@@ -55,9 +57,12 @@ from .._generated.themestyles import drawablePresets, keyedStyles, themeStyles
 from .._persistence.types import archiveTypes
 from ..color._archive import composeColor
 from ..color.colors import Color, ColorSpace
+from ..style._read import readParagraphStyle
 from ..style._write import composeCellProperties, composeCellStyleArchive
 from ..style.cells import createdCellStyle
+from ..style.typography import DocumentStyles, ParagraphStyleNamed
 from ..table._reset import (
+    baseStyleName,
     composeBaseStyle,
     composeResetText,
     namedStyleKey,
@@ -376,4 +381,25 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
     return composed
 
 
-__all__ = ["ComposedTheme", "composeTheme"]
+def readCreatedStyles() -> DocumentStyles:
+    """Return the named styles a created theme holds, as `open` reads them back.
+
+    Composed alone rather than with the theme, whose chart preset draws a UUID.
+    `pybers-base` is the one paragraph preset, so Numbers lists it and not `Default`.
+    """
+    listStyle = cast(tswp.ListStyleArchive, composeKeyedStyle(listStyleKey, 0, {}, 0))
+    listId, baseId = 1, 2
+    names = {listId: listStyle.super.name, baseId: baseStyleName}
+    default = composeKeyedStyle(defaultParagraphKey, 0, {listStyleKey: listId}, baseId)
+    base = composeBaseStyle(namedStyleKey.format(0), 0, listId)
+    return DocumentStyles(paragraphStyles=tuple(
+        ParagraphStyleNamed(
+            cast(tswp.ParagraphStyleArchive, archive).super.name,
+            readParagraphStyle(cast(tswp.ParagraphStyleArchive, archive), names.get),
+            listed,
+        )
+        for archive, listed in ((default, False), (base, True))
+    ))
+
+
+__all__ = ["ComposedTheme", "composeTheme", "readCreatedStyles"]

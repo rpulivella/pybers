@@ -15,6 +15,8 @@ sheet without one. Numbers rebuilds its guides. See docs/decisions.md and
 findings-10-creation.md.
 
 UPDATES
+2026-11-26  A created document reports the named styles its theme holds, for
+            PYB-268.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
 2026-11-02  A document created from nothing, for PYB-261.
 2026-11-02  Composed field by field rather than copied from a template, and the
@@ -57,7 +59,7 @@ from .._persistence.metadata import (
 from .._persistence.types import findArchiveTypeId
 from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
 from ._locale import composeLocale
-from ._theme import composeTheme
+from ._theme import composeTheme, readCreatedStyles
 from .locale import findLocaleSymbols
 from .sheets import Document, Sheet
 
@@ -356,7 +358,7 @@ def create(locale: str) -> Document:
     are composed on its first save, as every document built in memory is.
     """
     findLocaleSymbols(locale)
-    document = Document()
+    document = Document(styles=readCreatedStyles())
     document.sheetAdd(firstSheetName)
     document._localeAssign(locale)
     return document

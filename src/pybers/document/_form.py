@@ -12,6 +12,7 @@ document, which is why the directory is whole rather than the tables a part reac
 Private. The JSON form's half of the document feature, beside `_read` and `_write`.
 
 UPDATES
+2026-11-26  A document carries its named styles in `styles`, for PYB-268.
 2026-10-28  A document carries its locale identifier, for PYB-272.
 2026-10-26  A directory entry carries its sheet's position, so two sheets sharing a
             name read back apart, for PYB-259.
@@ -31,6 +32,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from pybers.document.sheets import Document, Sheet, firstPosition
+from pybers.style.typography import DocumentStyles
 from pybers.table._form import TableForm, assignFormulas, buildTable, buildTableForm
 from pybers.table.cells import Table
 
@@ -51,6 +53,7 @@ class DocumentForm:
     """One document as the JSON form holds it, its language and region first."""
 
     localeIdentifier: str | None
+    styles: DocumentStyles
     sheets: tuple[SheetForm, ...]
 
 
@@ -73,6 +76,7 @@ def buildDocumentForm(document: Document) -> DocumentForm:
     """Return a document's form."""
     return DocumentForm(
         localeIdentifier=document.localeIdentifier,
+        styles=document.styles,
         sheets=tuple(buildSheetForm(sheet) for sheet in document.sheets),
     )
 
@@ -103,6 +107,7 @@ def buildDocument(form: DocumentForm, path: str) -> Document:
         for index, sheet in enumerate(form.sheets)
     ], ())
     document._localeAssign(form.localeIdentifier)
+    document.styles = form.styles
     return document
 
 
