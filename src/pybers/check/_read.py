@@ -17,6 +17,8 @@ message, because pybers's own read path refers to archives by identifier. Any ot
 error keeps only its type and where pybers raised it.
 
 UPDATES
+2026-11-26  Each named paragraph and character style, those Numbers lists first,
+            for PYB-268.
 2026-11-24  `onProgress` hears a `ProgressStep`, each member, table and font file
             counted, for PYB-319.
 2026-11-23  A missing part states why it is missing, for PYB-307.
@@ -42,6 +44,7 @@ import plistlib
 import re
 import traceback
 from collections import Counter
+from collections.abc import Sequence
 from pathlib import Path
 
 from .._persistence import NumbersPackage, readPackage
@@ -52,6 +55,7 @@ from ..document._read import readDocument
 from ..document.sheets import Document
 from ..errors import PybersError
 from ..status import ProgressListener, dropProgress
+from ..style.typography import CharacterStyleNamed, ParagraphStyleNamed
 from ..table.cells import Table
 from ..typeface._read import listFontNames
 from ..typeface.typefaces import openTypefaces
@@ -62,6 +66,7 @@ from .report import (
     CheckFailure,
     CheckFont,
     CheckSheet,
+    CheckStyle,
     CheckTable,
     NumbersVersion,
 )
@@ -154,6 +159,16 @@ def readCheckSheets(document: Document, names: bool) -> tuple[CheckSheet, ...]:
     )
 
 
+def readCheckStyles(
+    styles: Sequence[ParagraphStyleNamed | CharacterStyleNamed], names: bool
+) -> tuple[CheckStyle, ...]:
+    """Return each named style, those Numbers lists first, each name if asked for."""
+    return tuple(
+        CheckStyle(each.name if names else WITHHELD, each.listed)
+        for each in sorted(styles, key=lambda each: not each.listed)
+    )
+
+
 def readCheckFonts(
     package: NumbersPackage, onProgress: ProgressListener
 ) -> tuple[CheckFont, ...]:
@@ -212,6 +227,7 @@ def checkDocument(
     opened = openForCheck(package, source, report)
     document = opened if isinstance(opened, Document) else None
     sheets = None if document is None else readCheckSheets(document, names)
+    styles = None if document is None else document.styles
     fonts = None if document is None else readCheckFonts(package, report)
     return Check(
         environment=readCheckEnvironment(),
@@ -225,6 +241,14 @@ def checkDocument(
             ).items()
         )),
         sheets=UNDETERMINED if sheets is None else sheets,
+        paragraphStyles=(
+            UNDETERMINED if styles is None
+            else readCheckStyles(styles.paragraphStyles, names)
+        ),
+        characterStyles=(
+            UNDETERMINED if styles is None
+            else readCheckStyles(styles.characterStyles, names)
+        ),
         fonts=UNDETERMINED if fonts is None else fonts,
     )
 

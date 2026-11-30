@@ -16,7 +16,7 @@ Workflows are top-level verbs. A noun groups verbs only once one resource needs 
 | Command | What it does |
 | ------- | ------------ |
 | `pybers FILE` | Runs `check --names FILE`, so a document always shows something |
-| `check FILE` | Whether pybers can read a document, the tree of its sheets and tables with each unrecognized cell badged, and each font it uses with where pybers knows it, safe to post publicly, `--names` showing each sheet's and table's name and each such cell's address |
+| `check FILE` | Whether pybers can read a document, the tree of its sheets and tables with each unrecognized cell badged, each kind of named style counted, `Paragraph styles: 12 (10 + 2 unlisted)`, and each font it uses with where pybers knows it, safe to post publicly, `--names` showing each sheet's, table's and named style's name, an unlisted style badged, and each such cell's address |
 | `show FILE [SELECTOR]` | A whole document, or every part a selector matches, for reading. `show typefaces [SELECTOR]` shows the typefaces pybers knows, and a font file or a folder of them as FILE shows its own |
 | `export FILE [SELECTOR]` | JSON, YAML, CSV or a new `.numbers` document, to stdout or `-o`, never changing FILE |
 | `set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--cell-style-update STYLE] [--cell-style-remove PROPERTY] [--border POSITION ...] [--table-style STYLE]` | The value, the format, the control, the cell style and the borders of every cell a selector matches, or the lines of every table it matches, each optional. `set FILE --locale LOCALE` changes a document's language and region instead |
