@@ -14,6 +14,8 @@ Measured 2026-11-03 and 2026-11-16 in findings-10-creation.md.
 Private. The document feature's archive half, reached by document creation.
 
 UPDATES
+2026-11-30  The character preset is `None`, with `Link` keyed beside it, as a
+            Numbers theme holds them, for PYB-268.
 2026-11-26  `readCreatedStyles`, the named styles a created document reports, for
             PYB-268.
 2026-11-17  The table preset's table style states the model's reset, for PYB-266.
@@ -57,10 +59,18 @@ from .._generated.themestyles import drawablePresets, keyedStyles, themeStyles
 from .._persistence.types import archiveTypes
 from ..color._archive import composeColor
 from ..color.colors import Color, ColorSpace
-from ..style._read import readParagraphStyle
-from ..style._write import composeCellProperties, composeCellStyleArchive
+from ..style._read import readCharacterStyle, readParagraphStyle
+from ..style._write import (
+    composeCellProperties,
+    composeCellStyleArchive,
+    composeNumbersCharacterStyles,
+)
 from ..style.cells import createdCellStyle
-from ..style.typography import DocumentStyles, ParagraphStyleNamed
+from ..style.typography import (
+    CharacterStyleNamed,
+    DocumentStyles,
+    ParagraphStyleNamed,
+)
 from ..table._reset import (
     baseStyleName,
     composeBaseStyle,
@@ -283,8 +293,12 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
         for key in keyedStyles
     ]
     styleAdd("chartText", composeChartText(stylesheet, composed.listStyle))
+    # `None` is the character menu's first entry, as in Numbers' own themes, and `Link`
+    # is keyed beside it and unlisted, as Numbers adds it (findings-06).
+    (noneKey, none), (linkKey, link) = composeNumbersCharacterStyles(stylesheet)
+    styleIds[noneKey] = styleAdd("character", none)
+    styleIds[linkKey] = styleAdd("characterLink", link)
     for name, styleClass in (
-        ("character", tswp.CharacterStyleArchive),
         ("line", tswp.ShapeStyleArchive),
         ("shape", tswp.ShapeStyleArchive),
         ("textbox", tswp.ShapeStyleArchive),
@@ -319,7 +333,8 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
                  svgImportStyle: styleIds["svgImport"],
                  namedStyleKey.format(0): composed.baseStyle}
     maps = {key: "identifier_to_style_map"
-            for key in (drawingLineStyle, svgImportStyle, namedStyleKey.format(0))}
+            for key in (drawingLineStyle, svgImportStyle, namedStyleKey.format(0),
+                        noneKey, linkKey)}
     maps |= {key: cast(str, entry["map"])
              for key, entry in keyedStyles.items() if entry["map"] is not None}
     for key in sorted(maps):
@@ -385,22 +400,33 @@ def readCreatedStyles() -> DocumentStyles:
     """Return the named styles a created theme holds, as `open` reads them back.
 
     Composed alone rather than with the theme, whose chart preset draws a UUID.
-    `pybers-base` is the one paragraph preset, so Numbers lists it and not `Default`.
+    `pybers-base` is the one paragraph preset, so Numbers lists it and not `Default`,
+    and `None` the one character preset, so it is listed and `Link` is not.
     """
     listStyle = cast(tswp.ListStyleArchive, composeKeyedStyle(listStyleKey, 0, {}, 0))
     listId, baseId = 1, 2
     names = {listId: listStyle.super.name, baseId: baseStyleName}
     default = composeKeyedStyle(defaultParagraphKey, 0, {listStyleKey: listId}, baseId)
     base = composeBaseStyle(namedStyleKey.format(0), 0, listId)
-    return DocumentStyles(paragraphStyles=tuple(
-        ParagraphStyleNamed(
-            cast(tswp.ParagraphStyleArchive, archive).super.name,
-            readParagraphStyle(cast(tswp.ParagraphStyleArchive, archive), names.get),
-            listed,
-            _overrideCount=cast(tswp.ParagraphStyleArchive, archive).override_count,
-        )
-        for archive, listed in ((default, False), (base, True))
-    ))
+    (_, none), (_, link) = composeNumbersCharacterStyles(0)
+    return DocumentStyles(
+        paragraphStyles=tuple(
+            ParagraphStyleNamed(
+                archive.super.name, readParagraphStyle(archive, names.get), listed,
+                _overrideCount=archive.override_count,
+            )
+            for archive, listed in (
+                (cast(tswp.ParagraphStyleArchive, default), False), (base, True),
+            )
+        ),
+        characterStyles=tuple(
+            CharacterStyleNamed(
+                each.super.name, readCharacterStyle(each, names.get), listed,
+                _overrideCount=each.override_count,
+            )
+            for each, listed in ((none, True), (link, False))
+        ),
+    )
 
 
 __all__ = ["ComposedTheme", "composeTheme", "readCreatedStyles"]

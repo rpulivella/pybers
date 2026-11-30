@@ -109,16 +109,27 @@ def testCreatedParagraphStyleKeepsTheCountItCopied(tmp_path: Path) -> None:
     assert styles[2]._overrideCount == styles[1]._overrideCount == 57
 
 
-def testFirstCharacterStyleBringsNoneAndLinkAsNumbersAddsThem(tmp_path: Path) -> None:
+def testCreatedThemeListsNoneFirstAndKeysLink(tmp_path: Path) -> None:
     path = createSaved(tmp_path)
-    characters = pybers.open(path).styles.characterStyles
-    assert [(each.name, each.listed) for each in characters] == [
-        ("None", False), ("Link", False), ("Book Title", True),
-    ]
     keys = readStylesheetKeys(path)
     assert (keys["character-style-null"], keys["character-style-hyperlink"]) == (
         "None", "Link",
     )
+    assert readPresetNames(path)[1] == ["None", "Book Title"]
+
+
+def testFirstCharacterStyleBringsNoneAndLinkWhereTheDocumentLacksThem(
+    tmp_path: Path,
+) -> None:
+    working = copyDocument("99-cell-fill-in-a-created-table", tmp_path)
+    document = pybers.open(working)
+    assert document.styles.characterStyles == ()
+    document.characterStyleAdd("Book Title", bookTitle)
+    document.save()
+    characters = pybers.open(working).styles.characterStyles
+    assert [(each.name, each.listed) for each in characters] == [
+        ("None", False), ("Link", False), ("Book Title", True),
+    ]
 
 
 def testCreatedCharacterStyleStatesOnlyWhatItWasGiven(tmp_path: Path) -> None:
@@ -164,7 +175,7 @@ def testNameTheKindHoldsIsRefusedAndNothingChanges() -> None:
 def testNameOfTheOtherKindIsFree() -> None:
     document = pybers.create("en_US")
     document.characterStyleAdd("pybers-base", bookTitle)
-    assert document.styles.characterStyles[0].name == "pybers-base"
+    assert document.styles.characterStyles[-1].name == "pybers-base"
 
 
 def testCopyingFromAStyleTheDocumentLacksIsRefusedListingThem() -> None:

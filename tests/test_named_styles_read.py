@@ -121,8 +121,11 @@ def testVariationIsNoNamedStyle() -> None:
     assert "" not in names
 
 
-def testCreatedDocumentHoldsNoCharacterStyle() -> None:
-    assert pybers.create("en_US").styles.characterStyles == ()
+def testCreatedDocumentListsNoneAndHoldsLinkUnlisted() -> None:
+    styles = pybers.create("en_US").styles.characterStyles
+    assert [(each.name, each.listed) for each in styles] == [
+        ("None", True), ("Link", False),
+    ]
 
 
 def testCreatedDocumentReportsTheStylesItsSaveWrites(tmp_path: Path) -> None:

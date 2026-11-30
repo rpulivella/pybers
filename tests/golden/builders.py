@@ -44,7 +44,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pybers
-from conftest import copyDocument
+from conftest import copyDocument, firaSansDirectory
 from pybers import (
     CellValueFill,
     CurrencyAmount,
@@ -1188,6 +1188,42 @@ confirmedBeforeCreation: str = (
     "Edits a document Numbers made, confirmed before pybers could create one."
 )
 
+# ── 268: named paragraph and character styles ──────────────────────────────
+
+# Each named style the golden creates, and the declarations stating it.
+namedStyleCases: tuple[tuple[str, str, str], ...] = (
+    ("paragraph", "Heading Fira",
+     "font-family: Fira Sans; font-weight: 600; font-size: 18pt; text-align: center; "
+     "line-height: 1.2"),
+    ("character", "Book Title", "font-slant: italic"),
+)
+
+
+def addNamedStyles(document: pybers.Document) -> None:
+    """Create a paragraph and a character style, each labeled by what it states.
+
+    The paragraph style copies `pybers-base`, so both of Numbers' style menus list one.
+    """
+    typefaces = pybers.openTypefaces(firaSansDirectory)
+    table = document.sheet().tableAdd("Styles", rows=2, cols=len(namedStyleCases) + 1)
+    for column, (kind, name, declarations) in enumerate(namedStyleCases, start=1):
+        if kind == "paragraph":
+            document.paragraphStyleAdd(
+                name, pybers.parseParagraphStyle(declarations, typefaces),
+                copyFrom="pybers-base",
+            )
+        else:
+            document.characterStyleAdd(
+                name, pybers.parseCharacterStyle(declarations, typefaces)
+            )
+        table.cell(pybers.CellAddress(1, column)).value = name
+        writeLabel(
+            document, f"::Styles::{pybers.CellAddress(2, column)}",
+            f"{kind} style {name} created by pybers as {declarations}",
+        )
+    table.cell(pybers.CellAddress(1, len(namedStyleCases) + 1)).value = "empty"
+
+
 createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-blank-by-pybers", None, writeNothing),
     GoldenBuilder("00-created-sheets-added-by-pybers", None, addSheets),
@@ -1216,6 +1252,8 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-table-lines-deep-bands-by-pybers", None,
                   setDeepBandLines, labeled=True),
     GoldenBuilder("00-created-rows-banded-by-pybers", None, setBandedRows,
+                  labeled=True),
+    GoldenBuilder("00-created-named-styles-by-pybers", None, addNamedStyles,
                   labeled=True),
 )
 

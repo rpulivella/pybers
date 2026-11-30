@@ -58,7 +58,7 @@ floorMembers: frozendict[str, frozendict[str, int]] = frozendict({
     }),
     "Index/DocumentStylesheet.iwa": frozendict({
         "TSS.StylesheetArchive": 1, "TSWP.ParagraphStyleArchive": 12,
-        "TSWP.ListStyleArchive": 1, "TSWP.CharacterStyleArchive": 1,
+        "TSWP.ListStyleArchive": 1, "TSWP.CharacterStyleArchive": 2,
         "TSWP.DropCapStyleArchive": 1, "TSWP.ShapeStyleArchive": 9,
         "TSD.MediaStyleArchive": 3, "TN.SheetStyleArchive": 1,
         "TST.TableStyleArchive": 1, "TST.CellStyleArchive": 1,
@@ -439,5 +439,6 @@ def testTheShowCommandReadsACreatedDocument(tmp_path: Path) -> None:
     parts = [line for line in result.stdout.splitlines() if not line.startswith(" ")]
     assert parts == [
         "Locale: en_US", "", "Sheet: Sheet 1", "",
-        "Paragraph style: pybers-base", "", "Paragraph style: Default  UNLISTED ",
+        "Paragraph style: pybers-base", "", "Character style: None", "",
+        "Paragraph style: Default  UNLISTED ", "", "Character style: Link  UNLISTED ",
     ]

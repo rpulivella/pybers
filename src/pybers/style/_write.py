@@ -399,13 +399,34 @@ def composeParagraphStyleArchive(
 def composeCharacterStyleArchive(
     name: str, overrideCount: int, stylesheetId: int, key: str | None = None
 ) -> tswp.CharacterStyleArchive:
-    """Return a root character style's archive holding no property yet."""
-    style = tswp.CharacterStyleArchive(override_count=overrideCount)
+    """Return a root character style's archive holding no property yet.
+
+    A count of zero is left unwritten, as Numbers leaves it on `None` (99b).
+    """
+    style = tswp.CharacterStyleArchive()
+    if overrideCount:
+        style.override_count = overrideCount
     style.super.name = name
     if key is not None:
         style.super.style_identifier = key
     style.super.stylesheet.identifier = stylesheetId
     return style
+
+
+def composeNumbersCharacterStyles(
+    stylesheetId: int,
+) -> tuple[tuple[str, tswp.CharacterStyleArchive], ...]:
+    """Return `None` and `Link` by their keys, the character styles Numbers always keys.
+
+    Valued as Numbers wrote them in 106b-created-character-style-added: `None` stating
+    nothing and `Link` its single underline.
+    """
+    none = composeCharacterStyleArchive("None", 0, stylesheetId, noneCharacterKey)
+    link = composeCharacterStyleArchive("Link", 1, stylesheetId, linkCharacterKey)
+    link.char_properties.underline = (
+        tswp.CharacterStylePropertiesArchive.kSingleUnderline
+    )
+    return (noneCharacterKey, none), (linkCharacterKey, link)
 
 
 def writeNamedStyles(
@@ -488,18 +509,10 @@ def writeNamedStyles(
         paragraphs[position] = replace(named, _identifier=identifier)
     newCharacters = [each for each in characters if each._identifier is None]
     if newCharacters:
-        for key, name, carried in (
-            (noneCharacterKey, "None", frozendict[str, str]()),
-            (linkCharacterKey, "Link",
-             frozendict({"underline": "underline: kSingleUnderline"})),
-        ):
+        for key, style in composeNumbersCharacterStyles(stylesheetId):
             if key in keys:
                 continue
             identifier = registry.identifierAllocate()
-            style = composeCharacterStyleArchive(
-                name, len(carried), stylesheetId, key
-            )
-            applyArchiveFields(style.char_properties, carried, findIdentifier)
             created.append((identifier, style))
             stylesheet.identifier_to_style_map.add(
                 identifier=key, style=tsp.Reference(identifier=identifier)
@@ -529,6 +542,7 @@ def writeNamedStyles(
 
 __all__ = [
     "composeStroke",
+    "composeNumbersCharacterStyles",
     "writeNamedStyles",
     "CellStyleKey",
     "addStyles",
