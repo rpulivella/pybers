@@ -1224,6 +1224,45 @@ def addNamedStyles(document: pybers.Document) -> None:
     table.cell(pybers.CellAddress(1, len(namedStyleCases) + 1)).value = "empty"
 
 
+# Each edit the golden makes to a named style, and what Numbers should then show.
+namedStyleEdits: tuple[tuple[str, str], ...] = (
+    ("pybers-base updated", "text-color: #c0392bff; font-size: 13pt, so every cell "
+     "of this table draws red at 13pt"),
+    ("Heading Fira renamed", "the paragraph style created as Heading Fira, renamed "
+     "Heading, its place in the menu kept"),
+    ("Book Title renamed", "the character style created as Book Title, renamed "
+     "Title Italic, its place in the menu kept"),
+)
+
+
+def editNamedStyles(document: pybers.Document) -> None:
+    """Update the style every created table's text uses, and rename two created ones.
+
+    Numbers should restyle every cell without a write to any of them.
+    """
+    typefaces = pybers.openTypefaces(firaSansDirectory)
+    columns = len(namedStyleEdits) + 1
+    table = document.sheet().tableAdd("Edited", rows=2, cols=columns)
+    for column, (edit, outcome) in enumerate(namedStyleEdits, start=1):
+        table.cell(pybers.CellAddress(1, column)).value = edit
+        writeLabel(
+            document, f"::Edited::{pybers.CellAddress(2, column)}",
+            f"{edit} by pybers: {outcome}",
+        )
+    table.cell(pybers.CellAddress(1, columns)).value = "empty"
+    document.paragraphStyleUpdate("pybers-base", pybers.parseParagraphStyle(
+        "text-color: #c0392bff; font-size: 13pt"
+    ))
+    document.paragraphStyleAdd("Heading Fira", pybers.parseParagraphStyle(
+        "font-family: Fira Sans; font-weight: 600; font-size: 18pt", typefaces
+    ), copyFrom="pybers-base")
+    document.paragraphStyleRename("Heading Fira", "Heading")
+    document.characterStyleAdd(
+        "Book Title", pybers.parseCharacterStyle("font-slant: italic")
+    )
+    document.characterStyleRename("Book Title", "Title Italic")
+
+
 createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-blank-by-pybers", None, writeNothing),
     GoldenBuilder("00-created-sheets-added-by-pybers", None, addSheets),
@@ -1254,6 +1293,8 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-rows-banded-by-pybers", None, setBandedRows,
                   labeled=True),
     GoldenBuilder("00-created-named-styles-by-pybers", None, addNamedStyles,
+                  labeled=True),
+    GoldenBuilder("00-created-named-styles-edited-by-pybers", None, editNamedStyles,
                   labeled=True),
 )
 
