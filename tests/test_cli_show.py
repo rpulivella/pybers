@@ -72,13 +72,16 @@ def readFingerprint(path: Path) -> tuple[tuple[str, str, int], ...]:
     )
 
 
-def testADocumentShowsItsLocaleThenEachSheetInFull() -> None:
+def testADocumentShowsItsLocaleThenEachSheetInFullThenItsNamedStyles() -> None:
     result = runShowCommand(shapesPath)
+    styles = pybers.open(shapesPath).styles
     assert result.exit_code == 0
     assert result.stdout.splitlines()[:5] == [
         "Locale: en_US", "", "Sheet: Sheet 1  2 tables", "",
         "  Table: Sheet 1::Table 1  12 rows × 8 columns  26 cells",
     ]
+    assert len(findLines(result, "Paragraph style")) == len(styles.paragraphStyles)
+    assert len(findLines(result, "Character style")) == len(styles.characterStyles)
     assert findLines(result, "Sheet") == [
         "Sheet: Sheet 1  2 tables", "Sheet: Sheet 2  1 table",
     ]

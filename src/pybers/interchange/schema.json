@@ -1214,20 +1214,20 @@
             }
           ]
         },
-        "styles": {
-          "$ref": "#/$defs/DocumentStyles"
-        },
         "sheets": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/SheetForm"
           }
+        },
+        "styles": {
+          "$ref": "#/$defs/DocumentStyles"
         }
       },
       "required": [
         "localeIdentifier",
-        "styles",
-        "sheets"
+        "sheets",
+        "styles"
       ],
       "additionalProperties": false
     },

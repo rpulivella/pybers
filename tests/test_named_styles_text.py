@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""\
+A text style's text form, each font as the fewest declarations that choose it.
+
+UPDATES
+2026-11-26  Written for PYB-268.
+"""
+from __future__ import annotations
+
+__author__ = "Richard P Ulivella"
+__copyright__ = "Copyright 2026 Richard P Ulivella"
+__license__ = "Apache-2.0"
+__version__ = "0.1.0"
+__email__ = "pybers@richardulivella.com"
+__status__ = "Development"
+__date__ = "2026/11/26"
+
+from decimal import Decimal
+
+from click.testing import CliRunner
+
+import pybers
+from conftest import findDocumentPath, firaSansDirectory
+from pybers import (
+    CharacterStyle,
+    ParagraphStyle,
+    TextAlign,
+    TypefaceSlant,
+    TypefaceWeight,
+    formatTextStyle,
+)
+from pybers.cli._app import app
+
+fira = pybers.openTypefaces(firaSansDirectory)
+
+
+def testFontItsWeightAndSlantChooseAlonePrintsAsItsTypeface() -> None:
+    style = CharacterStyle(font="FiraSans-SemiBold", fontWeight=TypefaceWeight.BOLD)
+    assert formatTextStyle(style, fira) == [
+        "font-family: Fira Sans", "font-weight: 600", "font-slant: normal",
+    ]
+
+
+def testFontSharingItsWeightPrintsByPostScriptName() -> None:
+    assert formatTextStyle(CharacterStyle(font="FiraSans-Hair"), fira) == [
+        "font: FiraSans-Hair",
+    ]
+
+
+def testFontNobodyHereKnowsPrintsByPostScriptName() -> None:
+    assert formatTextStyle(CharacterStyle(font="BrandSans-Bold"), fira) == [
+        "font: BrandSans-Bold",
+    ]
+
+
+def testFontWithNoTypefacesGivenPrintsByPostScriptName() -> None:
+    assert formatTextStyle(CharacterStyle(font="FiraSans-SemiBold")) == [
+        "font: FiraSans-SemiBold",
+    ]
+
+
+def testFlagDisagreeingWithItsFontPrintsBesideThePostScriptName() -> None:
+    style = CharacterStyle(font="FiraSans-Medium", fontWeight=TypefaceWeight.BOLD)
+    assert formatTextStyle(style, fira) == [
+        "font: FiraSans-Medium", "font-weight: bold",
+    ]
+
+
+def testSlantWithNoFontPrintsAsTheFlagAlone() -> None:
+    style = CharacterStyle(fontSlant=TypefaceSlant.ITALIC)
+    assert formatTextStyle(style, fira) == ["font-slant: italic"]
+
+
+def testParagraphStylePrintsEveryPropertyItStatesInOrder() -> None:
+    style = ParagraphStyle(
+        font="FiraSans-Book", fontSize=Decimal(18),
+        textColor=pybers.Color.parse("#c0392bff"), textAlign=TextAlign.CENTER,
+        indentLeft=Decimal("4.5"),
+    )
+    assert formatTextStyle(style, fira) == [
+        "font-family: Fira Sans", "font-weight: 350", "font-slant: normal",
+        "font-size: 18pt", "text-color: #c0392bff", "text-align: center",
+        "indent-left: 4.5pt",
+    ]
+
+
+def testStyleStatingNothingPrintsNoDeclaration() -> None:
+    assert formatTextStyle(CharacterStyle(), fira) == []
+
+
+def testShowPrintsEachNamedStyleAfterTheSheetsTheUnlistedBadgedLast() -> None:
+    result = CliRunner().invoke(
+        app, ["show", str(findDocumentPath("105-named-styles-base"))]
+    )
+    assert result.exit_code == 0, result.output
+    lines = result.stdout.splitlines()
+    italic = lines.index("Character style: Italic")
+    assert lines[italic + 1:italic + 3] == ["  Properties:", "    font-slant: italic"]
+    parts = [line for line in lines if line.endswith("style: Default  UNLISTED ")]
+    assert parts == ["Paragraph style: Default  UNLISTED "]
+    assert lines.index(parts[0]) > italic > lines.index("Sheet: Sheet 1  1 table")

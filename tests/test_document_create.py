@@ -435,6 +435,8 @@ def testTheShowCommandReadsACreatedDocument(tmp_path: Path) -> None:
     result = CliRunner().invoke(app, ["show", str(createSaved(tmp_path))])
 
     assert result.exit_code == 0, result.output
-    assert result.stdout.splitlines() == [
-        "Locale: en_US", "", "Sheet: Sheet 1",
+    parts = [line for line in result.stdout.splitlines() if not line.startswith(" ")]
+    assert parts == [
+        "Locale: en_US", "", "Sheet: Sheet 1", "",
+        "Paragraph style: pybers-base", "", "Paragraph style: Default  UNLISTED ",
     ]

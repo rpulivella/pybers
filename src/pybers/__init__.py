@@ -235,6 +235,7 @@ lazy from pybers.style import (
     TypefaceWeight,
     formatCellStyle,
     formatStroke,
+    formatTextStyle,
     parseCellStyle,
     parseLength,
 )
@@ -335,6 +336,7 @@ __all__ = [
     "TextAlign",
     "TextStyleBase",
     "TypefaceWeight",
+    "formatTextStyle",
     "CellStylePaddingSides",
     "CellStyleProperty",
     "CellStyleTextWrap",

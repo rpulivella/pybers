@@ -10,6 +10,8 @@ JSON is always an array of those forms, which `parseJsonForm` reads back.
 `tests/test_cli_show.py` fails when the form gains a field this command does not print.
 
 UPDATES
+2026-11-26  A document prints its named paragraph and character styles, each
+            font as the fewest declarations that choose it, for PYB-268.
 2026-11-26  A folder of font files as FILE shows its fonts, for PYB-268.
 2026-11-24  Progress shows on stderr while a document or the typefaces are read,
             and each font file skipped is composed, for PYB-319.
@@ -57,8 +59,10 @@ from pybers.cli._console import showProgress, statusConsole
 from pybers.cli._formats import OutputFormat, outputFormatOption, printResult
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._report import (
+    BadgeLevel,
     childIndent,
     fieldGap,
+    formatBadge,
     formatCount,
     formatCountShown,
     formatFields,
@@ -184,13 +188,49 @@ def formatSheet(sheet: pybers.Sheet) -> Group:
     )
 
 
+type NamedStyle = pybers.ParagraphStyleNamed | pybers.CharacterStyleNamed
+
+
+def formatNamedStyle(
+    label: str, named: NamedStyle, typefaces: pybers.Typefaces
+) -> Group:
+    """Return a named style's line, badged where it is unlisted, then its CSS."""
+    declarations = pybers.formatTextStyle(named.properties, typefaces)
+    badge = None if named.listed else formatBadge("unlisted", BadgeLevel.INFO)
+    return Group(
+        formatSegments(0, label, named.name, badge=badge),
+        formatListed("Properties", declarations, childIndent) if declarations
+        else formatFields(childIndent, ("Properties", "none")),
+    )
+
+
+def formatDocument(document: pybers.Document) -> Group:
+    """Return a document's locale, each sheet, then its named styles, as its JSON.
+
+    Every style Numbers lists comes first, paragraph then character, then every one
+    it does not.
+    """
+    with showProgress() as onProgress:
+        typefaces = pybers.openTypefaces(onProgress=onProgress)
+    styles = document.styles
+    named: list[tuple[str, NamedStyle]] = [
+        *(("Paragraph style", each) for each in styles.paragraphStyles),
+        *(("Character style", each) for each in styles.characterStyles),
+    ]
+    ordered = sorted(named, key=lambda each: not each[1].listed)
+    parts = [
+        *(formatSheet(each) for each in document.sheets),
+        *(formatNamedStyle(label, each, typefaces) for label, each in ordered),
+    ]
+    locale = document.localeIdentifier
+    return Group(formatLine("Locale", locale or "none"), *listChildren(parts))
+
+
 def formatPart(part: DocumentPart) -> RenderableType:
     """Return a document, sheet, table or cell as the lines a person reads."""
     match part:
         case pybers.Document():
-            locale = part.localeIdentifier
-            sheets = [formatSheet(each) for each in part.sheets]
-            return Group(formatLine("Locale", locale or "none"), *listChildren(sheets))
+            return formatDocument(part)
         case pybers.Sheet():
             return formatSheet(part)
         case pybers.Table():

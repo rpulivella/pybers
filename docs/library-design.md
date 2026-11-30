@@ -35,6 +35,9 @@ A document is a tree of mutable owners, and everything a caller holds as a value
 | `CellBorders`, `CellBorder` | A cell's four sides, in CSS order, each the stroke the cell stores and the one its neighbor stores on the same edge, or `None` where neither stores one | Frozen |
 | `TableStyle`, `TableLine`, `TableBand` | A table's lines, each whether it shows and its stroke, whether its outline outlines its title, its banded rows, whether they show and their color, and the `CellStyle` each section's cells inherit | Frozen |
 | `TableStyleChange` | What setting a table's lines did: the lines it drew before and after | Frozen |
+| `DocumentStyles` | A document's named paragraph and character styles, `document.styles` | Frozen |
+| `ParagraphStyleNamed`, `CharacterStyleNamed` | A named style: its name, the properties it states, and whether Numbers lists it in its style menu | Frozen |
+| `ParagraphStyle`, `CharacterStyle` | What a paragraph or character style states, a property None where the text beneath decides. A paragraph style carries every character property beside its own, and a property pybers does not yet name is kept by its archive field name | Frozen |
 | `Typefaces` | The fonts of the typefaces pybers knows, or a font file's or a folder's, selected as a document's parts are, and each font file it skipped | Frozen |
 | `TypefaceFont` | One font: its typeface, its name, its PostScript name, its weight, its `TypefaceSlant` and its `TypefaceSource`, the catalog, this machine or a font file | Frozen |
 | `Formula` | A formula's tree of nodes, turned into text only on request | Frozen |

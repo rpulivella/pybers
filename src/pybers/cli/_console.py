@@ -8,6 +8,8 @@ Lines are soft-wrapped, so a pasted report keeps each fact on one line, and a tr
 draws two-column guides rather than Rich's four. See `docs/cli-design.md`.
 
 UPDATES
+2026-11-26  A terminal wraps a long line at a space, and piped output stays whole,
+            for PYB-268.
 2026-11-24  `showProgress`, a spinner for a step and a bar for a known total, for
             PYB-319.
 2026-11-23  The logo's styles, for PYB-304.
@@ -56,10 +58,20 @@ themeStyles: frozendict[str, str] = frozendict({
 })
 theme: Theme = Theme(themeStyles)
 
-console: Console = Console(theme=theme, highlight=False, soft_wrap=True)
-statusConsole: Console = Console(
-    theme=theme, highlight=False, soft_wrap=True, stderr=True
-)
+
+
+def composeConsole(stderr: bool) -> Console:
+    """Return a console wrapping a long line at a space in a terminal, never when piped.
+
+    Piped output stays whole, so a pasted report and JSON are never broken at 80.
+    """
+    composed = Console(theme=theme, highlight=False, stderr=stderr)
+    composed.soft_wrap = not composed.is_terminal
+    return composed
+
+
+console: Console = composeConsole(stderr=False)
+statusConsole: Console = composeConsole(stderr=True)
 
 
 class TreeCompact(Tree):

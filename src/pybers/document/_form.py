@@ -53,8 +53,8 @@ class DocumentForm:
     """One document as the JSON form holds it, its language and region first."""
 
     localeIdentifier: str | None
-    styles: DocumentStyles
     sheets: tuple[SheetForm, ...]
+    styles: DocumentStyles
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,8 +76,8 @@ def buildDocumentForm(document: Document) -> DocumentForm:
     """Return a document's form."""
     return DocumentForm(
         localeIdentifier=document.localeIdentifier,
-        styles=document.styles,
         sheets=tuple(buildSheetForm(sheet) for sheet in document.sheets),
+        styles=document.styles,
     )
 
 

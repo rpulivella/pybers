@@ -6,6 +6,8 @@ A line is `label: value`, and a count's noun agrees with it in number.
 See `docs/cli-design.md`.
 
 UPDATES
+2026-11-26  A part's line and a tree's node each take a badge after the name, for
+            PYB-268.
 2026-11-24  `composeOutcome` and `formatSkip`, the outcome of a write and a part it
             skipped, for PYB-319.
 2026-11-24  A part's line, a line of fields and the blank line between parts, moved
@@ -70,13 +72,17 @@ def formatYesNo(flag: bool) -> str:
     return "yes" if flag else "no"
 
 
-def formatSegments(indent: int, label: str, name: str, *segments: str) -> Text:
-    """Return a part's line: its label and name, then each segment holding something.
+def formatSegments(
+    indent: int, label: str, name: str, *segments: str, badge: Text | None = None
+) -> Text:
+    """Return a part's line: its label, name and badge, then each segment holding one.
 
     An empty segment is left out, so a count of zero or an empty list never prints.
     """
     # A part's own label is full weight, as the tree in `check` draws one.
     shown = Text.assemble(" " * indent, (f"{label}: ", "value"), (name, "identifier"))
+    if badge is not None:
+        shown.append(" ").append_text(badge)
     for segment in segments:
         if segment:
             shown.append(segmentGap).append(segment, "value")
@@ -131,9 +137,13 @@ def formatTree(root: Text) -> TreeCompact:
     return TreeCompact(root, guide_style="label")
 
 
-def formatTreeNode(name: str, value: str | None = None) -> Text:
-    """Return a tree's node: a name, and what describes it after a colon."""
+def formatTreeNode(
+    name: str, value: str | None = None, *, badge: Text | None = None
+) -> Text:
+    """Return a tree's node: its name and badge, and what describes it after a colon."""
     shown = Text(name, "value")
+    if badge is not None:
+        shown.append(" ").append_text(badge)
     if value is not None:
         shown.append(": ", "label").append(value, "value")
     return shown
