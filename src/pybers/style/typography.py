@@ -10,6 +10,7 @@ stores that pybers does not yet name is carried by its archive field name, as pr
 text, so it survives and shows rather than being dropped (findings-04-text.md).
 
 UPDATES
+2026-11-30  `ParagraphStyleChange` and `CharacterStyleChange`, for PYB-268.
 2026-11-30  `lineHeight`, a paragraph's line spacing, for PYB-268.
 2026-11-30  `font` takes a `TypefaceFont`, a named style carries its archive and its
             override count, for PYB-268.
@@ -251,6 +252,32 @@ def countStatedProperties(style: TextStyleBase) -> int:
 
 
 @dataclass(frozen=True, slots=True)
+class ParagraphStyleChange:
+    """What updating or renaming a named paragraph style did: it before and after."""
+
+    before: ParagraphStyleNamed
+    after: ParagraphStyleNamed
+
+    @property
+    def changed(self) -> bool:
+        """Report whether its name or any property differs."""
+        return self.before != self.after
+
+
+@dataclass(frozen=True, slots=True)
+class CharacterStyleChange:
+    """What updating or renaming a named character style did: it before and after."""
+
+    before: CharacterStyleNamed
+    after: CharacterStyleNamed
+
+    @property
+    def changed(self) -> bool:
+        """Report whether its name or any property differs."""
+        return self.before != self.after
+
+
+@dataclass(frozen=True, slots=True)
 class DocumentStyles:
     """The named paragraph and character styles a document keeps, each in file order."""
 
@@ -259,7 +286,8 @@ class DocumentStyles:
 
 
 __all__ = [
-    "CharacterStyle", "CharacterStyleNamed", "DocumentStyles", "ParagraphStyle",
+    "CharacterStyle", "CharacterStyleChange", "CharacterStyleNamed", "DocumentStyles",
+    "ParagraphStyle", "ParagraphStyleChange",
     "ParagraphStyleNamed", "TextAlign", "TextLineHeight", "TextLineHeightMode",
     "TextStyleBase", "TypefaceWeight", "boldWeight", "countStatedProperties",
     "updateTextStyle",

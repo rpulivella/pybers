@@ -50,9 +50,11 @@ from pybers.style.text import (
 )
 from pybers.style.typography import (
     CharacterStyle,
+    CharacterStyleChange,
     CharacterStyleNamed,
     DocumentStyles,
     ParagraphStyle,
+    ParagraphStyleChange,
     ParagraphStyleNamed,
     TextAlign,
     TextLineHeight,
@@ -75,7 +77,8 @@ __all__ = [
     "Stroke", "StrokeBrush", "StrokeCap", "StrokeDash", "StrokeEmpty", "StrokeError",
     "StrokeFrame", "StrokeJoin", "StrokePattern", "StrokePatternType",
     "StrokePatterned", "StrokeSolid",
-    "CharacterStyle", "CharacterStyleNamed", "DocumentStyles", "ParagraphStyle",
+    "CharacterStyle", "CharacterStyleChange", "CharacterStyleNamed", "DocumentStyles",
+    "ParagraphStyle", "ParagraphStyleChange",
     "ParagraphStyleNamed", "TextAlign", "TextLineHeight", "TextLineHeightMode",
     "TextStyleBase", "TypefaceWeight",
     "TextStyleError", "formatTextStyle", "parseCharacterStyle", "parseParagraphStyle",

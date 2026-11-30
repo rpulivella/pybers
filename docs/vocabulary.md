@@ -11,6 +11,7 @@ A method ends in its verb, `rowAdd`, and a module-level function begins with it,
 | Set | Replace a whole part with the value given | CSS `cssText` | `document.cellSet` |
 | Update | Change each property given and keep every other | Python `dict.update` | `document.cellStyleUpdate` |
 | Add | Insert a new part | Python `set.add` | `table.rowAdd` |
+| Rename | Give a part a new name and keep everything else, its place among the others included | Numbers' Rename Style | `document.paragraphStyleRename` |
 | Remove | Delete a part and return it, or the changes that record it | Python `dict.pop` | `table.rowRemove`, `document.cellStylePropertyRemove` |
 | Copy | Duplicate a block of cells at another position, keeping the source | Python `shutil.copy` | `table.cellsCopy` |
 | Move | Relocate a block of cells, emptying the source | Python `shutil.move` | `table.cellsMove` |

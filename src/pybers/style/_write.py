@@ -72,6 +72,7 @@ from pybers.style.strokes import (
 from pybers.style.typography import (
     CharacterStyleNamed,
     DocumentStyles,
+    ParagraphStyle,
     ParagraphStyleNamed,
     TextStyleBase,
     TypefaceWeight,
@@ -368,9 +369,16 @@ def composeParagraphStyleArchive(
     style.super.name = named.name
     style.super.style_identifier = key
     style.super.stylesheet.identifier = stylesheetId
-    properties = named.properties
-    applyTextStyle(properties, style.char_properties, findIdentifier)
-    paragraph = style.para_properties
+    applyTextStyle(named.properties, style.char_properties, findIdentifier)
+    applyParagraphStyle(named.properties, style.para_properties, findIdentifier)
+    return style
+
+
+def applyParagraphStyle(
+    properties: ParagraphStyle, paragraph: tswp.ParagraphStylePropertiesArchive,
+    findIdentifier: StyleIdentifierFinder,
+) -> None:
+    """Write a paragraph style's paragraph properties, each as Numbers stores it."""
     applyArchiveFields(paragraph, properties.archiveParagraphFields, findIdentifier)
     if properties.lineHeight is not None:
         stored = next(
@@ -393,7 +401,6 @@ def composeParagraphStyleArchive(
     ):
         if length is not None:
             setattr(paragraph, field, float(length))
-    return style
 
 
 def composeCharacterStyleArchive(
@@ -427,6 +434,56 @@ def composeNumbersCharacterStyles(
         tswp.CharacterStylePropertiesArchive.kSingleUnderline
     )
     return (noneCharacterKey, none), (linkCharacterKey, link)
+
+
+def updateNamedStyles(
+    held: Sequence[ParagraphStyleNamed | CharacterStyleNamed], stored: DocumentStyles,
+    index: ArchiveIndex, registry: PackageRegistry,
+    findIdentifier: StyleIdentifierFinder,
+) -> bool:
+    """Rewrite each named style whose archive reads otherwise, and report whether any.
+
+    A rename writes the name alone, as Numbers' does (105b to 105d), and a property
+    change rewrites the properties of the archive that was read, keeping its key and
+    its place in the menus.
+    """
+    readBack: list[ParagraphStyleNamed | CharacterStyleNamed] = [
+        *stored.paragraphStyles, *stored.characterStyles,
+    ]
+    previous = {each._identifier: each for each in readBack}
+    updated = False
+    for named in held:
+        was = None if named._identifier is None else previous.get(named._identifier)
+        if was is None or named._identifier is None or (
+            was == named and was._overrideCount == named._overrideCount
+        ):
+            continue
+        identifier = named._identifier
+        style: tswp.ParagraphStyleArchive | tswp.CharacterStyleArchive
+        if isinstance(named, ParagraphStyleNamed):
+            style = index.identifierResolve(identifier, tswp.ParagraphStyleArchive)
+        else:
+            style = index.identifierResolve(identifier, tswp.CharacterStyleArchive)
+        style.super.name = named.name
+        if was.properties != named.properties:
+            style.ClearField("char_properties")
+            applyTextStyle(named.properties, style.char_properties, findIdentifier)
+            if isinstance(style, tswp.ParagraphStyleArchive):
+                assert isinstance(named.properties, ParagraphStyle)
+                style.ClearField("para_properties")
+                applyParagraphStyle(
+                    named.properties, style.para_properties, findIdentifier
+                )
+        if named._overrideCount:
+            style.override_count = named._overrideCount
+        else:
+            style.ClearField("override_count")
+        registry.archiveReplace(
+            named._identifier, style,
+            registry.referencesReconcile(named._identifier, style),
+        )
+        updated = True
+    return updated
 
 
 def writeNamedStyles(
@@ -469,10 +526,6 @@ def writeNamedStyles(
     characters = [
         adopt(each, stored.characterStyles) for each in styles.characterStyles
     ]
-    if all(each._identifier is not None for each in paragraphs) and all(
-        each._identifier is not None for each in characters
-    ):
-        return DocumentStyles(tuple(paragraphs), tuple(characters))
 
     def findIdentifier(styleClass: type[Message], name: str) -> int | None:
         typeId = findArchiveTypeId(styleClass)
@@ -484,6 +537,17 @@ def writeNamedStyles(
             if resolved.super.name == name:
                 return int(reference.identifier)
         return None
+
+    updated = updateNamedStyles(
+        [*paragraphs, *characters], stored, index, registry, findIdentifier
+    )
+    if all(each._identifier is not None for each in paragraphs) and all(
+        each._identifier is not None for each in characters
+    ):
+        # Nothing created: the model as given, or as the stylesheet now reads.
+        if updated:
+            return readDocumentStyles(index)
+        return DocumentStyles(tuple(paragraphs), tuple(characters))
 
     themeId = int(root.theme.identifier)
     theme = index.resolve(root.theme, tn.ThemeArchive)

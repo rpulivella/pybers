@@ -21,6 +21,7 @@ learn by being wrong:
   is handled rather than assumed away.
 
 UPDATES
+2026-11-30  Update and rename for each kind of named style, for PYB-268.
 2026-11-30  `paragraphStyleAdd` and `characterStyleAdd`, for PYB-268.
 2026-11-26  `styles`, the named paragraph and character styles, for PYB-268.
 2026-11-24  `save` takes `onProgress`, and a skipped cell is a `PartSkip`, for
@@ -130,10 +131,13 @@ from pybers.style.cells import (
 from pybers.style.strokes import StrokeError
 from pybers.style.typography import (
     CharacterStyle,
+    CharacterStyleChange,
     CharacterStyleNamed,
     DocumentStyles,
     ParagraphStyle,
+    ParagraphStyleChange,
     ParagraphStyleNamed,
+    TextStyleBase,
     countStatedProperties,
     updateTextStyle,
 )
@@ -250,6 +254,27 @@ def refuseStyleName(name: object, held: Sequence[str], kind: str) -> None:
             f"The name {name!r}", f"is held by a {kind} style already",
             "Give another name", nothingWritten,
         ))
+
+
+def findStyleNamed[NamedT: (ParagraphStyleNamed, CharacterStyleNamed)](
+    held: Sequence[NamedT], name: str, kind: str
+) -> tuple[int, NamedT]:
+    """Return the position and the named style of a kind a name specifies, or refuse."""
+    for position, each in enumerate(held):
+        if each.name == name:
+            return position, each
+    raise composeChoiceRefusal(
+        WriteError, name, f"a named {kind} style", [each.name for each in held],
+        nothingWritten,
+    )
+
+
+def countAddedProperties(before: TextStyleBase, after: TextStyleBase) -> int:
+    """Return how many properties `after` states that `before` did not.
+
+    A property newly stated is one more an archive counts, and one only changed is not.
+    """
+    return countStatedProperties(after) - countStatedProperties(before)
 
 
 @dataclass(slots=True)
@@ -775,11 +800,9 @@ class Document:
                 [each.name for each in held], nothingWritten,
             )
         merged = updateTextStyle(base.properties, properties)
-        # A new property beside the copied ones is one more the style states.
-        added = countStatedProperties(merged) - countStatedProperties(base.properties)
-        named = ParagraphStyleNamed(
-            name, merged, True, _overrideCount=base._overrideCount + added
-        )
+        named = ParagraphStyleNamed(name, merged, True, _overrideCount=(
+            base._overrideCount + countAddedProperties(base.properties, merged)
+        ))
         self.styles = replace(self.styles, paragraphStyles=(*held, named))
         return named
 
@@ -800,6 +823,76 @@ class Document:
         )
         self.styles = replace(self.styles, characterStyles=(*held, named))
         return named
+
+    def paragraphStyleUpdate(
+        self, name: str, properties: ParagraphStyle
+    ) -> ParagraphStyleChange:
+        """Change each property `properties` states on a named paragraph style.
+
+        Every other is kept, and every cell and run of text using it is restyled.
+        """
+        if not isinstance(properties, ParagraphStyle):
+            raise WriteError(composeRefusal(
+                f"A {type(properties).__name__}", "is not a paragraph style",
+                "Give a `ParagraphStyle`", nothingWritten,
+            ))
+        held = self.styles.paragraphStyles
+        position, before = findStyleNamed(held, name, "paragraph")
+        merged = updateTextStyle(before.properties, properties)
+        after = replace(before, properties=merged, _overrideCount=(
+            before._overrideCount + countAddedProperties(before.properties, merged)
+        ))
+        self.styles = replace(
+            self.styles, paragraphStyles=(*held[:position], after, *held[position + 1:])
+        )
+        return ParagraphStyleChange(before, after)
+
+    def characterStyleUpdate(
+        self, name: str, properties: CharacterStyle
+    ) -> CharacterStyleChange:
+        """Change each property `properties` states on a named character style.
+
+        Every other is kept, and every run of text using it is restyled.
+        """
+        if not isinstance(properties, CharacterStyle):
+            raise WriteError(composeRefusal(
+                f"A {type(properties).__name__}", "is not a character style",
+                "Give a `CharacterStyle`", nothingWritten,
+            ))
+        held = self.styles.characterStyles
+        position, before = findStyleNamed(held, name, "character")
+        merged = updateTextStyle(before.properties, properties)
+        after = replace(before, properties=merged, _overrideCount=(
+            before._overrideCount + countAddedProperties(before.properties, merged)
+        ))
+        self.styles = replace(
+            self.styles, characterStyles=(*held[:position], after, *held[position + 1:])
+        )
+        return CharacterStyleChange(before, after)
+
+    def paragraphStyleRename(self, name: str, newName: str) -> ParagraphStyleChange:
+        """Give a named paragraph style a new name, keeping everything else."""
+        held = self.styles.paragraphStyles
+        position, before = findStyleNamed(held, name, "paragraph")
+        if newName != name:
+            refuseStyleName(newName, [each.name for each in held], "paragraph")
+        after = replace(before, name=newName)
+        self.styles = replace(
+            self.styles, paragraphStyles=(*held[:position], after, *held[position + 1:])
+        )
+        return ParagraphStyleChange(before, after)
+
+    def characterStyleRename(self, name: str, newName: str) -> CharacterStyleChange:
+        """Give a named character style a new name, keeping everything else."""
+        held = self.styles.characterStyles
+        position, before = findStyleNamed(held, name, "character")
+        if newName != name:
+            refuseStyleName(newName, [each.name for each in held], "character")
+        after = replace(before, name=newName)
+        self.styles = replace(
+            self.styles, characterStyles=(*held[:position], after, *held[position + 1:])
+        )
+        return CharacterStyleChange(before, after)
 
     def tableFind(self, identity: str) -> Table:
         """Return the table a formula reaches by identity, or raise saying which.
