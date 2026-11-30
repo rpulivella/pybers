@@ -158,7 +158,10 @@ def matchPseudoClass(
         case "nth-column":
             assert argument is not None
             return matchNth(argument, address.col)
-    raise AssertionError(f"The parser admitted an unknown pseudo-class, {name!r}.")
+        case _:
+            raise AssertionError(
+                f"The parser admitted an unknown pseudo-class, {name!r}."
+            )
 
 
 __all__ = [

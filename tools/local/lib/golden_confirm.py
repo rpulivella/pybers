@@ -634,6 +634,12 @@ def listInspectorSettings(cell: ExpectedCell) -> dict[str, str]:
                          "Increment": str(increment)}
         case CellControlPopUpMenu(items, _):
             settings["Items"] = ", ".join(items)
+        case (
+            CellControlCheckbox() | CellControlStarRating() | CellControlUnknown()
+            | None
+        ):
+            # These show no setting beside the data format in the inspector.
+            pass
     return settings
 
 
@@ -708,7 +714,10 @@ def checkBackground(
                 abs(each - other) > 1 for each, other in zip(found, wanted, strict=True)
             ):
                 return f"fill {found}, expected {wanted} for {color}"
-    return None
+            return None
+        case pybers.FillGradient() | pybers.FillImage() | None:
+            # Numbers' scripting reads no gradient or image, so neither is compared.
+            return None
 
 
 def checkTableGrid(

@@ -23,6 +23,7 @@ __status__ = "Development"
 __date__ = "2026/09/17"
 
 from dataclasses import dataclass
+from typing import override
 
 from .container import NumbersPackage
 from .iwa import Archive
@@ -41,6 +42,7 @@ class PackageDifference:
     typeName: str | None
     change: str
 
+    @override
     def __str__(self) -> str:
         """Read as one line of a report."""
         if self.identifier is None:

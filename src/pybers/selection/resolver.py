@@ -23,7 +23,7 @@ __date__ = "2026/11/24"
 import operator
 import re
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, assert_never
 
 from pybers.addressing.text import escapeMarker, quoteReferenceText
 from pybers.document.sheets import SelectionError
@@ -163,6 +163,8 @@ def matchConditions[ItemT](
                     matchConditions(each, scheme, item, matchPseudoClass)
                     for each in alternatives
                 )
+            case _:
+                assert_never(condition)
         if not met:
             return False
     return True

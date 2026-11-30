@@ -32,7 +32,7 @@ from pybers import FormulaReferenceRelocation
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence import readPackage
 from pybers._persistence.difference import listPackageDifferences
-from pybers.addressing.reference import ReferenceError as CellReferenceError
+from pybers.addressing import ReferenceError as CellReferenceError
 
 relative = FormulaReferenceRelocation.PRESERVE_RELATIVE_POSITION
 named = FormulaReferenceRelocation.PRESERVE_NAMED_CELL

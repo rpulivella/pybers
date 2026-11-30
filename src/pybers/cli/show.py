@@ -235,7 +235,8 @@ def formatPart(part: DocumentPart) -> RenderableType:
             return formatSheet(part)
         case pybers.Table():
             return formatTable(part)
-    return formatCell(part)
+        case pybers.Cell():
+            return formatCell(part)
 
 
 type ShownPart = DocumentPart | tuple[pybers.Table, pybers.CellRange]

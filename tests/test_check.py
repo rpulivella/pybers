@@ -136,8 +136,8 @@ def testAScriptChecksADocumentThroughImportPybers() -> None:
     assert check.failure is None
     assert check.savedBy == pybers.NumbersVersion("15.3.1", "7050.1.1-2")
     assert check.untestedArchiveTypes == {}
-    assert check.unrecognizedCellTypes == {}
-    assert check.unrecognizedCellTypes == {}
+    assert check.unrecognizedCellTypes == frozendict()
+    assert check.unrecognizedCellTypes == frozendict()
 
 
 def testTheEnvironmentReportsWhatPybersRunsOn() -> None:
@@ -171,7 +171,7 @@ def testACellTypePybersDoesNotRecognizeIsCounted(tmp_path: Path) -> None:
     package = readPackage(emptyCellsPath)
     rewriteFirstRow(package, lambda rowInfo: retypeEmptyRecord(rowInfo, 4))
     check = pybers.checkDocument(writePackageCopy(package, tmp_path))
-    assert check.unrecognizedCellTypes == {4: 1}
+    assert check.unrecognizedCellTypes == frozendict({4: 1})
 
 
 def testTheReaderKeepsTheTypeOfARecordItDoesNotRecognize(tmp_path: Path) -> None:

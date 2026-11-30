@@ -23,6 +23,7 @@ __status__ = "Development"
 __date__ = "2026/10/22"
 
 import re
+from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
 
@@ -108,8 +109,10 @@ def testAnAmountMultipliesAndDividesByANumber() -> None:
 def testMixingTwoCurrenciesIsRefusedNamingBoth(operation: str) -> None:
     euros = CurrencyAmount(Decimal(5), "EUR")
     dollars = CurrencyAmount(Decimal(5), "USD")
-    act = {"add": lambda: euros + dollars, "subtract": lambda: euros - dollars,
-           "compare": lambda: euros < dollars}[operation]
+    act: Callable[[], object] = {
+        "add": lambda: euros + dollars, "subtract": lambda: euros - dollars,
+        "compare": lambda: euros < dollars,
+    }[operation]
     with pytest.raises(CurrencyError, match="5 EUR and 5 USD are in two currencies"):
         act()
 
@@ -213,7 +216,11 @@ def testASymbolAndItsPlacementComeFromTheDocumentsLocale() -> None:
 
 def testAScriptTotalsACurrencyColumn() -> None:
     table = readFirstTable("12-number-currency")
-    dollars = [table.cell(address).value for address in ("B1", "C1", "D1")]
+    dollars: list[CurrencyAmount] = []
+    for address in ("B1", "C1", "D1"):
+        value = table.cell(address).value
+        assert isinstance(value, CurrencyAmount)
+        dollars.append(value)
     assert sum(dollars[1:], dollars[0]) == CurrencyAmount(Decimal("3703.5"), "USD")
 
 

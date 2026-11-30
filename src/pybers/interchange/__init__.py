@@ -130,7 +130,8 @@ def buildFormPart(tree: Tree, path: str) -> JsonFormPart:
             return color
         case TypefacesJsonForm(typefaces=typefaces):
             return typefaces
-    raise composeFormRefusal(path, "holds no part of a document")
+        case _:
+            raise composeFormRefusal(path, "holds no part of a document")
 
 
 def buildJsonForm(subject: object, extent: CellRangeLike | None) -> object:

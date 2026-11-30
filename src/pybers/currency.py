@@ -23,6 +23,7 @@ import functools
 import re
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import override
 
 from pybers.errors import PybersError, composeChoiceRefusal, composeRefusal
 
@@ -121,6 +122,7 @@ class CurrencyAmount:
                 "Write it as three capital letters, such as 'EUR'",
             ))
 
+    @override
     def __str__(self) -> str:
         return f"{self.amount} {self.currency}"
 

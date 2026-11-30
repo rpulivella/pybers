@@ -202,7 +202,9 @@ def testJsonIsTheFormOfEachCellWrittenAndReadsBack(working: Path) -> None:
     )
     form = json.loads(result.stdout, parse_float=Decimal)
     assert form[0]["table"]["cells"][0]["value"] == Decimal("1.50")
-    (cell,) = pybers.parseJsonForm(result.stdout)
+    parsed = pybers.parseJsonForm(result.stdout)
+    assert isinstance(parsed, list)
+    (cell,) = parsed
     assert isinstance(cell, pybers.Cell) and cell.value == Decimal("1.50")
 
 

@@ -250,16 +250,20 @@ def testEveryReferenceInEveryDocumentResolvesOnTheGrid() -> None:
                 if reference.broken:
                     continue
                 for axis, line in (
-                    ("column", reference.column and reference.column.resolve(host.col)),
-                    ("row", reference.row and reference.row.resolve(host.row)),
+                    ("column", None if reference.column is None
+                     else reference.column.resolve(host.col)),
+                    ("row", None if reference.row is None
+                     else reference.row.resolve(host.row)),
                 ):
                     if line is not None:
                         assert line >= 1, f"{path.name} {host} {axis}"
                         checked += 1
             for extent in cell.formula.ranges:
                 for axis, span in (
-                    ("columns", extent.columns and extent.columns.resolve(host.col)),
-                    ("rows", extent.rows and extent.rows.resolve(host.row)),
+                    ("columns", None if extent.columns is None
+                     else extent.columns.resolve(host.col)),
+                    ("rows", None if extent.rows is None
+                     else extent.rows.resolve(host.row)),
                 ):
                     if span is not None:
                         assert min(span) >= 1, f"{path.name} {host} {axis}"

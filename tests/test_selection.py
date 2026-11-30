@@ -62,6 +62,17 @@ def listWritten(selection: tuple[pybers.SelectionMatch, ...]) -> list[str]:
     return [str(each) for each in selection]
 
 
+def listCellAddresses(
+    selection: tuple[pybers.SelectionMatch, ...]
+) -> list[pybers.CellAddress]:
+    """Return the address of each match of a selection, every one a cell."""
+    addresses: list[pybers.CellAddress] = []
+    for each in selection:
+        assert isinstance(each, pybers.CellReference)
+        addresses.append(each.address)
+    return addresses
+
+
 # AC 01, 05.i
 
 def testComponentsFillThePositionsFromTheLeft(ledger: pybers.Document) -> None:
@@ -172,7 +183,7 @@ def testEachAttributeIsMappedOnceToTheFieldItReads() -> None:
 def testAPseudoClassConditionsOnACellsState(
     ledger: pybers.Document, selector: str, written: list[str]
 ) -> None:
-    assert [str(each.address) for each in ledger.select(selector)] == written
+    assert [str(each) for each in listCellAddresses(ledger.select(selector))] == written
 
 
 def testAMergedCellIsSelectedAtItsAnchorOnce(ledger: pybers.Document) -> None:
@@ -192,21 +203,21 @@ def testAPositionIsMatchedByPatternCountedFromOne(
     ledger: pybers.Document, pattern: str, rows: list[int]
 ) -> None:
     found = ledger.select(f"Budget::Q1::A:nth-row({pattern})")
-    assert [each.address.row for each in found] == rows
+    assert [each.row for each in listCellAddresses(found)] == rows
 
 
 def testEveryThirdColumnIsSelected() -> None:
     table = pybers.create("en_US").sheet().tableAdd("Wide", 1, 7)
-    assert [each.address.col for each in table.select(":nth-column(3n+1)")] == [
-        1, 4, 7
-    ]
+    assert [
+        each.col for each in listCellAddresses(table.select(":nth-column(3n+1)"))
+    ] == [1, 4, 7]
 
 
 # AC 11
 
 def testANegationRemovesAConditionsCells(ledger: pybers.Document) -> None:
     found = ledger.select("Budget::Q1:not(:empty):not(:header, :footer)")
-    assert [str(each.address) for each in found] == ["B2", "C2", "B3"]
+    assert [str(each) for each in listCellAddresses(found)] == ["B2", "C2", "B3"]
 
 
 def testANegationRemovesNamesFromAComponent(ledger: pybers.Document) -> None:
@@ -217,7 +228,7 @@ def testANegationRemovesNamesFromAComponent(ledger: pybers.Document) -> None:
 
 def testANegationRemovesCellsFromARange(ledger: pybers.Document) -> None:
     found = ledger.select("Budget::Q1::B2:B4:not(B3)")
-    assert [str(each.address) for each in found] == ["B2", "B4"]
+    assert [str(each) for each in listCellAddresses(found)] == ["B2", "B4"]
 
 
 # AC 07

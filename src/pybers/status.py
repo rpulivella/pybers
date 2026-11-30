@@ -20,6 +20,7 @@ __date__ = "2026/11/24"
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import override
 
 ellipsis: str = "…"
 
@@ -36,6 +37,7 @@ class ProgressStep:
         if (self.completed is None) != (self.total is None):
             raise ValueError("A step carries a count and its total together.")
 
+    @override
     def __str__(self) -> str:
         if self.total is None:
             return self.message

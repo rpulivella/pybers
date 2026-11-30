@@ -377,9 +377,10 @@ def testTwoDocumentsCreatedAlikeDifferOnlyInIdentityAndTimestamp(
     for directory in directories:
         directory.mkdir()
     first, second = (readPackage(createSaved(directory)) for directory in directories)
+    unstamped = (0, 0, 0, 0, 0, 0)
 
-    assert [replace(each, dateTime=()) for each in first.members] == [
-        replace(each, dateTime=()) for each in second.members
+    assert [replace(each, dateTime=unstamped) for each in first.members] == [
+        replace(each, dateTime=unstamped) for each in second.members
     ]
     assert readWithoutIdentities(first) == readWithoutIdentities(second)
     assert first.otherMembers[0].data != second.otherMembers[0].data

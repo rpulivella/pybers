@@ -27,7 +27,7 @@ import shutil
 import sys
 from collections.abc import Iterable
 from enum import Enum
-from typing import Any
+from typing import Any, override
 
 import click
 from rich.console import Console, Group, RenderableType
@@ -59,6 +59,7 @@ class PybersArgument(click.Argument):
 class ChoiceOfValues(click.Choice[Any]):
     """A choice among an enum's members, typed and shown by value rather than name."""
 
+    @override
     def normalize_choice(self, choice: object, ctx: click.Context | None) -> str:
         """Match a member by its value, `json`, as it is typed and shown."""
         return super().normalize_choice(
@@ -186,6 +187,7 @@ def writeHelp(
 class PybersCommand(click.Command):
     """A command whose help the one renderer draws."""
 
+    @override
     def format_help(self, ctx: click.Context, formatter: click.HelpFormatter) -> None:
         """Write this command's help through the one renderer."""
         writeHelp(self, ctx, formatter)

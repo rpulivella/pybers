@@ -21,6 +21,8 @@ __email__ = "pybers@richardulivella.com"
 __status__ = "Development"
 __date__ = "2026/10/07"
 
+from typing import override
+
 import click
 
 from pybers.cli._common import CommandSettings
@@ -39,6 +41,7 @@ class PybersGroup(click.Group):
     A file named like a command is reached as `./check`, which names no command.
     """
 
+    @override
     def resolve_command(
         self, ctx: click.Context, args: list[str]
     ) -> tuple[str | None, click.Command | None, list[str]]:
@@ -47,6 +50,7 @@ class PybersGroup(click.Group):
             args = [*defaultCommandArguments, *args]
         return super().resolve_command(ctx, args)
 
+    @override
     def format_help(self, ctx: click.Context, formatter: click.HelpFormatter) -> None:
         """Write the root command's help through the one renderer."""
         writeHelp(self, ctx, formatter)

@@ -39,6 +39,7 @@ __date__ = "2026/09/01"
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
+from typing import override
 
 from pybers.addressing.reference import (
     CellAddress,
@@ -411,6 +412,7 @@ class CellRange:
             for col in range(self.startCol, self.endCol + 1):
                 yield CellAddress(row, col)
 
+    @override
     def __str__(self) -> str:
         """Return the written form, qualified by its table when it names one."""
         if self.table is None:
@@ -461,6 +463,7 @@ class CellRangeList:
         """Return how many ranges this list names."""
         return len(self.ranges)
 
+    @override
     def __str__(self) -> str:
         """Return the written form, so an error message reads as a list."""
         return self.asReference()

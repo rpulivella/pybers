@@ -285,7 +285,7 @@ def findFirstTable(document: pybers.Document) -> pybers.Table:
 
 
 def writeValues(
-    writes: tuple[tuple[str, object], ...],
+    writes: tuple[tuple[str, pybers.CellValue], ...],
 ) -> Callable[[pybers.Document], None]:
     """Return a mutation writing each value into the first table, in order."""
 
@@ -313,7 +313,7 @@ def writeFormulaTexts(
 # ── 11: values written over each kind ───────────────────────────────────────
 
 # Each golden's writes into its measurement, every one of whose cells it changes.
-kindWrites: dict[str, tuple[str, tuple[tuple[str, object], ...]]] = {
+kindWrites: dict[str, tuple[str, tuple[tuple[str, pybers.CellValue], ...]]] = {
     "11-booleans-written-by-pybers": ("90-values-for-booleans", (
         ("A1", True), ("B1", False), ("C1", False), ("D1", True), ("E1", True),
     )),
@@ -387,10 +387,11 @@ def editSharedRange(document: pybers.Document) -> None:
     assert formula is not None
     nodes = list(formula.nodes)
     extent = nodes[0].content
+    assert isinstance(extent, pybers.FormulaRange) and extent.columns is not None
     nodes[0] = dataclasses.replace(
         nodes[0],
         content=dataclasses.replace(
-            extent, columns=dataclasses.replace(extent.columns, end=3)  # type: ignore[union-attr,arg-type]
+            extent, columns=dataclasses.replace(extent.columns, end=3)
         ),
     )
     table.cell("F2").formula = Formula(nodes=tuple(nodes))
@@ -1144,12 +1145,13 @@ def setBandedRows(document: pybers.Document) -> None:
 def editBorderedLines(document: pybers.Document) -> None:
     """Add and remove a row inside a red line, and move an empty bordered cell."""
     sheet = document.sheet()
-    for name, edit, label in (
+    edits: tuple[tuple[str, Callable[[pybers.Table], object], str], ...] = (
         ("Row added", lambda table: table.rowAdd(4),
          "B2:B5 outer-left red, then a row added at 4: the line unbroken over B2:B6"),
         ("Row removed", lambda table: table.rowRemove(4),
          "B2:B5 outer-left red, then row 4 removed: the line unbroken over B2:B4"),
-    ):
+    )
+    for name, edit, label in edits:
         table = sheet.tableAdd(name, rows=7, cols=3)
         document.cellBordersSet(
             f"::{name}::B2:B5", pybers.CellBorderPosition.OUTER_LEFT, width=2,

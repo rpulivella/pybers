@@ -263,10 +263,9 @@ def testRewritingNumbersOwnFormulasReproducesItsRegisters(tmp_path: Path) -> Non
         rewritten.sheet("Sheet 1").table("Table 1").cell(reference).formula = formula
     rewritten.save(tmp_path / "rewritten.numbers")
 
-    rewritten = tmp_path / "rewritten.numbers"
-    assert readRegisters(rewritten, "Sheet 1", "Table 1") == readRegisters(
-        source, "Sheet 1", "Table 1"
-    )
+    assert readRegisters(
+        tmp_path / "rewritten.numbers", "Sheet 1", "Table 1"
+    ) == readRegisters(source, "Sheet 1", "Table 1")
 
 
 def testAFormulaInACreatedTableDeclaresTheCellItReads(tmp_path: Path) -> None:

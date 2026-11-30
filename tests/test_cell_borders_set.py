@@ -28,6 +28,7 @@ import pytest
 import pybers
 from conftest import findDocumentPath
 from pybers import (
+    MIXED,
     CellBorder,
     CellBorderPosition,
     CellBorders,
@@ -38,8 +39,8 @@ from pybers import (
     StrokeEmpty,
     StrokeSolid,
 )
+from pybers.document.sheets import SelectionError
 from pybers.errors import WriteError
-from pybers.selection.matching import SelectionError
 
 named = pybers.FormulaReferenceRelocation.PRESERVE_NAMED_CELL
 gridline = Stroke(width=Decimal("0.35"), color=Color.black, pattern=StrokeSolid())
@@ -56,7 +57,7 @@ positionBlocks: dict[CellBorderPosition, tuple[str, str]] = {
 }
 
 
-def readOwnStrokes(borders: CellBorders) -> tuple[Stroke | None, ...]:
+def readOwnStrokes(borders: CellBorders) -> tuple[Stroke | MIXED | None, ...]:
     """Return the stroke a cell stores on each side, in CSS order."""
     return tuple(
         None if side is None else side.stroke
@@ -66,7 +67,7 @@ def readOwnStrokes(borders: CellBorders) -> tuple[Stroke | None, ...]:
 
 def readBlockStrokes(
     table: pybers.Table, block: str
-) -> list[tuple[Stroke | None, ...]]:
+) -> list[tuple[Stroke | MIXED | None, ...]]:
     """Return each cell of a block's own strokes, in row order."""
     return [
         readOwnStrokes(table.cell(address).borders)
@@ -126,7 +127,7 @@ def test_hidden_states_an_empty_stroke_and_none_removes_both_sides() -> None:
     document.cellBordersSet("::Lines::A1:B2", CellBorderPosition.ALL,
                             style=CellBorderStyle.HIDDEN)
     hidden = table.cell("A1").borders.right
-    assert hidden is not None and hidden.stroke is not None
+    assert hidden is not None and isinstance(hidden.stroke, Stroke)
     assert isinstance(hidden.stroke.pattern, StrokeEmpty)
     document.cellBordersSet("::Lines::A1:B2", CellBorderPosition.ALL, style=None)
     assert all(
@@ -220,5 +221,5 @@ def test_a_move_leaves_a_side_a_neighbor_drew_for_itself() -> None:
     table = pybers.open(findDocumentPath("63d-fill-border-base")).table("Table 1")
     table.cellsMove("D3", "F9", references=named)
     right = table.cell("C3").borders.right
-    assert right is not None and right.stroke is not None
+    assert right is not None and isinstance(right.stroke, Stroke)
     assert right.stroke.width == 3

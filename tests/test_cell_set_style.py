@@ -280,7 +280,7 @@ def testEveryCellStyleReadsBackFromItsTextForm(stem: str) -> None:
 def listStyleCountMismatches(path: Path) -> list[tuple[int, int, int]]:
     """Return each style entry whose refcount differs from the records using it."""
     index = ArchiveIndex(readPackage(path))
-    mismatched = []
+    mismatched: list[tuple[int, int, int]] = []
     for sheet in findRoot(index).sheets:
         for drawable in index.resolve(sheet, tn.SheetArchive).drawable_infos:
             if index.typeOf(drawable) != tableInfoTypeId:
@@ -299,9 +299,10 @@ def listStyleCountMismatches(path: Path) -> list[tuple[int, int, int]]:
     return mismatched
 
 
-def addCopyRows(table: pybers.Table) -> None:
+def addCopyRows(table: pybers.Table) -> pybers.Table:
     """Give a table three more rows beneath its first, room for a copy to land."""
     table.rowAdd(3, 3)
+    return table
 
 
 keep = FormulaReferenceRelocation.PRESERVE_RELATIVE_POSITION
@@ -309,14 +310,12 @@ padded = CellStyle(padding=Decimal(8))
 
 
 @pytest.mark.parametrize(("edit", "expected"), [
-    (lambda table: (
-        addCopyRows(table), table.cellsCopy("B1:C1", "B4", references=keep)
-    ),
+    (lambda table: addCopyRows(table).cellsCopy("B1:C1", "B4", references=keep),
      {"B4": CellStyle(background=yellow), "C4": CellStyle(background=red)}),
-    (lambda table: (addCopyRows(table), table.cellsMove("B1", "B4", references=keep)),
+    (lambda table: addCopyRows(table).cellsMove("B1", "B4", references=keep),
      {"B1": None, "B4": CellStyle(background=yellow)}),
-    (lambda table: (addCopyRows(table), table.cellsFill(
-        "F1", "F3:F5", references=keep, values=CellValueFill.REPEAT_SOURCE_VALUE)),
+    (lambda table: addCopyRows(table).cellsFill(
+        "F1", "F3:F5", references=keep, values=CellValueFill.REPEAT_SOURCE_VALUE),
      {each: CellStyle(padding=Decimal(6)) for each in ("F3", "F4", "F5")}),
     (lambda table: table.rowAdd(1, 1), {"B2": CellStyle(background=yellow)}),
     (lambda table: table.columnAdd(1, 1), {"G1": CellStyle(padding=Decimal(6))}),

@@ -42,7 +42,7 @@ from pybers._persistence import readPackage
 from pybers._persistence.difference import listPackageDifferences
 from pybers._persistence.index import ArchiveIndex
 from pybers._persistence.types import readArchiveTypeId
-from pybers.addressing.reference import ReferenceError as CellReferenceError
+from pybers.addressing import ReferenceError as CellReferenceError
 from pybers.table import MergeRange, Table
 
 importedFixture: Path = findDocumentPath("22e-merge-imported")

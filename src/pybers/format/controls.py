@@ -29,7 +29,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
-from typing import TYPE_CHECKING, ClassVar, final
+from typing import TYPE_CHECKING, ClassVar, final, override
 
 from pybers._family import FamilyMember, checkFamily
 from pybers.currency import CurrencyAmount
@@ -77,6 +77,7 @@ class CellControlCheckbox(CellControlBase):
 
     controlType: ClassVar[CellControlType] = CellControlType.CHECKBOX
 
+    @override
     def showsValue(self, value: CellValue) -> bool:
         """Report that a checkbox shows any value, as a typed value keeps it."""
         return True
@@ -89,6 +90,7 @@ class CellControlStarRating(CellControlBase):
 
     controlType: ClassVar[CellControlType] = CellControlType.STAR_RATING
 
+    @override
     def showsValue(self, value: CellValue) -> bool:
         """Report whether a number lies within the stars, or the value is not one."""
         amount = findRangeAmount(value)
@@ -106,6 +108,7 @@ class CellControlSlider(CellControlBase):
     maximum: Decimal
     increment: Decimal
 
+    @override
     def showsValue(self, value: CellValue) -> bool:
         """Report whether a number lies within the range, or the value is not one."""
         amount = findRangeAmount(value)
@@ -123,6 +126,7 @@ class CellControlStepper(CellControlBase):
     maximum: Decimal
     increment: Decimal
 
+    @override
     def showsValue(self, value: CellValue) -> bool:
         """Report whether a number lies within the range, or the value is not one."""
         amount = findRangeAmount(value)
@@ -139,6 +143,7 @@ class CellControlPopUpMenu(CellControlBase):
     items: tuple[str, ...]
     startsWithFirstItem: bool
 
+    @override
     def showsValue(self, value: CellValue) -> bool:
         """Report whether text is one of the items, or the value is not text."""
         return not isinstance(value, str) or value in self.items
@@ -153,6 +158,7 @@ class CellControlUnknown(CellControlBase):
 
     interactionType: int
 
+    @override
     def showsValue(self, value: CellValue) -> bool:
         """Report that an unmeasured control shows any value, so it is never dropped."""
         return True

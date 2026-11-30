@@ -68,8 +68,8 @@ def testAColorCarriesEveryField() -> None:
     color = Color(ColorSpace.DISPLAY_P3, orange, 0.5, 2)
 
     assert color.colorSpace is ColorSpace.DISPLAY_P3
-    assert color.components == (1.0, 0.5, 0.0)
-    assert (color.alpha, color.headroom) == (0.5, 2.0)
+    assert color.components == (Decimal(1), Decimal("0.5"), Decimal(0))
+    assert (color.alpha, color.headroom) == (Decimal("0.5"), Decimal(2))
 
 
 def testEqualComponentsInDifferentSpacesCompareUnequal() -> None:
@@ -442,7 +442,7 @@ def testATokenNamesAnOpaqueColorAsNumbersStoresIt(
     token: str, color: Color, text: str
 ) -> None:
     assert Color.parse(token) == color
-    assert (str(color), color.alpha) == (text, 1.0)
+    assert (str(color), color.alpha) == (text, Decimal(1))
 
 
 def testABlackTokenIsWhatTheGrayScaleSliderStores() -> None:

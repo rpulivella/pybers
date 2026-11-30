@@ -29,7 +29,7 @@ __status__ = "Development"
 __date__ = "2026/10/22"
 
 from enum import StrEnum
-from typing import TypeAliasType, get_args
+from typing import TypeAliasType, get_args, override
 
 from pybers.errors import composeRefusal
 
@@ -42,6 +42,7 @@ class FamilyMember:
 
     __slots__ = ()
 
+    @override
     def __init_subclass__(cls, **keywords: object) -> None:
         super().__init_subclass__(**keywords)
         # A family's base subclasses FamilyMember directly, and a member its base.

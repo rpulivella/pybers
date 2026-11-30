@@ -77,7 +77,7 @@ def test_theCoveredCellsAreRemovedFromTheTable() -> None:
     table.mergeAdd("A1:B1")
 
     assert len(table.cells) == stored - 1
-    assert pybers.toCellReference("B1") not in table.cells
+    assert pybers.toCellReference("B1").address not in table.cells
 
 
 def test_theAnchorKeepsItsValueAndTheCoveredCellsLoseTheirs() -> None:

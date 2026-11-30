@@ -34,7 +34,7 @@ __date__ = "2026/11/03"
 
 import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, override
 
 from pybers.addressing.text import (
     escapeMarker,
@@ -86,6 +86,7 @@ class SelectorComponent:
             and not self.exclusions
         )
 
+    @override
     def __str__(self) -> str:
         removed = "".join(f":not({each})" for each in self.exclusions)
         return f"{self.pattern}{removed}"
@@ -105,6 +106,7 @@ class SelectorAttribute:
     exact: bool = False
     quoted: bool = False
 
+    @override
     def __str__(self) -> str:
         if self.value is None:
             return f"[{self.name}]"
@@ -121,6 +123,7 @@ class SelectorPseudoClass:
     name: str
     argument: str | None = None
 
+    @override
     def __str__(self) -> str:
         if self.argument is None:
             return f":{self.name}"
@@ -133,6 +136,7 @@ class SelectorNegation:
 
     alternatives: tuple[tuple[SelectorCondition, ...], ...]
 
+    @override
     def __str__(self) -> str:
         written = ", ".join(
             "".join(str(each) for each in compound) for compound in self.alternatives
@@ -151,6 +155,7 @@ class SelectorGroup:
     fromRight: bool = False
     conditions: tuple[SelectorCondition, ...] = ()
 
+    @override
     def __str__(self) -> str:
         written = referenceSeparator.join(str(each) for each in self.components)
         lead = referenceSeparator if self.fromRight else ""
@@ -200,6 +205,7 @@ class Selector:
         )
         return cls(groups, scheme)
 
+    @override
     def __str__(self) -> str:
         return f"{groupSeparator} ".join(str(each) for each in self.groups)
 

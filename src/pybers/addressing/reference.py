@@ -45,7 +45,7 @@ __date__ = "2026/09/01"
 
 import re
 from dataclasses import dataclass, field
-from typing import overload
+from typing import overload, override
 
 from pybers.addressing.text import (
     ReferenceError,
@@ -227,6 +227,7 @@ class CellAddress:
             return self + -other
         return NotImplemented
 
+    @override
     def __str__(self) -> str:
         """Return the address as it is written, `B3`."""
         return f"{toColumnLetter(self.col)}{self.row}"
@@ -288,6 +289,7 @@ class SheetReference:
             ))
         return cls(readReferenceName(parts[0], text))
 
+    @override
     def __str__(self) -> str:
         return escapeSelectorName(self.name)
 
@@ -317,6 +319,7 @@ class TableReference:
             ))
         return buildTableReference(parts, text)
 
+    @override
     def __str__(self) -> str:
         name = escapeSelectorName(self.name)
         if self.sheet is None:
@@ -415,6 +418,7 @@ class CellReference:
         """Return the position as a (row, column) pair, both counted from one."""
         return (self.row, self.col)
 
+    @override
     def __str__(self) -> str:
         """Return the written form, qualified by its table when it names one."""
         if self.table is None:

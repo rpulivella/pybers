@@ -69,8 +69,8 @@ def test_an_inner_line_is_stored_on_both_facing_sides() -> None:
 def test_two_facing_strokes_that_differ_are_reported() -> None:
     right = openTable("63d-fill-border-base").cell("C3").borders.right
     assert right is not None
-    assert right.stroke is not None and right.stroke.width == 3
-    assert right.neighborStroke is not None and right.neighborStroke.width == 5
+    assert isinstance(right.stroke, Stroke) and right.stroke.width == 3
+    assert isinstance(right.neighborStroke, Stroke) and right.neighborStroke.width == 5
     assert right.disagrees
 
 

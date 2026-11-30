@@ -266,7 +266,7 @@ def testFaceAskedForByNeitherOrBothSaysWhich(
     with pytest.raises(pybers.TypefaceError, match=(
         f"A font is asked for by {given} a PostScript name. Give one of them"
     )):
-        typefaces.font(**arguments)  # type: ignore[call-overload]
+        typefaces.font(**arguments)
 
 
 @pytest.mark.parametrize("call", [

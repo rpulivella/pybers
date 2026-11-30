@@ -21,6 +21,7 @@ import pytest
 
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence.pool import EntryPool, ListEntry
+from pybers._persistence.rows import StoredTiles
 from pybers.errors import WriteError
 
 
@@ -114,6 +115,6 @@ def testASpentEntryNoRecordNamesIsRemoved() -> None:
     key = pool.keyFor("Item")
     pool.release(key)
 
-    assert pool.spentRemove([], lambda _: ()) == {key}
+    assert pool.spentRemove(StoredTiles(0, ()), lambda _: ()) == {key}
     assert pool.entryFind(key) is None
     assert pool.keyFind("Item") is None

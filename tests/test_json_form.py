@@ -203,6 +203,7 @@ def testAFormulaWhoseTextLosesItsWhitespaceCarriesItsNodes() -> None:
     cell = next(cell for _, _, cell in document.cellsIterate()
                 if cell.formula is not None
                 and {32, 33} & {node.nodeType for node in cell.formula.nodes})
+    assert cell.formula is not None
     nodes = readTree(pybers.formatJsonForm(cell))["table"]["cells"][0]["formula"]
     assert {32, 33} & {int(node["nodeType"]) for node in nodes["nodes"]}
     readBack = pybers.parseJsonForm(pybers.formatJsonForm(cell))
@@ -223,6 +224,7 @@ def testAFormulaNamingAnotherSheetsTableReadsBackFromItsTableAlone() -> None:
     document = pybers.open(findDocumentPath("20-formula-shapes"))
     cell = next(cell for _, _, cell in document.cellsIterate()
                 if cell.formulaText is not None and "::" in cell.formulaText
+                and cell.formula is not None
                 and not {32, 33} & {node.nodeType for node in cell.formula.nodes})
     text = pybers.formatJsonForm(cell.table)
     readBack = pybers.parseJsonForm(text)

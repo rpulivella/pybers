@@ -151,7 +151,9 @@ def listMessageTexts(path: Path) -> list[str]:
             texts.append(node.value)
         elif isinstance(node, ast.JoinedStr):
             texts.append("".join(
-                part.value if isinstance(part, ast.Constant) else "{}"
+                part.value
+                if isinstance(part, ast.Constant) and isinstance(part.value, str)
+                else "{}"
                 for part in node.values
             ))
     return texts

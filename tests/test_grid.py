@@ -225,7 +225,7 @@ def testANumberedCellHasItsAxesNamed() -> None:
     table = openDocumentTable("20-formula-shapes")
 
     with pytest.raises(TypeError):
-        table.cell(3, 5)  # type: ignore[call-arg, misc]
+        table.cell(3, 5)  # type: ignore[call-arg, arg-type]
 
 
 @pytest.mark.parametrize(
@@ -337,7 +337,7 @@ def testAnUnmergedAnchorSaysNothing() -> None:
 
 
 def testACellWithNoTableAnchorsNothing() -> None:
-    assert Cell(pybers.CellReference(1, 1)).mergeAnchored is None
+    assert Cell(pybers.CellAddress(1, 1)).mergeAnchored is None
 
 
 # ── A merge written with locking markers ─────────────────────────────────────

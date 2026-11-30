@@ -128,9 +128,13 @@ def testMixedLockingIsPerAxisOnOneReference() -> None:
     A single flag per reference cannot represent this, which is why locking is
     two booleans rather than punctuation inside a string.
     """
-    references = openFirstTable("19-formula-dragged").cell("G2").formula.references
+    formula = openFirstTable("19-formula-dragged").cell("G2").formula
+    assert formula is not None
+    references = formula.references
     assert len(references) == 2
     column, row = references[0], references[1]
+    assert column.column is not None and column.row is not None
+    assert row.column is not None and row.row is not None
     assert (column.column.absolute, column.row.absolute) == (True, False)
     assert (row.column.absolute, row.row.absolute) == (False, True)
 
@@ -144,15 +148,18 @@ def testRelativeReferenceResolvesAgainstTheCellHoldingIt() -> None:
     why moving a formula needs no rewriting at all.
     """
     table = openFirstTable("19-formula-dragged")
-    second = table.cell("G2").formula.references
-    third = table.cell("G3").formula.references
+    secondFormula = table.cell("G2").formula
+    thirdFormula = table.cell("G3").formula
+    assert secondFormula is not None and thirdFormula is not None
+    second = secondFormula.references
+    third = thirdFormula.references
 
     # The locked column stays put while the relative row follows the cell down.
-    assert str(second[0].resolve(pybers.CellReference.parse("G2"))) == "$B1"
-    assert str(third[0].resolve(pybers.CellReference.parse("G3"))) == "$B2"
+    assert str(second[0].resolve(pybers.CellAddress.parse("G2"))) == "$B1"
+    assert str(third[0].resolve(pybers.CellAddress.parse("G3"))) == "$B2"
     # The locked row does not move at all, which is what locking means.
-    assert str(second[1].resolve(pybers.CellReference.parse("G2"))) == "C$1"
-    assert str(third[1].resolve(pybers.CellReference.parse("G3"))) == "C$1"
+    assert str(second[1].resolve(pybers.CellAddress.parse("G2"))) == "C$1"
+    assert str(third[1].resolve(pybers.CellAddress.parse("G3"))) == "C$1"
 
 
 def testCrossTableReferenceNamesItsTargetByIdentity() -> None:
@@ -163,12 +170,14 @@ def testCrossTableReferenceNamesItsTargetByIdentity() -> None:
     has to handle what is written rather than what is allowed.
     """
     table = openFirstTable("20-formula-shapes")
-    reference = table.cell("G11").formula.references[0]
+    formula = table.cell("G11").formula
+    assert formula is not None
+    reference = formula.references[0]
     assert reference.crossTable
     assert reference.tableId
     # Naming by identity is what makes renaming the target table harmless.
     assert not reference.tableId.isspace()
-    assert str(reference.resolve(pybers.CellReference.parse("G11"))) == "A1"
+    assert str(reference.resolve(pybers.CellAddress.parse("G11"))) == "A1"
 
 
 def testASpanOfOneLineOmitsItsEndRatherThanRepeatingIt() -> None:
@@ -178,12 +187,16 @@ def testASpanOfOneLineOmitsItsEndRatherThanRepeatingIt() -> None:
     all. A caller reading `end` directly would see None and have to know the rule;
     reading `last` does not.
     """
-    columns = openFirstTable("20-formula-shapes").cell("A11").formula.ranges[0].columns
+    formula = openFirstTable("20-formula-shapes").cell("A11").formula
+    assert formula is not None
+    columns = formula.ranges[0].columns
     assert columns is not None
     assert columns.end is None, "a one-column span omits its end"
     assert columns.last == columns.begin
 
-    rows = openFirstTable("20-formula-shapes").cell("A11").formula.ranges[0].rows
+    formula = openFirstTable("20-formula-shapes").cell("A11").formula
+    assert formula is not None
+    rows = formula.ranges[0].rows
     assert rows is not None
     assert rows.end is not None and rows.last == rows.end
 
@@ -196,17 +209,21 @@ def testARangeResolvesToAnOrdinaryCellRange() -> None:
     different rectangles in each is the offset rule stated in range vocabulary.
     """
     table = openFirstTable("19-formula-dragged")
-    relativeSecond = table.cell("E2").formula.ranges[0]
-    relativeThird = table.cell("E3").formula.ranges[0]
+    second, third = table.cell("E2").formula, table.cell("E3").formula
+    assert second is not None and third is not None
+    relativeSecond = second.ranges[0]
+    relativeThird = third.ranges[0]
     assert relativeSecond == relativeThird, "one archive, shared"
-    assert str(relativeSecond.resolve(pybers.CellReference.parse("E2"))) == "B1:D1"
-    assert str(relativeThird.resolve(pybers.CellReference.parse("E3"))) == "B2:D2"
+    assert str(relativeSecond.resolve(pybers.CellAddress.parse("E2"))) == "B1:D1"
+    assert str(relativeThird.resolve(pybers.CellAddress.parse("E3"))) == "B2:D2"
 
     # A locked range does not move, and its markers survive into the CellRange.
-    lockedSecond = table.cell("F2").formula.ranges[0]
-    lockedThird = table.cell("F3").formula.ranges[0]
+    second, third = table.cell("F2").formula, table.cell("F3").formula
+    assert second is not None and third is not None
+    lockedSecond = second.ranges[0]
+    lockedThird = third.ranges[0]
     for reference, extent in (("F2", lockedSecond), ("F3", lockedThird)):
-        resolved = extent.resolve(pybers.CellReference.parse(reference))
+        resolved = extent.resolve(pybers.CellAddress.parse(reference))
         assert str(resolved) == "$B$1:$D$1"
 
 
@@ -218,7 +235,7 @@ def testAnUnboundedRangeAxisStaysUnboundedWhenResolved() -> None:
     built rather than read.
     """
     wholeColumn = FormulaRange(columns=Span(begin=2, absolute=True), rows=None)
-    resolved = wholeColumn.resolve(pybers.CellReference.parse("A5"))
+    resolved = wholeColumn.resolve(pybers.CellAddress.parse("A5"))
     assert resolved.rowsUnbounded
     assert not resolved.colsUnbounded
     assert str(resolved) == "$B"
@@ -231,7 +248,9 @@ def testMultiRangeCallCarriesEachRangeSeparately() -> None:
     disturb the other. A walk that stopped at the first range in a node array
     would silently miss the rest of the argument list.
     """
-    ranges = openFirstTable("20-formula-shapes").cell("C11").formula.ranges
+    formula = openFirstTable("20-formula-shapes").cell("C11").formula
+    assert formula is not None
+    ranges = formula.ranges
     assert len(ranges) == 2
     assert all(isinstance(extent, FormulaRange) for extent in ranges)
 
@@ -246,11 +265,13 @@ def testWholeColumnReferenceHasNoRowAtAll() -> None:
     would compare equal to a bounded one spanning the same cells while meaning
     something different.
     """
-    reference = openFirstTable("20-formula-shapes").cell("F11").formula.references[0]
+    formula = openFirstTable("20-formula-shapes").cell("F11").formula
+    assert formula is not None
+    reference = formula.references[0]
     assert reference.column is not None
     assert reference.row is None
     with pytest.raises(FormulaError, match="unbounded"):
-        reference.resolve(pybers.CellReference.parse("F11"))
+        reference.resolve(pybers.CellAddress.parse("F11"))
 
 
 # ── AC 2.ii: a broken reference says so ──────────────────────────────────────
@@ -270,7 +291,7 @@ def testBrokenReferenceReportsBrokenRatherThanColumn32767() -> None:
     assert reference.broken
     assert reference.column is None and reference.row is None
     with pytest.raises(FormulaError, match="broken"):
-        reference.resolve(pybers.CellReference.parse("C1"))
+        reference.resolve(pybers.CellAddress.parse("C1"))
 
 
 # ── AC 3: one cell's formula cannot reach another's ──────────────────────────
@@ -309,7 +330,9 @@ def testReplacingOneCellsFormulaLeavesItsSiblingAlone() -> None:
     table = openFirstTable("19-formula-dragged")
     assert table.cell("E2").formula == table.cell("E3").formula
     table.cell("E2").formula = Formula(nodes=())
-    assert len(table.cell("E3").formula) == 2
+    sibling = table.cell("E3").formula
+    assert sibling is not None
+    assert len(sibling) == 2
 
 
 # ── AC 4: the round trip changes nothing ─────────────────────────────────────
@@ -370,6 +393,7 @@ def testUnrecognizedNodeKeepsItsBytesForRewriting() -> None:
     bytes are what make a rewritten formula safe for the nodes nobody modeled.
     """
     formula = openFirstTable("18-formula-literals").cell("A1").formula
+    assert formula is not None
     operator = formula.nodes[-1]
     assert operator.content is None
     assert not operator.recognized
@@ -438,6 +462,7 @@ def testEverySpilledCellHoldsSpillOfItsAnchor() -> None:
     ]
     assert len(followers) == 5
     for cell in followers:
+        assert cell.formula is not None
         references = cell.formula.references
         assert len(references) == 1
         assert references[0].column is not None and references[0].column.absolute
@@ -453,12 +478,14 @@ def testChangedFormulaIsWrittenAndReadsBackChanged(tmp_path: Path) -> None:
                          tmp_path / "18.numbers")
     document = pybers.open(source)
     cell = document.sheets[0].tables[0].cell("A1")
+    assert cell.formula is not None
     nodes = list(cell.formula.nodes)
     nodes[1] = dataclasses.replace(nodes[1], content=Decimal(5))
     cell.formula = Formula(nodes=tuple(nodes))
     document.save()
 
     after = pybers.open(source).sheets[0].tables[0].cell("A1")
+    assert after.formula is not None
     assert [node.content for node in after.formula] == [
         Decimal(1), Decimal(5), None
     ]
@@ -479,7 +506,9 @@ def testChangingOneSharedFormulaSplitsThePoolRatherThanEditingBoth(
                          tmp_path / "19.numbers")
     document = pybers.open(source)
     table = document.sheets[0].tables[0]
-    nodes = list(table.cell("E2").formula.nodes)
+    original = table.cell("E2").formula
+    assert original is not None
+    nodes = list(original.nodes)
     nodes[-1] = dataclasses.replace(
         nodes[-1], content=FormulaFunctionCall(index=169, argumentCount=1)
     )
@@ -487,8 +516,10 @@ def testChangingOneSharedFormulaSplitsThePoolRatherThanEditingBoth(
     document.save()
 
     after = pybers.open(source).sheets[0].tables[0]
-    assert after.cell("E2").formula.nodes[-1].content == FormulaFunctionCall(169, 1)
-    assert after.cell("E3").formula.nodes[-1].content == FormulaFunctionCall(168, 1)
+    changed, sibling = after.cell("E2").formula, after.cell("E3").formula
+    assert changed is not None and sibling is not None
+    assert changed.nodes[-1].content == FormulaFunctionCall(169, 1)
+    assert sibling.nodes[-1].content == FormulaFunctionCall(168, 1)
 
 
 def testChangedFormulaMarksItsCellForRecalculation(tmp_path: Path) -> None:
@@ -509,6 +540,7 @@ def testChangedFormulaMarksItsCellForRecalculation(tmp_path: Path) -> None:
                 continue
             from pybers._persistence.types import parseArchive
             engine = parseArchive(archive)
+            assert isinstance(engine, tsce.CalculationEngineArchive)
             if not engine.HasField("refs_to_dirty"):
                 continue
             return len(
@@ -524,6 +556,7 @@ def testChangedFormulaMarksItsCellForRecalculation(tmp_path: Path) -> None:
 
     document = pybers.open(source)
     cell = document.sheets[0].tables[0].cell("A1")
+    assert cell.formula is not None
     nodes = list(cell.formula.nodes)
     nodes[1] = dataclasses.replace(nodes[1], content=Decimal(5))
     cell.formula = Formula(nodes=tuple(nodes))
@@ -553,8 +586,10 @@ def testErroredCellReportsErroredAndInventsNoKind() -> None:
         assert cell.formula is not None, "an error cell keeps its formula"
         assert cell.value is None, "and holds no result"
     # The one failure the file explains, and the only one this library may explain.
-    assert errored["C1"].formula.broken
-    assert not errored["B1"].formula.broken
+    broken, failed = errored["C1"].formula, errored["B1"].formula
+    assert broken is not None and failed is not None
+    assert broken.broken
+    assert not failed.broken
 
 
 def testAnOrdinaryFormulaCellIsNotReportedAsErrored() -> None:
@@ -578,7 +613,9 @@ def testTheGoldenFilesHoldWhatTheyClaimTo() -> None:
     changed = pybers.open(
         goldenDirectory / "18-formula-literals-A1-changed.numbers"
     ).sheets[0].tables[0]
-    assert [node.content for node in changed.cell("A1").formula] == [
+    changedFormula = changed.cell("A1").formula
+    assert changedFormula is not None
+    assert [node.content for node in changedFormula] == [
         Decimal(1), Decimal(5), None
     ]
     # The cached result is deliberately stale, since pybers never evaluates.
@@ -587,10 +624,16 @@ def testTheGoldenFilesHoldWhatTheyClaimTo() -> None:
     narrowed = pybers.open(
         goldenDirectory / "19-formula-dragged-F2-narrowed.numbers"
     ).sheets[0].tables[0]
-    assert narrowed.cell("F2").formula.ranges[0].columns.end == 3
+    narrowedFormula = narrowed.cell("F2").formula
+    siblingFormula = narrowed.cell("F3").formula
+    assert narrowedFormula is not None and siblingFormula is not None
+    narrowedColumns = narrowedFormula.ranges[0].columns
+    siblingColumns = siblingFormula.ranges[0].columns
+    assert narrowedColumns is not None and siblingColumns is not None
+    assert narrowedColumns.end == 3
     # The sibling that shares the original archive keeps its own span, which is
     # the whole point of splitting a pooled entry rather than overwriting it.
-    assert narrowed.cell("F3").formula.ranges[0].columns.end == 4
+    assert siblingColumns.end == 4
 
 
 # ── AC 6 and AC 7: attaching and detaching a formula ─────────────────────────
@@ -600,17 +643,18 @@ def readFormulaRecords(path: Path, name: str) -> list[tuple[int, int, int]]:
     """Return (row, column, formula key) for every formula-backed cell of a table."""
     from pybers._generated import TSTArchives_pb2 as tst
     from pybers._persistence import carriesFormula, chooseOffsetUnit, decodeRow
+    from pybers._persistence.cells import findFormulaKeySlot
     from pybers._persistence.index import ArchiveIndex
     from pybers._persistence.types import parseArchive, readArchiveTypeId
-    from pybers.formula._write import findFormulaKeySlot
 
     index = ArchiveIndex(readPackage(path))
     found: list[tuple[int, int, int]] = []
     for archive in list(index.byIdentifier.values()):
         if readArchiveTypeId(archive) != tableInfoTypeId:
             continue
-        model = index.resolve(parseArchive(archive).tableModel,
-                              tst.TableModelArchive)
+        info = parseArchive(archive)
+        assert isinstance(info, tst.TableInfoArchive)
+        model = index.resolve(info.tableModel, tst.TableModelArchive)
         if model.table_name != name:
             continue
         store = model.base_data_store
@@ -646,6 +690,7 @@ def readFormulaCellRegister(path: Path) -> tuple[list[tuple[int, int]], ...]:
         if readArchiveTypeId(archive) != calculationEngineTypeId:
             continue
         engine = parseArchive(archive)
+        assert isinstance(engine, tsce.CalculationEngineArchive)
         for reference in engine.dependency_tracker.formula_owner_dependencies:
             owner = index.resolve(reference, tsce.FormulaOwnerDependenciesArchive)
             if owner.owner_kind != tableOwnerKind:
@@ -732,6 +777,7 @@ def testChangingOneCellsFormulaLeavesTheRegisterAlone(tmp_path: Path) -> None:
 
     document = pybers.open(working)
     cell = document.sheets[0].tables[0].cell("A1")
+    assert cell.formula is not None
     nodes = list(cell.formula.nodes)
     nodes[1] = dataclasses.replace(nodes[1], content=Decimal(9))
     cell.formula = Formula(nodes=tuple(nodes))
@@ -781,6 +827,7 @@ def testAFormulaReachesACellWithNoRecordAtAll(tmp_path: Path) -> None:
     assert after.formula == pybers.open(
         findDocumentPath("18-formula-literals")
     ).sheets[0].tables[0].cell("C1").formula
+    assert after.formula is not None
     call = after.formula.nodes[-1].content
     assert isinstance(call, FormulaFunctionCall)
     # AC 5: the function is named by the numeric index the archive stores.

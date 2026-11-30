@@ -26,6 +26,7 @@ __date__ = "2026/11/10"
 import datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 from test_cell_value_kinds import readFormatEntry
@@ -68,7 +69,7 @@ def readOtherParts(path: Path, address: str) -> dict[tuple[int, int], int | None
             for slot in listReferenceSlots(record.raw) if slot not in shown}
 
 
-def setAndSave(path: Path, address: str, value: object, **parts: object) -> None:
+def setAndSave(path: Path, address: str, value: object, **parts: Any) -> None:
     """Set one cell of the first table and save the document."""
     document = pybers.open(path)
     table = document.sheets[0].tables[0]

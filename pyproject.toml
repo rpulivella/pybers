@@ -62,6 +62,8 @@ dev = [
     "mdit-py-plugins>=0.7.0",
     "ruff>=0.17.6",
     "mypy>=2.4.1",
+    # Stubs for the schema validator the JSON form's tests use.
+    "types-jsonschema>=4.26.0.20261006",
     "types-protobuf>=7.35.1.20261122",
     # Validates every test document's JSON form against the committed schema.
     "jsonschema>=4.26.0",
@@ -155,9 +157,20 @@ known-first-party = ["conftest"]
 # would be describing this codebase inaccurately.
 strict = true
 exclude = ["^src/pybers/_generated/", "^src/pybers/protos/"]
-# Both trees are checked by a bare `mypy`, so nobody has to remember two commands
-# and CI runs one line.
-files = ["src/pybers", "tools"]
+# Every tree is checked by a bare `mypy`, the tests included, so nobody has to remember
+# several commands and CI runs one line.
+files = ["src/pybers", "tools", "tests"]
+# Each file is named as its imports name it: the library under `src`, and the tests'
+# helpers, `conftest` and `golden.builders`, from `tests` as pytest puts it on the path.
+mypy_path = ["src", "tests"]
+explicit_package_bases = true
+# Checks strict leaves off, each measured on 2026-11-28 and fixed rather than excused.
+# `redundant-expr` stays off: it flags every guard refusing a wrong type at the public
+# boundary, which a script author without mypy relies on.
+enable_error_code = [
+    "deprecated", "exhaustive-match", "possibly-undefined", "ignore-without-code",
+    "explicit-override", "truthy-bool", "truthy-iterable", "mutable-override",
+]
 
 [[tool.mypy.overrides]]
 # The generated protobuf modules build their classes at import time through the

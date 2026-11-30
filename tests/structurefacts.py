@@ -162,7 +162,7 @@ def readTableFacts(path: Path) -> dict[str, dict[str, object]]:
             readUuidValue(uids.sorted_column_uids[at])
             for at in uids.column_uid_for_index
         ]
-        hidden = []
+        hidden: list[tuple[int, int]] = []
         for states in model.hidden_states_owner.hidden_states:
             for order, extent in (
                 (rows, states.row_hidden_state_extent),
