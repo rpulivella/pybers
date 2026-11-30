@@ -397,6 +397,7 @@ def readCreatedStyles() -> DocumentStyles:
             cast(tswp.ParagraphStyleArchive, archive).super.name,
             readParagraphStyle(cast(tswp.ParagraphStyleArchive, archive), names.get),
             listed,
+            _overrideCount=cast(tswp.ParagraphStyleArchive, archive).override_count,
         )
         for archive, listed in ((default, False), (base, True))
     ))

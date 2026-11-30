@@ -75,7 +75,6 @@ from pybers.style.typography import (
     ParagraphStyle,
     ParagraphStyleNamed,
     TextAlign,
-    TextStyleBase,
     TypefaceWeight,
 )
 from pybers.typeface.fonts import TypefaceSlant
@@ -303,7 +302,7 @@ def readOptionalDecimal(stated: bool, value: float) -> Decimal | None:
     return findShortestDecimal(value) if stated else None
 
 
-def readTextStyle[StyleT: TextStyleBase](
+def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
     archive: tswp.CharacterStylePropertiesArchive, findName: StyleNameFinder,
     styleClass: type[StyleT],
 ) -> StyleT:
@@ -402,7 +401,8 @@ def readDocumentStyles(index: ArchiveIndex) -> DocumentStyles:
                 if paragraph.super.name and not paragraph.super.is_variation:
                     paragraphs.append(ParagraphStyleNamed(
                         paragraph.super.name, readParagraphStyle(paragraph, findName),
-                        identifier in listedParagraphs,
+                        identifier in listedParagraphs, identifier,
+                        paragraph.override_count,
                     ))
             case typeId if typeId == characterType:
                 character = index.identifierResolve(
@@ -411,7 +411,8 @@ def readDocumentStyles(index: ArchiveIndex) -> DocumentStyles:
                 if character.super.name and not character.super.is_variation:
                     characters.append(CharacterStyleNamed(
                         character.super.name, readCharacterStyle(character, findName),
-                        identifier in listedCharacters,
+                        identifier in listedCharacters, identifier,
+                        character.override_count,
                     ))
     return DocumentStyles(tuple(paragraphs), tuple(characters))
 

@@ -58,7 +58,12 @@ from pybers.style.typography import (
     TextStyleBase,
     TypefaceWeight,
 )
-from pybers.style.typographytext import formatTextStyle
+from pybers.style.typographytext import (
+    TextStyleError,
+    formatTextStyle,
+    parseCharacterStyle,
+    parseParagraphStyle,
+)
 
 __all__ = [
     "CellStyle", "CellStylePaddingSides", "CellStyleProperty", "CellStyleTextWrap",
@@ -70,5 +75,5 @@ __all__ = [
     "StrokePatterned", "StrokeSolid",
     "CharacterStyle", "CharacterStyleNamed", "DocumentStyles", "ParagraphStyle",
     "ParagraphStyleNamed", "TextAlign", "TextStyleBase", "TypefaceWeight",
-    "formatTextStyle",
+    "TextStyleError", "formatTextStyle", "parseCharacterStyle", "parseParagraphStyle",
 ]

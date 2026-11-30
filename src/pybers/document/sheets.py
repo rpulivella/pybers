@@ -21,6 +21,7 @@ learn by being wrong:
   is handled rather than assumed away.
 
 UPDATES
+2026-11-30  `paragraphStyleAdd` and `characterStyleAdd`, for PYB-268.
 2026-11-26  `styles`, the named paragraph and character styles, for PYB-268.
 2026-11-24  `save` takes `onProgress`, and a skipped cell is a `PartSkip`, for
             PYB-319.
@@ -127,7 +128,15 @@ from pybers.style.cells import (
     updateCellStyles,
 )
 from pybers.style.strokes import StrokeError
-from pybers.style.typography import DocumentStyles
+from pybers.style.typography import (
+    CharacterStyle,
+    CharacterStyleNamed,
+    DocumentStyles,
+    ParagraphStyle,
+    ParagraphStyleNamed,
+    countStatedProperties,
+    updateTextStyle,
+)
 from pybers.table.borders import (
     CellBorderPosition,
     CellBorderStyle,
@@ -227,6 +236,21 @@ def findTableIdentities(
     names |= {table.name: table.identifier for table in local.tables
               if table.identifier}
     return frozendict(names)
+
+
+def refuseStyleName(name: object, held: Sequence[str], kind: str) -> None:
+    """Refuse a style name that is not text, is blank, or one of its kind holds."""
+    if not isinstance(name, str) or not name.strip():
+        raise WriteError(composeRefusal(
+            f"The name {name!r}", f"is not one a {kind} style can take",
+            "Give it some text", nothingWritten,
+        ))
+    if name in held:
+        raise WriteError(composeRefusal(
+            f"The name {name!r}", f"is held by a {kind} style already",
+            "Give another name", nothingWritten,
+        ))
+
 
 @dataclass(slots=True)
 class Sheet:
@@ -731,6 +755,51 @@ class Document:
                 bordersBefore=held, bordersAfter=cell.borders,
             ))
         return CellChanges(tuple(changes))
+
+    def paragraphStyleAdd(
+        self, name: str, properties: ParagraphStyle, *, copyFrom: str
+    ) -> ParagraphStyleNamed:
+        """Create a named paragraph style, every property it leaves None copied from
+        the named paragraph style `copyFrom`, listed in Numbers' paragraph menu."""
+        if not isinstance(properties, ParagraphStyle):
+            raise WriteError(composeRefusal(
+                f"A {type(properties).__name__}", "is not a paragraph style",
+                "Give a `ParagraphStyle`", nothingWritten,
+            ))
+        held = self.styles.paragraphStyles
+        refuseStyleName(name, [each.name for each in held], "paragraph")
+        base = next((each for each in held if each.name == copyFrom), None)
+        if base is None:
+            raise composeChoiceRefusal(
+                WriteError, copyFrom, "a named paragraph style to copy from",
+                [each.name for each in held], nothingWritten,
+            )
+        merged = updateTextStyle(base.properties, properties)
+        # A new property beside the copied ones is one more the style states.
+        added = countStatedProperties(merged) - countStatedProperties(base.properties)
+        named = ParagraphStyleNamed(
+            name, merged, True, _overrideCount=base._overrideCount + added
+        )
+        self.styles = replace(self.styles, paragraphStyles=(*held, named))
+        return named
+
+    def characterStyleAdd(
+        self, name: str, properties: CharacterStyle
+    ) -> CharacterStyleNamed:
+        """Create a named character style stating only `properties`, listed in Numbers'
+        character menu, so the text beneath decides every other."""
+        if not isinstance(properties, CharacterStyle):
+            raise WriteError(composeRefusal(
+                f"A {type(properties).__name__}", "is not a character style",
+                "Give a `CharacterStyle`", nothingWritten,
+            ))
+        held = self.styles.characterStyles
+        refuseStyleName(name, [each.name for each in held], "character")
+        named = CharacterStyleNamed(
+            name, properties, True, _overrideCount=countStatedProperties(properties)
+        )
+        self.styles = replace(self.styles, characterStyles=(*held, named))
+        return named
 
     def tableFind(self, identity: str) -> Table:
         """Return the table a formula reaches by identity, or raise saying which.
