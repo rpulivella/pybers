@@ -1678,6 +1678,16 @@
             }
           ]
         },
+        "lineHeight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TextLineHeight"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "indentFirstLine": {
           "anyOf": [
             {
@@ -2314,6 +2324,31 @@
         "center",
         "right",
         "justify"
+      ]
+    },
+    "TextLineHeight": {
+      "type": "object",
+      "description": "A paragraph's line spacing: a multiple of the font's lines, or points.",
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/TextLineHeightMode"
+        },
+        "amount": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "mode",
+        "amount"
+      ],
+      "additionalProperties": false
+    },
+    "TextLineHeightMode": {
+      "enum": [
+        "lines",
+        "exactly",
+        "at-least",
+        "between"
       ]
     },
     "TypefaceFont": {

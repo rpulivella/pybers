@@ -12,6 +12,7 @@ Reading it back, a typeface must be among the typefaces given, so the font set i
 font asked for.
 
 UPDATES
+2026-11-30  `line-height`, as CSS writes one, for PYB-268.
 2026-11-30  `parseParagraphStyle` and `parseCharacterStyle`, for PYB-268.
 2026-11-26  Written for PYB-268.
 """
@@ -26,7 +27,7 @@ __status__ = "Development"
 __date__ = "2026/11/26"
 
 from collections.abc import Sequence
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
 from pybers.color.colors import Color
@@ -37,6 +38,8 @@ from pybers.style.typography import (
     CharacterStyle,
     ParagraphStyle,
     TextAlign,
+    TextLineHeight,
+    TextLineHeightMode,
     TextStyleBase,
     TypefaceWeight,
     boldWeight,
@@ -101,6 +104,46 @@ def formatFontDeclarations(
     ]
 
 
+def formatLineHeight(lineHeight: TextLineHeight) -> str:
+    """Return a line height as CSS writes one, a keyword before Numbers' other two.
+
+    Lines are CSS's unitless multiple and Exactly its length, and CSS has no At Least
+    or Between, so those take the menu's word before the length.
+    """
+    amount = lineHeight.amount
+    match lineHeight.mode:
+        case TextLineHeightMode.LINES:
+            return str(amount)
+        case TextLineHeightMode.EXACTLY:
+            return formatPoints(amount)
+        case TextLineHeightMode.AT_LEAST | TextLineHeightMode.BETWEEN:
+            return f"{lineHeight.mode} {formatPoints(amount)}"
+
+
+def parseLineHeight(text: str) -> TextLineHeight:
+    """Return the line height `1.2`, `15.5pt`, `at-least 15.5pt` or `between 4pt` is."""
+    words = text.split()
+    if len(words) == 2 and words[0] in (TextLineHeightMode.AT_LEAST,
+                                        TextLineHeightMode.BETWEEN):
+        mode = TextLineHeightMode(words[0])
+        return TextLineHeight(mode, parseLength(words[1], "line-height"))
+    if len(words) == 1 and words[0].endswith("pt"):
+        return TextLineHeight(
+            TextLineHeightMode.EXACTLY, parseLength(words[0], "line-height")
+        )
+    try:
+        lines = Decimal(text.strip())
+    except InvalidOperation:
+        lines = Decimal(0)
+    if len(words) != 1 or not lines.is_finite() or lines <= 0:
+        raise TextStyleError(composeRefusal(
+            f"The line-height {text!r}", "is not a line height",
+            "Give a multiple of lines such as 1.2, or points such as 15.5pt, "
+            "at-least 15.5pt or between 4pt",
+        ))
+    return TextLineHeight(TextLineHeightMode.LINES, lines)
+
+
 def formatTextStyle(
     style: TextStyleBase, typefaces: Typefaces | None = None
 ) -> list[str]:
@@ -116,6 +159,8 @@ def formatTextStyle(
     if isinstance(style, ParagraphStyle):
         if style.textAlign is not None:
             declarations.append(f"text-align: {style.textAlign}")
+        if style.lineHeight is not None:
+            declarations.append(f"line-height: {formatLineHeight(style.lineHeight)}")
         for name, length in (
             ("indent-first-line", style.indentFirstLine),
             ("indent-left", style.indentLeft),
@@ -130,7 +175,7 @@ characterProperties: tuple[str, ...] = (
     "font", "font-family", "font-weight", "font-slant", "font-size", "text-color",
 )
 paragraphProperties: tuple[str, ...] = (
-    "text-align", "indent-first-line", "indent-left", "indent-right",
+    "text-align", "line-height", "indent-first-line", "indent-left", "indent-right",
 )
 # CSS's keyword weights, which choose a font once a typeface is given.
 keywordWeights: frozendict[str, int] = frozendict({"normal": 400, "bold": 700})
@@ -277,7 +322,7 @@ def parseParagraphStyle(
     stated = readDeclarations(
         text, (*characterProperties, *paragraphProperties), "paragraph style"
     )
-    align = stated.get("text-align")
+    align, lineHeight = stated.get("text-align"), stated.get("line-height")
 
     def parseIndent(name: str) -> Decimal | None:
         return None if stated.get(name) is None else parseLength(stated[name], name)
@@ -286,6 +331,7 @@ def parseParagraphStyle(
         **parseCharacterFields(stated, typefaces),
         textAlign=None if align is None
         else parseKeyword("text-align", align, TextAlign),
+        lineHeight=None if lineHeight is None else parseLineHeight(lineHeight),
         indentFirstLine=parseIndent("indent-first-line"),
         indentLeft=parseIndent("indent-left"), indentRight=parseIndent("indent-right"),
     )

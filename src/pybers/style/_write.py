@@ -53,7 +53,7 @@ from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
 from pybers.color._archive import composeColor
 from pybers.color.colors import Color
 from pybers.errors import WriteError, composeRefusal, nothingWritten
-from pybers.style._read import readDocumentStyles, textAligns
+from pybers.style._read import lineHeightModes, readDocumentStyles, textAligns
 from pybers.style.cells import (
     CellStyle,
     CellStyleTextWrap,
@@ -372,6 +372,14 @@ def composeParagraphStyleArchive(
     applyTextStyle(properties, style.char_properties, findIdentifier)
     paragraph = style.para_properties
     applyArchiveFields(paragraph, properties.archiveParagraphFields, findIdentifier)
+    if properties.lineHeight is not None:
+        stored = next(
+            value for value, mode in lineHeightModes.items()
+            if mode is properties.lineHeight.mode
+        )
+        spacing = paragraph.line_spacing
+        spacing.mode = tswp.LineSpacingArchive.LineSpacingModeType.ValueType(stored)
+        spacing.amount = float(properties.lineHeight.amount)
     if properties.textAlign is not None:
         paragraph.alignment = (
             tswp.ParagraphStylePropertiesArchive.TextAlignmentType.ValueType(

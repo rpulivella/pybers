@@ -10,6 +10,7 @@ stores that pybers does not yet name is carried by its archive field name, as pr
 text, so it survives and shows rather than being dropped (findings-04-text.md).
 
 UPDATES
+2026-11-30  `lineHeight`, a paragraph's line spacing, for PYB-268.
 2026-11-30  `font` takes a `TypefaceFont`, a named style carries its archive and its
             override count, for PYB-268.
 2026-11-26  Written for PYB-268.
@@ -51,6 +52,23 @@ class TextAlign(StrEnum):
     CENTER = "center"
     RIGHT = "right"
     JUSTIFY = "justify"
+
+
+class TextLineHeightMode(StrEnum):
+    """How a paragraph's lines are spaced, as Numbers' Spacing menu names each way."""
+
+    LINES = "lines"
+    EXACTLY = "exactly"
+    AT_LEAST = "at-least"
+    BETWEEN = "between"
+
+
+@dataclass(frozen=True, slots=True)
+class TextLineHeight:
+    """A paragraph's line spacing: a multiple of the font's lines, or points."""
+
+    mode: TextLineHeightMode
+    amount: Decimal
 
 
 # CSS treats a weight of 600 or more as bold, where a font's own bold flag agrees.
@@ -133,6 +151,7 @@ class ParagraphStyle(TextStyleBase):
     """
 
     textAlign: TextAlign | None = None
+    lineHeight: TextLineHeight | None = None
     indentFirstLine: Decimal | None = None
     indentLeft: Decimal | None = None
     indentRight: Decimal | None = None
@@ -145,6 +164,7 @@ class ParagraphStyle(TextStyleBase):
         fontSize: Decimal | int | None = None, textColor: Color | None = None,
         archiveFields: frozendict[str, str] = frozendict(),
         textAlign: TextAlign | None = None,
+        lineHeight: TextLineHeight | None = None,
         indentFirstLine: Decimal | int | None = None,
         indentLeft: Decimal | int | None = None,
         indentRight: Decimal | int | None = None,
@@ -155,6 +175,7 @@ class ParagraphStyle(TextStyleBase):
             font, fontWeight, fontSlant, fontSize, textColor, archiveFields
         )
         object.__setattr__(self, "textAlign", textAlign)
+        object.__setattr__(self, "lineHeight", lineHeight)
         for each, length in (
             ("indentFirstLine", indentFirstLine), ("indentLeft", indentLeft),
             ("indentRight", indentRight),
@@ -239,6 +260,7 @@ class DocumentStyles:
 
 __all__ = [
     "CharacterStyle", "CharacterStyleNamed", "DocumentStyles", "ParagraphStyle",
-    "ParagraphStyleNamed", "TextAlign", "TextStyleBase", "TypefaceWeight",
-    "boldWeight", "countStatedProperties", "updateTextStyle",
+    "ParagraphStyleNamed", "TextAlign", "TextLineHeight", "TextLineHeightMode",
+    "TextStyleBase", "TypefaceWeight", "boldWeight", "countStatedProperties",
+    "updateTextStyle",
 ]

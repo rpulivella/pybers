@@ -75,6 +75,8 @@ from pybers.style.typography import (
     ParagraphStyle,
     ParagraphStyleNamed,
     TextAlign,
+    TextLineHeight,
+    TextLineHeightMode,
     TypefaceWeight,
 )
 from pybers.typeface.fonts import TypefaceSlant
@@ -259,6 +261,14 @@ styleClasses: frozendict[int, TextStyleClass] = frozendict({
         tswp.ParagraphStyleArchive, tswp.CharacterStyleArchive, tswp.ListStyleArchive,
     )
 })
+# Each line spacing mode Numbers' Spacing menu offers, by stored value (findings-04).
+spacings = tswp.LineSpacingArchive
+lineHeightModes: frozendict[int, TextLineHeightMode] = frozendict({
+    spacings.kRelativeLineSpacing: TextLineHeightMode.LINES,
+    spacings.kExactLineSpacing: TextLineHeightMode.EXACTLY,
+    spacings.kMinimumLineSpacing: TextLineHeightMode.AT_LEAST,
+    spacings.kSpaceBetweenLineSpacing: TextLineHeightMode.BETWEEN,
+})
 paragraphFieldsNamed: frozenset[str] = frozenset({
     "first_line_indent", "left_indent", "right_indent",
 })
@@ -339,6 +349,25 @@ def readCharacterStyle(
     return readTextStyle(archive.char_properties, findName, CharacterStyle)
 
 
+def readLineHeight(
+    paragraph: tswp.ParagraphStylePropertiesArchive,
+) -> TextLineHeight | None:
+    """Return the line spacing a paragraph states, or None for one pybers carries.
+
+    Only a mode Numbers' Spacing menu offers, with its amount and nothing else, is
+    modeled; any other spacing, an empty one among them, is carried by name.
+    """
+    if not paragraph.HasField("line_spacing"):
+        return None
+    spacing = paragraph.line_spacing
+    mode = lineHeightModes.get(int(spacing.mode))
+    if mode is None or [each.name for each, _ in spacing.ListFields()] not in (
+        ["amount"], ["mode", "amount"],
+    ):
+        return None
+    return TextLineHeight(mode, findShortestDecimal(spacing.amount))
+
+
 def readParagraphStyle(
     archive: tswp.ParagraphStyleArchive, findName: StyleNameFinder
 ) -> ParagraphStyle:
@@ -353,9 +382,13 @@ def readParagraphStyle(
     if stated("alignment") and 0 <= paragraph.alignment < len(textAligns):
         textAlign = textAligns[paragraph.alignment]
         named = named | {"alignment"}
+    lineHeight = readLineHeight(paragraph)
+    if lineHeight is not None:
+        named = named | {"line_spacing"}
     return replace(
         readTextStyle(archive.char_properties, findName, ParagraphStyle),
         textAlign=textAlign,
+        lineHeight=lineHeight,
         indentFirstLine=readOptionalDecimal(
             stated("first_line_indent"), paragraph.first_line_indent
         ),

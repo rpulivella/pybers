@@ -264,3 +264,46 @@ def testAScriptCreatesAParagraphAndACharacterStyle(tmp_path: Path) -> None:
     reopened = pybers.open(tmp_path / "styled.numbers").styles
     assert [each.name for each in reopened.paragraphStyles][-1] == "Heading"
     assert [each.name for each in reopened.characterStyles][-1] == "Book Title"
+
+
+@pytest.mark.parametrize(("text", "lineHeight"), [
+    ("1.2", pybers.TextLineHeight(pybers.TextLineHeightMode.LINES, Decimal("1.2"))),
+    ("15.5pt",
+     pybers.TextLineHeight(pybers.TextLineHeightMode.EXACTLY, Decimal("15.5"))),
+    ("at-least 15.5pt",
+     pybers.TextLineHeight(pybers.TextLineHeightMode.AT_LEAST, Decimal("15.5"))),
+    ("between 4pt",
+     pybers.TextLineHeight(pybers.TextLineHeightMode.BETWEEN, Decimal(4))),
+])
+def testLineHeightReadsEachWayNumbersSpacesLines(
+    text: str, lineHeight: pybers.TextLineHeight
+) -> None:
+    style = pybers.parseParagraphStyle(f"line-height: {text}")
+    assert style.lineHeight == lineHeight
+    assert pybers.formatTextStyle(style) == [f"line-height: {text}"]
+
+
+@pytest.mark.parametrize("text", ["0", "fast", "exactly 3pt", "-1.2"])
+def testLineHeightThatIsNoneOfThemIsRefused(text: str) -> None:
+    with pytest.raises(pybers.TextStyleError, match="is not a line height"):
+        pybers.parseParagraphStyle(f"line-height: {text}")
+
+
+def testPybersBaseSpacesItsLinesExactly() -> None:
+    base = pybers.create("en_US").styles.paragraphStyles[1].properties
+    assert base.lineHeight == pybers.TextLineHeight(
+        pybers.TextLineHeightMode.EXACTLY, Decimal("15.5")
+    )
+
+
+def testCreatedStyleWritesTheLineHeightItStates(tmp_path: Path) -> None:
+    document = pybers.create("en_US")
+    document.paragraphStyleAdd(
+        "Airy", pybers.parseParagraphStyle("line-height: at-least 24pt"),
+        copyFrom="pybers-base",
+    )
+    document.save(tmp_path / "airy.numbers")
+    airy = pybers.open(tmp_path / "airy.numbers").styles.paragraphStyles[-1]
+    assert airy.properties.lineHeight == pybers.TextLineHeight(
+        pybers.TextLineHeightMode.AT_LEAST, Decimal(24)
+    )
