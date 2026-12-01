@@ -26,9 +26,9 @@ jobs:
     # developer's machine, a draft cannot merge, and a skipped job costs nothing.
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    # A run measures in single-digit minutes, and the runner default of 360 would
-    # put one hung job past a third of a free plan's monthly allowance.
-    timeout-minutes: 15
+    # A run measured 15 minutes on 1 December 2026, and the runner default of 360
+    # would put one hung job past a third of a free plan's monthly allowance.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
