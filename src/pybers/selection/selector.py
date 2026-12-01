@@ -14,7 +14,7 @@ follows it, which is why `B2:D9` stays a range.
 
 UPDATES
 2026-12-01  `@paragraph-style::NAME` and `@character-style::NAME` select named
-            styles, for PYB-268.
+            styles, and `@font::NAME` a font a document's styles state, for PYB-268.
 2026-11-24  A value an attribute cannot read is refused saying what it takes, for
             PYB-318.
 2026-11-24  Read against a `SelectorScheme`, a document's unless given, and an
@@ -36,7 +36,7 @@ __date__ = "2026/11/03"
 
 import re
 from dataclasses import dataclass, field
-from typing import Any, override
+from typing import Any, Final, Literal, override
 
 from pybers.addressing.reference import NamedStyleKind
 from pybers.addressing.text import (
@@ -54,6 +54,7 @@ from pybers.errors import (
 )
 from pybers.selection.conditions import (
     documentScheme,
+    fontScheme,
     namedStyleScheme,
     nthPattern,
     pseudoNegation,
@@ -70,6 +71,8 @@ attributePattern: re.Pattern[str] = re.compile(
 )
 quoteEscape: re.Pattern[str] = re.compile(r'\\(.)')
 exactFlag: str = "s"
+# The at-rule selecting the fonts a document's styles state.
+fontAtRule: Final = "font"
 ordinals: frozendict[int, str] = frozendict({2: "third", 3: "fourth"})
 
 
@@ -160,14 +163,15 @@ type SelectorCondition = SelectorAttribute | SelectorPseudoClass | SelectorNegat
 class SelectorGroup:
     """One selector of a comma-separated list: its components and its conditions.
 
-    `atRule` is the kind of named style an `@paragraph-style::Body` group selects,
-    its one component the style's name, and None for a sheet, table or cell.
+    `atRule` is what an `@paragraph-style::Body` or `@font::Avenir-Book` group
+    selects, a kind of named style or a font, its one component the name, and None for
+    a sheet, table or cell.
     """
 
     components: tuple[SelectorComponent, ...]
     fromRight: bool = False
     conditions: tuple[SelectorCondition, ...] = ()
-    atRule: NamedStyleKind | None = None
+    atRule: NamedStyleKind | Literal["font"] | None = None
 
     @override
     def __str__(self) -> str:
@@ -328,7 +332,7 @@ class SelectorParser:
         if self.index >= self.end:
             raise self.fault("is an empty group", "Remove the extra comma")
         if self.scheme is documentScheme and self.startsWith(atMarker):
-            return self.namedStyleGroupParse()
+            return self.atRuleGroupParse()
         fromRight = self.startsWith(referenceSeparator)
         if fromRight:
             self.index += len(referenceSeparator)
@@ -360,32 +364,33 @@ class SelectorParser:
             )
         return SelectorGroup(tuple(components), fromRight, conditions)
 
-    def namedStyleGroupParse(self) -> SelectorGroup:
-        """Return the group selecting named styles, `@paragraph-style::Body`."""
+    def atRuleGroupParse(self) -> SelectorGroup:
+        """Return the group selecting named styles or fonts, `@font::Avenir-Book`."""
         start = self.index
         found = pseudoName.match(self.text, self.index + 1, self.end)
         written = "" if found is None else found.group()
-        kinds = [each.value for each in NamedStyleKind]
-        if written not in kinds:
+        rules = [*(each.value for each in NamedStyleKind), fontAtRule]
+        if written not in rules:
             raise composeChoiceRefusal(
-                SelectorError, f"{atMarker}{written}", "a kind of named style",
-                [f"{atMarker}{each}" for each in kinds],
+                SelectorError, f"{atMarker}{written}", "an at-rule pybers selects",
+                [f"{atMarker}{each}" for each in rules],
             )
         self.index = start + 1 + len(written)
-        self.scheme = namedStyleScheme
+        atRule: NamedStyleKind | Literal["font"] = (
+            fontAtRule if written == fontAtRule else NamedStyleKind(written)
+        )
+        self.scheme = fontScheme if atRule == fontAtRule else namedStyleScheme
         components: tuple[SelectorComponent, ...] = ()
         if self.startsWith(referenceSeparator):
             self.index += len(referenceSeparator)
             components = (self.componentParse(),)
             if self.startsWith(referenceSeparator):
                 raise self.fault(
-                    "begins a second name, and a named style has one",
+                    "begins a second name, and an at-rule selects by one",
                     "Write a `::` inside a name as `\\:\\:`",
                 )
         conditions = self.conditionsParse() if self.index < self.end else ()
-        return SelectorGroup(
-            components, conditions=conditions, atRule=NamedStyleKind(written)
-        )
+        return SelectorGroup(components, conditions=conditions, atRule=atRule)
 
     def componentParse(self) -> SelectorComponent:
         """Return one position's pattern, up to `::`, a condition or the group's end."""
@@ -612,6 +617,7 @@ class SelectorParser:
 
 
 __all__ = [
+    "fontAtRule",
     "Selector",
     "SelectorAttribute",
     "SelectorComponent",

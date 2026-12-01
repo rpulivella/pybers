@@ -95,7 +95,7 @@ def testPatternMatchingNothingSelectsNothing() -> None:
 
 
 def testKindPybersLacksIsRefusedListingTheKinds() -> None:
-    with pytest.raises(pybers.SelectorError, match="@para' is not a kind"):
+    with pytest.raises(pybers.SelectorError, match="@para' is not an at-rule"):
         base.select("@para::Body")
 
 
@@ -105,7 +105,7 @@ def testDocumentConditionOnAStyleIsRefused() -> None:
 
 
 def testSheetIsRefusedASelectorForStyles() -> None:
-    with pytest.raises(pybers.SelectionError, match="which a document holds"):
+    with pytest.raises(pybers.SelectionError, match="selects what a document holds"):
         base.sheet().select("@paragraph-style")
 
 
@@ -123,3 +123,44 @@ def testSheetNameStartingWithTheAtMarkerIsEscapedAndSelected() -> None:
     reference = pybers.SheetReference("@Notes")
     assert str(reference) == "\\@Notes"
     assert document.select(str(reference)) == (reference,)
+
+
+def testFontAtRuleSelectsEachFontTheStylesState() -> None:
+    fonts = base.select("@font")
+    assert pybers.FontReference("HelveticaNeue-Bold") in fonts
+    assert str(fonts[0]).startswith("@font::")
+
+
+def testFontPatternAndExactNameSelectByPostScriptName() -> None:
+    assert base.select("@font::HelveticaNeue-Bold") == (
+        pybers.FontReference("HelveticaNeue-Bold"),
+    )
+    assert all(str(each).startswith("@font::HelveticaNeue")
+               for each in base.select("@font::HelveticaNeue*"))
+
+
+def testFontNoStyleStatesIsRefusedStatingTheClosest() -> None:
+    with pytest.raises(pybers.SelectionError, match="HelveticaNeue-Bold"):
+        base.select("@font::HelveticaNeue-Bld")
+
+
+def testStyleDependentsNameTheCellAndTheRunOfText() -> None:
+    formatted = pybers.formatPartDependents(
+        base.dependentsFind(composeParagraph("Fixture Para"))
+    )
+    assert formatted == ["Sheet 1::Table 1::B1"]
+    assert pybers.formatPartDependents(
+        base.dependentsFind(composeCharacter("Fixture Char"))
+    ) == ["a run of text in Sheet 1::Table 1::C1"]
+
+
+def testFontDependentsIncludeEachNamedStyleStatingIt() -> None:
+    dependents = base.dependentsFind(pybers.FontReference("HelveticaNeue-Bold"))
+    assert pybers.PartDependent(
+        pybers.PartDependentKind.NAMED_STYLE, composeParagraph("Fixture Para")
+    ) in dependents
+
+
+def testStyleOfADocumentNeverSavedHasNoDependents() -> None:
+    created = pybers.create("en_US")
+    assert created.dependentsFind(composeParagraph("Default")) == ()

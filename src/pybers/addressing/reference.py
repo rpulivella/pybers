@@ -16,6 +16,7 @@ why each carries its own guard:
   reverse, so a single flag per reference cannot represent what Numbers stores.
 
 UPDATES
+2026-12-01  `FontReference`, a font a document's styles state, for PYB-268.
 2026-12-01  `NamedStyleReference`, a named style by its kind and name, for
             PYB-268.
 2026-11-18  A reference prints each name escaped and parses through `addressing.text`,
@@ -329,6 +330,19 @@ class NamedStyleReference:
     def __str__(self) -> str:
         return composeReferenceText(
             f"{atMarker}{self.kind}", escapeSelectorName(self.name)
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class FontReference:
+    """A font a document's styles state, by PostScript name, `@font::Avenir-Book`."""
+
+    postScriptName: str
+
+    @override
+    def __str__(self) -> str:
+        return composeReferenceText(
+            f"{atMarker}font", escapeSelectorName(self.postScriptName)
         )
 
 

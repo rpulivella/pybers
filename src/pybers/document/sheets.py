@@ -23,6 +23,8 @@ learn by being wrong:
 UPDATES
 2026-11-30  `paragraphStyleRemove` and `characterStyleRemove`, for PYB-268.
 2026-11-30  Update and Rename for both kinds of named style, for PYB-268.
+2026-12-01  `dependentsFind`, every part relying on a named style or a font, which
+            a removal's refusal reads, for PYB-268.
 2026-12-01  A style name several styles carry is refused, for PYB-268.
 2026-12-01  `paragraphStyleAdd` takes its source style as `source`, for PYB-268.
 2026-11-30  `paragraphStyleAdd` and `characterStyleAdd`, for PYB-268.
@@ -99,6 +101,9 @@ from pybers.absence import UNCHANGED
 from pybers.addressing.reference import (
     CellAddress,
     CellReference,
+    FontReference,
+    NamedStyleKind,
+    NamedStyleReference,
     SheetReference,
     TableReference,
     lastColumn,
@@ -131,6 +136,11 @@ from pybers.style.cells import (
     findCellStyleRefusal,
     findUnwritablePart,
     updateCellStyles,
+)
+from pybers.style.dependents import (
+    PartDependent,
+    PartDependentKind,
+    formatPartDependents,
 )
 from pybers.style.strokes import StrokeError
 from pybers.style.typography import (
@@ -1004,17 +1014,57 @@ class Document:
             return
         if removed._identifier is None or replacement is not None:
             return
-        from pybers._persistence.index import ArchiveIndex
-        from pybers.style._remove import listStyleUsers
-
-        users = listStyleUsers(ArchiveIndex(self._package), removed._identifier)
-        if users:
+        reference = NamedStyleReference(
+            NamedStyleKind.PARAGRAPH if kind == "paragraph"
+            else NamedStyleKind.CHARACTER, removed.name,
+        )
+        dependents = self.dependentsFind(reference)
+        if dependents:
             raise WriteError(composeRefusal(
                 f"The {kind} style {removed.name!r}",
-                f"is used by {formatChoiceList(users)}",
+                f"is used by {formatChoiceList(formatPartDependents(dependents))}",
                 f"Give another {kind} style as its replacement, as Numbers requires",
                 nothingWritten,
             ))
+
+    def dependentsFind(
+        self, reference: NamedStyleReference | FontReference
+    ) -> tuple[PartDependent, ...]:
+        """Return every part relying on a named style or a font, each once.
+
+        A style or a font no saved archive holds yet has only the named styles of the
+        model as dependents.
+        """
+        # Imported here, as `save` imports the writer, so the model loads alone.
+        from pybers._persistence.index import ArchiveIndex
+        from pybers.style._dependents import listFontDependents, listStyleDependents
+
+        index = None if self._package is None else ArchiveIndex(self._package)
+        found: list[PartDependent] = []
+        if isinstance(reference, FontReference):
+            for kind, held in (
+                (NamedStyleKind.PARAGRAPH, self.styles.paragraphStyles),
+                (NamedStyleKind.CHARACTER, self.styles.characterStyles),
+            ):
+                found += [
+                    PartDependent(
+                        PartDependentKind.NAMED_STYLE,
+                        NamedStyleReference(kind, each.name),
+                    )
+                    for each in held if each.properties.font == reference.postScriptName
+                ]
+            if index is not None:
+                found += listFontDependents(index, reference.postScriptName)
+        elif index is not None:
+            held = (
+                self.styles.paragraphStyles
+                if reference.kind is NamedStyleKind.PARAGRAPH
+                else self.styles.characterStyles
+            )
+            for each in held:
+                if each.name == reference.name and each._identifier is not None:
+                    found += listStyleDependents(index, each._identifier)
+        return tuple(dict.fromkeys(found))
 
     def tableFind(self, identity: str) -> Table:
         """Return the table a formula reaches by identity, or raise saying which.

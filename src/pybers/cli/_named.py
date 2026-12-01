@@ -47,6 +47,8 @@ def findMatchKind(match: pybers.SelectionMatch) -> str:
             return "cell"
         case pybers.CellRange():
             return "range"
+        case pybers.FontReference():
+            return "font"
 
 
 def composeMatchSkip(match: pybers.SelectionMatch) -> pybers.PartSkip:

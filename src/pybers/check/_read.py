@@ -17,6 +17,8 @@ message, because pybers's own read path refers to archives by identifier. Any ot
 error keeps only its type and where pybers raised it.
 
 UPDATES
+2026-12-01  A document's fonts read through `@font`, the walk it shares with
+            `pybers show`, for PYB-268.
 2026-11-26  Each named paragraph and character style is reported, listed ones
             first, for PYB-268.
 2026-11-24  `onProgress` hears a `ProgressStep`, each member, table and font file
@@ -48,16 +50,15 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from .._persistence import NumbersPackage, readPackage
-from .._persistence.index import ArchiveIndex
 from .._persistence.types import readArchiveTypeId
 from ..absence import UNDETERMINED, WITHHELD
+from ..addressing.reference import FontReference
 from ..document._read import readDocument
 from ..document.sheets import Document
 from ..errors import PybersError
 from ..status import ProgressListener, dropProgress
 from ..style.typography import CharacterStyleNamed, ParagraphStyleNamed
 from ..table.cells import Table
-from ..typeface._read import listFontNames
 from ..typeface.typefaces import openTypefaces
 from .environment import readCheckEnvironment
 from .report import (
@@ -173,14 +174,17 @@ def readCheckStyles(
 
 
 def readCheckFonts(
-    package: NumbersPackage, onProgress: ProgressListener
+    document: Document, onProgress: ProgressListener
 ) -> tuple[CheckFont, ...]:
-    """Return each font a document uses, and where pybers knows it."""
+    """Return each font `@font` finds in a document, and where pybers knows it."""
     typefaces = openTypefaces(onProgress=onProgress)
     fonts = []
-    for name in listFontNames(ArchiveIndex(package)):
-        found = typefaces.font(postScriptName=name)
-        fonts.append(CheckFont(name, None if found is None else found.source))
+    for reference in document.select("@font"):
+        assert isinstance(reference, FontReference)
+        found = typefaces.font(postScriptName=reference.postScriptName)
+        fonts.append(CheckFont(
+            reference.postScriptName, None if found is None else found.source
+        ))
     return tuple(fonts)
 
 
@@ -231,7 +235,7 @@ def checkDocument(
     document = opened if isinstance(opened, Document) else None
     sheets = None if document is None else readCheckSheets(document, names)
     styles = None if document is None else document.styles
-    fonts = None if document is None else readCheckFonts(package, report)
+    fonts = None if document is None else readCheckFonts(document, report)
     return Check(
         environment=readCheckEnvironment(),
         savedBy=readSavedVersion(package),

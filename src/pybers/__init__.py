@@ -11,6 +11,8 @@ library-and-CLI/TUI split and first-class named styles from the start. See CLAUD
 the full origin story and design contract.
 
 UPDATES
+2026-12-01  `FontReference`, `PartDependent`, `PartDependentKind`, `FontDependents`
+            and `formatPartDependents`, for PYB-268.
 2026-12-01  `NamedStyleKind` and `NamedStyleReference`, a selected named style,
             for PYB-268.
 2026-11-26  `ParagraphStyle`, `CharacterStyle` and a document's named styles, for
@@ -77,6 +79,7 @@ lazy from pybers.addressing import (
     CellRangeList,
     CellReference,
     CellReferenceLike,
+    FontReference,
     NamedStyleKind,
     NamedStyleReference,
     ReferenceError,
@@ -222,9 +225,12 @@ lazy from pybers.style import (
     FillImage,
     FillNone,
     FillType,
+    FontDependents,
     ParagraphStyle,
     ParagraphStyleChange,
     ParagraphStyleNamed,
+    PartDependent,
+    PartDependentKind,
     Stroke,
     StrokeBrush,
     StrokeCap,
@@ -244,6 +250,7 @@ lazy from pybers.style import (
     TextStyleError,
     TypefaceWeight,
     formatCellStyle,
+    formatPartDependents,
     formatStroke,
     formatTextStyle,
     parseCellStyle,
@@ -342,6 +349,10 @@ __all__ = [
     "CellStyle",
     "CharacterStyle",
     "CharacterStyleChange",
+    "FontDependents",
+    "PartDependent",
+    "PartDependentKind",
+    "formatPartDependents",
     "CharacterStyleNamed",
     "DocumentStyles",
     "ParagraphStyle",
@@ -459,6 +470,7 @@ __all__ = [
     "CellValue",
     "CellValueFill",
     "CellRangeLike",
+    "FontReference",
     "NamedStyleKind",
     "NamedStyleReference",
     "ReferenceError",

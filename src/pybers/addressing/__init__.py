@@ -21,7 +21,8 @@ why each carries its own guard in the module that owns it:
   cannot represent what Numbers stores.
 
 UPDATES
-2026-12-01  `NamedStyleKind` and `NamedStyleReference` exported, for PYB-268.
+2026-12-01  `NamedStyleKind`, `NamedStyleReference` and `FontReference` exported,
+            for PYB-268.
 2026-11-18  `escapeSelectorName` and `referenceSeparator`, from `addressing.text`,
             for PYB-267.
 2026-09-18  `GridEdit`, where lines land after a structural edit, for PYB-17.
@@ -56,6 +57,7 @@ from pybers.addressing.reference import (
     CellOffset,
     CellReference,
     CellReferenceLike,
+    FontReference,
     NamedStyleKind,
     NamedStyleReference,
     SheetReference,
@@ -93,6 +95,7 @@ __all__ = [
     "ReferenceError",
     "escapeSelectorName",
     "referenceSeparator",
+    "FontReference",
     "NamedStyleKind",
     "NamedStyleReference",
     "SheetReference",

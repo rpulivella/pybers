@@ -8,7 +8,8 @@ A condition selects by what pybers models, never by what a cell holds. An attrib
 is read as an empty cell, so `:empty` reaches the cells a sparse table never stored.
 
 UPDATES
-2026-12-01  `namedStyleScheme`, what a named style is selected by, for PYB-268.
+2026-12-01  `namedStyleScheme` and `fontScheme`, what a named style and a font are
+            selected by, for PYB-268.
 2026-11-24  `documentScheme`, what a document's selector selects from, for PYB-315.
 2026-11-19  `:header` and `:footer` read a cell's sections, for PYB-301.
 2026-11-09  `format=` matches the family a cell is shown with, the one Automatic
@@ -119,6 +120,13 @@ namedStyleScheme: SelectorScheme[ParagraphStyleNamed | CharacterStyleNamed] = (
     )
 )
 
+# What a selector selects a document's fonts by: each PostScript name, exactly.
+fontScheme: SelectorScheme[str] = SelectorScheme(
+    positions=("font",), attributes=frozendict(), pseudoClasses=frozendict(),
+    nameMatch=SelectorNameMatch.EXACT, groupExample="@font::AvenirNext-DemiBold",
+    conditionExamples=("@font::Avenir*",), exclusionExample="Avenir*:not(Avenir-Book)",
+)
+
 
 @functools.cache
 def readNthPattern(argument: str) -> tuple[int, int]:
@@ -183,6 +191,7 @@ def matchPseudoClass(
 
 __all__ = [
     "documentScheme",
+    "fontScheme",
     "namedStyleScheme",
     "matchPseudoClass",
     "matchNth",

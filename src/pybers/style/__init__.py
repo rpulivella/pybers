@@ -26,6 +26,12 @@ from pybers.style.cells import (
     CellStyleTextWrap,
     CellStyleVerticalAlign,
 )
+from pybers.style.dependents import (
+    FontDependents,
+    PartDependent,
+    PartDependentKind,
+    formatPartDependents,
+)
 from pybers.style.fills import Fill, FillGradient, FillImage, FillNone, FillType
 from pybers.style.strokes import (
     Stroke,
@@ -82,4 +88,5 @@ __all__ = [
     "ParagraphStyleNamed", "TextAlign", "TextLineHeight", "TextLineHeightMode",
     "TextStyleBase", "TypefaceWeight",
     "TextStyleError", "formatTextStyle", "parseCharacterStyle", "parseParagraphStyle",
+    "FontDependents", "PartDependent", "PartDependentKind", "formatPartDependents",
 ]

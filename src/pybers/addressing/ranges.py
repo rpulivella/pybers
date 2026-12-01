@@ -46,6 +46,7 @@ from pybers.addressing.reference import (
     CellAddress,
     CellReference,
     CellReferenceLike,
+    FontReference,
     NamedStyleReference,
     SheetReference,
     TableReference,
@@ -474,6 +475,7 @@ class CellRangeList:
 # One thing a selector matches, qualified by its sheet and table.
 type SelectionMatch = (
     SheetReference | TableReference | CellReference | CellRange | NamedStyleReference
+    | FontReference
 )
 
 # What a caller may hand to anything that addresses more than one cell. A plain
