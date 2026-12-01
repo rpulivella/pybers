@@ -15,6 +15,7 @@ __email__ = "pybers@richardulivella.com"
 __status__ = "Development"
 __date__ = "2026/11/30"
 
+from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
 
@@ -138,3 +139,23 @@ def testCharacterStyleGivenToAParagraphUpdateIsRefused() -> None:
         pybers.create("en_US").paragraphStyleUpdate(
             "pybers-base", CharacterStyle(fontSize=9)  # type: ignore[arg-type]
         )
+
+
+@pytest.mark.parametrize("edit", [
+    lambda document: document.paragraphStyleUpdate(
+        "Table Title 1", ParagraphStyle(fontSize=9)
+    ),
+    lambda document: document.paragraphStyleRename("Table Title 1", "Caption 2"),
+    lambda document: document.paragraphStyleRemove("Table Title 1"),
+    lambda document: document.paragraphStyleAdd(
+        "Copy", ParagraphStyle(), source="Table Title 1"
+    ),
+])
+def testNameSeveralStylesCarryIsRefusedWritingNothing(
+    tmp_path: Path, edit: Callable[[pybers.Document], object]
+) -> None:
+    document, _ = openBase(tmp_path)
+    before = document.styles
+    with pytest.raises(pybers.WriteError, match="is carried by 6 paragraph styles"):
+        edit(document)
+    assert document.styles == before

@@ -23,6 +23,7 @@ learn by being wrong:
 UPDATES
 2026-11-30  `paragraphStyleRemove` and `characterStyleRemove`, for PYB-268.
 2026-11-30  Update and Rename for both kinds of named style, for PYB-268.
+2026-12-01  A style name several styles carry is refused, for PYB-268.
 2026-12-01  `paragraphStyleAdd` takes its source style as `source`, for PYB-268.
 2026-11-30  `paragraphStyleAdd` and `characterStyleAdd`, for PYB-268.
 2026-11-26  `styles` holds the named paragraph and character styles, for PYB-268.
@@ -268,13 +269,25 @@ def refuseStyleName(name: object, held: Sequence[str], kind: str) -> None:
 def findStyleNamed[NamedT: (ParagraphStyleNamed, CharacterStyleNamed)](
     held: Sequence[NamedT], name: str, kind: str
 ) -> tuple[int, NamedT]:
-    """Return a named style and its position in `held`, refusing a name none has."""
-    for position, each in enumerate(held):
-        if each.name == name:
-            return position, each
+    """Return a named style and its position in `held`, refusing a name none has.
+
+    A name several styles carry is refused too, since Numbers' themes hold six
+    unlisted `Table Title 1` styles and a name cannot say which (findings-06).
+    """
+    found = [
+        (position, each) for position, each in enumerate(held) if each.name == name
+    ]
+    if len(found) > 1:
+        raise WriteError(composeRefusal(
+            f"The name {name!r}", f"is carried by {len(found)} {kind} styles, so it "
+            "specifies none of them", notDone=nothingWritten,
+        ))
+    if found:
+        return found[0]
     raise composeChoiceRefusal(
-        WriteError, name, f"a named {kind} style", [each.name for each in held],
-        nothingWritten,
+        WriteError, name, f"a named {kind} style", list(dict.fromkeys(
+            each.name for each in held
+        )), nothingWritten,
     )
 
 
@@ -810,12 +823,7 @@ class Document:
             ))
         held = self.styles.paragraphStyles
         refuseStyleName(name, [each.name for each in held], "paragraph")
-        base = next((each for each in held if each.name == source), None)
-        if base is None:
-            raise composeChoiceRefusal(
-                WriteError, source, "a named paragraph style to copy from",
-                [each.name for each in held], nothingWritten,
-            )
+        _, base = findStyleNamed(held, source, "paragraph")
         merged = updateTextStyle(base.properties, properties)
         named = ParagraphStyleNamed(name, merged, True, _overrideCount=(
             base._overrideCount + countAddedProperties(base.properties, merged)
