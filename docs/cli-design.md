@@ -11,7 +11,7 @@ Repetitive or many-step work belongs in a script using the library, which offers
 
 ## Commands
 
-Workflows are top-level verbs. A noun groups verbs only once one resource needs several, as `uv python install` does. Each command answers to one library call.
+Workflows are top-level verbs, each one the [vocabulary](vocabulary.md) defines, and the part a verb acts on is its SELECTOR, so one verb serves every kind of part. `set` replaces a part whole and `update` changes the properties given and keeps the rest, so a command's verb says which it does. Each command answers to one library call.
 
 | Command | What it does |
 | ------- | ------------ |
@@ -19,14 +19,16 @@ Workflows are top-level verbs. A noun groups verbs only once one resource needs 
 | `check FILE` | Whether pybers can read a document. It prints the tree of sheets and tables with each unrecognized cell badged, a count of each kind of named style such as `Paragraph styles: 12 (10 + 2 unlisted)`, and each font the document uses with where pybers finds it. The output is safe to post publicly. `--names` adds each sheet, table and named style's name, badges each unlisted style, and gives each unrecognized cell's address |
 | `show FILE [SELECTOR]` | A whole document, or every part a selector matches, for reading. `show typefaces [SELECTOR]` shows the typefaces pybers knows, and a font file or a folder of them as FILE shows its own |
 | `export FILE [SELECTOR]` | JSON, YAML, CSV or a new `.numbers` document, to stdout or `-o`, never changing FILE |
-| `set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--cell-style-update STYLE] [--cell-style-remove PROPERTY] [--border POSITION ...] [--table-style STYLE]` | The value, the format, the control, the cell style and the borders of every cell a selector matches, or the lines of every table it matches, each optional. `set FILE --locale LOCALE` changes a document's language and region instead |
-| `paragraph-style show\|add\|update\|rename\|remove FILE …` | A document's named paragraph styles, shown or changed one at a time |
-| `character-style show\|add\|update\|rename\|remove FILE …` | A document's named character styles, shown or changed one at a time |
+| `set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--border POSITION ...]` | Replaces the value, the format, the control, the cell style and the borders of every cell a selector matches, each optional and each whole. `set FILE --locale LOCALE` changes a document's language and region instead |
+| `update FILE SELECTOR [--cell-style STYLE] [--table-style STYLE] [--paragraph-style STYLE] [--character-style STYLE]` | Changes each property given on every part a selector matches and keeps every other |
+| `add FILE SELECTOR [--paragraph-style STYLE --source NAME] [--character-style STYLE]` | Creates the part a selector specifies |
+| `rename FILE SELECTOR NEW-NAME` | Gives the one part a selector matches a new name and keeps everything else |
+| `remove FILE SELECTOR [--cell-style-property PROPERTY] [--replacement NAME]` | Removes every part a selector matches, or one property of each |
 | `import [FILE] DATA` | Data brought into FILE in place, into a changed copy at `-o`, or into a new document when no FILE is given |
 | `diff A B` | The cells that differ between two documents |
 | `visinum FILE [ADDRESS]` | The read-only terminal browser |
 
-`check`, `show`, `set`, `paragraph-style`, `character-style` and `visinum` are committed. The rest are the agreed vocabulary, and each gains its options in its own ticket. With no arguments, `pybers` prints its help.
+`check`, `show`, `set`, `update`, `add`, `rename`, `remove` and `visinum` are committed. The rest are the agreed vocabulary, and each gains its options in its own ticket. With no arguments, `pybers` prints its help.
 
 - **The command line is built on [Click](https://click.palletsprojects.com/)**, from the `cli` extra, and `decisions.md` records why.
 - **The default action** comes from a Click `Group` subclass that routes a first argument naming no command to `check --names`. A file named like a command is reached as `./check`.
@@ -36,7 +38,7 @@ Workflows are top-level verbs. A noun groups verbs only once one resource needs 
 
 A command parses its arguments, calls the library once, formats what comes back, and chooses the exit status. Nothing else, so a script and a command never disagree.
 
-- **Selectors** are positional, quoted in the shell, and parsed by the library, the one syntax `library-design.md` sets out under Addresses. A reference a command prints is that syntax, each name escaped, so it pastes back as a selector. Tab completion offers the sheet and table names of the file being typed.
+- **Selectors** are positional, quoted in the shell, and parsed by the library, the one syntax `library-design.md` sets out under Addresses. A reference a command prints is that syntax, each name escaped, so it pastes back as a selector. Tab completion offers the sheet, table and named style names of the file being typed.
 - **A shell enables completion** through the environment variable Click reads, once in its startup file: `eval "$(_PYBERS_COMPLETE=zsh_source pybers)"` for zsh, after `autoload -Uz compinit && compinit` loads zsh's completion system, and `bash_source` or `fish_source` for bash or fish.
 - **A command prints every part a selector matches, each as it prints alone.** `show` prints each part, and `set` each cell it wrote, exactly as `show` prints that part, so a part reads the same whatever reached it. A selector's JSON is always an array of those parts' forms, which `parseJsonForm` reads back.
 - **JSON on stdout reads back, and a diagnostic goes to stderr.** A part a call skipped prints `Skipped:` and its reason on stderr, as `Written:` does, so `--output-format json` never mixes a report into the data.
@@ -59,10 +61,10 @@ A command parses its arguments, calls the library once, formats what comes back,
   pybers set budget.numbers 'Budget::Q3::B2:D9' --border outer --border-style dashed --border-width 1pt --border-color black
   pybers set budget.numbers 'Budget::Q3::B2:D9' --border all --border-style none
   ```
-- **`set --table-style STYLE`** sets the lines of every table a selector matches, STYLE being CSS declarations, one per line a table draws: `body-horizontal-gridlines`, `body-vertical-gridlines`, `header-rows-horizontal-gridlines`, `header-rows-vertical-gridlines`, `header-columns-horizontal-gridlines`, `header-columns-vertical-gridlines`, `footer-rows-horizontal-gridlines`, `footer-rows-vertical-gridlines`, `header-rows-separator`, `header-columns-separator`, `footer-rows-separator` and `table-outline`, each `width style color` or `none`, and `table-title` and `table-outline-title`, each `yes` or `no`, and `banded-rows`, a color or `none`, with `banded-rows-background` setting the color alone. The lines between two header rows, two header columns or two footer rows take a stroke but never `none`, since no Numbers control hides them. A longhand such as `table-outline-color` changes one part of a line. `show` prints a table's style as these declarations, one per line, so a line pastes back, and `hidden` before a stroke or a band's color marks one set to none whose stroke or color is kept.
+- **`update --table-style STYLE`** changes the lines of every table a selector matches, STYLE being CSS declarations, one per line a table draws: `body-horizontal-gridlines`, `body-vertical-gridlines`, `header-rows-horizontal-gridlines`, `header-rows-vertical-gridlines`, `header-columns-horizontal-gridlines`, `header-columns-vertical-gridlines`, `footer-rows-horizontal-gridlines`, `footer-rows-vertical-gridlines`, `header-rows-separator`, `header-columns-separator`, `footer-rows-separator` and `table-outline`, each `width style color` or `none`, and `table-title` and `table-outline-title`, each `yes` or `no`, and `banded-rows`, a color or `none`, with `banded-rows-background` setting the color alone. The lines between two header rows, two header columns or two footer rows take a stroke but never `none`, since no Numbers control hides them. A longhand such as `table-outline-color` changes one part of a line. `show` prints a table's style as these declarations, one per line, so a line pastes back, and `hidden` before a stroke or a band's color marks one set to none whose stroke or color is kept.
 
   ```bash
-  pybers set budget.numbers 'Budget::Q3' --table-style 'body-vertical-gridlines: none; body-horizontal-gridlines: 0.5pt solid #8e8e93ff; table-outline: 1pt dashed black'
+  pybers update budget.numbers 'Budget::Q3' --table-style 'body-vertical-gridlines: none; body-horizontal-gridlines: 0.5pt solid #8e8e93ff; table-outline: 1pt dashed black'
   ```
 - **A cell outside its table** is refused, specifying the table's size, unless `--extend` grows the table to hold it.
 
@@ -87,29 +89,25 @@ A style names a font, and a person finds the font before writing the style, so `
 
 ## Named styles
 
-A named style is a resource with several verbs, so its kind is a noun grouping them, as `uv python install` groups its verbs. Each verb is one library call.
+A named style is selected as `@paragraph-style::NAME` or `@character-style::NAME`, the form `library-design.md` sets out under Addresses, and the verbs act on it as on any other part.
 
 ```
-pybers paragraph-style show   FILE [NAME]                         document.styles
-pybers paragraph-style add    FILE NAME STYLE --source NAME       document.paragraphStyleAdd
-pybers paragraph-style update FILE NAME STYLE                     document.paragraphStyleUpdate
-pybers paragraph-style rename FILE NAME NEW-NAME                  document.paragraphStyleRename
-pybers paragraph-style remove FILE NAME [--replacement NAME]      document.paragraphStyleRemove
+pybers show   FILE '@paragraph-style'                                          every paragraph style
+pybers show   FILE '@paragraph-style::Body'                                    one
+pybers add    FILE '@paragraph-style::Heading Fira' --paragraph-style STYLE --source Body
+pybers update FILE '@paragraph-style::Body' --paragraph-style STYLE
+pybers rename FILE '@character-style::Book Title' 'Title Italic'
+pybers remove FILE '@paragraph-style::Old Body' [--replacement Body]
 ```
 
-- **`character-style` takes the same verbs.** Its `add` takes no `--source`, since a character style states only what it changes.
 - **STYLE is the style's CSS text form**, the declarations `show` prints, so a printed style pastes back: `'font-family: Fira Sans; font-weight: 600; font-size: 18pt'`. A font is chosen among the typefaces `show typefaces` lists, and `--typefaces PATH` chooses among the fonts of a font file or a folder instead, as `show` reads one as FILE.
-- **`show` prints each style of its kind exactly as `pybers show FILE` prints it**, listed styles first and each unlisted one badged `UNLISTED`, and a NAME narrows it to that style.
-- **A writing verb prints the style as `show` prints it, then `Written:`**, through `pybers.cli._common`, and `remove` prints the style it removed. `-o NEW` and `--preview` work as they do for every writing verb, and an `update` or a `rename` that changes nothing writes nothing and says so.
-- **`remove` without `--replacement` is refused while the style is in use**, naming each part using it, as the library refuses. Numbers asks for a replacement there, and a command never prompts.
-- **`--output-format json`** prints the style's JSON form, and `show` an array of them.
-
-```bash
-pybers paragraph-style show report.numbers Body
-pybers paragraph-style add report.numbers 'Heading Fira' 'font-family: Fira Sans; font-weight: 600; font-size: 18pt' --source pybers-base
-pybers paragraph-style remove report.numbers 'Old Body' --replacement Body
-pybers character-style rename report.numbers 'Book Title' 'Title Italic'
-```
+- **The option is the part changed**, as on every verb, so `--paragraph-style` changes a named paragraph style's own declarations here and a cell's paragraph style where the selector matches cells.
+- **`add` takes one exact name**, refusing a pattern, and a paragraph style takes `--source NAME`, the named paragraph style supplying each property STYLE leaves unstated. A character style takes no source, since it states only what it changes.
+- **`update` changes every style a pattern matches**, and reports each part matched that is not a style of that kind as skipped, as every verb reports a part outside its reach.
+- **`rename` takes exactly one match**, and NEW-NAME is a name, never a selector.
+- **`remove` without `--replacement` is refused while the style is in use**, naming each part using it, as the library refuses. Numbers asks for a replacement there, and a command never prompts. `--replacement` is a name of the same kind.
+- **A style prints as a part**: `Paragraph style: @paragraph-style::Body`, its reference so it pastes back, an `UNLISTED` badge where Numbers' style menu does not list it, then each declaration under `Properties:`. A writing verb prints each style it changed, then `Written:`, and `remove` prints each style it removed.
+- **`--output-format json`** prints an array of each style's own JSON form, which `parseJsonForm` reads back.
 
 ## Formulas
 
