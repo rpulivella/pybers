@@ -148,3 +148,15 @@ def testShowJsonOfAFontReadsBack(working: Path) -> None:
     [shown] = pybers.parseJsonForm(result.stdout)  # type: ignore[misc]
     assert isinstance(shown, pybers.FontDependents)
     assert shown.font == "HelveticaNeue-Bold"
+
+
+def testRemovePrintsTheDependentsTheStyleHad(working: Path) -> None:
+    result = runPybers(
+        "remove", working, "@paragraph-style::Fixture Para", "--replacement", "Body"
+    )
+    assert "  Dependents:\n    Sheet 1::Table 1::B1" in result.stdout
+
+
+def testShowSaysHowManyStylesCarryASharedName(working: Path) -> None:
+    shown = runPybers("show", working, "@paragraph-style::Table Title 1").stdout
+    assert "carried by 6 styles" in shown.splitlines()[0]

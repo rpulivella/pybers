@@ -93,6 +93,7 @@ def runRemove(
                 selector, pybers.CellStyleProperty(cellStyleProperty), extend=extend
             )
         removed: list[ShownPart] = []
+        reassigned: dict[str, tuple[pybers.PartDependent, ...]] = {}
         skipped: list[pybers.PartSkip] = []
         for match in matches:
             match match:
@@ -100,7 +101,9 @@ def runRemove(
                     ambiguous = findAmbiguousSkip(document, match)
                     if ambiguous is not None:
                         skipped.append(ambiguous)
-                    elif kind is pybers.NamedStyleKind.PARAGRAPH:
+                        continue
+                    reassigned[str(match)] = document.dependentsFind(match)
+                    if kind is pybers.NamedStyleKind.PARAGRAPH:
                         removed.append(
                             document.paragraphStyleRemove(match.name, replacement)
                         )
@@ -125,7 +128,7 @@ def runRemove(
             document.save(target, onProgress=onProgress)
     printCellChanges(
         document, pybers.CellChanges(changes.changes, tuple(skipped)), removed,
-        outputFormat,
+        outputFormat, reassigned,
     )
     statusConsole.print(composeOutcome(changed, target, "already clear"))
 

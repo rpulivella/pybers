@@ -2,7 +2,7 @@
 """\
 A table style as text: each line, flag, band and section box as a CSS declaration.
 
-What `pybers show` prints and `pybers set --table-style` reads, so a table's style
+What `pybers show` prints and `pybers update --table-style` reads, so a table's style
 pastes back. A line's longhand, such as `table-outline-color`, changes one part, and a
 section's box is one declaration per property, such as `header-rows-padding`, each
 value written as `--cell-style` writes it.

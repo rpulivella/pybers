@@ -164,3 +164,11 @@ def testFontDependentsIncludeEachNamedStyleStatingIt() -> None:
 def testStyleOfADocumentNeverSavedHasNoDependents() -> None:
     created = pybers.create("en_US")
     assert created.dependentsFind(composeParagraph("Default")) == ()
+
+
+def testDependentsWalkReportsItsStepOnceAndThenReusesTheMap() -> None:
+    document = pybers.open(findDocumentPath("105-named-styles-base"))
+    heard: list[pybers.ProgressStep] = []
+    document.dependentsFind(composeParagraph("Body"), onProgress=heard.append)
+    document.dependentsFind(composeParagraph("Title"), onProgress=heard.append)
+    assert [each.message for each in heard] == ["finding what relies on each part…"]

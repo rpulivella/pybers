@@ -51,6 +51,7 @@ __email__ = "pybers@richardulivella.com"
 __status__ = "Development"
 __date__ = "2026/10/20"
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -85,6 +86,7 @@ borderStyles: tuple[str, ...] = ("solid", "dashed", "dotted", "hidden")
 def printCellChanges(
     document: pybers.Document, changes: pybers.CellChanges, parts: list[ShownPart],
     outputFormat: OutputFormat,
+    removed: Mapping[str, Sequence[pybers.PartDependent]] | None = None,
 ) -> None:
     """Print each cell changed once and each other part as `show` does, then skips."""
     shown: list[ShownPart] = [
@@ -93,7 +95,7 @@ def printCellChanges(
         if reference.table is not None
     ]
     printResult([*shown, *parts], outputFormat,
-                lambda each: formatShownParts(each, document))
+                lambda each: formatShownParts(each, document, removed))
     for skip in changes.skipped:
         statusConsole.print(formatSkip(skip))
 

@@ -129,7 +129,12 @@ from pybers.format.controls import CellControl
 from pybers.format.formats import CellFormat, CellFormatAutomatic, CellFormatConflict
 from pybers.formula.syntax import formulaQualifierSeparator
 from pybers.geometry import Position
-from pybers.status import PartSkip, ProgressListener, dropProgress
+from pybers.status import (
+    PartSkip,
+    ProgressListener,
+    composeProgressStep,
+    dropProgress,
+)
 from pybers.style.cells import (
     CellStyle,
     CellStyleProperty,
@@ -179,10 +184,12 @@ from pybers.timezone import TimeZoneLike, machineTimeZone, toTimeZone
 if TYPE_CHECKING:
     # Guarded so that importing the model never drags in the persistence layer.
     from pybers._persistence import NumbersPackage
+    from pybers._persistence.index import ArchiveIndex
     from pybers.document.locale import LocaleChange
     from pybers.document.references import ReferenceLocation
     from pybers.selection.matching import SelectionMatch
     from pybers.selection.selector import SelectorLike
+    from pybers.style._dependents import ReferenceMap
 
 # Given a cell's own style, the style a write assigns it.
 type CellStyleCompose = Callable[[CellStyle | None], CellStyle | None]
@@ -438,6 +445,10 @@ class Document:
         default=blankTableStyle, repr=False, compare=False
     )
     # Applied by the next save, which holds the archives a removal must rewrite.
+    # The package's referrers, read once for every dependents walk until it changes.
+    _references: tuple[
+        NumbersPackage, ArchiveIndex, ReferenceMap
+    ] | None = field(default=None, repr=False, compare=False)
     _styleRemovals: list[tuple[int, str | None]] = field(
         default_factory=list, repr=False, compare=False
     )
@@ -1028,18 +1039,31 @@ class Document:
             ))
 
     def dependentsFind(
-        self, reference: NamedStyleReference | FontReference
+        self, reference: NamedStyleReference | FontReference, *,
+        onProgress: ProgressListener | None = None,
     ) -> tuple[PartDependent, ...]:
         """Return every part relying on a named style or a font, each once.
 
         A style or a font no saved archive holds yet has only the named styles of the
-        model as dependents.
+        model as dependents. `onProgress` hears the walk when the package is read.
         """
         # Imported here, as `save` imports the writer, so the model loads alone.
         from pybers._persistence.index import ArchiveIndex
-        from pybers.style._dependents import listFontDependents, listStyleDependents
+        from pybers.style._dependents import (
+            listFontDependents,
+            listStyleDependents,
+            readReferenceMap,
+        )
 
-        index = None if self._package is None else ArchiveIndex(self._package)
+        index = references = None
+        if self._package is not None:
+            if self._references is None or self._references[0] is not self._package:
+                (onProgress or dropProgress)(
+                    composeProgressStep("finding what relies on each part")
+                )
+                read = ArchiveIndex(self._package)
+                self._references = (self._package, read, readReferenceMap(read))
+            _, index, references = self._references
         found: list[PartDependent] = []
         if isinstance(reference, FontReference):
             for kind, held in (
@@ -1053,9 +1077,11 @@ class Document:
                     )
                     for each in held if each.properties.font == reference.postScriptName
                 ]
-            if index is not None:
-                found += listFontDependents(index, reference.postScriptName)
-        elif index is not None:
+            if index is not None and references is not None:
+                found += listFontDependents(
+                    index, reference.postScriptName, references
+                )
+        elif index is not None and references is not None:
             held = (
                 self.styles.paragraphStyles
                 if reference.kind is NamedStyleKind.PARAGRAPH
@@ -1063,7 +1089,7 @@ class Document:
             )
             for each in held:
                 if each.name == reference.name and each._identifier is not None:
-                    found += listStyleDependents(index, each._identifier)
+                    found += listStyleDependents(index, each._identifier, references)
         return tuple(dict.fromkeys(found))
 
     def tableFind(self, identity: str) -> Table:

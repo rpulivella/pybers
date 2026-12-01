@@ -24,6 +24,7 @@ __status__ = "Development"
 __date__ = "2026/12/01"
 
 from collections.abc import Iterator
+from dataclasses import dataclass
 
 from google.protobuf.message import Message
 
@@ -63,30 +64,57 @@ def iterateReferences(message: Message) -> Iterator[tsp.Reference]:
                 yield from iterateReferences(each)
 
 
-def findHolders(
-    index: ArchiveIndex, target: int
-) -> tuple[dict[int, Message], list[int]]:
-    """Return each parsed archive referring to `target`, and each unparsed one too.
+@dataclass(frozen=True, slots=True)
+class ReferenceMap:
+    """Every archive's referrers, parsed and not, read once for a document's walks."""
+
+    parsed: dict[int, list[int]]
+    unreadable: dict[int, list[int]]
+
+
+def readReferenceMap(index: ArchiveIndex) -> ReferenceMap:
+    """Return the archives referring to each archive, in one pass over the package.
 
     An archive of a type pybers does not parse declares its references in its info,
     so it is found though it cannot be read or rewritten.
     """
-    holders: dict[int, Message] = {}
-    unreadable: list[int] = []
+    parsed: dict[int, list[int]] = {}
+    unreadable: dict[int, list[int]] = {}
     for identifier, archive in index.byIdentifier.items():
-        if identifier == target:
-            continue
         archiveClass = archiveTypes.get(readArchiveTypeId(archive))
         if archiveClass is None:
             info = tspArchive.ArchiveInfo()
             info.ParseFromString(archive.infoBytes)
-            if any(target in each.object_references for each in info.message_infos):
-                unreadable.append(identifier)
-            continue
-        message = index.identifierResolve(identifier, archiveClass)
-        if any(each.identifier == target for each in iterateReferences(message)):
-            holders[identifier] = message
-    return holders, unreadable
+            targets = {
+                target for each in info.message_infos
+                for target in each.object_references
+            }
+            holding = unreadable
+        else:
+            message = index.identifierResolve(identifier, archiveClass)
+            targets = {int(each.identifier) for each in iterateReferences(message)}
+            holding = parsed
+        for target in targets - {identifier}:
+            holding.setdefault(target, []).append(identifier)
+    return ReferenceMap(parsed, unreadable)
+
+
+def findHolders(
+    index: ArchiveIndex, target: int, references: ReferenceMap | None = None
+) -> tuple[dict[int, Message], list[int]]:
+    """Return each parsed archive referring to `target`, and each unparsed one too.
+
+    A save reads the package it is changing, so it passes no map and the references
+    are read as they stand.
+    """
+    found = readReferenceMap(index) if references is None else references
+    holders = {
+        identifier: index.identifierResolve(
+            identifier, archiveTypes[readArchiveTypeId(index.byIdentifier[identifier])]
+        )
+        for identifier in found.parsed.get(target, [])
+    }
+    return holders, list(found.unreadable.get(target, []))
 
 
 def readTableNames(index: ArchiveIndex) -> dict[int, TableReference]:
@@ -137,7 +165,9 @@ def findNamedStyleReference(
     return NamedStyleReference(kind, style.super.name)
 
 
-def listStyleDependents(index: ArchiveIndex, target: int) -> list[PartDependent]:
+def listStyleDependents(
+    index: ArchiveIndex, target: int, references: ReferenceMap
+) -> list[PartDependent]:
     """Return each part relying on a style archive or on a variation of it."""
     root = findRoot(index)
     themeId = int(root.theme.identifier)
@@ -151,7 +181,7 @@ def listStyleDependents(index: ArchiveIndex, target: int) -> list[PartDependent]
         if current in seen:
             continue
         seen.add(current)
-        holders, unreadable = findHolders(index, current)
+        holders, unreadable = findHolders(index, current, references)
         dependents += [
             PartDependent(PartDependentKind.UNREADABLE) for _ in unreadable
         ]
@@ -279,7 +309,9 @@ def iterateTextStyles(
                 pass
 
 
-def listFontDependents(index: ArchiveIndex, font: str) -> list[PartDependent]:
+def listFontDependents(
+    index: ArchiveIndex, font: str, references: ReferenceMap
+) -> list[PartDependent]:
     """Return each named style stating a font, and the dependents of each other one."""
     dependents: list[PartDependent] = []
     for identifier, style in iterateTextStyles(index):
@@ -290,14 +322,16 @@ def listFontDependents(index: ArchiveIndex, font: str) -> list[PartDependent]:
                 PartDependentKind.NAMED_STYLE, findNamedStyleReference(style)
             ))
         else:
-            dependents += listStyleDependents(index, identifier)
+            dependents += listStyleDependents(index, identifier, references)
     return list(dict.fromkeys(dependents))
 
 
 __all__ = [
+    "ReferenceMap",
     "findHolders",
     "iterateReferences",
     "listFontDependents",
     "listFontNames",
     "listStyleDependents",
+    "readReferenceMap",
 ]

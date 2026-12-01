@@ -50,7 +50,7 @@ __status__ = "Development"
 __date__ = "2026/10/27"
 
 import functools
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from itertools import groupby
 from pathlib import Path
 
@@ -170,7 +170,7 @@ def formatTable(table: pybers.Table, indent: int = 0) -> Group:
 def formatTableStyleLines(tableStyle: pybers.TableStyle, indent: int) -> Group:
     """Return a table's lines as CSS declarations, one per line under their label.
 
-    Each line pastes back into `pybers set --table-style`.
+    Each line pastes back into `pybers update --table-style`.
     """
     return formatListed("Table style", pybers.formatTableStyle(tableStyle), indent)
 
@@ -221,19 +221,47 @@ def formatDependents(dependents: Sequence[pybers.PartDependent]) -> RenderableTy
     )
 
 
-def formatNamedStyle(named: NamedStyle, document: pybers.Document) -> Group:
-    """Return a named style's line, its declarations and its dependents."""
+def findDependentsShown(
+    document: pybers.Document,
+    reference: pybers.NamedStyleReference | pybers.FontReference,
+) -> tuple[pybers.PartDependent, ...]:
+    """Return a part's dependents, a spinner showing while the document is walked."""
+    with showProgress() as onProgress:
+        return document.dependentsFind(reference, onProgress=onProgress)
+
+
+def formatNamedStyle(
+    named: NamedStyle, document: pybers.Document,
+    dependents: Sequence[pybers.PartDependent] | None = None,
+) -> Group:
+    """Return a named style's line, its declarations and its dependents.
+
+    `dependents` are the ones it had, for a style just removed, which has none now.
+    """
     declarations = pybers.formatTextStyle(named.properties, readShownTypefaces())
     badge = None if named.listed else formatBadge("unlisted", BadgeLevel.INFO)
     label = (
         "Paragraph style" if isinstance(named, pybers.ParagraphStyleNamed)
         else "Character style"
     )
+    kindStyles = (
+        document.styles.paragraphStyles
+        if isinstance(named, pybers.ParagraphStyleNamed)
+        else document.styles.characterStyles
+    )
+    carrying = sum(each.name == named.name for each in kindStyles)
+    # A name several styles carry specifies none of them, so the line says how many.
+    shared = f"carried by {formatCount(carrying, 'style')}" if carrying > 1 else ""
     return Group(
-        formatSegments(0, label, str(findStyleReference(named)), badge=badge),
+        formatSegments(
+            0, label, str(findStyleReference(named)), shared, badge=badge
+        ),
         formatListed("Properties", declarations, childIndent) if declarations
         else formatFields(childIndent, ("Properties", "none")),
-        formatDependents(document.dependentsFind(findStyleReference(named))),
+        formatDependents(
+            findDependentsShown(document, findStyleReference(named))
+            if dependents is None else dependents
+        ),
     )
 
 
@@ -310,26 +338,39 @@ def findPart(document: pybers.Document, match: pybers.SelectionMatch) -> ShownPa
             )
             return next(each for each in styles if each.name == name)
         case pybers.FontReference(postScriptName=font):
-            return pybers.FontDependents(font, document.dependentsFind(match))
+            return pybers.FontDependents(font, findDependentsShown(document, match))
         case _:
             pass
     raise AssertionError(f"The match {match!r} belongs to no table.")
 
 
-def formatShownPart(part: ShownPart, document: pybers.Document) -> RenderableType:
+def formatShownPart(
+    part: ShownPart, document: pybers.Document,
+    removed: Mapping[str, Sequence[pybers.PartDependent]],
+) -> RenderableType:
     """Return one part as `show` prints it alone, a range as its narrowed table."""
     if isinstance(part, tuple):
         return formatRange(*part)
     if isinstance(part, pybers.ParagraphStyleNamed | pybers.CharacterStyleNamed):
-        return formatNamedStyle(part, document)
+        return formatNamedStyle(
+            part, document, removed.get(str(findStyleReference(part)))
+        )
     if isinstance(part, pybers.FontDependents):
         return formatFontDependents(part)
     return formatPart(part)
 
 
-def formatShownParts(parts: list[ShownPart], document: pybers.Document) -> Group:
-    """Return each part as it prints alone, a blank line between each."""
-    return formatParts([formatShownPart(part, document) for part in parts])
+def formatShownParts(
+    parts: list[ShownPart], document: pybers.Document,
+    removed: Mapping[str, Sequence[pybers.PartDependent]] | None = None,
+) -> Group:
+    """Return each part as it prints alone, a blank line between each.
+
+    `removed` holds, by reference, the dependents each style a call removed had.
+    """
+    return formatParts([
+        formatShownPart(part, document, removed or {}) for part in parts
+    ])
 
 
 def formatFont(font: pybers.TypefaceFont) -> Text:
