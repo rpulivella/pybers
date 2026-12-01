@@ -16,6 +16,8 @@ why each carries its own guard:
   reverse, so a single flag per reference cannot represent what Numbers stores.
 
 UPDATES
+2026-12-01  `NamedStyleReference`, a named style by its kind and name, for
+            PYB-268.
 2026-11-18  A reference prints each name escaped and parses through `addressing.text`,
             and a sheet and a table reference parse their own text, for PYB-267.
 2026-10-27  `splitTableName`, the table a reference or a range names, for
@@ -45,10 +47,12 @@ __date__ = "2026/09/01"
 
 import re
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import overload, override
 
 from pybers.addressing.text import (
     ReferenceError,
+    atMarker,
     composeReferenceText,
     escapeSelectorName,
     quoteReferenceText,
@@ -292,6 +296,27 @@ class SheetReference:
     @override
     def __str__(self) -> str:
         return escapeSelectorName(self.name)
+
+
+class NamedStyleKind(StrEnum):
+    """A kind of named style, as a selector's at-rule writes it."""
+
+    PARAGRAPH = "paragraph-style"
+    CHARACTER = "character-style"
+
+
+@dataclass(frozen=True, slots=True)
+class NamedStyleReference:
+    """A named style, by its kind and its name, `@paragraph-style::Body`."""
+
+    kind: NamedStyleKind
+    name: str
+
+    @override
+    def __str__(self) -> str:
+        return composeReferenceText(
+            f"{atMarker}{self.kind}", escapeSelectorName(self.name)
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

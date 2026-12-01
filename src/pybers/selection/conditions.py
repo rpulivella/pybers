@@ -8,6 +8,7 @@ A condition selects by what pybers models, never by what a cell holds. An attrib
 is read as an empty cell, so `:empty` reaches the cells a sparse table never stored.
 
 UPDATES
+2026-12-01  `namedStyleScheme`, what a named style is selected by, for PYB-268.
 2026-11-24  `documentScheme`, what a document's selector selects from, for PYB-315.
 2026-11-19  `:header` and `:footer` read a cell's sections, for PYB-301.
 2026-11-09  `format=` matches the family a cell is shown with, the one Automatic
@@ -41,6 +42,7 @@ from pybers.table.headers import TableSection
 from pybers.table.kinds import CellKind
 
 if TYPE_CHECKING:
+    from pybers.style.typography import CharacterStyleNamed, ParagraphStyleNamed
     from pybers.table.cell import Cell
     from pybers.table.cells import Table
 
@@ -100,6 +102,21 @@ documentScheme: SelectorScheme[Cell | None] = SelectorScheme(
     pseudoClasses=pseudoClasses, nameMatch=SelectorNameMatch.EXACT,
     groupExample="Q3::B3", conditionExamples=("[kind=number]", ":empty"),
     exclusionExample="Q*:not(Q4)",
+)
+
+# What a selector selects named styles by: each style's name, and whether Numbers'
+# menu lists it. A name matches with its case, as Numbers holds `Body` and `body` as
+# two styles (findings-06-styles.md).
+namedStyleScheme: SelectorScheme[ParagraphStyleNamed | CharacterStyleNamed] = (
+    SelectorScheme(
+        positions=("name",),
+        attributes=frozendict(listed=SelectorAttributeField(
+            lambda named: "yes" if named.listed else "no", ("yes", "no")
+        )),
+        pseudoClasses=frozendict(), nameMatch=SelectorNameMatch.EXACT,
+        groupExample="@paragraph-style::Body", conditionExamples=("[listed=no]",),
+        exclusionExample="Heading*:not(Heading 1)",
+    )
 )
 
 
@@ -166,6 +183,7 @@ def matchPseudoClass(
 
 __all__ = [
     "documentScheme",
+    "namedStyleScheme",
     "matchPseudoClass",
     "matchNth",
     "nthPattern",

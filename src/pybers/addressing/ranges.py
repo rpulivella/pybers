@@ -13,6 +13,7 @@ the same cells, and the two mean different things: one follows the table as it
 grows and the other does not.
 
 UPDATES
+2026-12-01  A selection may match a named style, for PYB-268.
 2026-11-20  `formatEndpoint` writes the text a range parses back, for PYB-309.
 2026-11-19  `resolve` fills a range's unbounded axes, as `slice.indices` does, for
             PYB-301.
@@ -45,6 +46,7 @@ from pybers.addressing.reference import (
     CellAddress,
     CellReference,
     CellReferenceLike,
+    NamedStyleReference,
     SheetReference,
     TableReference,
     absoluteMarker,
@@ -470,7 +472,9 @@ class CellRangeList:
 
 
 # One thing a selector matches, qualified by its sheet and table.
-type SelectionMatch = SheetReference | TableReference | CellReference | CellRange
+type SelectionMatch = (
+    SheetReference | TableReference | CellReference | CellRange | NamedStyleReference
+)
 
 # What a caller may hand to anything that addresses more than one cell. A plain
 # string covers both a single range and a comma-separated list of them.

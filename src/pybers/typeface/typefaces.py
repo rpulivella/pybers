@@ -41,6 +41,7 @@ from pybers.selection.resolver import (
     listPresent,
     matchConditions,
     matchName,
+    matchNoPseudoClass,
     normalizeName,
     placeComponents,
     refuseExactMiss,
@@ -142,11 +143,6 @@ def findSlantRefusal(slant: object) -> str | None:
     return composeRefusal(
         f"The slant {slant!r}", "is not a TypefaceSlant", f"Give one of {choices}"
     )
-
-
-def matchNoPseudoClass(name: str, argument: str | None) -> bool:
-    """Refuse a pseudo-class, since the typefaces' scheme admits none."""
-    raise AssertionError(f"The parser admitted a pseudo-class for a font, {name!r}.")
 
 
 def normalizeTypefaceName(name: str) -> str:

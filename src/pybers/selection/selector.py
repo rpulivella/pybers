@@ -13,6 +13,8 @@ written `Q3\\, draft`. A colon begins a condition only when a condition's name
 follows it, which is why `B2:D9` stays a range.
 
 UPDATES
+2026-12-01  `@paragraph-style::NAME` and `@character-style::NAME` select named
+            styles, for PYB-268.
 2026-11-24  A value an attribute cannot read is refused saying what it takes, for
             PYB-318.
 2026-11-24  Read against a `SelectorScheme`, a document's unless given, and an
@@ -36,7 +38,9 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, override
 
+from pybers.addressing.reference import NamedStyleKind
 from pybers.addressing.text import (
+    atMarker,
     escapeMarker,
     normalizeWrittenText,
     referenceSeparator,
@@ -48,7 +52,12 @@ from pybers.errors import (
     composeTextRefusal,
     formatChoiceList,
 )
-from pybers.selection.conditions import documentScheme, nthPattern, pseudoNegation
+from pybers.selection.conditions import (
+    documentScheme,
+    namedStyleScheme,
+    nthPattern,
+    pseudoNegation,
+)
 from pybers.selection.scheme import SelectorScheme
 
 groupSeparator: str = ","
@@ -149,15 +158,24 @@ type SelectorCondition = SelectorAttribute | SelectorPseudoClass | SelectorNegat
 
 @dataclass(frozen=True, slots=True)
 class SelectorGroup:
-    """One selector of a comma-separated list: its components and its conditions."""
+    """One selector of a comma-separated list: its components and its conditions.
+
+    `atRule` is the kind of named style an `@paragraph-style::Body` group selects,
+    its one component the style's name, and None for a sheet, table or cell.
+    """
 
     components: tuple[SelectorComponent, ...]
     fromRight: bool = False
     conditions: tuple[SelectorCondition, ...] = ()
+    atRule: NamedStyleKind | None = None
 
     @override
     def __str__(self) -> str:
         written = referenceSeparator.join(str(each) for each in self.components)
+        if self.atRule is not None:
+            written = referenceSeparator.join(
+                [f"{atMarker}{self.atRule}", *([written] if written else [])]
+            )
         lead = referenceSeparator if self.fromRight else ""
         return f"{lead}{written}{''.join(str(each) for each in self.conditions)}"
 
@@ -309,6 +327,8 @@ class SelectorParser:
         self.skipSpaces()
         if self.index >= self.end:
             raise self.fault("is an empty group", "Remove the extra comma")
+        if self.scheme is documentScheme and self.startsWith(atMarker):
+            return self.namedStyleGroupParse()
         fromRight = self.startsWith(referenceSeparator)
         if fromRight:
             self.index += len(referenceSeparator)
@@ -339,6 +359,33 @@ class SelectorParser:
                 f"`::{self.scheme.groupExample.rsplit(referenceSeparator)[-1]}`",
             )
         return SelectorGroup(tuple(components), fromRight, conditions)
+
+    def namedStyleGroupParse(self) -> SelectorGroup:
+        """Return the group selecting named styles, `@paragraph-style::Body`."""
+        start = self.index
+        found = pseudoName.match(self.text, self.index + 1, self.end)
+        written = "" if found is None else found.group()
+        kinds = [each.value for each in NamedStyleKind]
+        if written not in kinds:
+            raise composeChoiceRefusal(
+                SelectorError, f"{atMarker}{written}", "a kind of named style",
+                [f"{atMarker}{each}" for each in kinds],
+            )
+        self.index = start + 1 + len(written)
+        self.scheme = namedStyleScheme
+        components: tuple[SelectorComponent, ...] = ()
+        if self.startsWith(referenceSeparator):
+            self.index += len(referenceSeparator)
+            components = (self.componentParse(),)
+            if self.startsWith(referenceSeparator):
+                raise self.fault(
+                    "begins a second name, and a named style has one",
+                    "Write a `::` inside a name as `\\:\\:`",
+                )
+        conditions = self.conditionsParse() if self.index < self.end else ()
+        return SelectorGroup(
+            components, conditions=conditions, atRule=NamedStyleKind(written)
+        )
 
     def componentParse(self) -> SelectorComponent:
         """Return one position's pattern, up to `::`, a condition or the group's end."""

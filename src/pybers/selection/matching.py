@@ -14,6 +14,8 @@ not create two table names differing only in case on one sheet, and enforces not
 about sheet names, so folding them would invent a collision the file does not have.
 
 UPDATES
+2026-12-01  A group matches named styles, which an action on cells skips, for
+            PYB-268.
 2026-11-24  A skipped part is a `PartSkip`, for PYB-319.
 2026-11-24  Placing components, comparing names and meeting conditions moved to
             `resolver`, which the typefaces' resolver shares, for PYB-315.
@@ -42,6 +44,8 @@ from pybers.addressing.ranges import CellRange, SelectionMatch
 from pybers.addressing.reference import (
     CellAddress,
     CellReference,
+    NamedStyleKind,
+    NamedStyleReference,
     SheetReference,
     TableReference,
     cellPattern,
@@ -61,12 +65,14 @@ from pybers.errors import (
 from pybers.selection.conditions import (
     documentScheme,
     matchPseudoClass,
+    namedStyleScheme,
     positionNames,
 )
 from pybers.selection.resolver import (
     listPresent,
     matchConditions,
     matchName,
+    matchNoPseudoClass,
     placeComponents,
     quoteChoices,
     refuseExactMiss,
@@ -91,15 +97,18 @@ listedLimit: int = 10
 
 @dataclass(frozen=True, slots=True)
 class PartMatch:
-    """One sheet, table, range or cell a group matched, as the model holds it."""
+    """One sheet, table, range, cell or named style a group matched."""
 
     sheet: Sheet | None
     table: Table | None = None
     cells: CellAddress | CellRange | None = None
+    style: NamedStyleReference | None = None
 
     @property
     def reference(self) -> SelectionMatch:
         """Return how to point at this from anywhere in its document."""
+        if self.style is not None:
+            return self.style
         sheetReference = None if self.sheet is None else SheetReference(self.sheet.name)
         if self.table is None:
             assert sheetReference is not None
@@ -245,8 +254,47 @@ def formatTablesPlace(
     return "the sheets selected"
 
 
+def matchNamedStyles(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
+    """Return each named style of one kind a group matches, in the document's order.
+
+    Only a document holds named styles, so a group given to a sheet or a table is
+    refused.
+    """
+    assert group.atRule is not None
+    if not isinstance(owner, Document):
+        raise SelectionError(composeRefusal(
+            f"`{group}`", f"selects named styles, which a document holds and a "
+            f"{type(owner).__name__.lower()} does not", "Select from the document",
+        ))
+    styles = (
+        owner.styles.paragraphStyles if group.atRule is NamedStyleKind.PARAGRAPH
+        else owner.styles.characterStyles
+    )
+    component = group.components[0] if group.components else None
+    named = [
+        each for each in styles
+        if matchName(component, each.name, namedStyleScheme.nameMatch)
+    ]
+    if not named:
+        refuseExactMiss(
+            component, str(group.atRule).replace("-", " "), "this document",
+            listPresent(str(group.atRule).replace("-", " "), [
+                str(NamedStyleReference(group.atRule, each.name)) for each in styles
+            ]),
+        )
+    return [
+        PartMatch(None, style=NamedStyleReference(group.atRule, each.name))
+        for each in named
+        if matchConditions(
+            group.conditions, namedStyleScheme, each, matchNoPseudoClass
+        )
+    ]
+
+
 def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     """Return what one group matches within an owner, in the owner's order."""
+    if group.atRule is not None:
+        return matchNamedStyles(owner, group)
     placed, depth = placeComponents(
         group, positionNames, findPositions(owner), type(owner).__name__.lower()
     )
@@ -420,7 +468,10 @@ def findCellTargets(
     for part in selectParts(document, selector):
         table, cells = part.table, part.cells
         if table is None or cells is None:
-            kind = "sheet" if table is None else "table"
+            kind = (
+                "named style" if part.style is not None
+                else "sheet" if table is None else "table"
+            )
             skipped.append(PartSkip(str(part.reference), f"is a {kind}, not a cell"))
             continue
         addresses = (
@@ -466,6 +517,11 @@ def findExtendTarget(
     """
     found = toSelector(selector)
     group = found.groups[0]
+    if group.atRule is not None:
+        raise SelectionError(composeRefusal(
+            f"`{found}`", "selects a named style, and growing a table takes one cell",
+            "Select one cell, such as `Sheet 1::Table 1::B30`", nothingWritten,
+        ))
     placed, depth = placeComponents(
         group, positionNames, len(positionNames), "document"
     )

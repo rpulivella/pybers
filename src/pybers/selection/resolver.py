@@ -7,6 +7,7 @@ A document's resolver and the typefaces' each walk their own parts and call thes
 wildcard, a `:not()` or an attribute means one thing everywhere.
 
 UPDATES
+2026-12-01  `matchNoPseudoClass`, shared by every scheme admitting none, for PYB-268.
 2026-11-24  An exact miss may carry no fix, for PYB-318.
 2026-11-24  Written for PYB-315, from the document resolver in `matching`.
 """
@@ -145,6 +146,11 @@ def matchAttribute[ItemT](
     return comparisons[attribute.operator](found, wanted)
 
 
+def matchNoPseudoClass(name: str, argument: str | None) -> bool:
+    """Refuse a pseudo-class, for a scheme admitting none, whose parser refused it."""
+    raise AssertionError(f"The parser admitted the pseudo-class {name!r}.")
+
+
 def matchConditions[ItemT](
     conditions: tuple[SelectorCondition, ...], scheme: SelectorScheme[ItemT],
     item: ItemT, matchPseudoClass: Callable[[str, str | None], bool],
@@ -195,5 +201,6 @@ def refuseExactMiss(
 
 __all__ = [
     "buildPattern", "listPresent", "matchAttribute", "matchConditions", "matchName",
+    "matchNoPseudoClass",
     "normalizeName", "placeComponents", "quoteChoices", "refuseExactMiss",
 ]

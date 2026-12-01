@@ -11,6 +11,8 @@ library-and-CLI/TUI split and first-class named styles from the start. See CLAUD
 the full origin story and design contract.
 
 UPDATES
+2026-12-01  `NamedStyleKind` and `NamedStyleReference`, a selected named style,
+            for PYB-268.
 2026-11-26  `ParagraphStyle`, `CharacterStyle` and a document's named styles, for
             PYB-268.
 2026-11-24  `PartSkip` and `ProgressStep`, the status messages a call reports, for
@@ -75,6 +77,8 @@ lazy from pybers.addressing import (
     CellRangeList,
     CellReference,
     CellReferenceLike,
+    NamedStyleKind,
+    NamedStyleReference,
     ReferenceError,
     SheetReference,
     TableReference,
@@ -455,6 +459,8 @@ __all__ = [
     "CellValue",
     "CellValueFill",
     "CellRangeLike",
+    "NamedStyleKind",
+    "NamedStyleReference",
     "ReferenceError",
     "SheetReference",
     "TableReference",
