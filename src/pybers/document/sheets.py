@@ -21,6 +21,8 @@ learn by being wrong:
   is handled rather than assumed away.
 
 UPDATES
+2026-11-30  Remove for each kind of named style, refused while in use without a
+            replacement, for PYB-268.
 2026-11-30  Update and rename for each kind of named style, for PYB-268.
 2026-11-30  `paragraphStyleAdd` and `characterStyleAdd`, for PYB-268.
 2026-11-26  `styles`, the named paragraph and character styles, for PYB-268.
@@ -109,6 +111,7 @@ from pybers.errors import (
     composeChoiceRefusal,
     composeRefusal,
     composeWithheldRefusal,
+    formatChoiceList,
     nothingWritten,
 )
 from pybers.format._check import (
@@ -403,6 +406,10 @@ class Document:
     # The lines the theme's table preset draws, where a table added here starts.
     _tableStyleTheme: TableStyle = field(
         default=blankTableStyle, repr=False, compare=False
+    )
+    # Each named style removed since the last save: its archive and its replacement.
+    _styleRemovals: list[tuple[int, str | None]] = field(
+        default_factory=list, repr=False, compare=False
     )
 
     @property
@@ -893,6 +900,90 @@ class Document:
             self.styles, characterStyles=(*held[:position], after, *held[position + 1:])
         )
         return CharacterStyleChange(before, after)
+
+    def paragraphStyleRemove(
+        self, name: str, replacement: str | None = None
+    ) -> ParagraphStyleNamed:
+        """Remove a named paragraph style and return it, its users given `replacement`.
+
+        A style in use is refused without one, naming each user, as Numbers asks.
+        """
+        held = self.styles.paragraphStyles
+        position, removed = findStyleNamed(held, name, "paragraph")
+        self._styleRemoveCheck(removed, replacement, [each.name for each in held])
+        self.styles = replace(
+            self.styles, paragraphStyles=(*held[:position], *held[position + 1:])
+        )
+        if removed._identifier is not None:
+            self._styleRemovals.append((removed._identifier, replacement))
+        return removed
+
+    def characterStyleRemove(
+        self, name: str, replacement: str | None = None
+    ) -> CharacterStyleNamed:
+        """Remove a named character style and return it, its runs given `replacement`.
+
+        A style in use is refused without one, naming each run of text using it.
+        """
+        held = self.styles.characterStyles
+        position, removed = findStyleNamed(held, name, "character")
+        self._styleRemoveCheck(removed, replacement, [each.name for each in held])
+        self.styles = replace(
+            self.styles, characterStyles=(*held[:position], *held[position + 1:])
+        )
+        if removed._identifier is not None:
+            self._styleRemovals.append((removed._identifier, replacement))
+        return removed
+
+    def _styleRemoveCheck(
+        self, removed: ParagraphStyleNamed | CharacterStyleNamed,
+        replacement: str | None, held: Sequence[str],
+    ) -> None:
+        """Refuse a removal Numbers would not make, naming why.
+
+        A replacement must be another style of the kind, a document never saved keeps
+        its theme's styles, and a style in use needs a replacement.
+        """
+        kind = "paragraph" if isinstance(removed, ParagraphStyleNamed) else "character"
+        if replacement is not None:
+            if replacement == removed.name:
+                raise WriteError(composeRefusal(
+                    f"The {kind} style {removed.name!r}", "cannot replace itself",
+                    "Give another style", nothingWritten,
+                ))
+            if replacement not in held:
+                raise composeChoiceRefusal(
+                    WriteError, replacement, f"a named {kind} style to replace it",
+                    [each for each in held if each != removed.name], nothingWritten,
+                )
+        if self._package is None:
+            # Imported here, as `save` reaches the writer, so the model loads alone.
+            from pybers.document._theme import readCreatedStyles
+
+            created = readCreatedStyles()
+            themed = {each.name for each in created.paragraphStyles} | {
+                each.name for each in created.characterStyles
+            }
+            if removed.name in themed:
+                raise WriteError(composeRefusal(
+                    f"The {kind} style {removed.name!r}", "is the created theme's, "
+                    "and this document has not been saved", "Save it first",
+                    nothingWritten,
+                ))
+            return
+        if removed._identifier is None or replacement is not None:
+            return
+        from pybers._persistence.index import ArchiveIndex
+        from pybers.style._remove import listStyleUsers
+
+        users = listStyleUsers(ArchiveIndex(self._package), removed._identifier)
+        if users:
+            raise WriteError(composeRefusal(
+                f"The {kind} style {removed.name!r}",
+                f"is used by {formatChoiceList(users)}",
+                "Give a replacement for each of them, as Numbers asks for one",
+                nothingWritten,
+            ))
 
     def tableFind(self, identity: str) -> Table:
         """Return the table a formula reaches by identity, or raise saying which.

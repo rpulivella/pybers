@@ -53,7 +53,13 @@ from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
 from pybers.color._archive import composeColor
 from pybers.color.colors import Color
 from pybers.errors import WriteError, composeRefusal, nothingWritten
-from pybers.style._read import lineHeightModes, readDocumentStyles, textAligns
+from pybers.style._read import (
+    lineHeightModes,
+    readDocumentStyles,
+    styleClasses,
+    textAligns,
+)
+from pybers.style._remove import removeStyle
 from pybers.style.cells import (
     CellStyle,
     CellStyleTextWrap,
@@ -486,8 +492,27 @@ def updateNamedStyles(
     return updated
 
 
+def removeNamedStyles(
+    removals: Sequence[tuple[int, str | None]], index: ArchiveIndex,
+    registry: PackageRegistry, findIdentifier: StyleIdentifierFinder,
+) -> bool:
+    """Remove each named style the model dropped, its replacement found by name.
+
+    Resolved once every created style exists, so a replacement created alongside
+    it is found. Reports whether any was removed.
+    """
+    for identifier, replacement in removals:
+        styleClass = styleClasses[readArchiveTypeId(index.byIdentifier[identifier])]
+        target = None if replacement is None else findIdentifier(
+            styleClass, replacement
+        )
+        removeStyle(index, registry, identifier, target)
+    return bool(removals)
+
+
 def writeNamedStyles(
-    styles: DocumentStyles, index: ArchiveIndex, registry: PackageRegistry
+    styles: DocumentStyles, removals: Sequence[tuple[int, str | None]],
+    index: ArchiveIndex, registry: PackageRegistry,
 ) -> DocumentStyles:
     """Create each named style the model holds and the stylesheet does not.
 
@@ -504,7 +529,7 @@ def writeNamedStyles(
     ]
     claimed = {
         each._identifier for each in modelStyles if each._identifier is not None
-    }
+    } | {identifier for identifier, _ in removals}
 
     def adopt[NamedT: (ParagraphStyleNamed, CharacterStyleNamed)](
         named: NamedT, held: Sequence[NamedT]
@@ -545,7 +570,7 @@ def writeNamedStyles(
         each._identifier is not None for each in characters
     ):
         # Nothing created: the model as given, or as the stylesheet now reads.
-        if updated:
+        if removeNamedStyles(removals, index, registry, findIdentifier) or updated:
             return readDocumentStyles(index)
         return DocumentStyles(tuple(paragraphs), tuple(characters))
 
@@ -600,6 +625,7 @@ def writeNamedStyles(
     themeReferences = registry.strongReferencesOf(themeId)
     themeReferences.extend(identifier for identifier, _ in created)
     registry.archiveReplace(themeId, theme, themeReferences)
+    removeNamedStyles(removals, index, registry, findIdentifier)
     # Read back, so the model holds the stylesheet's own order and what reopening reads.
     return readDocumentStyles(index)
 

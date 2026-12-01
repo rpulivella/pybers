@@ -124,7 +124,9 @@ def applyDocumentEdits(
         for table, identifier in written:
             tables.formulasMark(table, identifier)
     requestRecalculation(index, tables.written)
-    styles = writeNamedStyles(document.styles, index, registry)
+    styles = writeNamedStyles(
+        document.styles, document._styleRemovals, index, registry
+    )
     registry.save()
     return tables, styles
 
@@ -225,6 +227,7 @@ def writeDocument(
         raise
     # Taken only once the file is written, so a failed save leaves the model as it was.
     document.styles = styles
+    document._styleRemovals.clear()
     updateCellOrigins(document)
     tables.storageUpdate(target)
 
