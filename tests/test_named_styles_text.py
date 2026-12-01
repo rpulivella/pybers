@@ -105,12 +105,32 @@ def testShowPrintsEachNamedStyleAfterTheSheetsTheUnlistedBadgedLast() -> None:
     assert lines.index(parts[0]) > italic > lines.index("Sheet: Sheet 1  1 table")
 
 
-def testSemiboldAtNumbersBoldWeightImpliesTheBoldFlag() -> None:
-    semibold = TypefaceFont(
-        "SF Pro", "Semibold", "SFPro-Semibold", 590, TypefaceSlant.NORMAL,
-        TypefaceSource.CATALOG, PurePath("SF-Pro.ttf"),
+@pytest.mark.parametrize(("postScriptName", "weight", "bold", "flag"), [
+    ("SFPro-CondensedMedium", 540, True, TypefaceWeight.BOLD),
+    ("SFCompact-Medium", 556, False, TypefaceWeight.NORMAL),
+    ("NewYork-Semibold", 568, True, TypefaceWeight.BOLD),
+])
+def testRecordedBoldTraitDecidesTheFlagWhateverTheWeight(
+    postScriptName: str, weight: int, bold: bool, flag: TypefaceWeight
+) -> None:
+    font = TypefaceFont(
+        "Measured", "Medium", postScriptName, weight, TypefaceSlant.NORMAL,
+        TypefaceSource.CATALOG, PurePath("Measured.ttf"), bold=bold,
     )
-    assert pybers.CharacterStyle(font=semibold).fontWeight is TypefaceWeight.BOLD
+    assert pybers.CharacterStyle(font=font).fontWeight is flag
+
+
+@pytest.mark.parametrize(("weight", "flag"), [
+    (590, TypefaceWeight.NORMAL), (600, TypefaceWeight.BOLD),
+])
+def testUnrecordedBoldTraitFollowsWeightSixHundred(
+    weight: int, flag: TypefaceWeight
+) -> None:
+    font = TypefaceFont(
+        "Bitter", "SemiBold", "Bitter-SemiBold", weight, TypefaceSlant.NORMAL,
+        TypefaceSource.FILE, PurePath("Bitter.ttf"),
+    )
+    assert pybers.CharacterStyle(font=font).fontWeight is flag
 
 
 def testMediumBelowNumbersBoldWeightStatesBothFlagsNormal() -> None:
@@ -131,3 +151,34 @@ def testFlagContradictingTheFontIsRefused() -> None:
     )
     with pytest.raises(pybers.TextStyleError, match="contradicts the font SFPro"):
         pybers.CharacterStyle(font=medium, fontWeight=TypefaceWeight.BOLD)
+
+
+condensedMedium = TypefaceFont(
+    "SF Pro", "Condensed Medium", "SFPro-CondensedMedium", 540, TypefaceSlant.NORMAL,
+    TypefaceSource.FILE, PurePath("SF-Pro.ttf"),
+)
+
+
+def testGuessedBoldFlagTakesTheOneTheDocumentStates() -> None:
+    measured = pybers.open(findDocumentPath("110-font-bold-threshold"))
+    added = measured.characterStyleAdd(
+        "Condensed", pybers.CharacterStyle(font=condensedMedium)
+    )
+    assert added.properties.fontWeight is TypefaceWeight.BOLD
+
+
+def testGuessedBoldFlagStandsWhereTheDocumentHasNoEvidence() -> None:
+    created = pybers.create("en_US")
+    added = created.characterStyleAdd(
+        "Condensed", pybers.CharacterStyle(font=condensedMedium)
+    )
+    assert added.properties.fontWeight is TypefaceWeight.NORMAL
+
+
+def testStatedBoldFlagIsNeverReplacedByTheDocument() -> None:
+    measured = pybers.open(findDocumentPath("110-font-bold-threshold"))
+    stated = pybers.CharacterStyle(
+        font=condensedMedium, fontWeight=TypefaceWeight.NORMAL
+    )
+    added = measured.characterStyleAdd("Condensed", stated)
+    assert added.properties.fontWeight is TypefaceWeight.NORMAL

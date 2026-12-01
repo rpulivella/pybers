@@ -22,6 +22,8 @@ Usage:
 macOS only.
 
 UPDATES
+2026-12-01  Records macOS's bold trait for each font, and reports each static font
+            whose bold bit disagrees, for PYB-268.
 2026-11-24  Written for PYB-315.
 """
 from __future__ import annotations
@@ -76,8 +78,13 @@ def main() -> int:
     if not macOS:
         console.print("[red]The font catalog is read from macOS, and this is not.[/]")
         return 1
-    rows = readSystemRows()
+    rows, disagreeing = readSystemRows()
     console.print(f"macOS {macOS}: {len(rows)} fonts")
+    console.print(
+        f"Static fonts whose bold bit disagrees with macOS: {len(disagreeing)}"
+    )
+    for name in disagreeing:
+        console.print(f"  {escape(name)}")
     committed = readCommitted(generatedPath)
     if committed is None:
         console.print(

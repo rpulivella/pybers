@@ -15,8 +15,8 @@ UPDATES
             refused, for PYB-268.
 2026-12-01  A stated font, text color or line height drops its explicit none,
             for PYB-268.
-2026-12-01  A font of weight 590 or more implies the bold flag, as Numbers sets it,
-            for PYB-268.
+2026-12-01  A font's bold flag is macOS's verdict where recorded, and from weight
+            600 elsewhere, for PYB-268.
 2026-11-30  `ParagraphStyleChange` and `CharacterStyleChange`, for PYB-268.
 2026-11-30  `lineHeight` introduced, a paragraph's line spacing, for PYB-268.
 2026-11-30  `font` accepts a `TypefaceFont`, and a named style holds its archive and
@@ -80,8 +80,8 @@ class TextLineHeight:
     amount: Decimal
 
 
-# Numbers flags SF Pro Semibold, 590, bold and Medium, 510, not (findings-04-text.md).
-boldWeight: int = 590
+# Bold where macOS's verdict is unrecorded: right for 637 of 663 static catalog fonts.
+boldWeight: int = 600
 
 type TextStyleFont = str | TypefaceFont
 
@@ -128,7 +128,8 @@ def findFontFlags(
     """
     if not isinstance(font, TypefaceFont):
         return font, fontWeight, fontSlant
-    weight = TypefaceWeight.BOLD if font.weight >= boldWeight else TypefaceWeight.NORMAL
+    bold = font.weight >= boldWeight if font.bold is None else font.bold
+    weight = TypefaceWeight.BOLD if bold else TypefaceWeight.NORMAL
     slant = (
         TypefaceSlant.NORMAL if font.slant is TypefaceSlant.NORMAL
         else TypefaceSlant.ITALIC
@@ -151,6 +152,8 @@ class TextStyleBase:
 
     `font` holds a PostScript name, given directly or as a `TypefaceFont`.
     `archiveFields` holds every other stored field, by its archive field name.
+    `_boldGuessed` is true where `fontWeight` came from the font's weight, since
+    macOS's verdict on it is unrecorded, so a document's own evidence may replace it.
     """
 
     font: str | None = None
@@ -159,6 +162,7 @@ class TextStyleBase:
     fontSize: Decimal | None = None
     textColor: Color | None = None
     archiveFields: frozendict[str, str] = field(default_factory=frozendict)
+    _boldGuessed: bool = field(default=False, init=False, repr=False, compare=False)
 
     def _characterAssign(
         self, font: TextStyleFont | None, fontWeight: TypefaceWeight | None,
@@ -173,10 +177,13 @@ class TextStyleBase:
         )
         if isinstance(fontSize, int) and not isinstance(fontSize, bool):
             fontSize = Decimal(fontSize)
+        guessed = isinstance(font, TypefaceFont) and font.bold is None and (
+            fontWeight is None
+        )
         for each, value in (
             ("font", name), ("fontWeight", weight), ("fontSlant", slant),
             ("fontSize", fontSize), ("textColor", textColor),
-            ("archiveFields", archiveFields),
+            ("archiveFields", archiveFields), ("_boldGuessed", guessed),
         ):
             object.__setattr__(self, each, value)
 
@@ -285,7 +292,7 @@ def updateTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
     changes = {
         each.name: getattr(stated, each.name) for each in fields(stated)
         if getattr(stated, each.name) is not None
-        and not each.name.startswith("archive")
+        and not each.name.startswith("archive") and each.init
     }
     if stated.font is not None:
         # A new font's flags replace the old font's, which would contradict it.
@@ -307,7 +314,7 @@ def countStatedProperties(style: TextStyleBase) -> int:
     """
     named = sum(
         getattr(style, each.name) is not None for each in fields(style)
-        if not each.name.startswith("archive")
+        if not each.name.startswith("archive") and each.init
     )
     archived = [*style.archiveFields, *getattr(style, "archiveParagraphFields", ())]
     return named + len({name.removesuffix("_null") for name in archived})

@@ -309,6 +309,19 @@ def iterateTextStyles(
                 pass
 
 
+def findFontBoldInUse(index: ArchiveIndex, font: str) -> bool | None:
+    """Return the bold flag a style the document holds states beside a font, if any.
+
+    Numbers writes macOS's verdict beside every font it sets, so a flag already in the
+    document is that verdict, where pybers could only guess it from the weight.
+    """
+    for _, style in iterateTextStyles(index):
+        properties = style.char_properties
+        if properties.font_name == font and properties.HasField("bold"):
+            return properties.bold
+    return None
+
+
 def listFontDependents(
     index: ArchiveIndex, font: str, references: ReferenceMap
 ) -> list[PartDependent]:
@@ -328,6 +341,7 @@ def listFontDependents(
 
 __all__ = [
     "ReferenceMap",
+    "findFontBoldInUse",
     "findHolders",
     "iterateReferences",
     "listFontDependents",

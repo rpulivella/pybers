@@ -111,9 +111,9 @@ def readCatalogFonts() -> tuple[TypefaceFont, ...]:
         TypefaceFont(
             typeface=typeface, name=name, postScriptName=postScriptName,
             weight=weight, slant=TypefaceSlant(slant), source=TypefaceSource.CATALOG,
-            file=systemFonts / file,
+            file=systemFonts / file, bold=bold,
         )
-        for postScriptName, typeface, name, weight, slant, file in fonts
+        for postScriptName, typeface, name, weight, slant, file, bold in fonts
     )
 
 

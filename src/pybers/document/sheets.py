@@ -23,6 +23,8 @@ learn by being wrong:
 UPDATES
 2026-11-30  `paragraphStyleRemove` and `characterStyleRemove`, for PYB-268.
 2026-11-30  Update and Rename for both kinds of named style, for PYB-268.
+2026-12-01  A bold flag guessed from a font's weight takes the one the document
+            already states beside that font, for PYB-268.
 2026-12-01  `dependentsFind`, every part relying on a named style or a font, which
             a removal's refusal reads, for PYB-268.
 2026-12-01  A style name several styles carry is refused, for PYB-268.
@@ -157,6 +159,7 @@ from pybers.style.typography import (
     ParagraphStyleChange,
     ParagraphStyleNamed,
     TextStyleBase,
+    TypefaceWeight,
     countStatedProperties,
     updateTextStyle,
 )
@@ -842,6 +845,7 @@ class Document:
                 f"A {type(properties).__name__}", "is not a paragraph style",
                 "Give a `ParagraphStyle`", nothingWritten,
             ))
+        properties = self._fontBoldConfirm(properties)
         held = self.styles.paragraphStyles
         refuseStyleName(name, [each.name for each in held], "paragraph")
         _, base = findStyleNamed(held, source, "paragraph")
@@ -865,6 +869,7 @@ class Document:
                 f"A {type(properties).__name__}", "is not a character style",
                 "Give a `CharacterStyle`", nothingWritten,
             ))
+        properties = self._fontBoldConfirm(properties)
         held = self.styles.characterStyles
         refuseStyleName(name, [each.name for each in held], "character")
         named = CharacterStyleNamed(
@@ -886,6 +891,7 @@ class Document:
                 f"A {type(properties).__name__}", "is not a paragraph style",
                 "Give a `ParagraphStyle`", nothingWritten,
             ))
+        properties = self._fontBoldConfirm(properties)
         held = self.styles.paragraphStyles
         position, before = findStyleNamed(held, name, "paragraph")
         merged = updateTextStyle(before.properties, properties)
@@ -910,6 +916,7 @@ class Document:
                 f"A {type(properties).__name__}", "is not a character style",
                 "Give a `CharacterStyle`", nothingWritten,
             ))
+        properties = self._fontBoldConfirm(properties)
         held = self.styles.characterStyles
         position, before = findStyleNamed(held, name, "character")
         merged = updateTextStyle(before.properties, properties)
@@ -1037,6 +1044,30 @@ class Document:
                 f"Give another {kind} style as its replacement, as Numbers requires",
                 nothingWritten,
             ))
+
+    def _fontBoldConfirm[StyleT: (ParagraphStyle, CharacterStyle)](
+        self, properties: StyleT
+    ) -> StyleT:
+        """Return properties whose guessed bold flag takes the one the document states.
+
+        A flag guessed from a font's weight yields to one Numbers already wrote beside
+        that font in this document, which is macOS's verdict (findings-04-text.md).
+        """
+        if not properties._boldGuessed or properties.font is None or (
+            self._package is None
+        ):
+            return properties
+        # Imported here, as `save` imports the writer, so the model loads alone.
+        from pybers._persistence.index import ArchiveIndex
+        from pybers.style._dependents import findFontBoldInUse
+
+        bold = findFontBoldInUse(ArchiveIndex(self._package), properties.font)
+        if bold is None:
+            return properties
+        return replace(
+            properties,
+            fontWeight=TypefaceWeight.BOLD if bold else TypefaceWeight.NORMAL,
+        )
 
     def dependentsFind(
         self, reference: NamedStyleReference | FontReference, *,

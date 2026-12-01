@@ -2596,6 +2596,16 @@
         },
         "file": {
           "type": "string"
+        },
+        "bold": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [

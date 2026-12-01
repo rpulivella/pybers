@@ -7,6 +7,7 @@ name every system agrees on, so a `TypefaceFont` carries it beside the names a p
 reads.
 
 UPDATES
+2026-12-01  `bold`, a font's bold trait as macOS reports it, for PYB-268.
 2026-11-24  A font's design is its `typeface`, for PYB-318.
 2026-11-24  Written for PYB-315.
 """
@@ -48,7 +49,10 @@ class TypefaceSource(StrEnum):
 class TypefaceFont:
     """One font: its typeface, its name in it, its PostScript name and its design.
 
-    `weight` is 1 to 1000, as CSS `font-weight`.
+    `weight` is 1 to 1000, as CSS `font-weight`. `bold` is whether macOS calls it
+    bold, which Numbers stores beside its name and draws by, recorded for the catalog's
+    fonts and None for a font file's, since no data in a file gives macOS's verdict
+    (findings-04-text.md).
     """
 
     typeface: str
@@ -58,6 +62,7 @@ class TypefaceFont:
     slant: TypefaceSlant
     source: TypefaceSource
     file: PurePath
+    bold: bool | None = None
 
 
 __all__ = ["TypefaceFont", "TypefaceSlant", "TypefaceSource", "fontSuffixes"]
