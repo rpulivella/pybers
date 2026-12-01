@@ -581,6 +581,14 @@ Choose a style to replace it:" with an empty menu, and OK disabled until one is 
 Each cell or run that used the deleted style then names the replacement directly, with no
 variation, so what the deleted style stated is not kept.
 
+**A variation of the deleted style becomes a variation of its replacement.** `105i` makes
+B1, in `Fixture Para`, red, so its style is a variation stating `font_color` and `tsd_fill`
+over `Fixture Para`, then deletes `Fixture Para` with Body as its replacement. B1's style
+is then a variation of Body still stating only the red, `override_count` 1, and the
+inspector shows `Body*`. The bold `Fixture Para` stated is gone. A delete therefore swaps
+the deleted style for its replacement wherever it is referenced, as a cell's style or as a
+variation's parent, and each variation keeps exactly its own overrides.
+
 ### A character style made from selected text captures its font
 
 `Fixture Char` in `105`, made after Format > Font > Italic on Helvetica Neue text, states
