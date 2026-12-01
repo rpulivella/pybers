@@ -58,7 +58,7 @@ floorMembers: frozendict[str, frozendict[str, int]] = frozendict({
     }),
     "Index/DocumentStylesheet.iwa": frozendict({
         "TSS.StylesheetArchive": 1, "TSWP.ParagraphStyleArchive": 12,
-        "TSWP.ListStyleArchive": 1, "TSWP.CharacterStyleArchive": 1,
+        "TSWP.ListStyleArchive": 1, "TSWP.CharacterStyleArchive": 2,
         "TSWP.DropCapStyleArchive": 1, "TSWP.ShapeStyleArchive": 9,
         "TSD.MediaStyleArchive": 3, "TN.SheetStyleArchive": 1,
         "TST.TableStyleArchive": 1, "TST.CellStyleArchive": 1,
@@ -377,9 +377,10 @@ def testTwoDocumentsCreatedAlikeDifferOnlyInIdentityAndTimestamp(
     for directory in directories:
         directory.mkdir()
     first, second = (readPackage(createSaved(directory)) for directory in directories)
+    unstamped = (0, 0, 0, 0, 0, 0)
 
-    assert [replace(each, dateTime=()) for each in first.members] == [
-        replace(each, dateTime=()) for each in second.members
+    assert [replace(each, dateTime=unstamped) for each in first.members] == [
+        replace(each, dateTime=unstamped) for each in second.members
     ]
     assert readWithoutIdentities(first) == readWithoutIdentities(second)
     assert first.otherMembers[0].data != second.otherMembers[0].data
@@ -435,6 +436,11 @@ def testTheShowCommandReadsACreatedDocument(tmp_path: Path) -> None:
     result = CliRunner().invoke(app, ["show", str(createSaved(tmp_path))])
 
     assert result.exit_code == 0, result.output
-    assert result.stdout.splitlines() == [
-        "Locale: en_US", "", "Sheet: Sheet 1",
+    parts = [line for line in result.stdout.splitlines() if not line.startswith(" ")]
+    assert parts == [
+        "Locale: en_US", "", "Sheet: Sheet 1", "",
+        "Paragraph style: @paragraph-style::pybers-base", "",
+        "Character style: @character-style::None", "",
+        "Paragraph style: @paragraph-style::Default  UNLISTED ", "",
+        "Character style: @character-style::Link  UNLISTED ",
     ]

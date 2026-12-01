@@ -19,6 +19,7 @@ Numbers opens with its charts, conditional formats and print settings quietly
 gone, rather than as an error.
 
 UPDATES
+2026-11-30  A save creates, updates and removes named styles, for PYB-268.
 2026-11-24  A save reports each table and member it writes, for PYB-319.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
 2026-11-03  A document built in memory is created on save, for PYB-261.
@@ -72,6 +73,8 @@ from .._persistence.index import ArchiveIndex, findRoot
 from .._persistence.types import findArchiveTypeId
 from ..errors import WriteError, composeRefusal, nothingWritten
 from ..status import ProgressListener, composeProgressCount, dropProgress
+from ..style._write import writeNamedStyles
+from ..style.typography import DocumentStyles
 from ..table._write import TableSave, openTableSave
 from ..table.cells import Table
 from ._create import composeModelPackage, createSheets
@@ -81,8 +84,8 @@ from .sheets import Document, Sheet
 
 def applyDocumentEdits(
     document: Document, package: NumbersPackage, onProgress: ProgressListener
-) -> TableSave:
-    """Write every changed cell of every table back into the package.
+) -> tuple[TableSave, DocumentStyles]:
+    """Write each changed cell and each named style change back into the archives.
 
     The model is compared against the archives rather than tracked as it is edited.
     A caller assigns to `Cell.value` directly, so there is no hook to record a
@@ -120,8 +123,11 @@ def applyDocumentEdits(
         for table, identifier in written:
             tables.formulasMark(table, identifier)
     requestRecalculation(index, tables.written)
+    styles = writeNamedStyles(
+        document.styles, document._styleRemovals, index, registry
+    )
     registry.save()
-    return tables
+    return tables, styles
 
 
 def resolveSaveTarget(document: Document, path: Path | str | None) -> Path:
@@ -207,7 +213,7 @@ def writeDocument(
         id(item) for item in listIdentifiable(document) if item._identifier is not None
     }
     try:
-        tables = applyDocumentEdits(document, package, onProgress)
+        tables, styles = applyDocumentEdits(document, package, onProgress)
         writeAtomically(package, target, onProgress)
     except Exception:
         package.restore(snapshot)
@@ -218,6 +224,9 @@ def writeDocument(
             document._package = None
             document.sheets[0]._identifier = None
         raise
+    # Assigned after the file is written, so a failed save leaves the model unchanged.
+    document.styles = styles
+    document._styleRemovals.clear()
     updateCellOrigins(document)
     tables.storageUpdate(target)
 

@@ -21,6 +21,16 @@ learn by being wrong:
   is handled rather than assumed away.
 
 UPDATES
+2026-11-30  `paragraphStyleRemove` and `characterStyleRemove`, for PYB-268.
+2026-11-30  Update and Rename for both kinds of named style, for PYB-268.
+2026-12-01  A bold flag guessed from a font's weight takes the one the document
+            already states beside that font, for PYB-268.
+2026-12-01  `dependentsFind`, every part relying on a named style or a font, which
+            a removal's refusal reads, for PYB-268.
+2026-12-01  A style name several styles carry is refused, for PYB-268.
+2026-12-01  `paragraphStyleAdd` takes its source style as `source`, for PYB-268.
+2026-11-30  `paragraphStyleAdd` and `characterStyleAdd`, for PYB-268.
+2026-11-26  `styles` holds the named paragraph and character styles, for PYB-268.
 2026-11-24  `save` takes `onProgress`, and a skipped cell is a `PartSkip`, for
             PYB-319.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
@@ -93,6 +103,9 @@ from pybers.absence import UNCHANGED
 from pybers.addressing.reference import (
     CellAddress,
     CellReference,
+    FontReference,
+    NamedStyleKind,
+    NamedStyleReference,
     SheetReference,
     TableReference,
     lastColumn,
@@ -106,6 +119,7 @@ from pybers.errors import (
     composeChoiceRefusal,
     composeRefusal,
     composeWithheldRefusal,
+    formatChoiceList,
     nothingWritten,
 )
 from pybers.format._check import (
@@ -117,7 +131,12 @@ from pybers.format.controls import CellControl
 from pybers.format.formats import CellFormat, CellFormatAutomatic, CellFormatConflict
 from pybers.formula.syntax import formulaQualifierSeparator
 from pybers.geometry import Position
-from pybers.status import PartSkip, ProgressListener, dropProgress
+from pybers.status import (
+    PartSkip,
+    ProgressListener,
+    composeProgressStep,
+    dropProgress,
+)
 from pybers.style.cells import (
     CellStyle,
     CellStyleProperty,
@@ -125,7 +144,25 @@ from pybers.style.cells import (
     findUnwritablePart,
     updateCellStyles,
 )
+from pybers.style.dependents import (
+    PartDependent,
+    PartDependentKind,
+    formatPartDependents,
+)
 from pybers.style.strokes import StrokeError
+from pybers.style.typography import (
+    CharacterStyle,
+    CharacterStyleChange,
+    CharacterStyleNamed,
+    DocumentStyles,
+    ParagraphStyle,
+    ParagraphStyleChange,
+    ParagraphStyleNamed,
+    TextStyleBase,
+    TypefaceWeight,
+    countStatedProperties,
+    updateTextStyle,
+)
 from pybers.table.borders import (
     CellBorderPosition,
     CellBorderStyle,
@@ -150,10 +187,12 @@ from pybers.timezone import TimeZoneLike, machineTimeZone, toTimeZone
 if TYPE_CHECKING:
     # Guarded so that importing the model never drags in the persistence layer.
     from pybers._persistence import NumbersPackage
+    from pybers._persistence.index import ArchiveIndex
     from pybers.document.locale import LocaleChange
     from pybers.document.references import ReferenceLocation
     from pybers.selection.matching import SelectionMatch
     from pybers.selection.selector import SelectorLike
+    from pybers.style._dependents import ReferenceMap
 
 # Given a cell's own style, the style a write assigns it.
 type CellStyleCompose = Callable[[CellStyle | None], CellStyle | None]
@@ -225,6 +264,61 @@ def findTableIdentities(
     names |= {table.name: table.identifier for table in local.tables
               if table.identifier}
     return frozendict(names)
+
+
+def refuseStyleName(name: object, held: Sequence[str], kind: str) -> None:
+    """Refuse a style name that is not text, is blank, or another style of its kind has.
+    """
+    if not isinstance(name, str):
+        raise WriteError(composeRefusal(
+            f"The {kind} style name {name!r}", "is not text",
+            "Give the name as a string", nothingWritten,
+        ))
+    if not name.strip():
+        raise WriteError(composeRefusal(
+            f"The {kind} style name {name!r}", "is blank",
+            "Give a name holding at least one character", nothingWritten,
+        ))
+    if name in held:
+        raise WriteError(composeRefusal(
+            f"The {kind} style name {name!r}", "is taken by another style",
+            "Choose another name", nothingWritten,
+        ))
+
+
+def findStyleNamed[NamedT: (ParagraphStyleNamed, CharacterStyleNamed)](
+    held: Sequence[NamedT], name: str, kind: str
+) -> tuple[int, NamedT]:
+    """Return a named style and its position in `held`, refusing a name none has.
+
+    A name several styles carry is refused too, since Numbers' themes hold six
+    unlisted `Table Title 1` styles and a name cannot say which (findings-06).
+    """
+    found = [
+        (position, each) for position, each in enumerate(held) if each.name == name
+    ]
+    if len(found) > 1:
+        raise WriteError(composeRefusal(
+            f"The name {name!r}", f"is carried by {len(found)} {kind} styles, so it "
+            "specifies none of them", notDone=nothingWritten,
+        ))
+    if found:
+        return found[0]
+    raise composeChoiceRefusal(
+        WriteError, name, f"a named {kind} style", list(dict.fromkeys(
+            each.name for each in held
+        )), nothingWritten,
+    )
+
+
+def countAddedProperties(before: TextStyleBase, after: TextStyleBase) -> int:
+    """Return how many properties `after` states that `before` did not.
+
+    An archive's `override_count` grows by one for each newly stated property, and a
+    changed value leaves it as it was.
+    """
+    return countStatedProperties(after) - countStatedProperties(before)
+
 
 @dataclass(slots=True)
 class Sheet:
@@ -335,6 +429,8 @@ class Document:
     """
 
     sheets: list[Sheet] = field(default_factory=list)
+    # Frozen, since Numbers shares a named style among every part that uses it.
+    styles: DocumentStyles = field(default_factory=DocumentStyles)
     _package: NumbersPackage | None = field(default=None, repr=False, compare=False)
     _sourcePath: Path | None = field(default=None, repr=False, compare=False)
     # Lives for the session alone, since the file has nowhere to keep a zone.
@@ -350,6 +446,14 @@ class Document:
     # The lines the theme's table preset draws, where a table added here starts.
     _tableStyleTheme: TableStyle = field(
         default=blankTableStyle, repr=False, compare=False
+    )
+    # Applied by the next save, which holds the archives a removal must rewrite.
+    # The package's referrers, read once for every dependents walk until it changes.
+    _references: tuple[
+        NumbersPackage, ArchiveIndex, ReferenceMap
+    ] | None = field(default=None, repr=False, compare=False)
+    _styleRemovals: list[tuple[int, str | None]] = field(
+        default_factory=list, repr=False, compare=False
     )
 
     @property
@@ -727,6 +831,297 @@ class Document:
                 bordersBefore=held, bordersAfter=cell.borders,
             ))
         return CellChanges(tuple(changes))
+
+    def paragraphStyleAdd(
+        self, name: str, properties: ParagraphStyle, *, source: str
+    ) -> ParagraphStyleNamed:
+        """Create a named paragraph style from the named paragraph style `source`.
+
+        Each property `properties` leaves None is copied from `source`, and
+        Numbers lists the new style in its paragraph style menu.
+        """
+        if not isinstance(properties, ParagraphStyle):
+            raise WriteError(composeRefusal(
+                f"A {type(properties).__name__}", "is not a paragraph style",
+                "Give a `ParagraphStyle`", nothingWritten,
+            ))
+        properties = self._fontBoldConfirm(properties)
+        held = self.styles.paragraphStyles
+        refuseStyleName(name, [each.name for each in held], "paragraph")
+        _, base = findStyleNamed(held, source, "paragraph")
+        merged = updateTextStyle(base.properties, properties)
+        named = ParagraphStyleNamed(name, merged, True, _overrideCount=(
+            base._overrideCount + countAddedProperties(base.properties, merged)
+        ))
+        self.styles = replace(self.styles, paragraphStyles=(*held, named))
+        return named
+
+    def characterStyleAdd(
+        self, name: str, properties: CharacterStyle
+    ) -> CharacterStyleNamed:
+        """Create a named character style stating only `properties`.
+
+        Each property it leaves None comes from the text it is applied to, and
+        Numbers lists the new style in its character style menu.
+        """
+        if not isinstance(properties, CharacterStyle):
+            raise WriteError(composeRefusal(
+                f"A {type(properties).__name__}", "is not a character style",
+                "Give a `CharacterStyle`", nothingWritten,
+            ))
+        properties = self._fontBoldConfirm(properties)
+        held = self.styles.characterStyles
+        refuseStyleName(name, [each.name for each in held], "character")
+        named = CharacterStyleNamed(
+            name, properties, True, _overrideCount=countStatedProperties(properties)
+        )
+        self.styles = replace(self.styles, characterStyles=(*held, named))
+        return named
+
+    def paragraphStyleUpdate(
+        self, name: str, properties: ParagraphStyle
+    ) -> ParagraphStyleChange:
+        """Change the properties `properties` states on a named paragraph style.
+
+        A property it leaves None is kept, and every cell and paragraph using
+        the style shows the change.
+        """
+        if not isinstance(properties, ParagraphStyle):
+            raise WriteError(composeRefusal(
+                f"A {type(properties).__name__}", "is not a paragraph style",
+                "Give a `ParagraphStyle`", nothingWritten,
+            ))
+        properties = self._fontBoldConfirm(properties)
+        held = self.styles.paragraphStyles
+        position, before = findStyleNamed(held, name, "paragraph")
+        merged = updateTextStyle(before.properties, properties)
+        after = replace(before, properties=merged, _overrideCount=(
+            before._overrideCount + countAddedProperties(before.properties, merged)
+        ))
+        self.styles = replace(
+            self.styles, paragraphStyles=(*held[:position], after, *held[position + 1:])
+        )
+        return ParagraphStyleChange(before, after)
+
+    def characterStyleUpdate(
+        self, name: str, properties: CharacterStyle
+    ) -> CharacterStyleChange:
+        """Change the properties `properties` states on a named character style.
+
+        A property it leaves None is kept, and every run of text using the style
+        shows the change.
+        """
+        if not isinstance(properties, CharacterStyle):
+            raise WriteError(composeRefusal(
+                f"A {type(properties).__name__}", "is not a character style",
+                "Give a `CharacterStyle`", nothingWritten,
+            ))
+        properties = self._fontBoldConfirm(properties)
+        held = self.styles.characterStyles
+        position, before = findStyleNamed(held, name, "character")
+        merged = updateTextStyle(before.properties, properties)
+        after = replace(before, properties=merged, _overrideCount=(
+            before._overrideCount + countAddedProperties(before.properties, merged)
+        ))
+        self.styles = replace(
+            self.styles, characterStyles=(*held[:position], after, *held[position + 1:])
+        )
+        return CharacterStyleChange(before, after)
+
+    def paragraphStyleRename(self, name: str, newName: str) -> ParagraphStyleChange:
+        """Rename a named paragraph style, keeping its properties and its menu position.
+        """
+        held = self.styles.paragraphStyles
+        position, before = findStyleNamed(held, name, "paragraph")
+        if newName != name:
+            refuseStyleName(newName, [each.name for each in held], "paragraph")
+        after = replace(before, name=newName)
+        self.styles = replace(
+            self.styles, paragraphStyles=(*held[:position], after, *held[position + 1:])
+        )
+        return ParagraphStyleChange(before, after)
+
+    def characterStyleRename(self, name: str, newName: str) -> CharacterStyleChange:
+        """Rename a named character style, keeping its properties and its menu position.
+        """
+        held = self.styles.characterStyles
+        position, before = findStyleNamed(held, name, "character")
+        if newName != name:
+            refuseStyleName(newName, [each.name for each in held], "character")
+        after = replace(before, name=newName)
+        self.styles = replace(
+            self.styles, characterStyles=(*held[:position], after, *held[position + 1:])
+        )
+        return CharacterStyleChange(before, after)
+
+    def paragraphStyleRemove(
+        self, name: str, replacement: str | None = None
+    ) -> ParagraphStyleNamed:
+        """Remove a named paragraph style and return it.
+
+        A style in use needs `replacement`, another paragraph style that each
+        user of the removed one then takes, as Numbers requires. Without one,
+        the call is refused and names each user.
+        """
+        held = self.styles.paragraphStyles
+        position, removed = findStyleNamed(held, name, "paragraph")
+        self._styleRemoveCheck(removed, replacement, [each.name for each in held])
+        self.styles = replace(
+            self.styles, paragraphStyles=(*held[:position], *held[position + 1:])
+        )
+        if removed._identifier is not None:
+            self._styleRemovals.append((removed._identifier, replacement))
+        return removed
+
+    def characterStyleRemove(
+        self, name: str, replacement: str | None = None
+    ) -> CharacterStyleNamed:
+        """Remove a named character style and return it.
+
+        A style in use needs `replacement`, another character style that each
+        run of text using the removed one then takes, as Numbers requires.
+        Without one, the call is refused and names each run.
+        """
+        held = self.styles.characterStyles
+        position, removed = findStyleNamed(held, name, "character")
+        self._styleRemoveCheck(removed, replacement, [each.name for each in held])
+        self.styles = replace(
+            self.styles, characterStyles=(*held[:position], *held[position + 1:])
+        )
+        if removed._identifier is not None:
+            self._styleRemovals.append((removed._identifier, replacement))
+        return removed
+
+    def _styleRemoveCheck(
+        self, removed: ParagraphStyleNamed | CharacterStyleNamed,
+        replacement: str | None, held: Sequence[str],
+    ) -> None:
+        """Refuse a removal that Numbers would not allow.
+
+        `replacement` must be another style of the same kind. A theme style of a
+        document never saved cannot be removed, since its archive does not exist
+        until the first save, and a style in use cannot be removed without a
+        replacement.
+        """
+        kind = "paragraph" if isinstance(removed, ParagraphStyleNamed) else "character"
+        if replacement is not None:
+            if replacement == removed.name:
+                raise WriteError(composeRefusal(
+                    f"The {kind} style {removed.name!r}", "cannot replace itself",
+                    f"Give another {kind} style as its replacement", nothingWritten,
+                ))
+            if replacement not in held:
+                raise composeChoiceRefusal(
+                    WriteError, replacement, f"a {kind} style in this document",
+                    [each for each in held if each != removed.name], nothingWritten,
+                )
+        if self._package is None:
+            # Imported here, as `save` imports the writer, so the model loads alone.
+            from pybers.document._theme import readCreatedStyles
+
+            created = readCreatedStyles()
+            themed = {each.name for each in created.paragraphStyles} | {
+                each.name for each in created.characterStyles
+            }
+            if removed.name in themed:
+                raise WriteError(composeRefusal(
+                    f"The {kind} style {removed.name!r}", "belongs to the theme of "
+                    "a document never saved, so it has no archive to remove",
+                    "Save the document, then remove the style", nothingWritten,
+                ))
+            return
+        if removed._identifier is None or replacement is not None:
+            return
+        reference = NamedStyleReference(
+            NamedStyleKind.PARAGRAPH if kind == "paragraph"
+            else NamedStyleKind.CHARACTER, removed.name,
+        )
+        dependents = self.dependentsFind(reference)
+        if dependents:
+            raise WriteError(composeRefusal(
+                f"The {kind} style {removed.name!r}",
+                f"is used by {formatChoiceList(formatPartDependents(dependents))}",
+                f"Give another {kind} style as its replacement, as Numbers requires",
+                nothingWritten,
+            ))
+
+    def _fontBoldConfirm[StyleT: (ParagraphStyle, CharacterStyle)](
+        self, properties: StyleT
+    ) -> StyleT:
+        """Return properties whose guessed bold flag takes the one the document states.
+
+        A flag guessed from a font's weight yields to one Numbers already wrote beside
+        that font in this document, which is macOS's verdict (findings-04-text.md).
+        """
+        if not properties._boldGuessed or properties.font is None or (
+            self._package is None
+        ):
+            return properties
+        # Imported here, as `save` imports the writer, so the model loads alone.
+        from pybers._persistence.index import ArchiveIndex
+        from pybers.style._dependents import findFontBoldInUse
+
+        bold = findFontBoldInUse(ArchiveIndex(self._package), properties.font)
+        if bold is None:
+            return properties
+        return replace(
+            properties,
+            fontWeight=TypefaceWeight.BOLD if bold else TypefaceWeight.NORMAL,
+        )
+
+    def dependentsFind(
+        self, reference: NamedStyleReference | FontReference, *,
+        onProgress: ProgressListener | None = None,
+    ) -> tuple[PartDependent, ...]:
+        """Return every part relying on a named style or a font, each once.
+
+        A style or a font no saved archive holds yet has only the named styles of the
+        model as dependents. `onProgress` hears the walk when the package is read.
+        """
+        # Imported here, as `save` imports the writer, so the model loads alone.
+        from pybers._persistence.index import ArchiveIndex
+        from pybers.style._dependents import (
+            listFontDependents,
+            listStyleDependents,
+            readReferenceMap,
+        )
+
+        index = references = None
+        if self._package is not None:
+            if self._references is None or self._references[0] is not self._package:
+                (onProgress or dropProgress)(
+                    composeProgressStep("finding what relies on each part")
+                )
+                read = ArchiveIndex(self._package)
+                self._references = (self._package, read, readReferenceMap(read))
+            _, index, references = self._references
+        found: list[PartDependent] = []
+        if isinstance(reference, FontReference):
+            for kind, held in (
+                (NamedStyleKind.PARAGRAPH, self.styles.paragraphStyles),
+                (NamedStyleKind.CHARACTER, self.styles.characterStyles),
+            ):
+                found += [
+                    PartDependent(
+                        PartDependentKind.NAMED_STYLE,
+                        NamedStyleReference(kind, each.name),
+                    )
+                    for each in held if each.properties.font == reference.postScriptName
+                ]
+            if index is not None and references is not None:
+                found += listFontDependents(
+                    index, reference.postScriptName, references
+                )
+        elif index is not None and references is not None:
+            held = (
+                self.styles.paragraphStyles
+                if reference.kind is NamedStyleKind.PARAGRAPH
+                else self.styles.characterStyles
+            )
+            for each in held:
+                if each.name == reference.name and each._identifier is not None:
+                    found += listStyleDependents(index, each._identifier, references)
+        return tuple(dict.fromkeys(found))
 
     def tableFind(self, identity: str) -> Table:
         """Return the table a formula reaches by identity, or raise saying which.

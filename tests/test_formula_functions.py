@@ -183,11 +183,11 @@ def testUnknownNameRefusesRatherThanInventingAnIndex() -> None:
 
 def testUnknownIndexRoundTripsThroughTheFileUnchanged(tmp_path: Path) -> None:
     """A call the map cannot name is written and read back with its index intact."""
-    source = shutil.copy(
-        findDocumentPath("18-formula-literals"), tmp_path / "18.numbers"
-    )
+    source = tmp_path / "18.numbers"
+    shutil.copy(findDocumentPath("18-formula-literals"), source)
     document = pybers.open(source)
     cell = document.sheets[0].tables[0].cell("D1")
+    assert cell.formula is not None
     nodes = list(cell.formula.nodes)
     nodes[-1] = dataclasses.replace(
         nodes[-1], content=FormulaFunctionCall(index=64000, argumentCount=1), raw=b""
@@ -196,6 +196,7 @@ def testUnknownIndexRoundTripsThroughTheFileUnchanged(tmp_path: Path) -> None:
     document.save()
 
     after = pybers.open(source).sheets[0].tables[0].cell("D1")
+    assert after.formula is not None
     call = after.formula.nodes[-1].content
     assert isinstance(call, FormulaFunctionCall)
     assert call.index == 64000
@@ -217,9 +218,10 @@ def testAuthoringByNameWritesTheSameArchiveAsAuthoringByIndex(
     """The same edit made both ways produces byte-identical formula archives."""
 
     def writeCall(target: Path, call: FormulaFunctionCall) -> dict[int, bytes]:
-        source = shutil.copy(findDocumentPath("18-formula-literals"), target)
-        document = pybers.open(source)
+        shutil.copy(findDocumentPath("18-formula-literals"), target)
+        document = pybers.open(target)
         cell = document.sheets[0].tables[0].cell("A1")
+        assert cell.formula is not None
         cell.formula = Formula(
             nodes=(
                 *cell.formula.nodes[:-1],
@@ -227,7 +229,7 @@ def testAuthoringByNameWritesTheSameArchiveAsAuthoringByIndex(
             )
         )
         document.save()
-        return readDataListBytes(source)
+        return readDataListBytes(target)
 
     byIndex = writeCall(tmp_path / "index.numbers", FormulaFunctionCall(168, 2))
     byName = writeCall(

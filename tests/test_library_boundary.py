@@ -146,6 +146,6 @@ def testNoLibraryMessageNamesACommandOrAnOption() -> None:
         found += [
             f"{'/'.join(parts)}:{each.lineno} {each.value!r}"
             for each in listCodeStrings(ast.parse(path.read_text()))
-            if commandPattern.search(each.value)
+            if isinstance(each.value, str) and commandPattern.search(each.value)
         ]
     assert found == []

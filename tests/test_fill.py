@@ -48,7 +48,7 @@ from pybers._persistence.cells import (
 )
 from pybers._persistence.difference import listPackageDifferences
 from pybers._persistence.index import ArchiveIndex, findRoot
-from pybers.addressing.reference import ReferenceError as CellReferenceError
+from pybers.addressing import ReferenceError as CellReferenceError
 from pybers.table._refcounts import (
     countFormatClaims,
     listStringClaims,
@@ -224,7 +224,7 @@ def testAFillSkipsWhatAMergeCoversAndCountsWhatItFilled() -> None:
     _, table = openTable("60-move-base")
     assert table.cellsFill("E1", "A5:D5", references=relative, values=repeat) == 4 - 1
     assert table.cell("B5").value == Decimal(7)
-    assert pybers.CellReference.parse("C5") not in table.cells
+    assert pybers.CellAddress.parse("C5") not in table.cells
 
 
 @pytest.mark.parametrize(
@@ -601,8 +601,9 @@ def testAFillInEachDirectionIsWhatNumbersDragged(
     target = tmp_path / "series.numbers"
     document.save(target)
     saved = pybers.open(target).sheets[0].tables[0]
-    dragged = pybers.open(findDocumentPath(directionDocuments[direction]))
-    dragged = dragged.sheets[0].tables[0]
+    dragged = pybers.open(
+        findDocumentPath(directionDocuments[direction])
+    ).sheets[0].tables[0]
     for index in range(20):
         if direction in ("down", "up"):
             names = [f"{chr(65 + index)}{row}" for row in range(2, 22)]

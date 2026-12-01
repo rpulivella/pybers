@@ -7,9 +7,14 @@ so replacing a cell's box leaves the rest of its style as it was. Cells whose
 variations would match share one entry, as Numbers shares them. See
 findings-09-cell-records.md.
 
+This module also writes named paragraph and character styles. It creates, updates
+and removes them, and keys and lists a new one the way Numbers does
+(findings-06-styles.md).
+
 Private. The archive half of the style feature.
 
 UPDATES
+2026-11-30  Named styles created, updated and removed on save, for PYB-268.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
 2026-11-17  A stroke composed as `TSD.StrokeArchive`, for PYB-266.
 2026-11-12  Written for PYB-265.
@@ -24,25 +29,39 @@ __email__ = "pybers@richardulivella.com"
 __status__ = "Development"
 __date__ = "2026/11/12"
 
-from collections.abc import Sequence
-from typing import Literal
+import functools
+import json
+import re
+from collections.abc import Callable, Sequence
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any, Literal, overload
 
+from google.protobuf import text_format
 from google.protobuf.message import Message
 
+from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSDArchives_pb2 as tsd
 from pybers._generated import TSPMessages_pb2 as tsp
 from pybers._generated import TSSArchives_pb2 as tss
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._generated import TSTStylePropertyArchiving_pb2 as tstStyles
+from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence import decodeRecord
 from pybers._persistence.cells import applySlotValue, cellStyleSlot, findSlotValue
-from pybers._persistence.index import ArchiveIndex, generateUuid
+from pybers._persistence.index import ArchiveIndex, findRoot, generateUuid
 from pybers._persistence.metadata import PackageRegistry, composeArchive
 from pybers._persistence.pool import EntryPool
-from pybers._persistence.types import findArchiveTypeId
+from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
 from pybers.color._archive import composeColor
 from pybers.color.colors import Color
 from pybers.errors import WriteError, composeRefusal, nothingWritten
+from pybers.style._read import (
+    lineHeightModes,
+    readDocumentStyles,
+    styleClasses,
+    textAligns,
+)
+from pybers.style._remove import removeStyle
 from pybers.style.cells import (
     CellStyle,
     CellStyleTextWrap,
@@ -58,6 +77,21 @@ from pybers.style.strokes import (
     StrokeSolid,
     strokeDashSlots,
 )
+from pybers.style.typography import (
+    CharacterStyle,
+    CharacterStyleNamed,
+    DocumentStyles,
+    ParagraphStyle,
+    ParagraphStyleNamed,
+    TextStyleBase,
+    TypefaceWeight,
+    countStatedProperties,
+    findFontFlags,
+)
+from pybers.typeface.fonts import TypefaceSlant
+
+if TYPE_CHECKING:
+    from pybers.typeface.typefaces import Typefaces
 
 # A variation's identity in its table's pool: its parent and its serialized properties.
 type CellStyleKey = tuple[int, bytes]
@@ -286,8 +320,377 @@ def applyCellStyle(
     return applySlotValue(raw, cellStyleSlot, key)
 
 
+# The key of a person's paragraph style, numbered apart from the theme's.
+paragraphStyleKey: str = "text-{}-paragraphstyle"
+# The two character styles every Numbers document keys, added with the first one a
+# person makes in a document holding none, as 106b-created-character-style-added shows.
+noneCharacterKey: str = "character-style-null"
+linkCharacterKey: str = "character-style-hyperlink"
+referencePattern: re.Pattern[str] = re.compile(r'(\w+): (".*")')
+# The archive class each style reference field points to, by field name.
+referenceClasses: frozendict[str, type[Message]] = frozendict({
+    "list_style": tswp.ListStyleArchive,
+    "following_style": tswp.ParagraphStyleArchive,
+})
+
+type StyleIdentifierFinder = Callable[[type[Message], str], int | None]
+
+
+def applyArchiveFields(
+    archive: Message, carried: frozendict[str, str],
+    findIdentifier: StyleIdentifierFinder,
+) -> None:
+    """Merge each archive field a style keeps, resolving a style reference by name."""
+    for name, text in carried.items():
+        found = referencePattern.fullmatch(text)
+        if found is not None and name in referenceClasses:
+            target = json.loads(found[2])
+            identifier = findIdentifier(referenceClasses[name], target)
+            if identifier is None:
+                raise WriteError(composeRefusal(
+                    f"The {name} {target!r}", "specifies no style this document "
+                    "holds", notDone=nothingWritten,
+                ))
+            text = f"{name} {{ identifier: {identifier} }}"
+        text_format.Merge(text, archive)
+
+
+@functools.cache
+def readKnownTypefaces() -> Typefaces:
+    """Return the typefaces pybers knows, read once, to resolve a bare font name."""
+    from pybers.typeface.typefaces import openTypefaces
+
+    return openTypefaces()
+
+
+@overload
+def resolveNamedFont(named: ParagraphStyleNamed) -> ParagraphStyleNamed: ...
+@overload
+def resolveNamedFont(named: CharacterStyleNamed) -> CharacterStyleNamed: ...
+@overload
+def resolveNamedFont(
+    named: ParagraphStyleNamed | CharacterStyleNamed,
+) -> ParagraphStyleNamed | CharacterStyleNamed: ...
+def resolveNamedFont(
+    named: ParagraphStyleNamed | CharacterStyleNamed,
+) -> ParagraphStyleNamed | CharacterStyleNamed:
+    """Return a named style whose bare font name gains both flags, counted.
+
+    A flag the run inherits would overrule the font otherwise (findings-04-text.md),
+    so the flags come from the typefaces pybers knows. A name nobody knows keeps the
+    flags given, and Numbers asks the person to replace the font.
+    """
+    style = named.properties
+    if style.font is None or (
+        style.fontWeight is not None and style.fontSlant is not None
+    ):
+        return named
+    known = readKnownTypefaces().font(postScriptName=style.font)
+    if known is None:
+        return named
+    _, fontWeight, fontSlant = findFontFlags(known, style.fontWeight, style.fontSlant)
+    resolved = replace(style, fontWeight=fontWeight, fontSlant=fontSlant)
+    count = named._overrideCount + (
+        countStatedProperties(resolved) - countStatedProperties(style)
+    )
+    if isinstance(named, ParagraphStyleNamed):
+        assert isinstance(resolved, ParagraphStyle)
+        return replace(named, properties=resolved, _overrideCount=count)
+    assert isinstance(resolved, CharacterStyle)
+    return replace(named, properties=resolved, _overrideCount=count)
+
+
+def applyTextStyle(
+    style: TextStyleBase, archive: tswp.CharacterStylePropertiesArchive,
+    findIdentifier: StyleIdentifierFinder,
+) -> None:
+    """Write a style's character properties, its color in both fields Numbers uses."""
+    applyArchiveFields(archive, style.archiveFields, findIdentifier)
+    if style.font is not None:
+        archive.font_name = style.font
+    if style.fontWeight is not None:
+        archive.bold = style.fontWeight is TypefaceWeight.BOLD
+    if style.fontSlant is not None:
+        archive.italic = style.fontSlant is not TypefaceSlant.NORMAL
+    if style.fontSize is not None:
+        archive.font_size = float(style.fontSize)
+    if style.textColor is not None:
+        archive.font_color.CopyFrom(composeColor(style.textColor))
+        archive.tsd_fill.color.CopyFrom(composeColor(style.textColor))
+
+
+def composeParagraphStyleArchive(
+    named: ParagraphStyleNamed, stylesheetId: int, key: str,
+    findIdentifier: StyleIdentifierFinder,
+) -> tswp.ParagraphStyleArchive:
+    """Return a new root archive for a named paragraph style, keyed as a person's is."""
+    named = resolveNamedFont(named)
+    style = tswp.ParagraphStyleArchive(override_count=named._overrideCount)
+    style.super.name = named.name
+    style.super.style_identifier = key
+    style.super.stylesheet.identifier = stylesheetId
+    applyTextStyle(named.properties, style.char_properties, findIdentifier)
+    applyParagraphStyle(named.properties, style.para_properties, findIdentifier)
+    return style
+
+
+def applyParagraphStyle(
+    properties: ParagraphStyle, paragraph: tswp.ParagraphStylePropertiesArchive,
+    findIdentifier: StyleIdentifierFinder,
+) -> None:
+    """Write a style's paragraph properties in the encoding Numbers uses."""
+    applyArchiveFields(paragraph, properties.archiveParagraphFields, findIdentifier)
+    if properties.lineHeight is not None:
+        stored = next(
+            value for value, mode in lineHeightModes.items()
+            if mode is properties.lineHeight.mode
+        )
+        spacing = paragraph.line_spacing
+        spacing.mode = tswp.LineSpacingArchive.LineSpacingModeType.ValueType(stored)
+        spacing.amount = float(properties.lineHeight.amount)
+    if properties.textAlign is not None:
+        paragraph.alignment = (
+            tswp.ParagraphStylePropertiesArchive.TextAlignmentType.ValueType(
+                textAligns.index(properties.textAlign)
+            )
+        )
+    for field, length in (
+        ("first_line_indent", properties.indentFirstLine),
+        ("left_indent", properties.indentLeft),
+        ("right_indent", properties.indentRight),
+    ):
+        if length is not None:
+            setattr(paragraph, field, float(length))
+
+
+def composeCharacterStyleArchive(
+    name: str, overrideCount: int, stylesheetId: int, key: str | None = None
+) -> tswp.CharacterStyleArchive:
+    """Return an empty root archive for a named character style.
+
+    An `override_count` of zero is omitted, as Numbers omits it on `None` (99b).
+    """
+    style = tswp.CharacterStyleArchive()
+    if overrideCount:
+        style.override_count = overrideCount
+    style.super.name = name
+    if key is not None:
+        style.super.style_identifier = key
+    style.super.stylesheet.identifier = stylesheetId
+    return style
+
+
+def composeNumbersCharacterStyles(
+    stylesheetId: int,
+) -> tuple[tuple[str, tswp.CharacterStyleArchive], ...]:
+    """Return the archives of `None` and `Link` by key, as every Numbers document has.
+
+    They match 106b-created-character-style-added: `None` states nothing, and `Link`
+    states only an underline.
+    """
+    none = composeCharacterStyleArchive("None", 0, stylesheetId, noneCharacterKey)
+    link = composeCharacterStyleArchive("Link", 1, stylesheetId, linkCharacterKey)
+    link.char_properties.underline = (
+        tswp.CharacterStylePropertiesArchive.kSingleUnderline
+    )
+    return (noneCharacterKey, none), (linkCharacterKey, link)
+
+
+def updateNamedStyles(
+    held: Sequence[ParagraphStyleNamed | CharacterStyleNamed], stored: DocumentStyles,
+    index: ArchiveIndex, registry: PackageRegistry,
+    findIdentifier: StyleIdentifierFinder,
+) -> bool:
+    """Rewrite each named style whose archive differs from the model, reporting any.
+
+    A rename changes only the name, as Numbers does (105b to 105d). A property
+    change rewrites the properties of the existing archive, which keeps its key and
+    its place in the menus.
+    """
+    readBack: list[ParagraphStyleNamed | CharacterStyleNamed] = [
+        *stored.paragraphStyles, *stored.characterStyles,
+    ]
+    previous = {each._identifier: each for each in readBack}
+    updated = False
+    for named in held:
+        was = None if named._identifier is None else previous.get(named._identifier)
+        if was is None or named._identifier is None or (
+            was == named and was._overrideCount == named._overrideCount
+        ):
+            continue
+        identifier = named._identifier
+        changed = was.properties != named.properties
+        named = resolveNamedFont(named)
+        style: tswp.ParagraphStyleArchive | tswp.CharacterStyleArchive
+        if isinstance(named, ParagraphStyleNamed):
+            style = index.identifierResolve(identifier, tswp.ParagraphStyleArchive)
+        else:
+            style = index.identifierResolve(identifier, tswp.CharacterStyleArchive)
+        style.super.name = named.name
+        if changed:
+            style.ClearField("char_properties")
+            applyTextStyle(named.properties, style.char_properties, findIdentifier)
+            if isinstance(style, tswp.ParagraphStyleArchive):
+                assert isinstance(named.properties, ParagraphStyle)
+                style.ClearField("para_properties")
+                applyParagraphStyle(
+                    named.properties, style.para_properties, findIdentifier
+                )
+        if named._overrideCount:
+            style.override_count = named._overrideCount
+        else:
+            style.ClearField("override_count")
+        registry.archiveReplace(
+            identifier, style, registry.referencesReconcile(identifier, style),
+        )
+        updated = True
+    return updated
+
+
+def removeNamedStyles(
+    removals: Sequence[tuple[int, str | None]], index: ArchiveIndex,
+    registry: PackageRegistry, findIdentifier: StyleIdentifierFinder,
+) -> bool:
+    """Remove each style the model dropped, and return whether any was removed.
+
+    A replacement is found by name after the save creates new styles, so a style
+    created in the same session can be the replacement.
+    """
+    for identifier, replacement in removals:
+        styleClass = styleClasses[readArchiveTypeId(index.byIdentifier[identifier])]
+        target = None if replacement is None else findIdentifier(
+            styleClass, replacement
+        )
+        removeStyle(index, registry, identifier, target)
+    return bool(removals)
+
+
+def writeNamedStyles(
+    styles: DocumentStyles, removals: Sequence[tuple[int, str | None]],
+    index: ArchiveIndex, registry: PackageRegistry,
+) -> DocumentStyles:
+    """Write the model's named styles to the stylesheet, and return them as read back.
+
+    A model style with no archive first adopts an unclaimed archive of the same kind
+    and name, which is how a created document's styles meet the package composed for
+    it. Any other new style is created, keyed and added to its menu, a changed one
+    is rewritten, and a removed one is deleted.
+    """
+    root = findRoot(index)
+    stylesheetId = int(root.stylesheet.identifier)
+    stylesheet = index.resolve(root.stylesheet, tss.StylesheetArchive)
+    stored = readDocumentStyles(index)
+    modelStyles: list[ParagraphStyleNamed | CharacterStyleNamed] = [
+        *styles.paragraphStyles, *styles.characterStyles,
+    ]
+    claimed = {
+        each._identifier for each in modelStyles if each._identifier is not None
+    } | {identifier for identifier, _ in removals}
+
+    def adopt[NamedT: (ParagraphStyleNamed, CharacterStyleNamed)](
+        named: NamedT, held: Sequence[NamedT]
+    ) -> NamedT:
+        if named._identifier is not None:
+            return named
+        match = next((
+            each for each in held
+            if each.name == named.name and each._identifier not in claimed
+        ), None)
+        if match is None or match._identifier is None:
+            return named
+        claimed.add(match._identifier)
+        return replace(named, _identifier=match._identifier)
+
+    paragraphs = [
+        adopt(each, stored.paragraphStyles) for each in styles.paragraphStyles
+    ]
+    characters = [
+        adopt(each, stored.characterStyles) for each in styles.characterStyles
+    ]
+
+    def findIdentifier(styleClass: type[Message], name: str) -> int | None:
+        typeId = findArchiveTypeId(styleClass)
+        for reference in stylesheet.styles:
+            body = index.byIdentifier.get(reference.identifier)
+            if body is None or readArchiveTypeId(body) != typeId:
+                continue
+            resolved: Any = index.resolve(reference, styleClass)
+            if resolved.super.name == name:
+                return int(reference.identifier)
+        return None
+
+    updated = updateNamedStyles(
+        [*paragraphs, *characters], stored, index, registry, findIdentifier
+    )
+    if all(each._identifier is not None for each in paragraphs) and all(
+        each._identifier is not None for each in characters
+    ):
+        # Nothing created, so the model stands unless an update or removal wrote.
+        if removeNamedStyles(removals, index, registry, findIdentifier) or updated:
+            return readDocumentStyles(index)
+        return DocumentStyles(tuple(paragraphs), tuple(characters))
+
+    themeId = int(root.theme.identifier)
+    theme = index.resolve(root.theme, tn.ThemeArchive)
+    presets = theme.super.Extensions[tswp.ThemePresetsArchive.extension]
+    keys = {entry.identifier for entry in stylesheet.identifier_to_style_map}
+    created: list[tuple[int, Message]] = []
+    for position, named in enumerate(paragraphs):
+        if named._identifier is not None:
+            continue
+        key = next(
+            paragraphStyleKey.format(number) for number in range(len(keys) + 1)
+            if paragraphStyleKey.format(number) not in keys
+        )
+        keys.add(key)
+        identifier = registry.identifierAllocate()
+        created.append((identifier, composeParagraphStyleArchive(
+            named, stylesheetId, key, findIdentifier
+        )))
+        stylesheet.identifier_to_style_map.add(
+            identifier=key, style=tsp.Reference(identifier=identifier)
+        )
+        presets.paragraph_style_presets.add(identifier=identifier)
+        paragraphs[position] = replace(named, _identifier=identifier)
+    newCharacters = [each for each in characters if each._identifier is None]
+    if newCharacters:
+        for key, style in composeNumbersCharacterStyles(stylesheetId):
+            if key in keys:
+                continue
+            identifier = registry.identifierAllocate()
+            created.append((identifier, style))
+            stylesheet.identifier_to_style_map.add(
+                identifier=key, style=tsp.Reference(identifier=identifier)
+            )
+        listed = list(presets.character_style_presets)
+        for position, character in enumerate(characters):
+            if character._identifier is not None:
+                continue
+            identifier = registry.identifierAllocate()
+            character = resolveNamedFont(character)
+            style = composeCharacterStyleArchive(
+                character.name, character._overrideCount, stylesheetId
+            )
+            applyTextStyle(character.properties, style.char_properties, findIdentifier)
+            created.append((identifier, style))
+            # Numbers places a new character style after the first in its menu.
+            listed.insert(min(1, len(listed)), tsp.Reference(identifier=identifier))
+            characters[position] = replace(character, _identifier=identifier)
+        del presets.character_style_presets[:]
+        presets.character_style_presets.extend(listed)
+    addStyles(index, registry, stylesheetId, created, [])
+    themeReferences = registry.strongReferencesOf(themeId)
+    themeReferences.extend(identifier for identifier, _ in created)
+    registry.archiveReplace(themeId, theme, themeReferences)
+    removeNamedStyles(removals, index, registry, findIdentifier)
+    # Read back, so the model matches what reopening the document would read.
+    return readDocumentStyles(index)
+
+
 __all__ = [
     "composeStroke",
+    "composeNumbersCharacterStyles",
+    "writeNamedStyles",
     "CellStyleKey",
     "addStyles",
     "applyCellStyle",

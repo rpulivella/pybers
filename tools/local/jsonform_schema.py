@@ -8,6 +8,7 @@ is a new version of the form, so `jsonFormVersion` moves with it, as
 `docs/decisions.md` records. `test_json_form_schema` fails until this has run.
 
 UPDATES
+2026-12-01  `--help` prints the tool's use and writes nothing, for PYB-268.
 2026-10-24  Written for PYB-259.
 """
 from __future__ import annotations
@@ -19,6 +20,8 @@ __version__ = "0.1.0"
 __email__ = "pybers@richardulivella.com"
 __status__ = "Development"
 __date__ = "2026/10/24"
+
+import argparse
 
 from rich.console import Console
 
@@ -39,6 +42,7 @@ def writeSchema() -> bool:
 
 
 def main() -> None:
+    argparse.ArgumentParser(description=__doc__.split("\n\n")[1]).parse_args()
     """Write the schema and say what happened."""
     if writeSchema():
         console.print(f"Wrote {schemaPath}. Move jsonFormVersion if the form changed.")

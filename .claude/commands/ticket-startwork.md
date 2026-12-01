@@ -57,7 +57,7 @@ into `workarea/dashboard.md`.
    Then read `.venv/bin/python3 --version`. The work must use what that version adds in
    any code the ticket touches.
 6. **Update the dashboard through `/dashboard-update`.** Replace the Tasks section with the new
-   ticket's tasks, one per AC or step, the first `◼` if work begins now, and keep the
+   ticket's tasks, one per AC or step, the first `■` if work begins now, and keep the
    queue. Then put the ticket in focus with `.venv/bin/python3 -m tools.workflow.dashboard focus PYB-<N>`, and show
    the user the file.
 

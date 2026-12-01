@@ -43,12 +43,12 @@ from pybers.addressing import (
 )
 
 
-def openDocument(name: str):
+def openDocument(name: str) -> pybers.Document:
     """Open one document by its stem."""
     return pybers.open(findDocumentPath(name))
 
 
-def openOnlyTable(name: str):
+def openOnlyTable(name: str) -> pybers.Table:
     """Return the single table of a single-table document."""
     document = openDocument(name)
     return document.sheets[0].tables[0]
@@ -119,7 +119,7 @@ def test_anAbsentCellReadsAsEmptyRatherThanRaising() -> None:
     """J1 is the one cell inside this table's declared 2 by 10 grid that holds
     nothing, so it is absent from the archive without being outside the table."""
     table = openOnlyTable("11-value-types-noformats")
-    assert CellReference.parse("J1") not in table.cells
+    assert CellReference.parse("J1").address not in table.cells
     assert table.cell("J1").value is None
 
 
@@ -251,8 +251,8 @@ def test_aCoveredCellIsDistinguishableFromAnEmptyOne() -> None:
     consults only the tiles reports a merged table as a table full of holes.
     """
     table = openOnlyTable("22-merge-2x2")
-    assert CellReference.parse("B1") not in table.cells
-    assert CellReference.parse("H2") not in table.cells
+    assert CellReference.parse("B1").address not in table.cells
+    assert CellReference.parse("H2").address not in table.cells
     assert table.mergeFind("B1") is not None
     assert table.mergeFind("H2") is None
 

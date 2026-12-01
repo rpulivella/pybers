@@ -52,7 +52,8 @@ def testASavedEditWritesTheArchivesNumbersWrote(name: str, tmp_path: Path) -> No
     for tableName, facts in theirs.items():
         for key, value in facts.items():
             if key == "records":
-                assert isinstance(value, dict)
+                oursRecords = ours[tableName][key]
+                assert isinstance(value, dict) and isinstance(oursRecords, dict)
                 cached = {
                     (row, column) for table, row, column in expected
                     if table == tableName
@@ -61,7 +62,7 @@ def testASavedEditWritesTheArchivesNumbersWrote(name: str, tmp_path: Path) -> No
                     position: kind for position, kind in value.items()
                     if position not in cached
                 } == {
-                    position: kind for position, kind in ours[tableName][key].items()
+                    position: kind for position, kind in oursRecords.items()
                     if position not in cached
                 }, tableName
                 continue

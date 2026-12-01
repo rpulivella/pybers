@@ -9,6 +9,8 @@ means pybers opened the document, and 1 means it could not, or that the file cou
 be checked.
 
 UPDATES
+2026-11-26  Named styles are counted by kind, and listed by name with `--names`,
+            for PYB-268.
 2026-11-24  Progress shows as a spinner or a bar, for PYB-319.
 2026-11-23  Declared for Click, for PYB-304.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
@@ -128,6 +130,30 @@ def formatSheets(
     return [formatHeading("Sheets"), *(formatSheetTree(sheet) for sheet in sheets)]
 
 
+def formatStyleCount(styles: tuple[pybers.CheckStyle, ...]) -> str:
+    """Return a style count, with its unlisted share: `12 (10 + 2 unlisted)`."""
+    unlisted = sum(not each.listed for each in styles)
+    if not styles:
+        return "none"
+    if not unlisted:
+        return str(len(styles))
+    return f"{len(styles)} ({len(styles) - unlisted} + {unlisted} unlisted)"
+
+
+def formatStyles(
+    label: str, styles: tuple[pybers.CheckStyle, ...] | pybers.UNDETERMINED,
+) -> list[RenderableType]:
+    """Return one kind of named style's count, then each name when names were asked."""
+    if styles is pybers.UNDETERMINED:
+        return [formatLine(label, "unknown")]
+    return [formatLine(label, formatStyleCount(styles)), *(
+        formatTreeNode(each.name, badge=None if each.listed else formatBadge(
+            "unlisted", BadgeLevel.INFO
+        ))
+        for each in styles if isinstance(each.name, str)
+    )]
+
+
 def formatFonts(
     fonts: tuple[pybers.CheckFont, ...] | pybers.UNDETERMINED,
 ) -> list[RenderableType]:
@@ -162,6 +188,8 @@ def formatCheck(check: pybers.Check) -> Group:
         ),
     ]
     shown += formatSheets(check.sheets)
+    shown += formatStyles("Paragraph styles", check.paragraphStyles)
+    shown += formatStyles("Character styles", check.characterStyles)
     shown += formatFonts(check.fonts)
     return Group(*shown)
 
@@ -174,8 +202,8 @@ def formatCheck(check: pybers.Check) -> Group:
 )
 @click.option(
     "--names", is_flag=True,
-    help="Show each sheet's and table's name, and where each unrecognized cell sits, "
-    "in output not meant for posting publicly.",
+    help="Show each sheet's, table's and named style's name, and where each "
+    "unrecognized cell sits, in output not meant for posting publicly.",
 )
 @outputFormatOption
 @click.pass_context

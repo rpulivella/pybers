@@ -638,7 +638,7 @@ def testTheGoldenIsWhatAddingTheTablesWritesToday(tmp_path: Path) -> None:
             ):
                 setattr(kept, name, getattr(model, name))
             models.append(kept)
-        assert reopened
+        assert isinstance(reopened, pybers.Document)
         return models
 
     assert readTableModels(saveWithTables(tmp_path)) == readTableModels(

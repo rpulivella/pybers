@@ -22,6 +22,7 @@ import pytest
 
 import pybers
 from conftest import findDocumentPath
+from pybers import UNDETERMINED
 from pybers._persistence.types import archiveTypeIds, archiveTypes
 from pybers.cli._console import themeStyles
 from pybers.format._read import formatsByType
@@ -39,7 +40,7 @@ from pybers.table._records import kindPhrases
 def readCheckMappings() -> tuple[Mapping[Any, Any], Mapping[Any, Any]]:
     """Return both type tables of a real check, the cell table included."""
     check = pybers.checkDocument(findDocumentPath("00-baseline"))
-    assert check.unrecognizedCellTypes is not None
+    assert check.unrecognizedCellTypes is not UNDETERMINED
     return check.untestedArchiveTypes, check.unrecognizedCellTypes
 
 

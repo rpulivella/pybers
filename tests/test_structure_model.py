@@ -31,7 +31,7 @@ from structurefacts import (
 
 import pybers
 from conftest import findDocumentPath
-from pybers.addressing.reference import ReferenceError as CellReferenceError
+from pybers.addressing import ReferenceError as CellReferenceError
 
 
 @pytest.mark.parametrize("name", sorted(measuredEdits))

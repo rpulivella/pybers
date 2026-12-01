@@ -10,6 +10,13 @@ JSON is always an array of those forms, which `parseJsonForm` reads back.
 `tests/test_cli_show.py` fails when the form gains a field this command does not print.
 
 UPDATES
+2026-12-01  A named style prints its dependents, and `@font` shows each font with
+            its dependents, for PYB-268.
+2026-12-01  A named style prints by its reference, and a selector shows the
+            named styles it matches, for PYB-268.
+2026-11-26  A document prints its named styles, each font as the fewest
+            declarations that identify it, for PYB-268.
+2026-11-26  A folder of font files as FILE shows its fonts, for PYB-268.
 2026-11-24  Progress shows on stderr while a document or the typefaces are read,
             and each font file skipped is composed, for PYB-319.
 2026-11-24  `typefaces` as FILE shows the typefaces pybers knows, for PYB-318.
@@ -42,7 +49,8 @@ __email__ = "pybers@richardulivella.com"
 __status__ = "Development"
 __date__ = "2026/10/27"
 
-from collections.abc import Sequence
+import functools
+from collections.abc import Mapping, Sequence
 from itertools import groupby
 from pathlib import Path
 
@@ -56,8 +64,10 @@ from pybers.cli._console import showProgress, statusConsole
 from pybers.cli._formats import OutputFormat, outputFormatOption, printResult
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._report import (
+    BadgeLevel,
     childIndent,
     fieldGap,
+    formatBadge,
     formatCount,
     formatCountShown,
     formatFields,
@@ -160,7 +170,7 @@ def formatTable(table: pybers.Table, indent: int = 0) -> Group:
 def formatTableStyleLines(tableStyle: pybers.TableStyle, indent: int) -> Group:
     """Return a table's lines as CSS declarations, one per line under their label.
 
-    Each line pastes back into `pybers set --table-style`.
+    Each line pastes back into `pybers update --table-style`.
     """
     return formatListed("Table style", pybers.formatTableStyle(tableStyle), indent)
 
@@ -183,21 +193,130 @@ def formatSheet(sheet: pybers.Sheet) -> Group:
     )
 
 
+type NamedStyle = pybers.ParagraphStyleNamed | pybers.CharacterStyleNamed
+
+
+@functools.cache
+def readShownTypefaces() -> pybers.Typefaces:
+    """Return the typefaces a style's font prints among, read once per command."""
+    with showProgress() as onProgress:
+        return pybers.openTypefaces(onProgress=onProgress)
+
+
+def findStyleReference(named: NamedStyle) -> pybers.NamedStyleReference:
+    """Return the reference a named style prints as, so it pastes back."""
+    kind = (
+        pybers.NamedStyleKind.PARAGRAPH if isinstance(named, pybers.ParagraphStyleNamed)
+        else pybers.NamedStyleKind.CHARACTER
+    )
+    return pybers.NamedStyleReference(kind, named.name)
+
+
+def formatDependents(dependents: Sequence[pybers.PartDependent]) -> RenderableType:
+    """Return a part's dependents under `Dependents:`, one per line, or none."""
+    if not dependents:
+        return formatFields(childIndent, ("Dependents", "none"))
+    return formatListed(
+        "Dependents", pybers.formatPartDependents(dependents), childIndent
+    )
+
+
+def findDependentsShown(
+    document: pybers.Document,
+    reference: pybers.NamedStyleReference | pybers.FontReference,
+) -> tuple[pybers.PartDependent, ...]:
+    """Return a part's dependents, a spinner showing while the document is walked."""
+    with showProgress() as onProgress:
+        return document.dependentsFind(reference, onProgress=onProgress)
+
+
+def formatNamedStyle(
+    named: NamedStyle, document: pybers.Document,
+    dependents: Sequence[pybers.PartDependent] | None = None,
+) -> Group:
+    """Return a named style's line, its declarations and its dependents.
+
+    `dependents` are the ones it had, for a style just removed, which has none now.
+    """
+    declarations = pybers.formatTextStyle(named.properties, readShownTypefaces())
+    badge = None if named.listed else formatBadge("unlisted", BadgeLevel.INFO)
+    label = (
+        "Paragraph style" if isinstance(named, pybers.ParagraphStyleNamed)
+        else "Character style"
+    )
+    kindStyles = (
+        document.styles.paragraphStyles
+        if isinstance(named, pybers.ParagraphStyleNamed)
+        else document.styles.characterStyles
+    )
+    carrying = sum(each.name == named.name for each in kindStyles)
+    # A name several styles carry specifies none of them, so the line says how many.
+    shared = f"carried by {formatCount(carrying, 'style')}" if carrying > 1 else ""
+    return Group(
+        formatSegments(
+            0, label, str(findStyleReference(named)), shared, badge=badge
+        ),
+        formatListed("Properties", declarations, childIndent) if declarations
+        else formatFields(childIndent, ("Properties", "none")),
+        formatDependents(
+            findDependentsShown(document, findStyleReference(named))
+            if dependents is None else dependents
+        ),
+    )
+
+
+def formatFontDependents(shown: pybers.FontDependents) -> Group:
+    """Return a font's line, its fields as `show typefaces` prints them, dependents."""
+    font = readShownTypefaces().font(postScriptName=shown.font)
+    reference = str(pybers.FontReference(shown.font))
+    if font is None:
+        line = formatSegments(
+            0, "Font", reference, badge=formatBadge("unknown", BadgeLevel.WARNING)
+        )
+    else:
+        line = formatSegments(0, "Font", reference).append(fieldGap).append_text(
+            formatFields(
+                0, ("Typeface", font.typeface), ("Weight", str(font.weight)),
+                ("Slant", font.slant.value), ("Source", font.source.value),
+            )
+        )
+    return Group(line, formatDependents(shown.dependents))
+
+
+def formatDocument(document: pybers.Document) -> Group:
+    """Return a document's locale, sheets and named styles, in its JSON form's order.
+
+    Listed paragraph styles print first, then listed character styles, then every
+    unlisted style.
+    """
+    styles = document.styles
+    named: list[NamedStyle] = [*styles.paragraphStyles, *styles.characterStyles]
+    ordered = sorted(named, key=lambda each: not each.listed)
+    parts = [
+        *(formatSheet(each) for each in document.sheets),
+        *(formatNamedStyle(each, document) for each in ordered),
+    ]
+    locale = document.localeIdentifier
+    return Group(formatLine("Locale", locale or "none"), *listChildren(parts))
+
+
 def formatPart(part: DocumentPart) -> RenderableType:
     """Return a document, sheet, table or cell as the lines a person reads."""
     match part:
         case pybers.Document():
-            locale = part.localeIdentifier
-            sheets = [formatSheet(each) for each in part.sheets]
-            return Group(formatLine("Locale", locale or "none"), *listChildren(sheets))
+            return formatDocument(part)
         case pybers.Sheet():
             return formatSheet(part)
         case pybers.Table():
             return formatTable(part)
-    return formatCell(part)
+        case pybers.Cell():
+            return formatCell(part)
 
 
-type ShownPart = DocumentPart | tuple[pybers.Table, pybers.CellRange]
+type ShownPart = (
+    DocumentPart | NamedStyle | pybers.FontDependents
+    | tuple[pybers.Table, pybers.CellRange]
+)
 
 
 def findPart(document: pybers.Document, match: pybers.SelectionMatch) -> ShownPart:
@@ -211,19 +330,47 @@ def findPart(document: pybers.Document, match: pybers.SelectionMatch) -> ShownPa
             return document.table(table).cell(match)
         case pybers.CellRange(table=table) if table is not None:
             return (document.table(table), match)
+        case pybers.NamedStyleReference(kind=kind, name=name):
+            styles = (
+                document.styles.paragraphStyles
+                if kind is pybers.NamedStyleKind.PARAGRAPH
+                else document.styles.characterStyles
+            )
+            return next(each for each in styles if each.name == name)
+        case pybers.FontReference(postScriptName=font):
+            return pybers.FontDependents(font, findDependentsShown(document, match))
+        case _:
+            pass
     raise AssertionError(f"The match {match!r} belongs to no table.")
 
 
-def formatShownPart(part: ShownPart) -> RenderableType:
+def formatShownPart(
+    part: ShownPart, document: pybers.Document,
+    removed: Mapping[str, Sequence[pybers.PartDependent]],
+) -> RenderableType:
     """Return one part as `show` prints it alone, a range as its narrowed table."""
     if isinstance(part, tuple):
         return formatRange(*part)
+    if isinstance(part, pybers.ParagraphStyleNamed | pybers.CharacterStyleNamed):
+        return formatNamedStyle(
+            part, document, removed.get(str(findStyleReference(part)))
+        )
+    if isinstance(part, pybers.FontDependents):
+        return formatFontDependents(part)
     return formatPart(part)
 
 
-def formatShownParts(parts: list[ShownPart]) -> Group:
-    """Return each part as it prints alone, a blank line between each."""
-    return formatParts([formatShownPart(part) for part in parts])
+def formatShownParts(
+    parts: list[ShownPart], document: pybers.Document,
+    removed: Mapping[str, Sequence[pybers.PartDependent]] | None = None,
+) -> Group:
+    """Return each part as it prints alone, a blank line between each.
+
+    `removed` holds, by reference, the dependents each style a call removed had.
+    """
+    return formatParts([
+        formatShownPart(part, document, removed or {}) for part in parts
+    ])
 
 
 def formatFont(font: pybers.TypefaceFont) -> Text:
@@ -253,6 +400,12 @@ def formatFonts(fonts: Sequence[pybers.TypefaceFont]) -> Group:
     return formatParts(families)
 
 
+def isFontPath(path: Path) -> bool:
+    """Return whether FILE is a font file, or a folder that is no `.numbers` package."""
+    suffix = path.suffix.lower()
+    return suffix in pybers.fontSuffixes or (path.is_dir() and suffix != ".numbers")
+
+
 def showTypefaces(file: str, selector: str | None, outputFormat: OutputFormat) -> None:
     """Print the fonts a selector matches, and each font file skipped on stderr."""
     with showProgress() as onProgress:
@@ -270,13 +423,14 @@ def showTypefaces(file: str, selector: str | None, outputFormat: OutputFormat) -
 @click.argument(
     "file", cls=PybersArgument, type=click.Path(),
     help="The .numbers document, `typefaces` for the typefaces pybers knows, or a font "
-    "file.",
+    "file or a folder of them.",
 )
 @click.argument(
     "selector", cls=PybersArgument, required=False,
     shell_complete=listSelectorCompletions,
     help="What to show: `Budget`, `Budget::Q3`, `::Q3::B2:D5`, `::B4` or "
-    "`Budget::Q*[kind=number]`, each match as it shows alone, or for typefaces "
+    "`Budget::Q*[kind=number]` or `@paragraph-style::Body`, each match as it shows "
+    "alone, or for typefaces "
     "`Avenir Next::*Demi*` or `*[weight>=600]`.",
 )
 @outputFormatOption
@@ -286,7 +440,7 @@ def runShow(
 ) -> None:
     """Show a whole document, or every part SELECTOR matches, or the typefaces."""
     with reportPybersErrors(context):
-        if file == typefacesFile or Path(file).suffix.lower() in pybers.fontSuffixes:
+        if file == typefacesFile or isFontPath(Path(file)):
             showTypefaces(file, selector, outputFormat)
             return
         with showProgress() as onProgress:
@@ -295,6 +449,6 @@ def runShow(
             printResult(document, outputFormat, formatPart)
             return
         parts = [findPart(document, each) for each in document.select(selector)]
-    printResult(parts, outputFormat, formatShownParts)
+    printResult(parts, outputFormat, lambda shown: formatShownParts(shown, document))
 
 __all__ = ["runShow"]

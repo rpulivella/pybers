@@ -14,6 +14,9 @@ not create two table names differing only in case on one sheet, and enforces not
 about sheet names, so folding them would invent a collision the file does not have.
 
 UPDATES
+2026-12-01  A group matches a document's fonts, by PostScript name, for PYB-268.
+2026-12-01  A group matches named styles, which an action on cells skips, for
+            PYB-268.
 2026-11-24  A skipped part is a `PartSkip`, for PYB-319.
 2026-11-24  Placing components, comparing names and meeting conditions moved to
             `resolver`, which the typefaces' resolver shares, for PYB-315.
@@ -33,15 +36,19 @@ __email__ = "pybers@richardulivella.com"
 __status__ = "Development"
 __date__ = "2026/11/03"
 
-from collections.abc import Sequence
+import difflib
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
-from typing import NoReturn
+from typing import Any, NoReturn
 
 from pybers.addressing.ranges import CellRange, SelectionMatch
 from pybers.addressing.reference import (
     CellAddress,
     CellReference,
+    FontReference,
+    NamedStyleKind,
+    NamedStyleReference,
     SheetReference,
     TableReference,
     cellPattern,
@@ -60,23 +67,27 @@ from pybers.errors import (
 )
 from pybers.selection.conditions import (
     documentScheme,
+    fontScheme,
     matchPseudoClass,
+    namedStyleScheme,
     positionNames,
 )
 from pybers.selection.resolver import (
     listPresent,
     matchConditions,
     matchName,
+    matchNoPseudoClass,
     placeComponents,
     quoteChoices,
     refuseExactMiss,
 )
-from pybers.selection.scheme import SelectorNameMatch
+from pybers.selection.scheme import SelectorNameMatch, SelectorScheme
 from pybers.selection.selector import (
     SelectorComponent,
     SelectorError,
     SelectorGroup,
     SelectorLike,
+    fontAtRule,
     toSelector,
 )
 from pybers.status import PartSkip
@@ -91,15 +102,18 @@ listedLimit: int = 10
 
 @dataclass(frozen=True, slots=True)
 class PartMatch:
-    """One sheet, table, range or cell a group matched, as the model holds it."""
+    """One sheet, table, range, cell or named style a group matched."""
 
     sheet: Sheet | None
     table: Table | None = None
     cells: CellAddress | CellRange | None = None
+    documentPart: NamedStyleReference | FontReference | None = None
 
     @property
     def reference(self) -> SelectionMatch:
         """Return how to point at this from anywhere in its document."""
+        if self.documentPart is not None:
+            return self.documentPart
         sheetReference = None if self.sheet is None else SheetReference(self.sheet.name)
         if self.table is None:
             assert sheetReference is not None
@@ -245,8 +259,76 @@ def formatTablesPlace(
     return "the sheets selected"
 
 
+def listDocumentFonts(document: Document) -> list[str]:
+    """Return each PostScript name a document's styles state, saved or not, sorted."""
+    from pybers._persistence.index import ArchiveIndex
+    from pybers.style._dependents import listFontNames
+
+    saved = () if document._package is None else listFontNames(
+        ArchiveIndex(document._package)
+    )
+    styles = document.styles
+    held = [
+        font for font in (
+            *(each.properties.font for each in styles.paragraphStyles),
+            *(each.properties.font for each in styles.characterStyles),
+        ) if font is not None
+    ]
+    return sorted({*saved, *held}, key=str.casefold)
+
+
+def matchAtRule(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
+    """Return each named style of one kind, or each font, a group matches, in order.
+
+    Only a document holds named styles and fonts, so a group given to a sheet or a
+    table is refused.
+    """
+    atRule = group.atRule
+    assert atRule is not None
+    if not isinstance(owner, Document):
+        raise SelectionError(composeRefusal(
+            f"`{group}`", f"selects what a document holds, and a "
+            f"{type(owner).__name__.lower()} holds none of it",
+            "Select from the document",
+        ))
+    component = group.components[0] if group.components else None
+    found: list[tuple[str, Any]]
+    scheme: SelectorScheme[Any]
+    if atRule == fontAtRule:
+        kind, scheme = "font", fontScheme
+        found = [(each, each) for each in listDocumentFonts(owner)]
+        compose: Callable[[str], NamedStyleReference | FontReference] = FontReference
+    else:
+        kind, scheme = str(atRule).replace("-", " "), namedStyleScheme
+        styles = (
+            owner.styles.paragraphStyles if atRule is NamedStyleKind.PARAGRAPH
+            else owner.styles.characterStyles
+        )
+        found = [(each.name, each) for each in styles]
+        compose = partial(NamedStyleReference, atRule)
+    matched = [
+        (name, item) for name, item in found
+        if matchName(component, name, scheme.nameMatch)
+    ]
+    if not matched and component is not None:
+        names = list(dict.fromkeys(name for name, _ in found))
+        closest = difflib.get_close_matches(component.pattern, names, n=1)
+        refuseExactMiss(
+            component, kind, "this document",
+            f"The closest is {quoteReferenceText(str(compose(closest[0])))}"
+            if closest else listPresent(kind, [str(compose(each)) for each in names]),
+        )
+    return [
+        PartMatch(None, documentPart=compose(name))
+        for name, item in matched
+        if matchConditions(group.conditions, scheme, item, matchNoPseudoClass)
+    ]
+
+
 def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     """Return what one group matches within an owner, in the owner's order."""
+    if group.atRule is not None:
+        return matchAtRule(owner, group)
     placed, depth = placeComponents(
         group, positionNames, findPositions(owner), type(owner).__name__.lower()
     )
@@ -420,7 +502,11 @@ def findCellTargets(
     for part in selectParts(document, selector):
         table, cells = part.table, part.cells
         if table is None or cells is None:
-            kind = "sheet" if table is None else "table"
+            kind = (
+                "font" if isinstance(part.documentPart, FontReference)
+                else "named style" if part.documentPart is not None
+                else "sheet" if table is None else "table"
+            )
             skipped.append(PartSkip(str(part.reference), f"is a {kind}, not a cell"))
             continue
         addresses = (
@@ -466,6 +552,12 @@ def findExtendTarget(
     """
     found = toSelector(selector)
     group = found.groups[0]
+    if group.atRule is not None:
+        raise SelectionError(composeRefusal(
+            f"`{found}`", "selects what a document holds, and growing a table takes "
+            "one cell",
+            "Select one cell, such as `Sheet 1::Table 1::B30`", nothingWritten,
+        ))
     placed, depth = placeComponents(
         group, positionNames, len(positionNames), "document"
     )

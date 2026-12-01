@@ -20,6 +20,7 @@ __date__ = "2026/10/20"
 
 import datetime
 import time
+from typing import override
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pybers.errors import PybersError, composeRefusal
@@ -41,6 +42,7 @@ class MachineTimeZone(datetime.tzinfo):
     A fixed offset taken once would be wrong for half the year wherever clocks change.
     """
 
+    @override
     def fromutc(self, value: datetime.datetime) -> datetime.datetime:
         """Return a UTC moment as this machine's wall-clock time."""
         seconds = (value.replace(tzinfo=datetime.UTC) - unixEpoch) // oneSecond
@@ -48,21 +50,25 @@ class MachineTimeZone(datetime.tzinfo):
             tzinfo=self
         )
 
+    @override
     def utcoffset(self, value: datetime.datetime | None) -> datetime.timedelta:
         """Return how far this machine's wall clock stood from UTC at a local time."""
         if value is None:
             return findMachineOffset(int(time.time()))
         return findMachineOffset(findMachineSeconds(value))
 
+    @override
     def dst(self, value: datetime.datetime | None) -> datetime.timedelta:
         """Return how much of the offset at a local time is daylight saving."""
         return self.utcoffset(value) - datetime.timedelta(seconds=-time.timezone)
 
+    @override
     def tzname(self, value: datetime.datetime | None) -> str:
         """Return the name the system gives this zone at a local time."""
         seconds = int(time.time()) if value is None else findMachineSeconds(value)
         return time.tzname[time.localtime(seconds).tm_isdst > 0]
 
+    @override
     def __repr__(self) -> str:
         """Return the zone as the call that builds it."""
         return "MachineTimeZone()"

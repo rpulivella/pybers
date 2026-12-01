@@ -9,6 +9,7 @@ for names, which are never meant for posting. A font is named, since its name is
 font's and not the document's.
 
 UPDATES
+2026-11-26  `CheckStyle` introduced, one per named style, for PYB-268.
 2026-11-24  Every font the document uses, and whether pybers knows it, for PYB-315.
 2026-11-23  Only a sheet or a table has a name, for PYB-307.
 2026-11-03  Every check carries the sheets and tables, each table its unrecognized
@@ -105,6 +106,18 @@ class CheckFont:
 
 
 @dataclass(frozen=True, slots=True)
+class CheckStyle:
+    """A named style as a check reports it.
+
+    `name` is WITHHELD unless the caller asks for names, and `listed` says whether
+    Numbers offers the style in its menu.
+    """
+
+    name: str | WITHHELD
+    listed: bool
+
+
+@dataclass(frozen=True, slots=True)
 class Check:
     """Whether pybers can read a document, and what a bug report about it needs.
 
@@ -120,6 +133,8 @@ class Check:
     untestedArchiveTypes: frozendict[int, int]
     unrecognizedCellTypes: frozendict[int, int] | UNDETERMINED
     sheets: tuple[CheckSheet, ...] | UNDETERMINED
+    paragraphStyles: tuple[CheckStyle, ...] | UNDETERMINED
+    characterStyles: tuple[CheckStyle, ...] | UNDETERMINED
     fonts: tuple[CheckFont, ...] | UNDETERMINED
 
 
@@ -130,6 +145,7 @@ __all__ = [
     "CheckFont",
     "CheckFailure",
     "CheckSheet",
+    "CheckStyle",
     "CheckTable",
     "NumbersVersion",
 ]

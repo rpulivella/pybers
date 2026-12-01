@@ -20,6 +20,7 @@ __date__ = "2026/11/16"
 
 import importlib.metadata
 import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +28,7 @@ import pytest
 
 from tools.workflow import deps
 from tools.workflow.lib import dependencies, github
+from tools.workflow.lib.shared import errorExitCode
 
 repositoryRoot: Path = Path(__file__).resolve().parent.parent
 
@@ -62,7 +64,7 @@ def patchReleases(
             raise importlib.metadata.PackageNotFoundError(name)
         return releases.get(name, ("1.0", "1.0"))[0]
 
-    monkeypatch.setattr(dependencies.importlib.metadata, "version", version)
+    monkeypatch.setattr(importlib.metadata, "version", version)
     monkeypatch.setattr(
         dependencies, "readNewestRelease",
         lambda name: releases.get(name, ("1.0", "1.0"))[1],
@@ -117,7 +119,7 @@ def testAnUnreachablePyPIIsUnreadNeverCurrent(monkeypatch: pytest.MonkeyPatch) -
     def refuse(url: str, **_: Any) -> Any:
         raise urllib.error.URLError("refused")
 
-    monkeypatch.setattr(dependencies.urllib.request, "urlopen", refuse)
+    monkeypatch.setattr(urllib.request, "urlopen", refuse)
     with pytest.raises(RuntimeError, match="PyPI could not say"):
         dependencies.readNewestRelease("ruff")
 
@@ -156,7 +158,7 @@ def testUnreadableAlertsStillReportOutdatedAndExitTwo(
     patchReleases(monkeypatch, {})
     exitCode = deps.runReport(deps.buildParser().parse_args(["report"]))
     out = capsys.readouterr().out
-    assert exitCode == deps.errorExitCode
+    assert exitCode == errorExitCode
     assert "Dependabot alerts unread" in out
     assert "Every declared package is at its newest release" in out
 

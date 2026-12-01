@@ -22,6 +22,7 @@ import pytest
 from fontbuilders import buildFont, saveFont
 
 import pybers
+from conftest import firaSansDirectory
 from pybers import TypefaceFont, Typefaces, TypefaceSlant, TypefaceSource
 from pybers.document.sheets import SelectionError
 from pybers.selection.selector import Selector, SelectorError
@@ -159,6 +160,39 @@ def testMissingFontFileIsRefused(tmp_path: Path) -> None:
         pybers.openTypefaces(tmp_path / "absent.otf")
 
 
+def testFolderOffersEveryFontFileInIt() -> None:
+    found = pybers.openTypefaces(firaSansDirectory)
+    assert {each.typeface for each in found.fonts} == {"Fira Sans"}
+    assert len(found.fonts) == 11
+    assert found.skipped == ()
+
+
+def testFolderFontIsChosenByWeight() -> None:
+    fira = pybers.openTypefaces(firaSansDirectory)
+    assert fira.font("Fira Sans", weight=350).postScriptName == "FiraSans-Book"
+
+
+def testFolderWeightTwoFontsShareIsRefusedNamingBoth() -> None:
+    fira = pybers.openTypefaces(firaSansDirectory)
+    with pytest.raises(pybers.TypefaceError, match="FiraSans-Hair.*FiraSans-Thin"):
+        fira.font("Fira Sans", weight=100)
+
+
+def testFolderHoldingNoFontFileIsRefused(tmp_path: Path) -> None:
+    (tmp_path / "notes.txt").write_text("not a font")
+    with pytest.raises(pybers.TypefaceError, match="holds no .otf"):
+        pybers.openTypefaces(tmp_path)
+
+
+def testFolderSkipsAFileItCannotRead(tmp_path: Path) -> None:
+    saveFont(buildFont("Brand Sans", "Bold", "BrandSans-Bold", 700),
+             tmp_path / "brand.ttf")
+    (tmp_path / "broken.otf").write_bytes(b"not a font")
+    found = pybers.openTypefaces(tmp_path)
+    assert [each.postScriptName for each in found.fonts] == ["BrandSans-Bold"]
+    assert [Path(each.place).name for each in found.skipped] == ["broken.otf"]
+
+
 @pytest.mark.skipif(not platform.mac_ver()[0], reason="the catalog is a Mac's")
 def testFaceBothKnowReportsTheCatalog() -> None:
     found = pybers.openTypefaces().select('*[postscript="Helvetica-Bold" s]')
@@ -176,7 +210,8 @@ def testFaceDefaultsToRegularUpright() -> None:
 
 def testWeightTheFamilyLacksIsRefusedListingItsFaces() -> None:
     with pytest.raises(pybers.TypefaceError, match=(
-        r"'Avenir Next' has no font of weight 700 and normal slant. Its fonts are "
+        r"'Avenir Next' has no font of weight 700 and normal slant. The closest is "
+        r"'Demi Bold' \(600, normal\), AvenirNext-DemiBold, and its fonts are "
         r"'Regular' \(400, normal\), 'Italic' \(400, italic\)"
     )):
         typefaces.font("Avenir Next", weight=700)
@@ -232,7 +267,7 @@ def testFaceAskedForByNeitherOrBothSaysWhich(
     with pytest.raises(pybers.TypefaceError, match=(
         f"A font is asked for by {given} a PostScript name. Give one of them"
     )):
-        typefaces.font(**arguments)  # type: ignore[call-overload]
+        typefaces.font(**arguments)
 
 
 @pytest.mark.parametrize("call", [

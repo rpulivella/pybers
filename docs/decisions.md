@@ -688,6 +688,18 @@ in place. A cell stating its own style copies its section's properties, so each 
 in a changed section is written again, as `98c-cell-box-regions` measured.
 ---
 
+## Update is a verb of its own, decided 1 December 2026
+
+PYB-268 gives named styles their commands, and testing a noun group, `pybers
+paragraph-style update`, against the verbs pybers already had showed that the
+command line held two updates: `set --cell-style-update` and `set --table-style`,
+which merges declarations over a table's lines. **`set` replaces and `update` changes
+what it states**, the rule of 18 November below, so each became a verb. `pybers update`
+takes `--cell-style` and `--table-style`, `pybers remove` takes
+`--cell-style-property`, and a named style is selected as any part is, so one verb
+serves every kind of part and no noun groups verbs. `--border` stays on `set`, since
+it replaces the borders at each position it is given.
+
 ## Changing part of a style is an update, decided 18 November 2026
 
 PYB-290 chooses the word for an operation that changes some properties of a cell's style

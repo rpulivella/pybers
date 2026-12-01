@@ -81,7 +81,7 @@ import uuid
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field, fields, replace
 from types import MappingProxyType
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from pybers.absence import MIXED
 from pybers.addressing.ranges import CellRange, CellRangeLike, toCellRanges
@@ -211,6 +211,7 @@ class Table:
         if not self._columnIdentities:
             self._columnIdentities = generateLineIdentities(self.colCount)
 
+    @override
     def __eq__(self, other: object) -> bool:
         """Compare every field equality covers, and the borders each cell shows.
 

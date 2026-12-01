@@ -21,6 +21,7 @@ __date__ = "2026/11/20"
 import dataclasses
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -40,7 +41,7 @@ from pybers.style.cells import createdCellStyle, numbersCellStyle
 yellow: Color = Color.parse("#ffd60aff")
 
 
-def buildHeaderStyle(table: pybers.Table, **changes: object) -> pybers.TableStyle:
+def buildHeaderStyle(table: pybers.Table, **changes: Any) -> pybers.TableStyle:
     """Return the table's style with its header rows' box changed as given."""
     held = table.tableStyle
     return dataclasses.replace(
@@ -124,7 +125,7 @@ def testABoxPybersCannotHoldIsRefusedChangingNothing(box: object, reason: str) -
     table = pybers.create("en_US").sheet().tableAdd("T", rows=3, cols=3)
     held = table.tableStyle
     with pytest.raises(TableStyleError, match=reason):
-        table.tableStyleSet(dataclasses.replace(held, bodyCellStyle=box))
+        table.tableStyleSet(dataclasses.replace(held, bodyCellStyle=box))  # type: ignore[arg-type]
     assert table.tableStyle == held
 
 
@@ -171,12 +172,16 @@ def testADocumentRebuiltFromJsonComputesEveryCellAsItsSource(
 ) -> None:
     source = pybers.open(findDocumentPath(stem))
     path = tmp_path / "rebuilt.numbers"
-    pybers.parseJsonForm(pybers.formatJsonForm(source)).save(path)
+    parsed = pybers.parseJsonForm(pybers.formatJsonForm(source))
+    assert isinstance(parsed, pybers.Document)
+    parsed.save(path)
     rebuilt = pybers.open(path)
     for before, after in zip(
         (table for sheet in source.sheets for table in sheet.tables),
         (table for sheet in rebuilt.sheets for table in sheet.tables), strict=True,
     ):
-        assert [before.cellStyleComputed(each) for each in before.extent] == [
-            after.cellStyleComputed(each) for each in after.extent
+        beforeExtent, afterExtent = before.extent, after.extent
+        assert beforeExtent is not None and afterExtent is not None
+        assert [before.cellStyleComputed(each) for each in beforeExtent] == [
+            after.cellStyleComputed(each) for each in afterExtent
         ]

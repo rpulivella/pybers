@@ -6,6 +6,7 @@ Check whether pybers can read a document, for a bug report that cannot share it.
 holds versions, type identifiers and counts, and names only when asked for them.
 
 UPDATES
+2026-11-26  `CheckStyle` exported, for PYB-268.
 2026-10-07  Written for PYB-169.
 """
 from __future__ import annotations
@@ -26,6 +27,7 @@ from pybers.check.report import (
     CheckFailure,
     CheckFont,
     CheckSheet,
+    CheckStyle,
     CheckTable,
     NumbersVersion,
 )
@@ -37,6 +39,7 @@ __all__ = [
     "CheckFont",
     "CheckFailure",
     "CheckSheet",
+    "CheckStyle",
     "CheckTable",
     "NumbersVersion",
     "checkDocument",

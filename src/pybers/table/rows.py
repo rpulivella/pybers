@@ -24,7 +24,7 @@ __status__ = "Development"
 __date__ = "2026/09/14"
 
 from collections.abc import Iterator, Sequence
-from typing import TYPE_CHECKING, overload
+from typing import TYPE_CHECKING, overload, override
 
 from pybers.addressing.reference import CellAddress, firstColumn
 
@@ -52,6 +52,7 @@ class TableRows(Sequence["TableRow"]):
     @overload
     def __getitem__(self, index: slice) -> TableRows: ...
 
+    @override
     def __getitem__(self, index: int | slice) -> TableRow | TableRows:
         """Return one row, or the rows a slice selects as another view."""
         if isinstance(index, slice):
@@ -59,10 +60,12 @@ class TableRows(Sequence["TableRow"]):
         columnNumbers = range(firstColumn, self.table.colCount + 1)
         return TableRow(self.table, self.rowNumbers[index], columnNumbers)
 
+    @override
     def __len__(self) -> int:
         """Return how many rows this holds."""
         return len(self.rowNumbers)
 
+    @override
     def __eq__(self, other: object) -> bool:
         """Report whether both select the same rows of the same table."""
         if not isinstance(other, TableRows):
@@ -71,6 +74,7 @@ class TableRows(Sequence["TableRow"]):
 
     __hash__ = None  # type: ignore[assignment]
 
+    @override
     def __repr__(self) -> str:
         """Return which table and how many rows, without reaching a cell."""
         return f"TableRows({self.table.name!r}, {len(self)} rows)"
@@ -111,6 +115,7 @@ class TableRow(Sequence["Cell"]):
     @overload
     def __getitem__(self, index: slice) -> TableRow: ...
 
+    @override
     def __getitem__(self, index: int | slice) -> Cell | TableRow:
         """Return one cell, or the cells a slice selects as another view."""
         if isinstance(index, slice):
@@ -118,15 +123,18 @@ class TableRow(Sequence["Cell"]):
             return TableRow(self.table, self.rowNumber, tuple(selected))
         return self.table.cell(self.addresses[index])
 
+    @override
     def __iter__(self) -> Iterator[Cell]:
         """Yield each cell once, left to right, finding the addresses only once."""
         for reference in self.addresses:
             yield self.table.cell(reference)
 
+    @override
     def __len__(self) -> int:
         """Return how many cells this row holds, creating none."""
         return len(self.addresses)
 
+    @override
     def __contains__(self, candidate: object) -> bool:
         """Report whether a cell is one this row holds, creating none to find out."""
         # The inherited test walks the row, which would create every cell in it.
@@ -135,6 +143,7 @@ class TableRow(Sequence["Cell"]):
             for reference in self.addresses
         )
 
+    @override
     def __eq__(self, other: object) -> bool:
         """Report whether both select the same cells of the same table."""
         if not isinstance(other, TableRow):
@@ -147,6 +156,7 @@ class TableRow(Sequence["Cell"]):
 
     __hash__ = None  # type: ignore[assignment]
 
+    @override
     def __repr__(self) -> str:
         """Return which table and which row, without reaching a cell."""
         return f"TableRow({self.table.name!r}, row {self.rowNumber})"

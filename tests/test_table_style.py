@@ -97,7 +97,7 @@ def test_a_line_set_writes_the_variation_numbers_wrote(
     table: str, change: dict[str, TableLine], tmp_path: Path
 ) -> None:
     document = pybers.open(findDocumentPath("100-lines-base"))
-    assert document.table(table).tableStyleSet(**change).changed
+    assert document.table(table).tableStyleSet(None, **change).changed
     target = tmp_path / "set.numbers"
     document.save(target)
     assert readOverrides(target, table) == readOverrides(
@@ -164,8 +164,9 @@ def test_a_longhand_changes_one_part_of_a_line() -> None:
     red = Color.parse("#ff0000ff")
     changed = parseTableStyle("table-outline-color: #ff0000ff", blankTableStyle)
     outline = changed.tableOutline
-    assert isinstance(outline.stroke, Stroke)
-    assert outline.stroke == replace(blankTableStyle.tableOutline.stroke, color=red)
+    blankStroke = blankTableStyle.tableOutline.stroke
+    assert isinstance(outline.stroke, Stroke) and isinstance(blankStroke, Stroke)
+    assert outline.stroke == replace(blankStroke, color=red)
 
 
 @pytest.mark.parametrize(("text", "message"), [
@@ -274,8 +275,8 @@ def test_an_edge_between_two_lines_of_a_band_shows_that_bands_line(
 def test_a_line_no_control_hides_takes_a_stroke_but_not_none(field: str) -> None:
     table = pybers.create("en_US").sheet().tableAdd("Lines", rows=4, cols=4)
     with pytest.raises(TableStyleError, match="cannot be hidden, since they show"):
-        table.tableStyleSet(**{field: TableLine(False, gridline)})
-    assert table.tableStyleSet(**{field: TableLine(True, redLine)}).changed
+        table.tableStyleSet(None, **{field: TableLine(False, gridline)})
+    assert table.tableStyleSet(None, **{field: TableLine(True, redLine)}).changed
 
 
 def test_a_document_whose_theme_has_no_table_preset_still_opens(

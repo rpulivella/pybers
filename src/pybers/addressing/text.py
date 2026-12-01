@@ -11,6 +11,7 @@ The one owner of the separator and the escapes. `tests/test_reference_text.py` f
 for any other module that writes or splits on `::`.
 
 UPDATES
+2026-12-01  A name starting with `@` is escaped, for PYB-268.
 2026-11-18  Written for PYB-267.
 """
 from __future__ import annotations
@@ -31,6 +32,8 @@ referenceSeparator: str = "::"
 escapeMarker: str = "\\"
 # Every character a name escapes, the selector's included, so any name reads back.
 specialCharacters: str = "\\*?[](),:"
+# Opens a selector naming a named style, so a name starting with it is escaped.
+atMarker: str = "@"
 
 
 class ReferenceError(PybersError, ValueError):
@@ -44,6 +47,7 @@ def escapeSelectorName(name: str) -> str:
         f"{escapeMarker}{character}"
         if character in specialCharacters
         or (character == " " and index in (0, last))
+        or (character == atMarker and index == 0)
         else character
         for index, character in enumerate(name)
     )
@@ -131,6 +135,7 @@ def composeReferenceText(*parts: str) -> str:
 
 __all__ = [
     "ReferenceError",
+    "atMarker",
     "escapeMarker",
     "findEscaped",
     "composeReferenceText",

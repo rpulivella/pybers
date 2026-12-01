@@ -246,6 +246,8 @@ class MeasurementRecipe:
     base: str
     documents: list[str]
     steps: list[dict[str, Any]]
+    # Whether Numbers also exports the measurement as a PDF, for the fonts it embeds.
+    pdf: bool = False
 
 
 @dataclass(frozen=True)
@@ -490,7 +492,10 @@ def readMeasurementRecipe(name: str) -> MeasurementRecipe:
                 f"step {position} of {path.name} holds {', '.join(sorted(unknown))}, "
                 "which no step takes"
             )
-    return MeasurementRecipe(recipe["base"], recipe.get("documents", []), steps)
+    return MeasurementRecipe(
+        recipe["base"], recipe.get("documents", []), steps,
+        bool(recipe.get("pdf", False)),
+    )
 
 
 def readTicketKey() -> str:
@@ -629,6 +634,12 @@ def listInspectorSettings(cell: ExpectedCell) -> dict[str, str]:
                          "Increment": str(increment)}
         case CellControlPopUpMenu(items, _):
             settings["Items"] = ", ".join(items)
+        case (
+            CellControlCheckbox() | CellControlStarRating() | CellControlUnknown()
+            | None
+        ):
+            # These show no setting beside the data format in the inspector.
+            pass
     return settings
 
 
@@ -703,7 +714,10 @@ def checkBackground(
                 abs(each - other) > 1 for each, other in zip(found, wanted, strict=True)
             ):
                 return f"fill {found}, expected {wanted} for {color}"
-    return None
+            return None
+        case pybers.FillGradient() | pybers.FillImage() | None:
+            # Numbers' scripting reads no gradient or image, so neither is compared.
+            return None
 
 
 def checkTableGrid(

@@ -27,6 +27,7 @@ __date__ = "2026/10/22"
 
 import dataclasses
 import shutil
+from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
 
@@ -151,10 +152,14 @@ def testTheExpectationsFindLabelsInExactlyTheLabeledGoldens() -> None:
 
 def testACaseTableWrapsEachLabelBeneathItsCaseThenAnEmptyColumn() -> None:
     document = pybers.create("en_US")
+    def buildValueSetter(value: Decimal) -> Callable[[pybers.Document, str], None]:
+        def applyValue(doc: pybers.Document, at: str) -> None:
+            doc.cellSet(at, value)
+
+        return applyValue
+
     cases = tuple(
-        GoldenCase(
-            f"set to {value}", lambda doc, at, value=value: doc.cellSet(at, value)
-        )
+        GoldenCase(f"set to {value}", buildValueSetter(value))
         for value in (Decimal(1), Decimal(2))
     )
     buildCaseTable(document, "Cases", cases)

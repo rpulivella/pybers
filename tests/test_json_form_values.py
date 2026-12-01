@@ -52,7 +52,7 @@ def readTree(text: str) -> Any:
     return json.loads(text, parse_float=Decimal, parse_int=Decimal)
 
 
-def buildTable(*values: object) -> pybers.Table:
+def buildTable(*values: pybers.CellValue) -> pybers.Table:
     """Return a table holding one value per row of its first column."""
     table = pybers.Table(name="Values", rowCount=len(values), colCount=1)
     for row, value in enumerate(values, start=1):
@@ -125,7 +125,9 @@ def testACurrencyAmountIsItsAmountAndItsCode() -> None:
     (datetime.timedelta(0), "PT0S"),
     (datetime.timedelta(weeks=2, microseconds=1), "P14DT0.000001S"),
 ])
-def testADateAndADurationAreIso8601AndReadBack(value: object, written: str) -> None:
+def testADateAndADurationAreIso8601AndReadBack(
+    value: pybers.CellValue, written: str
+) -> None:
     table = buildTable(value)
     assert readValues(table) == [written]
     readBack = pybers.parseJsonForm(pybers.formatJsonForm(table))
@@ -228,7 +230,8 @@ def testAValueOfTheWrongKindIsRefusedNamingWhatItMustBe() -> None:
     (f'{{"jsonFormVersion": {pybers.jsonFormVersion}, "document": '
      '{"localeIdentifier": null, "sheets": [], "extra": 1}}', "the key 'extra'"),
     (f'{{"jsonFormVersion": {pybers.jsonFormVersion}, "document": '
-     '{"localeIdentifier": null}}', "lacks the key 'sheets'"),
+     '{"localeIdentifier": null, "styles": {"paragraphStyles": [], '
+     '"characterStyles": []}}}', "lacks the key 'sheets'"),
     (f'{{"jsonFormVersion": {pybers.jsonFormVersion}, "document": {{"sheets": []}}}}',
      "lacks the key 'localeIdentifier'"),
 ])

@@ -14,6 +14,8 @@ and this package owns only the mechanism, so a feature adding a field adds no co
 here.
 
 UPDATES
+2026-12-01  A font's dependents write their own form and read back, for PYB-268.
+2026-12-01  A named style writes its own form and reads back, for PYB-268.
 2026-11-24  Typefaces write their form and read back, for PYB-318.
 2026-11-24  Typefaces write their form, the version once, and read back, for PYB-315.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
@@ -49,9 +51,12 @@ lazy from pybers.document.sheets import Document, Sheet
 lazy from pybers.errors import composeRefusal
 lazy from pybers.interchange._envelope import (
     CellJsonForm,
+    CharacterStyleJsonForm,
     ColorJsonForm,
     DocumentJsonForm,
+    FontDependentsJsonForm,
     JsonForm,
+    ParagraphStyleJsonForm,
     RangeJsonForm,
     SheetJsonForm,
     TableJsonForm,
@@ -61,6 +66,8 @@ lazy from pybers.interchange._envelope import (
 lazy from pybers.interchange._jsontext import readJsonText, writeJsonText
 lazy from pybers.interchange._leaves import JsonFormError, Tree, composeFormRefusal
 lazy from pybers.interchange._tree import decodeTree, encodeTree
+lazy from pybers.style.dependents import FontDependents
+lazy from pybers.style.typography import CharacterStyleNamed, ParagraphStyleNamed
 lazy from pybers.table._form import buildTableForm
 lazy from pybers.table.cell import Cell
 lazy from pybers.table.cells import Table
@@ -78,11 +85,12 @@ def formatJsonForm(subject: object, extent: CellRangeLike | None = None) -> str:
 
 type JsonFormPart = (
     Document | Sheet | Table | tuple[Cell, ...] | Cell | Color | Typefaces
+    | ParagraphStyleNamed | CharacterStyleNamed | FontDependents
 )
 
 
 def parseJsonForm(text: str) -> JsonFormPart | list[JsonFormPart]:
-    """Return the document, sheet, table, cells, cell, color or typefaces it describes.
+    """Return the part, value or named style one form, or an array of them, holds.
 
     An array returns each of its forms, as `pybers show` writes several parts.
     """
@@ -130,7 +138,14 @@ def buildFormPart(tree: Tree, path: str) -> JsonFormPart:
             return color
         case TypefacesJsonForm(typefaces=typefaces):
             return typefaces
-    raise composeFormRefusal(path, "holds no part of a document")
+        case ParagraphStyleJsonForm(paragraphStyle=named):
+            return named
+        case CharacterStyleJsonForm(characterStyle=named):
+            return named
+        case FontDependentsJsonForm(fontDependents=dependents):
+            return dependents
+        case _:
+            raise composeFormRefusal(path, "holds no part of a document")
 
 
 def buildJsonForm(subject: object, extent: CellRangeLike | None) -> object:
@@ -145,6 +160,12 @@ def buildJsonForm(subject: object, extent: CellRangeLike | None) -> object:
             return ColorJsonForm(jsonFormVersion, subject)
         case Typefaces():
             return TypefacesJsonForm(jsonFormVersion, subject)
+        case ParagraphStyleNamed():
+            return ParagraphStyleJsonForm(jsonFormVersion, subject)
+        case CharacterStyleNamed():
+            return CharacterStyleJsonForm(jsonFormVersion, subject)
+        case FontDependents():
+            return FontDependentsJsonForm(jsonFormVersion, subject)
         case list():
             return [
                 buildJsonForm(*each) if isinstance(each, tuple)

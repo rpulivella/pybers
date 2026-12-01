@@ -33,10 +33,10 @@ from pathlib import Path
 
 import pytest
 from test_formula_nodes import readFormulaCellRegister
-from test_writer import copyDocument, readRecordAt
+from test_writer import readRecordAt
 
 import pybers
-from conftest import allDocuments, findDocumentPath
+from conftest import allDocuments, copyDocument, findDocumentPath
 from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence import CellRecord, decodeRecord, readPackage, writePackage

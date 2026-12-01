@@ -11,20 +11,24 @@ Repetitive or many-step work belongs in a script using the library, which offers
 
 ## Commands
 
-Workflows are top-level verbs. A noun groups verbs only once one resource needs several, as `uv python install` does. Each command answers to one library call.
+Workflows are top-level verbs, each one the [vocabulary](vocabulary.md) defines, and the part a verb acts on is its SELECTOR, so one verb serves every kind of part. `set` replaces a part whole and `update` changes the properties given and keeps the rest, so a command's verb says which it does. Each command answers to one library call.
 
 | Command | What it does |
 | ------- | ------------ |
 | `pybers FILE` | Runs `check --names FILE`, so a document always shows something |
-| `check FILE` | Whether pybers can read a document, the tree of its sheets and tables with each unrecognized cell badged, and each font it uses with where pybers knows it, safe to post publicly, `--names` showing each sheet's and table's name and each such cell's address |
-| `show FILE [SELECTOR]` | A whole document, or every part a selector matches, for reading. `show typefaces [SELECTOR]` shows the typefaces pybers knows, and a font file as FILE shows its own |
+| `check FILE` | Whether pybers can read a document. It prints the tree of sheets and tables with each unrecognized cell badged, a count of each kind of named style such as `Paragraph styles: 12 (10 + 2 unlisted)`, and each font the document uses with where pybers finds it. The output is safe to post publicly. `--names` adds each sheet, table and named style's name, badges each unlisted style, and gives each unrecognized cell's address |
+| `show FILE [SELECTOR]` | A whole document, or every part a selector matches, for reading. `show typefaces [SELECTOR]` shows the typefaces pybers knows, and a font file or a folder of them as FILE shows its own |
 | `export FILE [SELECTOR]` | JSON, YAML, CSV or a new `.numbers` document, to stdout or `-o`, never changing FILE |
-| `set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--cell-style-update STYLE] [--cell-style-remove PROPERTY] [--border POSITION ...] [--table-style STYLE]` | The value, the format, the control, the cell style and the borders of every cell a selector matches, or the lines of every table it matches, each optional. `set FILE --locale LOCALE` changes a document's language and region instead |
+| `set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--border POSITION ...]` | Replaces the value, the format, the control, the cell style and the borders of every cell a selector matches, each optional and each whole. `set FILE --locale LOCALE` changes a document's language and region instead |
+| `update FILE SELECTOR [--cell-style STYLE] [--table-style STYLE] [--paragraph-style STYLE] [--character-style STYLE]` | Changes each property given on every part a selector matches and keeps every other |
+| `add FILE SELECTOR [--paragraph-style STYLE --source NAME] [--character-style STYLE]` | Creates the part a selector specifies |
+| `rename FILE SELECTOR NEW-NAME` | Gives the one part a selector matches a new name and keeps everything else |
+| `remove FILE SELECTOR [--cell-style-property PROPERTY] [--replacement NAME]` | Removes every part a selector matches, or one property of each |
 | `import [FILE] DATA` | Data brought into FILE in place, into a changed copy at `-o`, or into a new document when no FILE is given |
 | `diff A B` | The cells that differ between two documents |
 | `visinum FILE [ADDRESS]` | The read-only terminal browser |
 
-`check`, `show`, `set` and `visinum` are committed. The rest are the agreed vocabulary, and each gains its options in its own ticket. With no arguments, `pybers` prints its help.
+`check`, `show`, `set`, `update`, `add`, `rename`, `remove` and `visinum` are committed. The rest are the agreed vocabulary, and each gains its options in its own ticket. With no arguments, `pybers` prints its help.
 
 - **The command line is built on [Click](https://click.palletsprojects.com/)**, from the `cli` extra, and `decisions.md` records why.
 - **The default action** comes from a Click `Group` subclass that routes a first argument naming no command to `check --names`. A file named like a command is reached as `./check`.
@@ -34,7 +38,7 @@ Workflows are top-level verbs. A noun groups verbs only once one resource needs 
 
 A command parses its arguments, calls the library once, formats what comes back, and chooses the exit status. Nothing else, so a script and a command never disagree.
 
-- **Selectors** are positional, quoted in the shell, and parsed by the library, the one syntax `library-design.md` sets out under Addresses. A reference a command prints is that syntax, each name escaped, so it pastes back as a selector. Tab completion offers the sheet and table names of the file being typed.
+- **Selectors** are positional, quoted in the shell, and parsed by the library, the one syntax `library-design.md` sets out under Addresses. A reference a command prints is that syntax, each name escaped, so it pastes back as a selector. Tab completion offers the sheet, table and named style names of the file being typed.
 - **A shell enables completion** through the environment variable Click reads, once in its startup file: `eval "$(_PYBERS_COMPLETE=zsh_source pybers)"` for zsh, after `autoload -Uz compinit && compinit` loads zsh's completion system, and `bash_source` or `fish_source` for bash or fish.
 - **A command prints every part a selector matches, each as it prints alone.** `show` prints each part, and `set` each cell it wrote, exactly as `show` prints that part, so a part reads the same whatever reached it. A selector's JSON is always an array of those parts' forms, which `parseJsonForm` reads back.
 - **JSON on stdout reads back, and a diagnostic goes to stderr.** A part a call skipped prints `Skipped:` and its reason on stderr, as `Written:` does, so `--output-format json` never mixes a report into the data.
@@ -57,10 +61,10 @@ A command parses its arguments, calls the library once, formats what comes back,
   pybers set budget.numbers 'Budget::Q3::B2:D9' --border outer --border-style dashed --border-width 1pt --border-color black
   pybers set budget.numbers 'Budget::Q3::B2:D9' --border all --border-style none
   ```
-- **`set --table-style STYLE`** sets the lines of every table a selector matches, STYLE being CSS declarations, one per line a table draws: `body-horizontal-gridlines`, `body-vertical-gridlines`, `header-rows-horizontal-gridlines`, `header-rows-vertical-gridlines`, `header-columns-horizontal-gridlines`, `header-columns-vertical-gridlines`, `footer-rows-horizontal-gridlines`, `footer-rows-vertical-gridlines`, `header-rows-separator`, `header-columns-separator`, `footer-rows-separator` and `table-outline`, each `width style color` or `none`, and `table-title` and `table-outline-title`, each `yes` or `no`, and `banded-rows`, a color or `none`, with `banded-rows-background` setting the color alone. The lines between two header rows, two header columns or two footer rows take a stroke but never `none`, since no Numbers control hides them. A longhand such as `table-outline-color` changes one part of a line. `show` prints a table's style as these declarations, one per line, so a line pastes back, and `hidden` before a stroke or a band's color marks one set to none whose stroke or color is kept.
+- **`update --table-style STYLE`** changes the lines of every table a selector matches, STYLE being CSS declarations, one per line a table draws: `body-horizontal-gridlines`, `body-vertical-gridlines`, `header-rows-horizontal-gridlines`, `header-rows-vertical-gridlines`, `header-columns-horizontal-gridlines`, `header-columns-vertical-gridlines`, `footer-rows-horizontal-gridlines`, `footer-rows-vertical-gridlines`, `header-rows-separator`, `header-columns-separator`, `footer-rows-separator` and `table-outline`, each `width style color` or `none`, and `table-title` and `table-outline-title`, each `yes` or `no`, and `banded-rows`, a color or `none`, with `banded-rows-background` setting the color alone. The lines between two header rows, two header columns or two footer rows take a stroke but never `none`, since no Numbers control hides them. A longhand such as `table-outline-color` changes one part of a line. `show` prints a table's style as these declarations, one per line, so a line pastes back, and `hidden` before a stroke or a band's color marks one set to none whose stroke or color is kept.
 
   ```bash
-  pybers set budget.numbers 'Budget::Q3' --table-style 'body-vertical-gridlines: none; body-horizontal-gridlines: 0.5pt solid #8e8e93ff; table-outline: 1pt dashed black'
+  pybers update budget.numbers 'Budget::Q3' --table-style 'body-vertical-gridlines: none; body-horizontal-gridlines: 0.5pt solid #8e8e93ff; table-outline: 1pt dashed black'
   ```
 - **A cell outside its table** is refused, specifying the table's size, unless `--extend` grows the table to hold it.
 
@@ -68,7 +72,7 @@ A command parses its arguments, calls the library once, formats what comes back,
 
 A style names a font, and a person finds the font before writing the style, so `show` reads the typefaces pybers knows as it reads a document.
 
-- **`typefaces` as FILE is every font pybers knows**: the catalog pybers ships, read from the fonts macOS installs, and the fonts installed on the machine running it. A font file, `.otf`, `.ttf` or `.ttc`, as FILE is that file's fonts alone, installed or not. A file named `typefaces` is reached as `./typefaces`, as a file named like a command is.
+- **`typefaces` as FILE is every font pybers knows**: the catalog pybers ships, read from the fonts macOS installs, and the fonts installed on the machine running it. A font file, `.otf`, `.ttf` or `.ttc`, as FILE is that file's fonts alone, installed or not, and a folder of them is every font file directly inside it, as a typeface shipped in file form arrives. A file named `typefaces` is reached as `./typefaces`, as a file named like a command is.
 - **A typefaces selector has two positions, typeface and font, joined by `::`**, with the wildcards, negation and grouping every selector has. `Avenir Next` selects a typeface, and `Avenir Next::*Demi*` its fonts whose names hold `Demi`.
 - **A name matches ignoring case, spaces and hyphens**, so `AvenirNext`, `Avenir Next` and `avenir-next` each select Avenir Next, since a typeface's name is spelled many ways and only its letters specify it.
 - **Conditions read what a font is**: `[weight=600]`, `[slant=italic]`, `[source=machine]` and `[postscript=AvenirNext-DemiBold]`. A weight also compares, as a CSS range query does, `[weight>=600]`.
@@ -82,6 +86,45 @@ A style names a font, and a person finds the font before writing the style, so `
     Font: AvenirNext-DemiBold   Name: Demi Bold   Weight: 600   Slant: normal   Source: catalog
     Font: AvenirNext-DemiBoldItalic   Name: Demi Bold Italic   Weight: 600   Slant: italic   Source: catalog
   ```
+
+## Named styles
+
+A named style is selected as `@paragraph-style::NAME` or `@character-style::NAME`, the form `library-design.md` sets out under Addresses, and the verbs act on it as on any other part.
+
+```
+pybers show   FILE '@paragraph-style'                                          every paragraph style
+pybers show   FILE '@paragraph-style::Body'                                    one
+pybers add    FILE '@paragraph-style::Heading Fira' --paragraph-style STYLE --source Body
+pybers update FILE '@paragraph-style::Body' --paragraph-style STYLE
+pybers rename FILE '@character-style::Book Title' 'Title Italic'
+pybers remove FILE '@paragraph-style::Old Body' [--replacement Body]
+```
+
+- **STYLE is the style's CSS text form**, the declarations `show` prints, so a printed style pastes back: `'font-family: Fira Sans; font-weight: 600; font-size: 18pt'`. A font is chosen among the typefaces `show typefaces` lists, and `--typefaces PATH` chooses among the fonts of a font file or a folder instead, as `show` reads one as FILE.
+- **The option is the part changed**, as on every verb, so `--paragraph-style` changes a named paragraph style's own declarations here and a cell's paragraph style where the selector matches cells.
+- **`add` takes one exact name**, refusing a pattern, and a paragraph style takes `--source NAME`, the named paragraph style supplying each property STYLE leaves unstated. A character style takes no source, since it states only what it changes.
+- **`update` changes every style a pattern matches**, and reports each part matched that is not a style of that kind as skipped, as every verb reports a part outside its reach.
+- **`rename` takes exactly one match**, and NEW-NAME is a name, never a selector.
+- **`remove` without `--replacement` is refused while the style is in use**, naming each part using it, as the library refuses. Numbers asks for a replacement there, and a command never prompts. `--replacement` is a name of the same kind.
+- **A style prints as a part**: `Paragraph style: @paragraph-style::Body`, its reference so it pastes back, an `UNLISTED` badge where Numbers' style menu does not list it, then each declaration under `Properties:`. A writing verb prints each style it changed, then `Written:`, and `remove` prints each style it removed.
+- **`--output-format json`** prints an array of each style's own JSON form, which `parseJsonForm` reads back.
+- **A style prints its dependents** after its properties, under `Dependents:`, one per line by reference, a run of text as `a run of text in` its cell, so a person sees what relies on a style before removing it.
+
+## Fonts in a document
+
+`pybers show FILE '@font'` prints every font the document's styles state, and `'@font::AvenirNext-DemiBold'` or `'@font::Avenir*'` narrows it, so a person learns where a font is used before replacing it.
+
+```
+Font: @font::AvenirNext-DemiBold   Typeface: Avenir Next   Weight: 600   Slant: normal   Source: catalog
+  Dependents:
+    @paragraph-style::Heading
+    @character-style::Book Title
+    a run of text in Sheet 1::Table 1::C2
+```
+
+- **A font prints as a part**, its reference first and then the fields `show typefaces` prints, or an `UNKNOWN` badge where no typeface pybers knows has it.
+- **Its dependents follow**, as a style's do.
+- **`--output-format json`** prints each font's `FontDependents` form, its PostScript name and its dependents, which `parseJsonForm` reads back.
 
 ## Formulas
 
@@ -101,6 +144,7 @@ A command shows a formula as the library returns it, stored and never recalculat
 - **Several parts print one after another, a blank line between each**, and each opens with a line specifying it in full, its label at full weight: `Table: Sheet 1::Table 2`, `Cell: Sheet 1::Table 2::B3`. A part's children are indented two spaces beneath it, and a part printed alone starts at column 0.
 - **A part's line folds what describes it after its name, two spaces apart**: `Table: Budget::Q1  5 rows × 3 columns  1 header row, 1 footer row  12 cells`. A count of zero or an empty list is omitted. A size reads `5 rows × 3 columns`, in a tree as on a line.
 - **`show` prints a cell's fields in the order and under the names of its JSON form**, each key in words, so `formulaText` reads `Formula text`, folded three spaces apart onto fixed lines: its value, kind and formula, then its presentation, then its cell style, then its borders, then its unrecognized type code. A format prints as its text form, the format shown leading and `(automatic)` after one Automatic chose, `number (automatic)`, so it pastes into `set --cell-format`. A control prints as its text form too, `slider; minimum: 0; maximum: 100; increment: 1`, so it pastes into `set --cell-control`, and `none` removes one. A cell style prints as CSS declarations, `background: #ffd60aff; padding: 6pt`, so it pastes into `set --cell-style`, and `none` removes one. Borders print as CSS, `border: 1pt dashed #000000ff` where all four sides agree and a longhand per side otherwise, `border-top: 1pt dashed #000000ff; border-left: hidden`, leaving out a side that stores none, and a side whose neighbor stores another stroke specifies that cell and its stroke in parentheses. **Wherever CSS has a shorthand for what prints, it is used.** A color prints exactly as stored, so a value pastes back as the same color, which is why one off the 255 grid prints in `color()` rather than hex. `tests/test_cli_show.py` fails for a format or a control that does not read back from its line.
+- **A named style prints as a part, as a table does**: `Paragraph style: Body` or `Character style: Italic`. An `UNLISTED` info badge follows the name when Numbers' style menu does not list the style. Beneath it, each property the style states prints as a CSS declaration, one per line under `Properties:`, as a table's style does, or `Properties: none` when it states nothing. A document prints in the order of its JSON form: its locale, then its sheets with each table's style before the table, then its named styles. Listed paragraph styles come first, then listed character styles, then every unlisted style. A font prints as the fewest declarations that identify it: `font-family`, `font-weight` and `font-slant` when those identify exactly one font among the typefaces pybers knows, and otherwise `font` with its PostScript name.
 - **A hierarchy is a tree under its label**, drawn with `TreeCompact` from `pybers.cli._console`: Rich's `Tree` with two-column guides rather than four, the guides in `label` style and the top level at column 0.
 
   ```

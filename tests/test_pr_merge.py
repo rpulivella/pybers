@@ -27,6 +27,7 @@ from typing import Any
 
 import pytest
 
+from tools.workflow.lib import github
 from tools.workflow.lib import pull_request as pullRequest
 
 repositoryRoot: Path = Path(__file__).resolve().parent.parent
@@ -178,7 +179,7 @@ def testOnlyAReviewersLatestDecisionCounts(monkeypatch: pytest.MonkeyPatch) -> N
         {"user": {"login": "cy"}, "state": "APPROVED"},
         {"user": {"login": "cy"}, "state": "DISMISSED"},
     ]
-    monkeypatch.setattr(pullRequest.github, "requestJson", lambda url, token: reviews)
+    monkeypatch.setattr(github, "requestJson", lambda url, token: reviews)
     assert pullRequest.readApprovers("token", 160) == ["ann"]
 
 

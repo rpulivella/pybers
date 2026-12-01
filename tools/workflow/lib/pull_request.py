@@ -38,7 +38,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from email.message import Message
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, Any, override
 
 from tools.workflow.lib import github
 from tools.workflow.lib.shared import readTicketNumber, repositoryRoot
@@ -579,6 +579,7 @@ class JobFailure:
 class RedirectRefusal(urllib.request.HTTPRedirectHandler):
     """Surface a redirect instead of following it with the token attached."""
 
+    @override
     def redirect_request(
         self, req: urllib.request.Request, fp: IO[bytes], code: int, msg: str,
         headers: Message, newurl: str,

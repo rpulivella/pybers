@@ -36,6 +36,7 @@ __date__ = "2026/10/22"
 import dataclasses
 import datetime
 import random
+import tempfile
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -44,7 +45,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pybers
-from conftest import copyDocument
+from conftest import copyDocument, firaSansDirectory
 from pybers import (
     CellValueFill,
     CurrencyAmount,
@@ -285,7 +286,7 @@ def findFirstTable(document: pybers.Document) -> pybers.Table:
 
 
 def writeValues(
-    writes: tuple[tuple[str, object], ...],
+    writes: tuple[tuple[str, pybers.CellValue], ...],
 ) -> Callable[[pybers.Document], None]:
     """Return a mutation writing each value into the first table, in order."""
 
@@ -313,7 +314,7 @@ def writeFormulaTexts(
 # ── 11: values written over each kind ───────────────────────────────────────
 
 # Each golden's writes into its measurement, every one of whose cells it changes.
-kindWrites: dict[str, tuple[str, tuple[tuple[str, object], ...]]] = {
+kindWrites: dict[str, tuple[str, tuple[tuple[str, pybers.CellValue], ...]]] = {
     "11-booleans-written-by-pybers": ("90-values-for-booleans", (
         ("A1", True), ("B1", False), ("C1", False), ("D1", True), ("E1", True),
     )),
@@ -387,10 +388,11 @@ def editSharedRange(document: pybers.Document) -> None:
     assert formula is not None
     nodes = list(formula.nodes)
     extent = nodes[0].content
+    assert isinstance(extent, pybers.FormulaRange) and extent.columns is not None
     nodes[0] = dataclasses.replace(
         nodes[0],
         content=dataclasses.replace(
-            extent, columns=dataclasses.replace(extent.columns, end=3)  # type: ignore[union-attr,arg-type]
+            extent, columns=dataclasses.replace(extent.columns, end=3)
         ),
     )
     table.cell("F2").formula = Formula(nodes=tuple(nodes))
@@ -1144,12 +1146,13 @@ def setBandedRows(document: pybers.Document) -> None:
 def editBorderedLines(document: pybers.Document) -> None:
     """Add and remove a row inside a red line, and move an empty bordered cell."""
     sheet = document.sheet()
-    for name, edit, label in (
+    edits: tuple[tuple[str, Callable[[pybers.Table], object], str], ...] = (
         ("Row added", lambda table: table.rowAdd(4),
          "B2:B5 outer-left red, then a row added at 4: the line unbroken over B2:B6"),
         ("Row removed", lambda table: table.rowRemove(4),
          "B2:B5 outer-left red, then row 4 removed: the line unbroken over B2:B4"),
-    ):
+    )
+    for name, edit, label in edits:
         table = sheet.tableAdd(name, rows=7, cols=3)
         document.cellBordersSet(
             f"::{name}::B2:B5", pybers.CellBorderPosition.OUTER_LEFT, width=2,
@@ -1186,6 +1189,209 @@ confirmedBeforeCreation: str = (
     "Edits a document Numbers made, confirmed before pybers could create one."
 )
 
+# ── 268: named paragraph and character styles ──────────────────────────────
+
+# Each named style the golden creates, with the declarations it states.
+namedStyleCases: tuple[tuple[str, str, str], ...] = (
+    ("paragraph", "Heading Fira",
+     "font-family: Fira Sans; font-weight: 600; font-size: 18pt; text-align: center; "
+     "line-height: 1.2"),
+    ("character", "Book Title", "font-slant: italic"),
+)
+
+
+def addNamedStyles(document: pybers.Document) -> None:
+    """Create a paragraph and a character style, each labeled by what it states.
+
+    The paragraph style copies `pybers-base`, so each of Numbers' style menus lists
+    one new style.
+    """
+    typefaces = pybers.openTypefaces(firaSansDirectory)
+    table = document.sheet().tableAdd("Styles", rows=2, cols=len(namedStyleCases) + 1)
+    for column, (kind, name, declarations) in enumerate(namedStyleCases, start=1):
+        if kind == "paragraph":
+            document.paragraphStyleAdd(
+                name, pybers.parseParagraphStyle(declarations, typefaces),
+                source="pybers-base",
+            )
+        else:
+            document.characterStyleAdd(
+                name, pybers.parseCharacterStyle(declarations, typefaces)
+            )
+        table.cell(pybers.CellAddress(1, column)).value = name
+        writeLabel(
+            document, f"::Styles::{pybers.CellAddress(2, column)}",
+            f"{kind} style {name} created by pybers as {declarations}",
+        )
+    table.cell(pybers.CellAddress(1, len(namedStyleCases) + 1)).value = "empty"
+
+
+# Each edit the golden makes to a named style, with what Numbers should show.
+namedStyleEdits: tuple[tuple[str, str], ...] = (
+    ("pybers-base updated", "text-color: #c0392bff; font-size: 13pt, so every cell "
+     "of this table draws red at 13pt"),
+    ("Heading Fira renamed", "the paragraph style created as Heading Fira, renamed "
+     "Heading, its place in the menu kept"),
+    ("Book Title renamed", "the character style created as Book Title, renamed "
+     "Title Italic, its place in the menu kept"),
+)
+
+
+def editNamedStyles(document: pybers.Document) -> None:
+    """Update the style every created table's text uses, and rename two created ones.
+
+    Numbers should restyle every cell, though no cell is written.
+    """
+    typefaces = pybers.openTypefaces(firaSansDirectory)
+    columns = len(namedStyleEdits) + 1
+    table = document.sheet().tableAdd("Edited", rows=2, cols=columns)
+    for column, (edit, outcome) in enumerate(namedStyleEdits, start=1):
+        table.cell(pybers.CellAddress(1, column)).value = edit
+        writeLabel(
+            document, f"::Edited::{pybers.CellAddress(2, column)}",
+            f"{edit} by pybers: {outcome}",
+        )
+    table.cell(pybers.CellAddress(1, columns)).value = "empty"
+    document.paragraphStyleUpdate("pybers-base", pybers.parseParagraphStyle(
+        "text-color: #c0392bff; font-size: 13pt"
+    ))
+    document.paragraphStyleAdd("Heading Fira", pybers.parseParagraphStyle(
+        "font-family: Fira Sans; font-weight: 600; font-size: 18pt", typefaces
+    ), source="pybers-base")
+    document.paragraphStyleRename("Heading Fira", "Heading")
+    document.characterStyleAdd(
+        "Book Title", pybers.parseCharacterStyle("font-slant: italic")
+    )
+    document.characterStyleRename("Book Title", "Title Italic")
+
+
+# A character style a golden creates: its name, its properties, the text stating them,
+# and what Numbers should draw with it.
+type CharacterStyleCase = tuple[str, pybers.CharacterStyle, str, str]
+
+# Its archive's text for one color in each field Numbers stores a text color in.
+fontColorRed: str = (
+    "font_color { model: rgb r: 0.7529412 g: 0.22352941 b: 0.16862746 a: 1.0 "
+    "rgbspace: srgb headroom: 1.0 }"
+)
+fillBlue: str = (
+    "tsd_fill { color { model: rgb r: 0.16078432 g: 0.5019608 b: 0.7254902 a: 1.0 "
+    "rgbspace: srgb headroom: 1.0 } }"
+)
+
+namedStyleFlags: tuple[CharacterStyleCase, ...] = (
+    ("Strong", pybers.parseCharacterStyle("font-weight: bold"), "font-weight: bold",
+     "the typeface's own Bold, Avenir Next Bold on this table's text"),
+    ("No Shadow", pybers.CharacterStyle(
+        archiveFields=frozendict({"shadow_null": "shadow_null: true"})
+    ), "shadow_null: true", "no shadow, canceling any shadow the text beneath "
+     "carries"),
+)
+colorFieldStyles: tuple[CharacterStyleCase, ...] = (
+    ("Font Color Only", pybers.CharacterStyle(
+        archiveFields=frozendict({"font_color": fontColorRed})
+    ), "font_color red alone", "the text in whichever color Numbers reads, red "
+     "if font_color"),
+    ("Fill Only", pybers.CharacterStyle(
+        archiveFields=frozendict({"tsd_fill": fillBlue})
+    ), "tsd_fill blue alone", "the text in whichever color Numbers reads, blue "
+     "if tsd_fill"),
+)
+missingFontStyles: tuple[CharacterStyleCase, ...] = (
+    ("Missing Font", pybers.CharacterStyle(font="PybersMissing-Regular"),
+     "font: PybersMissing-Regular, a font no Mac carries",
+     "whatever Numbers does with a font it cannot find"),
+)
+postScriptAloneStyles: tuple[CharacterStyleCase, ...] = (
+    ("Demi Alone", pybers.CharacterStyle(font="AvenirNext-DemiBold"),
+     "font: AvenirNext-DemiBold, pybers stating bold beside it",
+     "Avenir Next Demi Bold"),
+    ("Regular Alone", pybers.CharacterStyle(font="AvenirNext-Regular"),
+     "font: AvenirNext-Regular, pybers stating bold false, applied over bold text",
+     "Avenir Next Regular"),
+)
+
+
+def addLabeledCharacterStyles(
+    document: pybers.Document, tableName: str, cases: tuple[CharacterStyleCase, ...]
+) -> None:
+    """Create each character style, its name in row 1 and its label beneath.
+
+    Applying a style to a run of text is PYB-270, so the maintainer applies each by
+    hand in Numbers to confirm what it draws.
+    """
+    columns = len(cases) + 1
+    table = document.sheet().tableAdd(tableName, rows=2, cols=columns)
+    for column, (name, style, stated, drawn) in enumerate(cases, start=1):
+        document.characterStyleAdd(name, style)
+        table.cell(pybers.CellAddress(1, column)).value = name
+        writeLabel(
+            document, f"::{tableName}::{pybers.CellAddress(2, column)}",
+            f"character style {name} created by pybers as {stated}, drawing {drawn}",
+        )
+    table.cell(pybers.CellAddress(1, columns)).value = "empty"
+
+
+def addFlagStyles(document: pybers.Document) -> None:
+    """Create character styles stating a bold flag alone and an explicit none."""
+    addLabeledCharacterStyles(document, "Flags", namedStyleFlags)
+
+
+def addColorFieldStyles(document: pybers.Document) -> None:
+    """Create a character style stating each field a text color is stored in, alone."""
+    addLabeledCharacterStyles(document, "Color Fields", colorFieldStyles)
+
+
+def addMissingFontStyle(document: pybers.Document) -> None:
+    """Create a character style naming a font no Mac carries."""
+    addLabeledCharacterStyles(document, "Missing Font", missingFontStyles)
+
+
+def addPostScriptAloneStyle(document: pybers.Document) -> None:
+    """Create a character style naming a font by its PostScript name and no flag."""
+    addLabeledCharacterStyles(document, "PostScript Alone", postScriptAloneStyles)
+
+
+# Each removal the golden makes, with what Numbers should then show.
+namedStyleRemovals: tuple[tuple[str, str], ...] = (
+    ("pybers-base removed", "replaced by Body Fira, Fira Sans 400 in green, so every "
+     "cell of this table draws in it and the paragraph menu lists Body Fira alone"),
+    ("Unused Para removed", "a paragraph style created and saved, then removed with "
+     "no replacement, so the paragraph menu no longer lists it"),
+    ("Unused Char removed", "a character style created and saved, then removed with "
+     "no replacement, so the character menu lists None alone"),
+)
+
+
+def removeNamedStyles(document: pybers.Document) -> None:
+    """Remove a used paragraph style with a replacement, and two unused styles.
+
+    A removal needs the styles saved first, so the document is saved once before it.
+    """
+    typefaces = pybers.openTypefaces(firaSansDirectory)
+    columns = len(namedStyleRemovals) + 1
+    table = document.sheet().tableAdd("Removed", rows=2, cols=columns)
+    for column, (removal, outcome) in enumerate(namedStyleRemovals, start=1):
+        table.cell(pybers.CellAddress(1, column)).value = removal
+        writeLabel(
+            document, f"::Removed::{pybers.CellAddress(2, column)}",
+            f"{removal} by pybers: {outcome}",
+        )
+    table.cell(pybers.CellAddress(1, columns)).value = "empty"
+    document.paragraphStyleAdd("Body Fira", pybers.parseParagraphStyle(
+        "font-family: Fira Sans; font-weight: 400; text-color: #1e8449ff", typefaces
+    ), source="pybers-base")
+    document.paragraphStyleAdd(
+        "Unused Para", pybers.ParagraphStyle(), source="pybers-base"
+    )
+    document.characterStyleAdd("Unused Char", pybers.CharacterStyle(fontSize=9))
+    with tempfile.TemporaryDirectory() as directory:
+        document.save(Path(directory) / "first.numbers")
+    document.paragraphStyleRemove("pybers-base", replacement="Body Fira")
+    document.paragraphStyleRemove("Unused Para")
+    document.characterStyleRemove("Unused Char")
+
+
 createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-blank-by-pybers", None, writeNothing),
     GoldenBuilder("00-created-sheets-added-by-pybers", None, addSheets),
@@ -1215,6 +1421,20 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   setDeepBandLines, labeled=True),
     GoldenBuilder("00-created-rows-banded-by-pybers", None, setBandedRows,
                   labeled=True),
+    GoldenBuilder("00-created-named-styles-by-pybers", None, addNamedStyles,
+                  labeled=True),
+    GoldenBuilder("00-created-named-styles-edited-by-pybers", None, editNamedStyles,
+                  labeled=True),
+    GoldenBuilder("00-created-named-styles-removed-by-pybers", None, removeNamedStyles,
+                  labeled=True),
+    GoldenBuilder("00-created-named-styles-flags-by-pybers", None, addFlagStyles,
+                  labeled=True),
+    GoldenBuilder("00-created-style-color-fields-by-pybers", None,
+                  addColorFieldStyles, labeled=True),
+    GoldenBuilder("00-created-style-missing-font-by-pybers", None,
+                  addMissingFontStyle, labeled=True),
+    GoldenBuilder("00-created-style-postscript-alone-by-pybers", None,
+                  addPostScriptAloneStyle, labeled=True),
 )
 
 # No golden joins this tuple, since one added from a measurement states its own reason.

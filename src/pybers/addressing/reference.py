@@ -16,6 +16,9 @@ why each carries its own guard:
   reverse, so a single flag per reference cannot represent what Numbers stores.
 
 UPDATES
+2026-12-01  `FontReference`, a font a document's styles state, for PYB-268.
+2026-12-01  `NamedStyleReference`, a named style by its kind and name, for
+            PYB-268.
 2026-11-18  A reference prints each name escaped and parses through `addressing.text`,
             and a sheet and a table reference parse their own text, for PYB-267.
 2026-10-27  `splitTableName`, the table a reference or a range names, for
@@ -45,10 +48,12 @@ __date__ = "2026/09/01"
 
 import re
 from dataclasses import dataclass, field
-from typing import overload
+from enum import StrEnum
+from typing import overload, override
 
 from pybers.addressing.text import (
     ReferenceError,
+    atMarker,
     composeReferenceText,
     escapeSelectorName,
     quoteReferenceText,
@@ -227,6 +232,7 @@ class CellAddress:
             return self + -other
         return NotImplemented
 
+    @override
     def __str__(self) -> str:
         """Return the address as it is written, `B3`."""
         return f"{toColumnLetter(self.col)}{self.row}"
@@ -288,8 +294,56 @@ class SheetReference:
             ))
         return cls(readReferenceName(parts[0], text))
 
+    @override
     def __str__(self) -> str:
         return escapeSelectorName(self.name)
+
+
+class NamedStyleKind(StrEnum):
+    """A kind of named style, as a selector's at-rule writes it."""
+
+    PARAGRAPH = "paragraph-style"
+    CHARACTER = "character-style"
+
+
+@dataclass(frozen=True, slots=True)
+class NamedStyleReference:
+    """A named style, by its kind and its name, `@paragraph-style::Body`."""
+
+    kind: NamedStyleKind
+    name: str
+
+    @classmethod
+    def parse(cls, text: str) -> NamedStyleReference:
+        """Return the style `@paragraph-style::Body` specifies, one exact name."""
+        parts = splitReferenceText(text)
+        kinds = [f"{atMarker}{each}" for each in NamedStyleKind]
+        if len(parts) != 2 or parts[0].strip() not in kinds:
+            raise ReferenceError(composeRefusal(
+                quoteReferenceText(text), "specifies no named style",
+                "Write one as '@paragraph-style::Body' or '@character-style::Italic'",
+            ))
+        kind = NamedStyleKind(parts[0].strip().removeprefix(atMarker))
+        return cls(kind, readReferenceName(parts[1], text))
+
+    @override
+    def __str__(self) -> str:
+        return composeReferenceText(
+            f"{atMarker}{self.kind}", escapeSelectorName(self.name)
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class FontReference:
+    """A font a document's styles state, by PostScript name, `@font::Avenir-Book`."""
+
+    postScriptName: str
+
+    @override
+    def __str__(self) -> str:
+        return composeReferenceText(
+            f"{atMarker}font", escapeSelectorName(self.postScriptName)
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -317,6 +371,7 @@ class TableReference:
             ))
         return buildTableReference(parts, text)
 
+    @override
     def __str__(self) -> str:
         name = escapeSelectorName(self.name)
         if self.sheet is None:
@@ -415,6 +470,7 @@ class CellReference:
         """Return the position as a (row, column) pair, both counted from one."""
         return (self.row, self.col)
 
+    @override
     def __str__(self) -> str:
         """Return the written form, qualified by its table when it names one."""
         if self.table is None:

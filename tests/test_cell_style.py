@@ -81,6 +81,7 @@ def testCellsNamingOneArchiveShareOneObject() -> None:
 
 def testSharedCellStyleCannotBeEditedThroughOneCell() -> None:
     style = readBoxCells()["B1"].cellStyle
+    assert style is not None
     with pytest.raises(dataclasses.FrozenInstanceError):
         style.padding = Decimal(8)  # type: ignore[misc]
 

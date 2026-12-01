@@ -72,6 +72,18 @@ There is also `tsd_fill_should_fill_text_container`, which looks like it might t
 fill into a container fill. Nothing observed sets it, so its behavior is **untested and
 unknown**, recorded only so it is not assumed to be the background field.
 
+### Numbers draws either color field alone
+
+`00-created-style-color-fields-by-pybers` creates two character styles that each state one
+field: `Font Color Only` states `font_color` red and `Fill Only` states `tsd_fill` blue.
+Applied by hand to a run of text in Numbers 15.4 on 1 December 2026, each draws its color:
+the run under `Font Color Only` is red and the run under `Fill Only` is blue, and the Text
+Color well shows that color while the run is selected. With the cell selected the well
+shows the paragraph style's black, since the color belongs to the run. Either field alone
+is therefore a color Numbers reads, and pybers writes both with the same color, as Numbers
+does whenever a person changes a color (findings-06-styles.md), so neither reading depends
+on which field a later edit leaves behind.
+
 ## Synthetic typography sits right beside the real thing
 
 `CharacterStylePropertiesArchive` offers both routes, and this is the single most important
@@ -812,35 +824,109 @@ selectors are what the earlier finding described only as "the two capital featur
 `(6, 0)` is the counterpart of the `(6, 1)` that appears as a default throughout, so feature
 type 6 is the number-spacing family.
 
-## Typeface variants live in the font NAME, and bold/italic can fake them
+## Bold and italic choose the typeface's own font, never a synthetic one
 
-A third place where Numbers offers a synthetic alternative beside the real thing. Every
-distinct combination in `32-named-styles`:
+`font_name` holds a PostScript name, and `bold` and `italic` are traits Numbers resolves
+against the typeface of that font, drawing the font that carries them. Measured for PYB-268
+on 25 November 2026 in `107-font-bold-italic`, Numbers 15.4, by reading which font each run
+of its PDF export embeds and whether a run is sheared or stroked:
 
 ```
-HelveticaNeue         bold=False  italic=False
-HelveticaNeue         bold=True   italic=False     SYNTHETIC bold on a regular font
-HelveticaNeue-Bold    bold=False  italic=False     the real bold font, flag off
-HelveticaNeue-Bold    bold=True   italic=False     the real bold font AND the flag
-HelveticaNeue-Light   bold=False  italic=False
-HelveticaNeue-Medium  bold=False  italic=False
-SkolarSansLatn-El     bold=(unset) italic=(unset)  extralight
-SkolarSansLatn-ElIt   bold=(unset) italic=True     the italic font AND the flag
-SkolarSansLatn-Rg     bold=False  italic=False
+font_name stored          flags stored     font drawn
+AvenirNext-UltraLight     italic           AvenirNext-UltraLightItalic
+AvenirNext-Medium         italic           AvenirNext-MediumItalic
+AvenirNext-DemiBold       bold, italic     AvenirNext-DemiBoldItalic
+AvenirNext-Medium         bold             AvenirNext-Bold
+Baskerville-SemiBold      bold, italic     Baskerville-SemiBoldItalic
+IowanOldStyle-Roman       bold             IowanOldStyle-Bold
+Papyrus-Condensed         italic           Papyrus-Condensed, upright, unsheared
+AvenirNext-MediumItalic   italic           AvenirNext-MediumItalic
 ```
 
-**Weight and slant are part of `font_name`** (the PostScript name) and `bold` / `italic` are
-independent booleans layered on top, which means:
+- **Italic keeps the weight** and draws the italic of the stored font, Ultra Light to Ultra
+  Light Italic. A character style setting only `italic` is therefore portable across
+  typefaces, which is how Numbers' own `Italic` style works.
+- **Bold jumps to the typeface's Bold**, Medium to Bold rather than Demi Bold, so the flag
+  offers two weights. Any other weight is a change of `font_name`.
+- **A typeface lacking the trait draws its upright font.** No run in the export is sheared,
+  and none is drawn with a stroke, so Numbers fakes neither bold nor italic.
+- **Numbers writes the flags as the font's own traits.** Setting `AvenirNext-DemiBold`
+  stores `bold` beside it, and `AvenirNext-MediumItalic` stores `italic`, so one drawn font
+  has two encodings: an upright name with a flag, or the font's own name with its flag.
 
-- `bold=True` on a regular font is **faux bold**, the same class of defect as the synthetic
-  superscript and scaled small caps recorded above.
-- `bold=True` on a font that is already bold is redundant at best.
-- A style may set neither flag, which is what a chosen variant like extralight looks like.
+`32-named-styles` holds the same pairs a person made by hand, `HelveticaNeue-Bold` with
+`bold` and `SkolarSansLatn-ElIt` with `italic`, which are the second encoding.
 
-**pybers must not treat `bold` as "make this bold".** Choosing a real font is a change of
-`font_name`; setting the flag asks the renderer to synthesize. A caller wanting genuine
-weight needs the typeface's actual font, and the library should be able to tell the two apart
-when reading and prefer the real font when writing.
+### The flags a run inherits overrule the font a style names
+
+`00-created-style-postscript-alone-by-pybers` creates two character styles that name a font
+and state no flag. Applied by hand in Numbers 15.4 on 1 December 2026:
+
+```
+style           font_name stated       flag inherited    font drawn
+Demi Alone      AvenirNext-DemiBold    bold: false       Avenir Next Regular
+Regular Alone   AvenirNext-Regular     bold: true        Avenir Next Bold
+```
+
+`bold` and `italic` are traits, not weights. When they agree with the named font's own
+traits, Numbers draws that font exactly: `AvenirNext-DemiBold` with `bold` draws Demi
+Bold, which is why Numbers writes `bold` beside every font macOS calls bold. When one
+disagrees, inherited or stated, Numbers draws the typeface's font with the flagged traits
+instead. A PostScript name alone therefore does not choose a font: a style naming one must
+state both flags, `false` included, each as the font's own trait, or the paragraph beneath
+decides. Width and optical size have no flag, so the name alone chooses them. Every
+property that does not choose the font, OpenType features among them, applies to the font
+drawn, so it reaches the named font only when the flags agree with it.
+
+### The bold flag is macOS's verdict on the font, which no file states
+
+`110-font-bold-threshold` sets three fonts weighing between 511 and 589 through Numbers
+15.4, on 1 December 2026: SF Pro Condensed Medium (540) and New York Semibold (568) are
+stored with `bold`, and SF Compact Medium (556) without. No weight threshold separates
+them. Asked of AppKit's font manager on macOS 27.2.1, each font's bold trait matches what
+Numbers stored, and across 97 variable instances macOS resolves by name the trait is set
+exactly when CoreText's weight trait is 0.24 or more. That weight trait does not follow
+from the file: New York's instances carry Apple's standard values with no `STAT` weight
+records, Bitter's Medium is 0.2 and its Black 0.8, and SF Pro's Condensed Medium crosses
+the line at 540 where its Medium, 510, does not.
+
+Static fonts are no better. Of 663 static fonts macOS installs, a weight class of 600 or
+more is bold for 637, and the 26 others include Impact, Krungthep and Silom, regular at
+class 400 with no bold bit yet bold to macOS, and Bodoni 72 Oldstyle Bold, whose bits are
+all set and which macOS calls not bold. The `fsSelection` bold bit disagrees with macOS
+for 101 of them. pybers therefore records macOS's verdict for every font in its catalog,
+read when the catalog is extracted, and takes weight 600 as the dividing line only for a
+font whose verdict is unrecorded.
+
+### A font no Mac carries opens, and Numbers asks the person to replace it
+
+`00-created-style-missing-font-by-pybers` creates a character style naming
+`PybersMissing-Regular`, which no Mac carries, and no text uses it. Opened in Numbers 15.4
+on 1 December 2026, the document opens normally and shows a banner, "This spreadsheet has
+a missing font.", at once, so Numbers warns about any style naming a missing font, used
+or not. Its arrow opens "Choose which fonts to replace.", listing `PybersMissing-Regular`
+with a warning beside every other font the document holds, each "(Don't Replace)". Numbers  <!-- standards-ok: Numbers' own button label, quoted -->
+neither refuses the document nor substitutes a font on its own. A PostScript name pybers
+does not know is therefore safe to write: the person is told and chooses.
+
+Accepting Avenir Next Regular as the replacement and saving, `109-missing-font-replaced`,
+rewrites the style's own `font_name` to `AvenirNext-Regular`, its `override_count` still
+1, with no variation or override added, as the dialog's "affects the entire spreadsheet,
+including paragraph styles" says.
+
+### A font that one weight and slant do not choose has a PostScript name of its own
+
+`108-font-optical-width-variable` sets each font through AppleScript, and Numbers stores
+its PostScript name and nothing else: Adobe Jenson Pro's Caption, Subhead and Display at
+weight 400 as `AJensonPro-Capt`, `-Subh` and `-Disp`, `AvenirNextCondensed-DemiBold`, and
+SF Pro's named instances as `SFPro-Medium`, `SFPro-Semibold` and `SFPro-CondensedSemibold`.
+SF Pro Semibold also stores `bold`, and SF Pro Medium does not, each as macOS calls it. The
+optical size and the width are therefore chosen by the font's name, and no field records
+either. Numbers 15.4 offers a variable font's named instances and nothing between them. On
+25 November 2026 the Text inspector's font menu listed every SF Pro instance, Ultralight to
+Black at each width, Regular, Expanded, Condensed and Compressed, with their italics, while
+neither it nor the Fonts panel showed a weight slider. A style therefore only ever names an
+instance, by that instance's PostScript name.
 
 ## Lists are nine-level arrays
 

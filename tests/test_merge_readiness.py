@@ -31,6 +31,7 @@ import pytest
 repositoryRoot: Path = Path(__file__).resolve().parent.parent
 from tools.local.lib import readiness as checks  # noqa: E402
 from tools.local.lib import readiness_presenter as presenter  # noqa: E402
+from tools.workflow.lib import github  # noqa: E402
 
 
 def buildFacts(**overrides: object) -> checks.BranchFacts:
@@ -238,16 +239,16 @@ def testCoverageReadsAgainstDevelopAndOnlyALargeDropAsksADecision(
 def testThePublishedPercentIsReadFromTheBadge(monkeypatch: pytest.MonkeyPatch) -> None:
     content = base64.b64encode(json.dumps({"message": "95.5%"}).encode()).decode()
     monkeypatch.setattr(
-        checks.github, "requestJson", lambda *args, **kwargs: {"content": content},
+        github, "requestJson", lambda *args, **kwargs: {"content": content},
     )
     assert checks.readPublishedCoverage("token") == "95.5"
 
 
 def testNoCoverageBranchYetReadsAsNothing(monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse(*args: object, **kwargs: object) -> None:
-        raise checks.github.GitHubHttpError(404, "Not Found")
+        raise github.GitHubHttpError(404, "Not Found")
 
-    monkeypatch.setattr(checks.github, "requestJson", refuse)
+    monkeypatch.setattr(github, "requestJson", refuse)
     assert checks.readPublishedCoverage("token") == ""
 
 
@@ -255,10 +256,10 @@ def testAnyOtherFailureReadingThePercentIsRaised(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def refuse(*args: object, **kwargs: object) -> None:
-        raise checks.github.GitHubHttpError(500, "Server Error")
+        raise github.GitHubHttpError(500, "Server Error")
 
-    monkeypatch.setattr(checks.github, "requestJson", refuse)
-    with pytest.raises(checks.github.GitHubHttpError):
+    monkeypatch.setattr(github, "requestJson", refuse)
+    with pytest.raises(github.GitHubHttpError):
         checks.readPublishedCoverage("token")
 
 
@@ -268,13 +269,13 @@ def testTheNoticeIsReadFromAmongAnnotations(monkeypatch: pytest.MonkeyPatch) -> 
         {"title": checks.coverageNoticeTitle, "message": "95.0"},
     ]
     monkeypatch.setattr(
-        checks.github, "requestJson", lambda *args, **kwargs: annotations,
+        github, "requestJson", lambda *args, **kwargs: annotations,
     )
     assert checks.readCoverageNotice("token", 1) == "95.0"
 
 
 def testARunWithNoNoticeReadsAsNothing(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(checks.github, "requestJson", lambda *args, **kwargs: [])
+    monkeypatch.setattr(github, "requestJson", lambda *args, **kwargs: [])
     assert checks.readCoverageNotice("token", 1) == ""
 
 

@@ -1,0 +1,349 @@
+#!/usr/bin/env python3
+"""\
+The CSS text form of a text style, one declaration per property it states.
+
+`pybers show` prints a style as, for example, `font-family: Fira Sans; font-weight: 600;
+font-slant: normal; font-size: 18pt`. A font prints as the fewest declarations that
+identify it. When its typeface, weight and slant identify exactly one font among the
+typefaces given, those three print, and otherwise `font` prints its PostScript name,
+which reads the same on every machine. A style with no font prints `font-weight` and
+`font-slant` as the flags asking for the typeface's own Bold or italic. A property
+pybers does not model appears only in the JSON form. Parsing requires the typeface to
+be among the typefaces given, so the parsed font is exactly the one requested.
+
+UPDATES
+2026-11-30  `line-height` introduced, written as CSS writes it, for PYB-268.
+2026-11-30  `parseParagraphStyle` and `parseCharacterStyle`, for PYB-268.
+2026-11-26  Written for PYB-268.
+"""
+from __future__ import annotations
+
+__author__ = "Richard P Ulivella"
+__copyright__ = "Copyright 2026 Richard P Ulivella"
+__license__ = "Apache-2.0"
+__version__ = "0.1.0"
+__email__ = "pybers@richardulivella.com"
+__status__ = "Development"
+__date__ = "2026/11/26"
+
+from collections.abc import Sequence
+from decimal import Decimal, InvalidOperation
+from typing import TYPE_CHECKING, Any
+
+from pybers.color.colors import Color
+from pybers.errors import composeChoiceRefusal, composeRefusal
+from pybers.format.text import splitDeclarations
+from pybers.style.text import parseLength
+from pybers.style.typography import (
+    CharacterStyle,
+    ParagraphStyle,
+    TextAlign,
+    TextLineHeight,
+    TextLineHeightMode,
+    TextStyleBase,
+    TextStyleError,
+    TypefaceWeight,
+    boldWeight,
+)
+from pybers.typeface._files import TypefaceError
+from pybers.typeface.fonts import TypefaceFont, TypefaceSlant
+
+if TYPE_CHECKING:
+    from pybers.typeface.typefaces import Typefaces
+
+
+def formatPoints(length: Decimal) -> str:
+    """Return a length in points, `11pt`."""
+    return f"{length}pt"
+
+
+def checkFlagsAgree(style: TextStyleBase, font: TypefaceFont) -> bool:
+    """Return whether a style's bold and italic flags match its font's own traits."""
+    weightAgrees = style.fontWeight is None or (
+        (style.fontWeight is TypefaceWeight.BOLD) == (font.weight >= boldWeight)
+    )
+    slantAgrees = style.fontSlant is None or (
+        (style.fontSlant is TypefaceSlant.ITALIC)
+        == (font.slant is TypefaceSlant.ITALIC)
+    )
+    return weightAgrees and slantAgrees
+
+
+def findChosenFont(font: str, typefaces: Typefaces | None) -> TypefaceFont | None:
+    """Return the font a PostScript name specifies, when its traits identify it.
+
+    Return None when no typeface given knows the name, or when its typeface has
+    another font of the same weight and slant.
+    """
+    found = None if typefaces is None else typefaces.font(postScriptName=font)
+    if found is None or typefaces is None:
+        return None
+    try:
+        typefaces.font(found.typeface, found.weight, found.slant)
+    except TypefaceError:
+        return None
+    return found
+
+
+def formatFontDeclarations(
+    style: TextStyleBase, typefaces: Typefaces | None
+) -> list[str]:
+    """Return the fewest declarations that identify a style's font, and its flags."""
+    flags = [
+        f"{name}: {value}"
+        for name, value in (("font-weight", style.fontWeight),
+                            ("font-slant", style.fontSlant))
+        if value is not None
+    ]
+    if style.font is None:
+        return flags
+    chosen = findChosenFont(style.font, typefaces)
+    if chosen is None or not checkFlagsAgree(style, chosen):
+        return [f"font: {style.font}", *flags]
+    return [
+        f"font-family: {chosen.typeface}", f"font-weight: {chosen.weight}",
+        f"font-slant: {chosen.slant}",
+    ]
+
+
+def formatLineHeight(lineHeight: TextLineHeight) -> str:
+    """Return a line height as CSS text, such as `1.2`, `15.5pt` or `at-least 15.5pt`.
+
+    Lines map to CSS's unitless multiple and Exactly to a length. CSS has no At
+    Least or Between, so those two print a keyword before the length.
+    """
+    amount = lineHeight.amount
+    match lineHeight.mode:
+        case TextLineHeightMode.LINES:
+            return str(amount)
+        case TextLineHeightMode.EXACTLY:
+            return formatPoints(amount)
+        case TextLineHeightMode.AT_LEAST | TextLineHeightMode.BETWEEN:
+            return f"{lineHeight.mode} {formatPoints(amount)}"
+
+
+def parseLineHeight(text: str) -> TextLineHeight:
+    """Return the line height a `line-height` value states.
+
+    It takes a multiple of lines, `1.2`, or points: `15.5pt`, `at-least 15.5pt` or
+    `between 4pt`.
+    """
+    words = text.split()
+    if len(words) == 2 and words[0] in (TextLineHeightMode.AT_LEAST,
+                                        TextLineHeightMode.BETWEEN):
+        mode = TextLineHeightMode(words[0])
+        return TextLineHeight(mode, parseLength(words[1], "line-height"))
+    if len(words) == 1 and words[0].endswith("pt"):
+        return TextLineHeight(
+            TextLineHeightMode.EXACTLY, parseLength(words[0], "line-height")
+        )
+    try:
+        lines = Decimal(text.strip())
+    except InvalidOperation:
+        lines = Decimal(0)
+    if len(words) != 1 or not lines.is_finite() or lines <= 0:
+        raise TextStyleError(composeRefusal(
+            f"The line-height {text!r}", "is neither a multiple of lines nor "
+            "a length in points",
+            "Write it as 1.2, 15.5pt, at-least 15.5pt or between 4pt",
+        ))
+    return TextLineHeight(TextLineHeightMode.LINES, lines)
+
+
+def formatTextStyle(
+    style: TextStyleBase, typefaces: Typefaces | None = None
+) -> list[str]:
+    """Return one CSS declaration for each property a text style states.
+
+    Without `typefaces`, a font prints as its PostScript name, which needs no
+    lookup.
+    """
+    declarations = formatFontDeclarations(style, typefaces)
+    if style.fontSize is not None:
+        declarations.append(f"font-size: {formatPoints(style.fontSize)}")
+    if style.textColor is not None:
+        declarations.append(f"text-color: {style.textColor}")
+    if isinstance(style, ParagraphStyle):
+        if style.textAlign is not None:
+            declarations.append(f"text-align: {style.textAlign}")
+        if style.lineHeight is not None:
+            declarations.append(f"line-height: {formatLineHeight(style.lineHeight)}")
+        for name, length in (
+            ("indent-first-line", style.indentFirstLine),
+            ("indent-left", style.indentLeft),
+            ("indent-right", style.indentRight),
+        ):
+            if length is not None:
+                declarations.append(f"{name}: {formatPoints(length)}")
+    return declarations
+
+
+characterProperties: tuple[str, ...] = (
+    "font", "font-family", "font-weight", "font-slant", "font-size", "text-color",
+)
+paragraphProperties: tuple[str, ...] = (
+    "text-align", "line-height", "indent-first-line", "indent-left", "indent-right",
+)
+# CSS's weight keywords, which identify a font only once a typeface is given.
+keywordWeights: frozendict[str, int] = frozendict({"normal": 400, "bold": 700})
+
+
+def readDeclarations(text: str, allowed: Sequence[str], kind: str) -> dict[str, str]:
+    """Return each declaration's value by property, refusing a repeat or an unknown one.
+    """
+    head, declarations = splitDeclarations(text)
+    firstName, _, firstValue = head.partition(":")
+    stated: dict[str, str] = {}
+    for name, value in [(firstName.strip(), firstValue.strip()), *declarations]:
+        if not name:
+            continue
+        if name in paragraphProperties and name not in allowed:
+            raise TextStyleError(composeRefusal(
+                f"The property {name}", f"is a paragraph property, and a {kind} "
+                "takes only character properties",
+            ))
+        if name not in allowed:
+            raise composeChoiceRefusal(
+                TextStyleError, name, f"a {kind} property", list(allowed)
+            )
+        if name in stated:
+            raise TextStyleError(composeRefusal(
+                f"The property {name}", "is stated twice", "State it once"
+            ))
+        stated[name] = value
+    return stated
+
+
+def parseKeyword[Keyword: (TypefaceWeight, TypefaceSlant, TextAlign)](
+    name: str, text: str, keywords: type[Keyword]
+) -> Keyword:
+    """Return the keyword a property's value specifies, refusing one it does not take.
+    """
+    try:
+        return keywords(text)
+    except ValueError as exc:
+        raise composeChoiceRefusal(
+            TextStyleError, text, f"a {name} value", [each.value for each in keywords]
+        ) from exc
+
+
+def parseWeight(text: str) -> int:
+    """Return a weight from 1 to 1000, given as a number or as a CSS keyword."""
+    if text in keywordWeights:
+        return keywordWeights[text]
+    if not text.isdigit() or not 1 <= int(text) <= 1000:
+        raise TextStyleError(composeRefusal(
+            f"The font-weight {text!r}", "is neither a whole number from 1 to "
+            "1000 nor a keyword", "Give a weight such as 400, 600, normal or bold",
+        ))
+    return int(text)
+
+
+def findChoosingTypefaces(name: str, typefaces: Typefaces | None) -> Typefaces:
+    """Return the typefaces to choose a font from, refusing when none were given."""
+    if typefaces is None:
+        raise TextStyleError(composeRefusal(
+            f"The property {name}", "needs typefaces to choose a font from, and "
+            "none were given", "Pass the typefaces, such as pybers.openTypefaces()",
+        ))
+    return typefaces
+
+
+def parseFont(stated: dict[str, str], typefaces: Typefaces | None) -> dict[str, Any]:
+    """Return the font and flags the font declarations state, as keyword arguments.
+
+    Without `font-family` or `font`, `font-weight` and `font-slant` set the bold and
+    italic flags, so they take only bold, italic and normal.
+    """
+    family, font = stated.get("font-family"), stated.get("font")
+    weight, slant = stated.get("font-weight"), stated.get("font-slant")
+    if family is not None and font is not None:
+        raise TextStyleError(composeRefusal(
+            "The properties font-family and font", "both specify a font",
+            "Give only one of them",
+        ))
+    if font is not None:
+        found = findChoosingTypefaces("font", typefaces).font(postScriptName=font)
+        if found is None:
+            raise TextStyleError(composeRefusal(
+                f"The font {font!r}", "is not the PostScript name of any font "
+                "among the typefaces given", "Give the PostScript name of one of them",
+            ))
+        return {
+            "font": found,
+            "fontWeight": None if weight is None
+            else parseKeyword("font-weight", weight, TypefaceWeight),
+            "fontSlant": None if slant is None
+            else parseKeyword("font-slant", slant, TypefaceSlant),
+        }
+    if family is not None:
+        chosen = findChoosingTypefaces("font-family", typefaces).font(
+            family, parseWeight(weight or "normal"),
+            TypefaceSlant.NORMAL if slant is None
+            else parseKeyword("font-slant", slant, TypefaceSlant),
+        )
+        return {"font": chosen}
+    if weight is not None and weight not in TypefaceWeight:
+        raise TextStyleError(composeRefusal(
+            f"The font-weight {weight!r}", "needs a font-family, since a weight "
+            "alone can only be bold or normal", "Add a font-family, or use bold or "
+            "normal",
+        ))
+    if slant == TypefaceSlant.OBLIQUE:
+        raise TextStyleError(composeRefusal(
+            "The font-slant oblique", "needs a font-family, since a slant alone "
+            "can only be italic or normal",
+            "Add a font-family, or use italic or normal",
+        ))
+    return {
+        "fontWeight": None if weight is None else TypefaceWeight(weight),
+        "fontSlant": None if slant is None
+        else parseKeyword("font-slant", slant, TypefaceSlant),
+    }
+
+
+def parseCharacterFields(
+    stated: dict[str, str], typefaces: Typefaces | None
+) -> dict[str, Any]:
+    """Return the character properties the declarations state, as keyword arguments."""
+    size, color = stated.get("font-size"), stated.get("text-color")
+    return {
+        **parseFont(stated, typefaces),
+        "fontSize": None if size is None else parseLength(size, "font-size"),
+        "textColor": None if color is None else Color.parse(color),
+    }
+
+
+def parseCharacterStyle(
+    text: str, typefaces: Typefaces | None = None
+) -> CharacterStyle:
+    """Return the character style CSS text states, its font chosen from `typefaces`."""
+    stated = readDeclarations(text, characterProperties, "character style")
+    return CharacterStyle(**parseCharacterFields(stated, typefaces))
+
+
+def parseParagraphStyle(
+    text: str, typefaces: Typefaces | None = None
+) -> ParagraphStyle:
+    """Return the paragraph style CSS text states, its font chosen from `typefaces`."""
+    stated = readDeclarations(
+        text, (*characterProperties, *paragraphProperties), "paragraph style"
+    )
+    align, lineHeight = stated.get("text-align"), stated.get("line-height")
+
+    def parseIndent(name: str) -> Decimal | None:
+        return None if stated.get(name) is None else parseLength(stated[name], name)
+
+    return ParagraphStyle(
+        **parseCharacterFields(stated, typefaces),
+        textAlign=None if align is None
+        else parseKeyword("text-align", align, TextAlign),
+        lineHeight=None if lineHeight is None else parseLineHeight(lineHeight),
+        indentFirstLine=parseIndent("indent-first-line"),
+        indentLeft=parseIndent("indent-left"), indentRight=parseIndent("indent-right"),
+    )
+
+
+__all__ = [
+    "TextStyleError", "formatTextStyle", "parseCharacterStyle", "parseParagraphStyle",
+]

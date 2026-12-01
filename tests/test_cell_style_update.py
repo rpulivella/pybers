@@ -24,8 +24,8 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from click.testing import CliRunner, Result
 from test_cell_set_style import listStyleCountMismatches
-from test_cli_set import runSetCommand
 from test_cli_show import runShowCommand
 
 import pybers
@@ -39,6 +39,7 @@ from pybers import (
     FillGradient,
     FillImage,
 )
+from pybers.cli._app import app
 from pybers.style.cells import findUnwritablePart
 
 yellow: Color = Color.parse("#ffd60aff")
@@ -205,12 +206,12 @@ def testACommandUpdatingAFillPybersCannotWriteRefusesWritingNothing(
 ) -> None:
     working = copyDocument("28-style-fills", tmp_path)
     before = working.read_bytes()
-    result = runSetCommand(
-        str(working), "Sheet 1::Table 1::E1", "--cell-style-update", "padding: 12pt"
+    result = runVerb(
+        "update", str(working), "Sheet 1::Table 1::E1", "--cell-style", "padding: 12pt"
     )
     assert result.exit_code == 1
     assert result.stderr == (
-        "pybers set: Sheet 1::Table 1::E1 holds a gradient fill, and writing it is "
+        "pybers update: Sheet 1::Table 1::E1 holds a gradient fill, and writing it is "
         "not supported. Set its whole style instead. Nothing was written.\n"
     )
     assert working.read_bytes() == before
@@ -241,6 +242,11 @@ def testRemovingAFillPybersCannotWriteLeavesAStyleItCanWrite(tmp_path: Path) -> 
     assert pybers.open(working).sheets[0].tables[0].cell("E1").cellStyle is None
 
 
+def runVerb(*arguments: str) -> Result:
+    """Return the result of running one pybers command."""
+    return CliRunner().invoke(app, list(arguments))
+
+
 def saveStyled(tmp_path: Path) -> Path:
     """Return the path of a saved created document whose A1:B2 is boxed."""
     document, path = createStyled(tmp_path)
@@ -250,7 +256,7 @@ def saveStyled(tmp_path: Path) -> Path:
 
 def testACommandUpdatesPartOfACellsBoxAndShowPrintsIt(tmp_path: Path) -> None:
     path = saveStyled(tmp_path)
-    result = runSetCommand(str(path), cells, "--cell-style-update", "padding: 12pt")
+    result = runVerb("update", str(path), cells, "--cell-style", "padding: 12pt")
     assert result.exit_code == 0
     assert f"Written: {path}" in result.stderr
     shown = runShowCommand(path, "Sheet 1::T::A1").stdout
@@ -262,36 +268,34 @@ def testACommandUpdatesPartOfACellsBoxAndShowPrintsIt(tmp_path: Path) -> None:
 
 def testACommandRemovesOnePropertyOfACellsBox(tmp_path: Path) -> None:
     path = saveStyled(tmp_path)
-    result = runSetCommand(str(path), cells, "--cell-style-remove", "vertical-align")
+    result = runVerb(
+        "remove", str(path), cells, "--cell-style-property", "vertical-align"
+    )
     assert result.exit_code == 0
     assert readStyles(path) == {dataclasses.replace(boxed, verticalAlign=None)}
 
 
-@pytest.mark.parametrize("option", [
-    ("--cell-style-update", "padding: 6pt"), ("--cell-style-remove", "padding"),
+@pytest.mark.parametrize(("verb", "option", "outcome"), [
+    ("update", ("--cell-style", "padding: 6pt"), "already set"),
+    ("remove", ("--cell-style-property", "padding"), "already clear"),
 ])
 def testACommandChangingNothingWritesNothing(
-    tmp_path: Path, option: tuple[str, str]
+    tmp_path: Path, verb: str, option: tuple[str, str], outcome: str
 ) -> None:
     path = saveStyled(tmp_path)
-    target = cells if option[0] == "--cell-style-update" else "Sheet 1::T::C3"
+    target = cells if verb == "update" else "Sheet 1::T::C3"
     before = path.read_bytes()
-    result = runSetCommand(str(path), target, *option)
+    result = runVerb(verb, str(path), target, *option)
     assert result.exit_code == 0
-    assert "Nothing written: already set" in result.stderr
+    assert f"Nothing written: {outcome}" in result.stderr
     assert path.read_bytes() == before
 
 
-@pytest.mark.parametrize(("arguments", "reason"), [
-    (("--cell-style", "none", "--cell-style-remove", "padding"), "Give one of them"),
-    (("--cell-style-remove", "bakground"), "The closest is background"),
-])
-def testACommandRefusesAStyleRequestBeforeReadingTheFile(
-    tmp_path: Path, arguments: tuple[str, ...], reason: str
-) -> None:
+def testACommandRefusesAPropertyBeforeReadingTheFile(tmp_path: Path) -> None:
     path = saveStyled(tmp_path)
     before = path.read_bytes()
-    result = runSetCommand(str(path), cells, *arguments)
+    result = runVerb("remove", str(path), cells, "--cell-style-property", "bakground")
+    reason = "The closest is background"
     assert result.exit_code == 2
     assert reason in " ".join(result.stderr.split())
     assert path.read_bytes() == before
@@ -300,7 +304,7 @@ def testACommandRefusesAStyleRequestBeforeReadingTheFile(
 def testACommandRefusesNoneAsAnUpdateWritingNothing(tmp_path: Path) -> None:
     path = saveStyled(tmp_path)
     before = path.read_bytes()
-    result = runSetCommand(str(path), cells, "--cell-style-update", "none")
+    result = runVerb("update", str(path), cells, "--cell-style", "none")
     assert result.exit_code == 1
-    assert "Give --cell-style none to remove the whole box" in result.stderr
+    assert "Give it to pybers set to remove the whole box" in result.stderr
     assert path.read_bytes() == before

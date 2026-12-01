@@ -51,6 +51,9 @@ from pybers._persistence.types import archiveTypes, readArchiveTypeId
 
 testsDirectory: Path = Path(__file__).resolve().parent
 
+# Bundled under the SIL Open Font License, so a test resolves fonts on any machine.
+firaSansDirectory: Path = testsDirectory / "fonts" / "fira-sans"
+
 # Origin and measurement differ in provenance only, so no test cares which holds a stem.
 documentDirectories: tuple[Path, ...] = (
     testsDirectory / "fixtures",

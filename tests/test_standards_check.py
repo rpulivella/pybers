@@ -36,7 +36,7 @@ from tools.workflow.lib import standards  # noqa: E402
 
 def findMessages(text: str) -> list[str]:
     """Return every finding the gate reports for one Markdown text."""
-    findings: list = []
+    findings: list[standards.Finding] = []
     standards.checkFile(Path("sample.md"), findings, text)
     return [finding[3] for finding in findings if finding[0] == "FAIL"]
 
@@ -116,7 +116,7 @@ def testTheSameWordInsideASentencePasses(text: str) -> None:
 
 
 def testLetUsIsNoLongerExemptFromTheWeakLetCheck() -> None:
-    findings: list = []
+    findings: list[standards.Finding] = []
     standards.checkFile(Path("sample.md"), findings, "This will let us ship.\n")
     assert any("weak" in finding[3] for finding in findings)
 
@@ -128,13 +128,13 @@ def testLetUsIsNoLongerExemptFromTheWeakLetCheck() -> None:
     ids=["comment", "one-line docstring", "docstring paragraph"],
 )
 def testAPythonSentenceOpeningOnABannedWordFails(source: str) -> None:
-    findings: list = []
+    findings: list[standards.Finding] = []
     standards.checkFile(Path("sample.py"), findings, source)
     assert any("sentence opens" in finding[3] for finding in findings)
 
 
 def testAOneLineDocstringIsChecked() -> None:
-    findings: list = []
+    findings: list[standards.Finding] = []
     source = 'def f():\n    """It is load-bearing."""\n'
     standards.checkFile(Path("sample.py"), findings, source)
     assert any("load-bearing" in finding[3] for finding in findings)
@@ -145,20 +145,20 @@ def testASentenceAfterAClosingQuoteIsChecked() -> None:
 
 
 def testAHashInsideAStringIsNotAComment() -> None:
-    findings: list = []
+    findings: list[standards.Finding] = []
     standards.checkFile(Path("sample.py"), findings, 'label = "# So it runs."\n')
     assert findings == []
 
 
 def testAFileThatCannotTokenizeKeepsItsEarlierComments() -> None:
-    findings: list = []
+    findings: list[standards.Finding] = []
     standards.checkFile(Path("sample.py"), findings, "# It is load-bearing.\nx = (\n")
     assert any("load-bearing" in finding[3] for finding in findings)
 
 
 def findWarnings(text: str) -> list[str]:
     """Return every warning the gate reports for one Markdown text."""
-    findings: list = []
+    findings: list[standards.Finding] = []
     standards.checkFile(Path("sample.md"), findings, text)
     return [finding[3] for finding in findings if finding[0] == "WARN"]
 

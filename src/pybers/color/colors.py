@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 from functools import cache
-from typing import ClassVar
+from typing import ClassVar, override
 
 from pybers.errors import PybersError, composeChoiceRefusal, composeRefusal
 
@@ -97,11 +97,11 @@ def findNearestFloat32(number: float) -> float:
 
 def findShortestDecimal(number: float) -> Decimal:
     """Return the shortest Decimal reading back to a float32, `0.1` for 0.1f."""
-    for digits in range(1, float32Digits + 1):
+    for digits in range(1, float32Digits):
         shown = f"{number:.{digits}g}"
         if findNearestFloat32(float(shown)) == number:
-            break
-    return Decimal(format(Decimal(shown), "f"))
+            return Decimal(format(Decimal(shown), "f"))
+    return Decimal(format(Decimal(f"{number:.{float32Digits}g}"), "f"))
 
 
 @cache
@@ -184,11 +184,12 @@ def parseFunctionColor(name: str, body: str, text: str) -> Color:
                 repr(text), f"uses {name}(), which is not supported",
                 "Write an sRGB color as #rrggbbaa or color(srgb r g b / a)",
             ))
-    if name in unstoredModels:
-        raise composeUnstoredRefusal(text, unstoredModels[name])
-    raise ColorError(composeRefusal(
-        repr(text), "is not a color", f"Write it as {carryingForms}"
-    ))
+        case _ if name in unstoredModels:
+            raise composeUnstoredRefusal(text, unstoredModels[name])
+        case _:
+            raise ColorError(composeRefusal(
+                repr(text), "is not a color", f"Write it as {carryingForms}"
+            ))
 
 
 def composeUnstoredRefusal(text: str, space: str) -> ColorError:
@@ -302,6 +303,7 @@ class Color:
             ))
         return parseFunctionColor(found[1], found[2], text)
 
+    @override
     def __str__(self) -> str:
         if self.headroom != 1:
             raise ColorError(composeRefusal(
@@ -313,12 +315,14 @@ class Color:
         match self.colorSpace:
             case ColorSpace.DEVICE_CMYK | ColorSpace.DEVICE_GRAY:
                 return f"{self.colorSpace}({numbers} / {self.alpha})"
-        if self.colorSpace is ColorSpace.SRGB:
-            channels = findHexChannels()
-            wholes = [channels.get(each) for each in (*self.components, self.alpha)]
-            if None not in wholes:
-                return "#" + "".join(f"{each:02x}" for each in wholes)
-        return f"color({self.colorSpace} {numbers} / {self.alpha})"
+            case ColorSpace.SRGB:
+                channels = findHexChannels()
+                wholes = [channels.get(each) for each in (*self.components, self.alpha)]
+                if None not in wholes:
+                    return "#" + "".join(f"{each:02x}" for each in wholes)
+                return f"color({self.colorSpace} {numbers} / {self.alpha})"
+            case ColorSpace.DISPLAY_P3:
+                return f"color({self.colorSpace} {numbers} / {self.alpha})"
 
 
 # Numbers stores black and white chosen with any slider but CMYK as these.

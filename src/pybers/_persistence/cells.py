@@ -20,6 +20,7 @@ decimal128, so `1234.5` is exact; routing it through a binary float would introd
 rounding error into a document that never had any. See `pybers.table.cells`.
 
 UPDATES
+2026-11-30  `paragraphStyleSlot`, where a cell holds its paragraph style, for PYB-268.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
 2026-11-12  `cellStyleSlot` and `applySlotValue`, which fills, replaces or empties
             one slot, for PYB-265.
@@ -258,6 +259,8 @@ slotOrder: tuple[tuple[int, int], ...] = (
 
 # The slot specifying a cell's own cell style, a `styleTable` key, measured in 98b.
 cellStyleSlot: tuple[int, int] = (8, 0x20)
+# Holds the `styleTable` key of a cell's paragraph style, measured in 105.
+paragraphStyleSlot: tuple[int, int] = (8, 0x40)
 
 # The slot specifying a cell's conditional highlighting, and the slot caching which of
 # its rules matched: the rule's index, or 15 when none did. Measured against the

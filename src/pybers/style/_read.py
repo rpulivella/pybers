@@ -8,7 +8,13 @@ findings-09-cell-records.md.
 
 Private. The archive half of the style feature.
 
+Named paragraph and character styles are read here too: the document's stylesheet
+holds them, and the theme's preset lists decide which Numbers lists in its style
+menus (findings-06-styles.md).
+
 UPDATES
+2026-11-26  Text style properties, and a document's named styles, read for
+            PYB-268.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
 2026-11-17  A stroke read from `TSD.StrokeArchive`, for PYB-266.
 2026-11-12  Written for PYB-265.
@@ -23,13 +29,22 @@ __email__ = "pybers@richardulivella.com"
 __status__ = "Development"
 __date__ = "2026/11/12"
 
+import json
+from collections.abc import Callable
+from dataclasses import replace
 from decimal import Decimal
 
+from google.protobuf import text_format
+from google.protobuf.message import Message
+
+from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSDArchives_pb2 as tsd
+from pybers._generated import TSPMessages_pb2 as tsp
+from pybers._generated import TSSArchives_pb2 as tss
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._generated import TSWPArchives_pb2 as tswp
-from pybers._persistence.index import ArchiveIndex
-from pybers._persistence.types import findArchiveTypeId
+from pybers._persistence.index import ArchiveIndex, findRoot
+from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
 from pybers.color._archive import readColor
 from pybers.color.colors import findShortestDecimal
 from pybers.errors import ReadError, composeFault, nothingRead
@@ -53,6 +68,18 @@ from pybers.style.strokes import (
     StrokePatterned,
     StrokeSolid,
 )
+from pybers.style.typography import (
+    CharacterStyle,
+    CharacterStyleNamed,
+    DocumentStyles,
+    ParagraphStyle,
+    ParagraphStyleNamed,
+    TextAlign,
+    TextLineHeight,
+    TextLineHeightMode,
+    TypefaceWeight,
+)
+from pybers.typeface.fonts import TypefaceSlant
 
 # By stored value, the three the inspector offers; the shared text frame's justify, 3,
 # is never a cell's.
@@ -215,7 +242,221 @@ def readCellStyles(
     }
 
 
+# By stored value, measured in 30-style-align and 105, since Apple documents none.
+textAligns: tuple[TextAlign, ...] = (
+    TextAlign.LEFT, TextAlign.RIGHT, TextAlign.CENTER, TextAlign.JUSTIFY,
+    TextAlign.AUTO,
+)
+characterFieldsNamed: frozenset[str] = frozenset({
+    "font_name", "bold", "italic", "font_size", "font_color",
+})
+# The archive class of each style kind a reference can point to, by type.
+type TextStyleClass = (
+    type[tswp.ParagraphStyleArchive] | type[tswp.CharacterStyleArchive]
+    | type[tswp.ListStyleArchive]
+)
+styleClasses: frozendict[int, TextStyleClass] = frozendict({
+    findArchiveTypeId(each): each
+    for each in (
+        tswp.ParagraphStyleArchive, tswp.CharacterStyleArchive, tswp.ListStyleArchive,
+    )
+})
+# Each line spacing mode Numbers' Spacing menu offers, by stored value (findings-04).
+spacings = tswp.LineSpacingArchive
+lineHeightModes: frozendict[int, TextLineHeightMode] = frozendict({
+    spacings.kRelativeLineSpacing: TextLineHeightMode.LINES,
+    spacings.kExactLineSpacing: TextLineHeightMode.EXACTLY,
+    spacings.kMinimumLineSpacing: TextLineHeightMode.AT_LEAST,
+    spacings.kSpaceBetweenLineSpacing: TextLineHeightMode.BETWEEN,
+})
+paragraphFieldsNamed: frozenset[str] = frozenset({
+    "first_line_indent", "left_indent", "right_indent",
+})
+
+
+# Returns the name of the style an identifier specifies, or None if it has none.
+type StyleNameFinder = Callable[[int], str | None]
+
+
+def formatArchiveField(archive: Message, name: str, findName: StyleNameFinder) -> str:
+    """Return one archive field as protobuf text, such as `shadow_null: true`.
+
+    A reference is written as the name of the style it specifies, such as
+    `list_style: "None"`, because an identifier means nothing outside its own
+    document.
+    """
+    value = getattr(archive, name)
+    if isinstance(value, tsp.Reference):
+        found = findName(int(value.identifier))
+        if found is not None:
+            return f"{name}: {json.dumps(found, ensure_ascii=False)}"
+    holder = type(archive)()
+    holder.MergeFrom(archive)
+    for each, _ in archive.ListFields():
+        if each.name != name:
+            holder.ClearField(each.name)
+    return text_format.MessageToString(holder, as_one_line=True)
+
+
+def listArchiveFields(
+    archive: Message, named: frozenset[str], findName: StyleNameFinder
+) -> frozendict[str, str]:
+    """Return each stored field that no modeled property covers, by field name."""
+    return frozendict({
+        each.name: formatArchiveField(archive, each.name, findName)
+        for each, _ in archive.ListFields() if each.name not in named
+    })
+
+
+def readOptionalDecimal(stated: bool, value: float) -> Decimal | None:
+    """Return a stored length as the decimal a person typed, or None when unset."""
+    return findShortestDecimal(value) if stated else None
+
+
+def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
+    archive: tswp.CharacterStylePropertiesArchive, findName: StyleNameFinder,
+    styleClass: type[StyleT],
+) -> StyleT:
+    """Return the character properties an archive states, as either kind of style.
+
+    Numbers stores a text color twice, in `font_color` and in a `tsd_fill` of the
+    same color. A fill matching `font_color` is therefore read as the color, and any
+    other fill is kept as an archive field.
+    """
+    stated = archive.HasField
+    textColor = readColor(archive.font_color) if stated("font_color") else None
+    named = characterFieldsNamed
+    if stated("tsd_fill") and readFill(archive.tsd_fill) == textColor:
+        named = named | {"tsd_fill"}
+    return styleClass(
+        font=archive.font_name if stated("font_name") else None,
+        fontWeight=(
+            (TypefaceWeight.BOLD if archive.bold else TypefaceWeight.NORMAL)
+            if stated("bold") else None
+        ),
+        fontSlant=(
+            (TypefaceSlant.ITALIC if archive.italic else TypefaceSlant.NORMAL)
+            if stated("italic") else None
+        ),
+        fontSize=readOptionalDecimal(stated("font_size"), archive.font_size),
+        textColor=textColor,
+        archiveFields=listArchiveFields(archive, named, findName),
+    )
+
+
+def readCharacterStyle(
+    archive: tswp.CharacterStyleArchive, findName: StyleNameFinder
+) -> CharacterStyle:
+    """Return the properties a character style archive states, excluding inherited ones.
+    """
+    return readTextStyle(archive.char_properties, findName, CharacterStyle)
+
+
+def readLineHeight(
+    paragraph: tswp.ParagraphStylePropertiesArchive,
+) -> TextLineHeight | None:
+    """Return a paragraph's line spacing, or None when it is kept as an archive field.
+
+    A spacing is modeled only when it holds one mode Numbers' Spacing menu offers,
+    with its amount and nothing else. Any other spacing, including an empty one, is
+    kept as an archive field.
+    """
+    if not paragraph.HasField("line_spacing"):
+        return None
+    spacing = paragraph.line_spacing
+    mode = lineHeightModes.get(int(spacing.mode))
+    if mode is None or [each.name for each, _ in spacing.ListFields()] not in (
+        ["amount"], ["mode", "amount"],
+    ):
+        return None
+    return TextLineHeight(mode, findShortestDecimal(spacing.amount))
+
+
+def readParagraphStyle(
+    archive: tswp.ParagraphStyleArchive, findName: StyleNameFinder
+) -> ParagraphStyle:
+    """Return the paragraph and character properties a paragraph style archive states.
+
+    An alignment outside the five Numbers offers is kept as an archive field rather
+    than guessed.
+    """
+    paragraph = archive.para_properties
+    stated = paragraph.HasField
+    named = paragraphFieldsNamed
+    textAlign = None
+    if stated("alignment") and 0 <= paragraph.alignment < len(textAligns):
+        textAlign = textAligns[paragraph.alignment]
+        named = named | {"alignment"}
+    lineHeight = readLineHeight(paragraph)
+    if lineHeight is not None:
+        named = named | {"line_spacing"}
+    return replace(
+        readTextStyle(archive.char_properties, findName, ParagraphStyle),
+        textAlign=textAlign,
+        lineHeight=lineHeight,
+        indentFirstLine=readOptionalDecimal(
+            stated("first_line_indent"), paragraph.first_line_indent
+        ),
+        indentLeft=readOptionalDecimal(stated("left_indent"), paragraph.left_indent),
+        indentRight=readOptionalDecimal(stated("right_indent"), paragraph.right_indent),
+        archiveParagraphFields=listArchiveFields(paragraph, named, findName),
+    )
+
+
+def readDocumentStyles(index: ArchiveIndex) -> DocumentStyles:
+    """Return the named paragraph and character styles a document's stylesheet holds.
+
+    Variations and unnamed styles are excluded. An identifier Numbers leaves in the
+    stylesheet after a delete resolves to no archive and is skipped (105e).
+    """
+    root = findRoot(index)
+    theme = index.resolve(root.theme, tn.ThemeArchive)
+    presets = theme.super.Extensions[tswp.ThemePresetsArchive.extension]
+    listedParagraphs = {each.identifier for each in presets.paragraph_style_presets}
+    listedCharacters = {each.identifier for each in presets.character_style_presets}
+    paragraphType = findArchiveTypeId(tswp.ParagraphStyleArchive)
+    characterType = findArchiveTypeId(tswp.CharacterStyleArchive)
+    def findName(identifier: int) -> str | None:
+        stored = index.byIdentifier.get(identifier)
+        styleClass = styleClasses.get(readArchiveTypeId(stored)) if stored else None
+        if styleClass is None:
+            return None
+        return index.identifierResolve(identifier, styleClass).super.name or None
+
+    paragraphs: list[ParagraphStyleNamed] = []
+    characters: list[CharacterStyleNamed] = []
+    stylesheet = index.resolve(root.stylesheet, tss.StylesheetArchive)
+    for reference in stylesheet.styles:
+        identifier = int(reference.identifier)
+        stored = index.byIdentifier.get(identifier)
+        if stored is None:
+            continue
+        match readArchiveTypeId(stored):
+            case typeId if typeId == paragraphType:
+                paragraph = index.identifierResolve(
+                    identifier, tswp.ParagraphStyleArchive
+                )
+                if paragraph.super.name and not paragraph.super.is_variation:
+                    paragraphs.append(ParagraphStyleNamed(
+                        paragraph.super.name, readParagraphStyle(paragraph, findName),
+                        identifier in listedParagraphs, identifier,
+                        paragraph.override_count,
+                    ))
+            case typeId if typeId == characterType:
+                character = index.identifierResolve(
+                    identifier, tswp.CharacterStyleArchive
+                )
+                if character.super.name and not character.super.is_variation:
+                    characters.append(CharacterStyleNamed(
+                        character.super.name, readCharacterStyle(character, findName),
+                        identifier in listedCharacters, identifier,
+                        character.override_count,
+                    ))
+    return DocumentStyles(tuple(paragraphs), tuple(characters))
+
+
 __all__ = [
+    "readCharacterStyle", "readDocumentStyles", "readParagraphStyle",
     "readCellStyle", "readCellStyles", "readFill", "readInheritedCellStyle",
     "readPadding", "readStroke", "readStrokePattern",
 ]

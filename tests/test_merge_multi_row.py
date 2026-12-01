@@ -32,7 +32,7 @@ import pybers
 from conftest import findDocumentPath, readRecordedRows
 from pybers._persistence import readPackage
 from pybers._persistence.difference import listPackageDifferences
-from pybers.addressing.reference import ReferenceError as CellReferenceError
+from pybers.addressing import ReferenceError as CellReferenceError
 from pybers.table import Table
 
 multiRowFixture: Path = findDocumentPath("22d-merge-multi-row")

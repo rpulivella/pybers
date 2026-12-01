@@ -7,6 +7,7 @@ The root callback stores `CommandSettings` on Click's context object, which is
 how Click hands a group's options down to its commands.
 
 UPDATES
+2026-12-01  Completion offers named styles, each name once, for PYB-268.
 2026-11-24  A write's outcome composed by `composeOutcome` in `_report`, for
             PYB-319.
 2026-11-23  Click rather than Typer, and a selector completes to the sheets and
@@ -111,7 +112,7 @@ previewOption = click.option(
 def listSelectorCompletions(
     context: click.Context, parameter: click.Parameter, incomplete: str
 ) -> list[CompletionItem]:
-    """Return the sheets and tables of the document typed as FILE, as selectors."""
+    """Return the sheets, tables and named styles of the FILE typed, as selectors."""
     documentPath = context.params.get("file")
     if documentPath is None:
         return []
@@ -120,7 +121,15 @@ def listSelectorCompletions(
     except pybers.PybersError:
         # A FILE that is not yet a document has nothing to offer.
         return []
+    # Styles only after `@`, so a bare Tab offers the sheets and tables a person sees.
     selectors = [
+        str(pybers.NamedStyleReference(kind, each.name))
+        for kind, styles in (
+            (pybers.NamedStyleKind.PARAGRAPH, document.styles.paragraphStyles),
+            (pybers.NamedStyleKind.CHARACTER, document.styles.characterStyles),
+        )
+        for each in styles
+    ] if incomplete.startswith("@") else [
         selector
         for sheet in document.sheets
         for selector in (
@@ -128,7 +137,10 @@ def listSelectorCompletions(
             *(str(table.reference) for table in sheet.tables),
         )
     ]
-    return [CompletionItem(each) for each in selectors if each.startswith(incomplete)]
+    return [
+        CompletionItem(each) for each in dict.fromkeys(selectors)
+        if each.startswith(incomplete)
+    ]
 
 
 def findSaveTarget(

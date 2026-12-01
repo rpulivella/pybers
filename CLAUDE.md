@@ -83,6 +83,10 @@ mypy in one pass and reports all four.
   with an explicit invalidation contract.
 - Reuse existing operations. Do not write a second implementation because the caller is
   the reader, the writer, a CLI, or a test.
+- **pybers dogfoods its own public API.** The command line, `check`, the golden builders
+  and the tools under `tools/` reach a capability through the same public call a script
+  author uses. A private walk is the implementation behind one public call, never a
+  second path to the same answer.
 - **A function earns its place** by having two or more callers, by being an entry point a
   caller outside the package uses, through `import pybers`, the command line or an MCP
   server, by naming a step its one caller would otherwise need a comment for, or by being

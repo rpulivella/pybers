@@ -31,6 +31,7 @@ from conftest import findDocumentPath, listShownFields
 from pybers import (
     CellFormat,
     CellFormatAutomatic,
+    CellFormatBase,
     CellFormatBoolean,
     CellFormatCheckbox,
     CellFormatCurrency,
@@ -105,12 +106,20 @@ def testAFormatNobodyChoseIsAutomaticHoldingTheOneNumbersPicked() -> None:
     )
 
 
+def findMemberFamily(member: type) -> CellFormatFamily:
+    """Return the family one member of the format union declares."""
+    assert issubclass(member, CellFormatBase)
+    return member.formatFamily
+
+
 def testEveryFamilyIsOneMemberAndEveryMemberAFamily() -> None:
     members = listFamilyMembers(CellFormat)
-    assert sorted(member.formatFamily for member in members) == sorted(CellFormatFamily)
+    assert sorted(findMemberFamily(member) for member in members) == sorted(
+        CellFormatFamily
+    )
     for member in members:
         sample = member(None) if member is CellFormatUnknown else member()
-        assert findFamilyName(sample) == member.formatFamily.value
+        assert findFamilyName(sample) == findMemberFamily(member).value
 
 
 def testAutomaticIsNeverAFormatItCouldHold() -> None:
@@ -149,6 +158,8 @@ def testAScriptFindsEveryCellShownAsAPercentage() -> None:
                 computed=CellFormatPercent()
             ):
                 percents.append(str(cell.address))
+            case _:
+                pass
     assert percents == ["B1", "C1", "D1", "E1", "F1", "G1"]
 
 

@@ -93,7 +93,7 @@ def openShapes() -> pybers.Document:
     return pybers.open(findDocumentPath("20-formula-shapes"))
 
 
-def readFormulaTexts(table: Table) -> dict[str, str]:
+def readFormulaTexts(table: Table) -> dict[str, str | None]:
     """Return every formula a table holds, as text, keyed by its cell."""
     return {
         str(reference): cell.formulaText
@@ -515,9 +515,9 @@ def testATuiFollowsAReferenceToTheCellItPointsAt() -> None:
     document = openShapes()
     location = findLocationAt(document, "G11")
 
-    destination = location.target.cell(
-        location.content.resolve(location.cell.address)
-    )
+    content = location.content
+    assert isinstance(content, pybers.FormulaReference)
+    destination = location.target.cell(content.resolve(location.cell.address))
 
     assert destination.value == 42
 

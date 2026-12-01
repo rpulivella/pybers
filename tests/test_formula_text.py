@@ -36,6 +36,7 @@ from golden.builders import authoredFormulas, bracketedFormulas
 import pybers
 from conftest import allDocuments, findDocumentPath
 from pybers import (
+    CellAddress,
     CellRange,
     CellReference,
     Formula,
@@ -106,10 +107,10 @@ def dropTypedWhitespace(formula: Formula) -> list[tuple[int, object]]:
 
 
 def collectDocumentFormulas() -> list[
-    tuple[str, str, Formula, CellReference, dict[str, str]]
+    tuple[str, str, Formula, CellAddress, frozendict[str, str]]
 ]:
     """Return every formula in every document, with what rendering one needs."""
-    found = []
+    found: list[tuple[str, str, Formula, CellAddress, frozendict[str, str]]] = []
     for path in allDocuments:
         document = pybers.open(path)
         for sheet in document.sheets:
@@ -160,7 +161,9 @@ def testAssigningFormulaTextStoresTheFormulaAgainstThatCell() -> None:
     table.cell("A2").formulaText = "=SUM(1,2,3)"
     stored = table.cell("A2").formula
     assert stored is not None
-    assert reduceFormulaShape(stored) == reduceFormulaShape(table.cell("C1").formula)
+    expected = table.cell("C1").formula
+    assert expected is not None
+    assert reduceFormulaShape(stored) == reduceFormulaShape(expected)
 
 
 # ── AC 2: a stored formula renders to what Numbers displays ──────────────────
@@ -244,11 +247,12 @@ def testTheOperatorTableIsTheOneNumbersDeclares() -> None:
     release adding an operator fails here instead of parsing it as something
     else. See findings-08-formula-text.md.
     """
-    declared = {
-        value.name: value.number
-        for value in tsce.ASTNodeArrayArchive.ASTNodeArchive.DESCRIPTOR
-        .fields_by_name["AST_node_type"].enum_type.values
-    }
+    nodeTypes = (
+        tsce.ASTNodeArrayArchive.ASTNodeArchive.DESCRIPTOR
+        .fields_by_name["AST_node_type"].enum_type
+    )
+    assert nodeTypes is not None
+    declared = {value.name: value.number for value in nodeTypes.values}
     expected = {
         "ADDITION_NODE", "SUBTRACTION_NODE", "MULTIPLICATION_NODE",
         "DIVISION_NODE", "POWER_NODE", "CONCATENATION_NODE",
@@ -405,7 +409,9 @@ def testAReferenceIntoAnotherTableCarriesThatTablesIdentity() -> None:
 
     names = document.sheet("Sheet 1").tableIdentities
     parsed = parseFormula("=Table 2::A1", "G11", tables=names)
-    assert reduceFormulaShape(parsed) == dropTypedWhitespace(table.cell("G11").formula)
+    stored = table.cell("G11").formula
+    assert stored is not None
+    assert reduceFormulaShape(parsed) == dropTypedWhitespace(stored)
     assert parsed.references[0].crossTable
 
 
@@ -414,8 +420,9 @@ def testACellReachesAnotherTableWithoutBeingHandedTheNames() -> None:
     table = pybers.open(findDocumentPath("20-formula-shapes")).sheets[0].tables[0]
     table.cell("A1").formulaText = "=Table 2::A1*2"
     assert table.cell("A1").formulaText == "=Table 2::A1*2"
-    assert table.cell("A1").formula is not None
-    assert table.cell("A1").formula.references[0].crossTable
+    formula = table.cell("A1").formula
+    assert formula is not None
+    assert formula.references[0].crossTable
 
 
 @pytest.mark.parametrize(
@@ -441,7 +448,9 @@ def testATableNamedAnythingNumbersAllowsRoundTripsThroughTheText(
     assert rendered == f"={name}::A1"
     again = parseFormula("=" + f"{name}::A1", "G11",
                          tables=document.sheet("Sheet 1").tableIdentities)
-    assert reduceFormulaShape(again) == dropTypedWhitespace(source.cell("G11").formula)
+    stored = source.cell("G11").formula
+    assert stored is not None
+    assert reduceFormulaShape(again) == dropTypedWhitespace(stored)
 
 
 def testATableNameWithOuterSpacesIsRefusedRatherThanMisread() -> None:
@@ -990,7 +999,8 @@ def testAReferenceBeyondItsTablesGridShowsAsRefAsNumbersShowsIt() -> None:
 def testAFormulaAttachedOverChosenTextDropsTheTextFormat() -> None:
     table = pybers.open(findDocumentPath("18-formula-literals")).sheets[0].tables[0]
     cell = table.cell("A2")
-    assert cell.presentation.format == pybers.CellFormatText()
+    before = cell.presentation.format
+    assert before == pybers.CellFormatText()
     cell.formula = table.cell("A1").formula
     assert cell.presentation.format == pybers.CellFormatAutomatic(
         pybers.CellFormatText()

@@ -10,6 +10,10 @@ resolver a document's selector is, every name compared loosely, so `AvenirNext`
 selects Avenir Next.
 
 UPDATES
+2026-12-01  A weight or slant the typeface lacks names its closest font, for
+            PYB-268.
+2026-11-26  `openTypefaces` reads a folder of font files, for PYB-268.
+2026-11-25  A refused font says Numbers would draw a different one, for PYB-268.
 2026-11-24  `openTypefaces` reports its progress, and each font file it cannot read
             is a `PartSkip`, for PYB-319.
 2026-11-24  A typeface is the design and a font one weight and slant of it, and a
@@ -28,7 +32,7 @@ __date__ = "2026/11/24"
 
 import difflib
 import functools
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import overload
@@ -39,6 +43,7 @@ from pybers.selection.resolver import (
     listPresent,
     matchConditions,
     matchName,
+    matchNoPseudoClass,
     normalizeName,
     placeComponents,
     refuseExactMiss,
@@ -58,7 +63,12 @@ from pybers.status import (
 )
 from pybers.typeface._files import TypefaceError, readFileFonts, unreadableCause
 from pybers.typeface._machine import findMachineFontFiles
-from pybers.typeface.fonts import TypefaceFont, TypefaceSlant, TypefaceSource
+from pybers.typeface.fonts import (
+    TypefaceFont,
+    TypefaceSlant,
+    TypefaceSource,
+    fontSuffixes,
+)
 
 # A font's weight when none is given, and the range CSS `font-weight` takes.
 regularWeight: int = 400
@@ -101,9 +111,9 @@ def readCatalogFonts() -> tuple[TypefaceFont, ...]:
         TypefaceFont(
             typeface=typeface, name=name, postScriptName=postScriptName,
             weight=weight, slant=TypefaceSlant(slant), source=TypefaceSource.CATALOG,
-            file=systemFonts / file,
+            file=systemFonts / file, bold=bold,
         )
-        for postScriptName, typeface, name, weight, slant, file in fonts
+        for postScriptName, typeface, name, weight, slant, file, bold in fonts
     )
 
 
@@ -135,11 +145,6 @@ def findSlantRefusal(slant: object) -> str | None:
     return composeRefusal(
         f"The slant {slant!r}", "is not a TypefaceSlant", f"Give one of {choices}"
     )
-
-
-def matchNoPseudoClass(name: str, argument: str | None) -> bool:
-    """Refuse a pseudo-class, since the typefaces' scheme admits none."""
-    raise AssertionError(f"The parser admitted a pseudo-class for a font, {name!r}.")
 
 
 def normalizeTypefaceName(name: str) -> str:
@@ -217,10 +222,11 @@ class Typefaces:
         slant: TypefaceSlant = TypefaceSlant.NORMAL, *,
         postScriptName: str | None = None,
     ) -> TypefaceFont | None:
-        """Return the font a typeface, weight and slant specify, or a name finds.
+        """Return the font a typeface, weight and slant specify, or a PostScript name.
 
-        A font the typeface lacks is refused, listing those it has, so no bold or italic
-        is ever faked. A PostScript name pybers does not know finds None.
+        A weight or slant the typeface lacks is refused, listing the fonts it
+        has, because Numbers would draw a different font. An unknown PostScript
+        name returns None.
         """
         if (typeface is None) == (postScriptName is None):
             given = "neither" if typeface is None else "both"
@@ -255,9 +261,13 @@ class Typefaces:
             each for each in inTypeface if each.weight == weight and each.slant is slant
         ]
         if not found:
+            sloped = [each for each in inTypeface if each.slant is slant] or inTypeface
+            closest = min(sloped, key=lambda each: abs(each.weight - weight))
             raise TypefaceError(composeRefusal(
                 quoted, f"has no font of weight {weight} and {slant} slant",
-                f"Its fonts are {formatFontChoices(inTypeface)}",
+                f"The closest is {formatFontChoices([closest])}, "
+                f"{closest.postScriptName}, and its fonts are "
+                f"{formatFontChoices(inTypeface)}",
             ))
         if len(found) > 1:
             names = formatChoiceList([
@@ -282,30 +292,55 @@ def formatFontChoices(fonts: Iterable[TypefaceFont]) -> str:
 def openTypefaces(
     path: Path | str | None = None, *, onProgress: ProgressListener | None = None
 ) -> Typefaces:
-    """Return the fonts pybers knows, or the fonts of the font file at `path`.
+    """Return the fonts pybers knows, or the fonts of the font file or folder `path`.
 
-    `onProgress` hears each step, and each machine font file read, counted against
-    its total.
+    For a folder, every font file directly inside it is read. `onProgress` receives
+    each step and each font file read.
     """
     report = onProgress or dropProgress
-    if path is not None:
-        file = Path(path)
-        if not file.is_file():
-            raise TypefaceError(composeRefusal(
-                str(file), "does not exist", None, nothingRead
-            ))
+    if path is None:
+        report(composeProgressStep("reading the catalog"))
+        fonts = {font.postScriptName: font for font in readCatalogFonts()}
+        report(composeProgressStep("finding the fonts on this machine"))
+        return readFontFiles(
+            fonts, findMachineFontFiles(), TypefaceSource.MACHINE,
+            "reading the fonts on this machine", report,
+        )
+    target = Path(path)
+    if target.is_file():
         report(composeProgressStep("reading the font file"))
-        return Typefaces(sortFonts(readFileFonts(file, TypefaceSource.FILE)))
-    report(composeProgressStep("reading the catalog"))
-    fonts = {font.postScriptName: font for font in readCatalogFonts()}
+        return Typefaces(sortFonts(readFileFonts(target, TypefaceSource.FILE)))
+    if not target.is_dir():
+        raise TypefaceError(composeRefusal(
+            str(target), "does not exist", None, nothingRead
+        ))
+    files = sorted(
+        each for each in target.iterdir()
+        if each.is_file() and each.suffix.lower() in fontSuffixes
+    )
+    if not files:
+        raise TypefaceError(composeRefusal(
+            str(target), "holds no .otf, .ttf, .ttc or .otc font file", None,
+            nothingRead,
+        ))
+    return readFontFiles(
+        {}, files, TypefaceSource.FILE, "reading the font files", report
+    )
+
+
+def readFontFiles(
+    fonts: dict[str, TypefaceFont], files: Sequence[Path], source: TypefaceSource,
+    phrase: str, report: ProgressListener,
+) -> Typefaces:
+    """Return `fonts` plus every font the files hold, skipping each unreadable file.
+
+    When a PostScript name repeats, the first font found is kept.
+    """
     skipped: list[PartSkip] = []
-    report(composeProgressStep("finding the fonts on this machine"))
-    files = findMachineFontFiles()
-    phrase = "reading the fonts on this machine"
     report(composeProgressCount(phrase, 0, len(files)))
     for completed, file in enumerate(files, 1):
         try:
-            for font in readFileFonts(file, TypefaceSource.MACHINE):
+            for font in readFileFonts(file, source):
                 fonts.setdefault(font.postScriptName, font)
         except TypefaceError:
             skipped.append(PartSkip(str(file), unreadableCause))

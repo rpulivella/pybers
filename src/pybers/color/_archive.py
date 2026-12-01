@@ -36,9 +36,12 @@ def readColor(archive: tsp.Color) -> Color:
             return Color(
                 ColorSpace.DEVICE_GRAY, (archive.w,), archive.a, archive.headroom
             )
-    wide = archive.rgbspace == tsp.Color.p3
-    space = ColorSpace.DISPLAY_P3 if wide else ColorSpace.SRGB
-    return Color(space, (archive.r, archive.g, archive.b), archive.a, archive.headroom)
+        case _:
+            wide = archive.rgbspace == tsp.Color.p3
+            space = ColorSpace.DISPLAY_P3 if wide else ColorSpace.SRGB
+            return Color(
+                space, (archive.r, archive.g, archive.b), archive.a, archive.headroom
+            )
 
 
 def composeColor(color: Color) -> tsp.Color:
@@ -55,13 +58,14 @@ def composeColor(color: Color) -> tsp.Color:
                 model=tsp.Color.white, w=float(color.components[0]),
                 a=float(color.alpha), headroom=float(color.headroom),
             )
-    red, green, blue = map(float, color.components)
-    wide = color.colorSpace is ColorSpace.DISPLAY_P3
-    space = tsp.Color.p3 if wide else tsp.Color.srgb
-    return tsp.Color(
-        model=tsp.Color.rgb, r=red, g=green, b=blue, a=float(color.alpha),
-        rgbspace=space, headroom=float(color.headroom),
-    )
+        case ColorSpace.SRGB | ColorSpace.DISPLAY_P3:
+            red, green, blue = map(float, color.components)
+            wide = color.colorSpace is ColorSpace.DISPLAY_P3
+            return tsp.Color(
+                model=tsp.Color.rgb, r=red, g=green, b=blue, a=float(color.alpha),
+                rgbspace=tsp.Color.p3 if wide else tsp.Color.srgb,
+                headroom=float(color.headroom),
+            )
 
 
 __all__ = ["composeColor", "readColor"]

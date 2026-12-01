@@ -66,6 +66,15 @@ def buildSampleTable() -> Table:
     return table
 
 
+def listSelectedAddresses(table: Table, selector: str) -> list[str]:
+    """Return the address of each cell a selector picks from a table."""
+    addresses = []
+    for each in table.select(selector):
+        assert isinstance(each, CellReference)
+        addresses.append(str(each.address))
+    return addresses
+
+
 # ── AC 1: one cell, addressed either way and reported both ways ──────────────
 
 def test_aReferenceIsBuiltFromAStringOrFromARowAndColumn() -> None:
@@ -276,7 +285,7 @@ def test_aTableSelectsARangeAsOneRangeNamingIt() -> None:
 
 def test_aConditionSelectsEachCellARangeCovers() -> None:
     table = buildSampleTable()
-    covered = [str(each.address) for each in table.select("A1:B2[kind]")]
+    covered = listSelectedAddresses(table, "A1:B2[kind]")
     assert covered == ["A1", "B1", "A2", "B2"]
 
 
@@ -297,9 +306,9 @@ def test_anUnboundedRangeIsBoundedByTheTablesOwnExtent() -> None:
     """A range knows nothing about the table it is used against, so the extent is
     the only thing that can answer what `A` covers."""
     table = buildSampleTable()
-    covered = [str(each.address) for each in table.select("A[kind]")]
+    covered = listSelectedAddresses(table, "A[kind]")
     assert covered == ["A1", "A2", "A3"]
-    assert [str(each.address) for each in table.select("1[kind]")] == [
+    assert listSelectedAddresses(table, "1[kind]") == [
         "A1", "B1", "C1"
     ]
 
@@ -371,7 +380,7 @@ def test_aCellSwallowedByAMergeIsNotAddressable() -> None:
 def test_aRangeAcrossAMergeYieldsItsAnchorOnce() -> None:
     """A merge is one cell, so a range over it returns one cell."""
     table = buildMergedTable()
-    assert [str(each.address) for each in table.select("A1:C1[kind]")] == [
+    assert listSelectedAddresses(table, "A1:C1[kind]") == [
         "A1", "C1"
     ]
     with pytest.raises(pybers.ReferenceError, match="covered by the merge A1:B1"):

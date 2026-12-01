@@ -541,7 +541,12 @@ def test_theMultiSheetGoldenHoldsWhatItClaimsTo() -> None:
     # to, which is what the 2026-09-02 confirmation saw on screen.
     assert first.cell("A12").value == "Typed directly: SUM(A1:A10)"
     assert first.cell("A11").value == Decimal(55)
-    assert sum(first.cell(f"A{row}").value for row in range(1, 11)) == Decimal(10055)
+    total = Decimal(0)
+    for row in range(1, 11):
+        value = first.cell(f"A{row}").value
+        assert isinstance(value, Decimal)
+        total += value
+    assert total == Decimal(10055)
 
     assert document.sheet("Sheet 1").table("Table 2").cell("A1").value == Decimal(1042)
     assert document.sheet("Sheet 2").table("Table 1").cell("A1").value == Decimal(1053)
@@ -562,6 +567,7 @@ def test_theGoldenAsksNumbersToRecalculateTheCellsThatMoved() -> None:
         for archive in index.byIdentifier.values()
         if readArchiveTypeId(archive) == calculationEngineTypeId
     )
+    assert isinstance(engine, tsce.CalculationEngineArchive)
     dirty = index.resolve(engine.refs_to_dirty, tsce.ReferencesToDirtyArchive)
 
     # Three tables were edited, so three owners are marked.
@@ -608,7 +614,9 @@ def test_everyTableResolvesToACalculationEngineOwnerId(path: Path) -> None:
         None,
     )
     assert engineArchive is not None, "no calculation engine in this document"
-    ownerIds = readTableOwnerIds(index, parseArchive(engineArchive))
+    engine = parseArchive(engineArchive)
+    assert isinstance(engine, tsce.CalculationEngineArchive)
+    ownerIds = readTableOwnerIds(index, engine)
 
     for sheetReference in findRoot(index).sheets:
         sheet = index.resolve(sheetReference, tn.SheetArchive)
@@ -831,7 +839,6 @@ def readFormatEntries(
 ) -> list[tuple[int, int | None]]:
     """Return one table's format list as key and kind, for asserting on references."""
     from pybers._persistence.index import ArchiveIndex
-    from pybers.document._read import findRoot
 
     index = ArchiveIndex(readPackage(path))
     for reference in findRoot(index).sheets:
@@ -856,7 +863,6 @@ def readFormatEntries(
 def findTile(path: Path, tableName: str) -> tst.Tile:
     """Return the one tile of a named table, for asserting on row storage."""
     from pybers._persistence.index import ArchiveIndex
-    from pybers.document._read import findRoot
 
     index = ArchiveIndex(readPackage(path))
     for reference in findRoot(index).sheets:
@@ -954,14 +960,15 @@ def test_theCreatedRowGoldenHoldsWhatItClaimsTo() -> None:
     ]
 
 
-def readStringEntries(path: Path, tableName: str) -> dict[int, object]:
+def readStringEntries(
+    path: Path, tableName: str
+) -> dict[int, tst.TableDataList.ListEntry]:
     """Return one table's pooled string list, keyed as cell records address it."""
     from pybers._persistence.index import (
         ArchiveIndex,
         readDataList,
         stringListType,
     )
-    from pybers.document._read import findRoot
 
     index = ArchiveIndex(readPackage(path))
     for reference in findRoot(index).sheets:
@@ -983,7 +990,6 @@ def readRecordAt(
 ) -> CellRecord:
     """Return the raw cell record at an address, in the first table or a named one."""
     from pybers._persistence.index import ArchiveIndex
-    from pybers.document._read import findRoot
 
     wanted = toCellReference(address)
     index = ArchiveIndex(readPackage(path))

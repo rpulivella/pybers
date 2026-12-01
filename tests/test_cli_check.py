@@ -248,7 +248,10 @@ def testHelpListsCheck() -> None:
 def testEveryCheckShowsTheSheetsAndTablesByKindAndSize() -> None:
     result = runner.invoke(app, ["check", str(recordsPath)])
     lines = result.stdout.splitlines()
-    assert lines[lines.index("Sheets:") + 1:lines.index("Fonts:")] == [
+    styles = next(
+        index for index, line in enumerate(lines) if line.startswith("Paragraph styles")
+    )
+    assert lines[lines.index("Sheets:") + 1:styles] == [
         "Sheet", "└ Table: 10 rows × 7 columns"
     ]
 
@@ -323,11 +326,16 @@ def testAPartPybersCouldNotDetermineReadsUnknown() -> None:
         pybers.checkDocument(baselinePath),
         unrecognizedCellTypes=pybers.UNDETERMINED,
         sheets=pybers.UNDETERMINED,
+        paragraphStyles=pybers.UNDETERMINED,
+        characterStyles=pybers.UNDETERMINED,
         fonts=pybers.UNDETERMINED,
     )
     printed = renderPlain(formatCheck(found))
     assert "Unrecognized cell types: unknown\n" in printed
-    assert printed.endswith("Sheets: unknown\nFonts: unknown\n")
+    assert printed.endswith(
+        "Sheets: unknown\nParagraph styles: unknown\nCharacter styles: unknown\n"
+        "Fonts: unknown\n"
+    )
 
 
 def testAWithheldMessageLeavesOnlyTheErrorType() -> None:
@@ -341,12 +349,47 @@ def testUnrecognizedCellsHangUnderTheirTableBadged() -> None:
     cells = (pybers.CheckCell("B7", 4), pybers.CheckCell("C9", 4))
     table = pybers.CheckTable(pybers.WITHHELD, 10, 5, cells)
     sheets = (pybers.CheckSheet(pybers.WITHHELD, (table,)),)
-    printed = renderPlain(formatCheck(replace(found, sheets=sheets, fonts=())))
+    printed = renderPlain(formatCheck(replace(
+        found, sheets=sheets, paragraphStyles=(), characterStyles=(), fonts=()
+    )))
     assert printed.endswith(
         "Sheets:\nSheet\n└ Table: 10 rows × 5 columns\n"
         "  ├ B7  UNRECOGNIZED  cell type 4\n  └ C9  UNRECOGNIZED  cell type 4\n"
-        "Fonts: none\n"
+        "Paragraph styles: none\nCharacter styles: none\nFonts: none\n"
     )
+
+
+def testStylesAreCountedWithTheUnlistedApartAndNoName() -> None:
+    styles = (
+        pybers.CheckStyle(pybers.WITHHELD, True),
+        pybers.CheckStyle(pybers.WITHHELD, False),
+    )
+    printed = renderPlain(formatCheck(replace(
+        pybers.checkDocument(baselinePath), paragraphStyles=styles,
+        characterStyles=styles[:1], fonts=(),
+    )))
+    assert printed.endswith(
+        "Paragraph styles: 2 (1 + 1 unlisted)\nCharacter styles: 1\nFonts: none\n"
+    )
+
+
+def testNamesListEachStyleUnderItsCountTheUnlistedBadgedLast() -> None:
+    result = runner.invoke(
+        app, ["check", "--names", str(findDocumentPath("105-named-styles-base"))]
+    )
+    lines = result.stdout.splitlines()
+    start = lines.index("Paragraph styles: 27 (8 + 19 unlisted)")
+    assert lines[start + 1:start + 10] == [
+        "Title", "Subtitle", "Heading", "Heading Red", "Body", "Caption",
+        "Fixture Para", "Unused Para", "Default  UNLISTED ",
+    ]
+
+
+def testStyleNamesAreWithheldWithoutNames() -> None:
+    result = runner.invoke(
+        app, ["check", str(findDocumentPath("105-named-styles-base"))]
+    )
+    assert "Fixture Para" not in result.stdout
 
 
 def testEachFacePrintsItsNameAndSourceUnderTheHeading() -> None:

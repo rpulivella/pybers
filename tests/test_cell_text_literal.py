@@ -27,10 +27,10 @@ from pathlib import Path
 import pytest
 from golden.builders import buildGolden, findBuilder, literalCells, plainCell
 from test_format_refcounts import readDisplayedKind
-from test_writer import copyDocument, listArchiveDifferences, readRecordAt
+from test_writer import listArchiveDifferences, readRecordAt
 
 import pybers
-from conftest import checkFormatChosen, findDocumentPath
+from conftest import checkFormatChosen, copyDocument, findDocumentPath
 from pybers._persistence import readPackage
 from pybers._persistence.cells import (
     carriesChosenFormat,

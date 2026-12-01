@@ -33,6 +33,7 @@ repositoryRoot: Path = Path(__file__).resolve().parent.parent
 from tools.local.lib import readiness as checks  # noqa: E402
 from tools.local.lib import readiness_posting as posting  # noqa: E402
 from tools.local.lib import readiness_presenter as presenter  # noqa: E402
+from tools.workflow.lib import github  # noqa: E402
 
 workflowDirectory: Path = repositoryRoot / ".github" / "workflows"
 checkedHead: str = "0123456789abcdef0123456789abcdef01234567"
@@ -136,7 +137,7 @@ def testNothingIsPostedToAPullRequestWhoseHeadIsNotTheCheckedCommit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        posting.github, "requestJson",
+        github, "requestJson",
         lambda url, token, **kwargs: {"head": {"sha": "f" * 40}, "base": {"ref": "x"}},
     )
 
@@ -148,7 +149,7 @@ def testAPullRequestWhoseHeadIsTheCheckedCommitIsConfirmed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        posting.github, "requestJson",
+        github, "requestJson",
         lambda url, token, **kwargs: {
             "head": {"sha": checkedHead}, "base": {"ref": "x"}
         },
@@ -170,7 +171,7 @@ def testAnotherAccountsCommentCarryingTheMarkerIsNeverTakenForTheReport(
         buildComment(2, posting.reportAuthor, f"{presenter.commentMarker} real"),
     ]
     monkeypatch.setattr(
-        posting.github, "requestJson", lambda url, token, **kwargs: page
+        github, "requestJson", lambda url, token, **kwargs: page
     )
 
     assert posting.findReportComment("token", 160) == 2
@@ -181,7 +182,7 @@ def testOnlyAnImitationMeansThereIsNoEarlierReport(
 ) -> None:
     page = [buildComment(1, "someone", f"{presenter.commentMarker} imitation")]
     monkeypatch.setattr(
-        posting.github, "requestJson", lambda url, token, **kwargs: page
+        github, "requestJson", lambda url, token, **kwargs: page
     )
 
     assert posting.findReportComment("token", 160) is None
@@ -200,7 +201,7 @@ def testTheReportIsFoundPastTheFirstHundredComments(
         requested.append(number)
         return pages.get(number, [])
 
-    monkeypatch.setattr(posting.github, "requestJson", answerPage)
+    monkeypatch.setattr(github, "requestJson", answerPage)
 
     assert posting.findReportComment("token", 160) == 500
     assert requested == [1, 2]

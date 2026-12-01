@@ -9,6 +9,8 @@ when a cell changed and the call was not a preview. Each cell written prints as
 stderr.
 
 UPDATES
+2026-12-01  `--cell-style-update`, `--cell-style-remove` and `--table-style` move to
+            `update` and `remove`, so `set` only replaces, for PYB-268.
 2026-11-24  Progress shows on stderr while the document is read and saved, and
             each outcome and skipped part is composed, for PYB-319.
 2026-11-23  Declared for Click, SELECTOR completing to sheets and tables, for
@@ -49,6 +51,7 @@ __email__ = "pybers@richardulivella.com"
 __status__ = "Development"
 __date__ = "2026/10/20"
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -78,6 +81,23 @@ borderPositions: tuple[str, ...] = (
     "between", "between-rows", "between-columns",
 )
 borderStyles: tuple[str, ...] = ("solid", "dashed", "dotted", "hidden")
+
+
+def printCellChanges(
+    document: pybers.Document, changes: pybers.CellChanges, parts: list[ShownPart],
+    outputFormat: OutputFormat,
+    removed: Mapping[str, Sequence[pybers.PartDependent]] | None = None,
+) -> None:
+    """Print each cell changed once and each other part as `show` does, then skips."""
+    shown: list[ShownPart] = [
+        document.table(reference.table).cell(reference)
+        for reference in dict.fromkeys(each.reference for each in changes.changes)
+        if reference.table is not None
+    ]
+    printResult([*shown, *parts], outputFormat,
+                lambda each: formatShownParts(each, document, removed))
+    for skip in changes.skipped:
+        statusConsole.print(formatSkip(skip))
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,22 +175,6 @@ def formatLocale(locale: DocumentLocale) -> Text:
         "as CSS, or none to remove it."
     ),
 )
-@click.option(
-    "--cell-style-update", "cellStyleUpdate",
-    metavar="STYLE",
-    help=(
-        "The properties of each cell's box to change, written as for "
-        "--cell-style, every property not given kept as it was."
-    ),
-)
-@click.option(
-    "--cell-style-remove", "cellStyleRemove",
-    metavar="PROPERTY",
-    help=(
-        "One property to clear from each cell's box, so the cell shows what "
-        "its table states: background, padding, vertical-align or text-wrap."
-    ),
-)
 # Text rather than the enum, so `--help` never loads the model.
 @click.option(
     "--border",
@@ -201,26 +205,6 @@ def formatLocale(locale: DocumentLocale) -> Text:
     help=(
         "The --border line's color, as `pybers show` prints one, such as "
         "#ff0000ff, and black when left out."
-    ),
-)
-@click.option(
-    "--table-style", "tableStyle",
-    metavar="STYLE",
-    help=(
-        "The lines each table SELECTOR matches draws, as `pybers show` prints "
-        "them: each `width style color` or none, its -width, -style or -color "
-        "changing one part, for table-outline, "
-        "body-horizontal-gridlines, body-vertical-gridlines, "
-        "header-rows-horizontal-gridlines, header-rows-vertical-gridlines, "
-        "header-columns-horizontal-gridlines, "
-        "header-columns-vertical-gridlines, "
-        "footer-rows-horizontal-gridlines, footer-rows-vertical-gridlines, "
-        "header-rows-separator, header-columns-separator and "
-        "footer-rows-separator; table-title and table-outline-title, yes "
-        "or no; banded-rows, a color or none, with banded-rows-background "
-        "its color alone; and the -background, -padding, -vertical-align and "
-        "-text-wrap of body, header-rows, header-columns and footer-rows, the "
-        "box their cells inherit."
     ),
 )
 @click.option(
@@ -258,13 +242,10 @@ def runSet(
     cellFormat: str | None,
     cellControl: str | None,
     cellStyle: str | None,
-    cellStyleUpdate: str | None,
-    cellStyleRemove: str | None,
     border: str | None,
     borderStyle: str | None,
     borderWidth: str | None,
     borderColor: str | None,
-    tableStyle: str | None,
     locale: str | None,
     conflict: pybers.CellFormatConflict,
     extend: bool,
@@ -274,8 +255,7 @@ def runSet(
 ) -> None:
     """Set what SELECTOR matches, or with --locale the document's locale."""
     cellParts = (value, cellFormat, cellControl, cellStyle)
-    styleParts = (cellStyle, cellStyleUpdate, cellStyleRemove)
-    everyPart = (*cellParts, cellStyleUpdate, cellStyleRemove, border, tableStyle)
+    everyPart = (*cellParts, border)
     if locale is not None:
         if selector is not None or any(part is not None for part in everyPart):
             raise composeUsageRefusal(
@@ -300,21 +280,7 @@ def runSet(
     if all(part is None for part in everyPart):
         raise composeUsageRefusal(
             "SELECTOR", "is given with nothing to set", "Give a VALUE, a "
-            "--cell-format, a --cell-control, a --cell-style, a --cell-style-update, "
-            "a --cell-style-remove, a --border or a --table-style",
-            pybers.nothingWritten,
-        )
-    if sum(part is not None for part in styleParts) > 1:
-        raise composeUsageRefusal(
-            "--cell-style, --cell-style-update and --cell-style-remove", "cannot be "
-            "given together, since the first replaces the whole box, the second "
-            "changes part of it and the third clears one property", "Give one of them",
-            pybers.nothingWritten,
-        )
-    styleProperties = [each.value for each in pybers.CellStyleProperty]
-    if cellStyleRemove is not None and cellStyleRemove not in styleProperties:
-        raise composeUsageChoiceRefusal(
-            cellStyleRemove, "a cell style property", styleProperties, "set",
+            "--cell-format, a --cell-control, a --cell-style or a --border",
             pybers.nothingWritten,
         )
     if border is not None and border not in borderPositions:
@@ -353,25 +319,6 @@ def runSet(
                 conflict=conflict,
                 extend=extend,
             )
-        partStyled = None
-        if cellStyleUpdate is not None:
-            stated = pybers.parseCellStyle(cellStyleUpdate)
-            if stated is None:
-                raise pybers.CellStyleError(pybers.composeRefusal(
-                    "--cell-style-update", "changes properties, so it takes no none",
-                    "Give --cell-style none to remove the whole box",
-                    pybers.nothingWritten,
-                ))
-            partStyled = document.cellStyleUpdate(selector, stated, extend=extend)
-        if cellStyleRemove is not None:
-            partStyled = document.cellStylePropertyRemove(
-                selector, pybers.CellStyleProperty(cellStyleRemove), extend=extend
-            )
-        if partStyled is not None:
-            changes = pybers.CellChanges(
-                changes.changes + partStyled.changes,
-                changes.skipped + partStyled.skipped,
-            )
         if border is not None:
             drawn = document.cellBordersSet(
                 selector, pybers.CellBorderPosition(border),
@@ -389,34 +336,10 @@ def runSet(
             changes = pybers.CellChanges(
                 changes.changes + drawn.changes, changes.skipped + drawn.skipped
             )
-        # Each cell once, though a value and a border may both have changed it.
-        shown: list[ShownPart] = [
-            document.table(reference.table).cell(reference)
-            for reference in dict.fromkeys(
-                each.reference for each in changes.changes
-            )
-            if reference.table is not None
-        ]
-        skipped = list(changes.skipped)
-        restyled = False
-        if tableStyle is not None:
-            for match in document.select(selector):
-                if not isinstance(match, pybers.TableReference):
-                    skipped.append(pybers.PartSkip(str(match), "is not a table"))
-                    continue
-                table = document.table(match)
-                if table.tableStyleSet(
-                    pybers.parseTableStyle(tableStyle, table.tableStyle)
-                ).changed:
-                    restyled = True
-                    shown.append(table)
-        changed = changes.changed or restyled
-        if target is not None and changed:
+        if target is not None and changes.changed:
             document.save(target, onProgress=onProgress)
-    printResult(shown, outputFormat, formatShownParts)
-    for skip in skipped:
-        statusConsole.print(formatSkip(skip))
-    statusConsole.print(composeOutcome(changed, target, "already set"))
+    printCellChanges(document, changes, [], outputFormat)
+    statusConsole.print(composeOutcome(changes.changed, target, "already set"))
 
 
 def setLocale(
@@ -436,4 +359,4 @@ def setLocale(
     )
 
 
-__all__ = ["runSet"]
+__all__ = ["printCellChanges", "runSet"]

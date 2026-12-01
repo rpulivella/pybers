@@ -456,8 +456,11 @@ Helvetica 12 pt named `Free Form` where Blank's is Helvetica Neue 11 pt named `D
 the list indents by 18 pt rather than 36, and each caption names `pybers-base`, since
 the caption paragraph styles Blank's name are absent. pybers composes each as the Blank
 theme states it, read into `keyedStyles` by `tools/local/themestyles_extract.py`, and a
-caption's paragraph style as `pybers-base`. Numbers keeps all 17, but clears
-`show_in_bookmarks_list` on `paragraph-style-default`, which pybers composes cleared.
+caption's paragraph style as `pybers-base`, except that `paragraph-style-default` states
+the font, size, color, line spacing and indents `pybers-base` states, so text with no
+style of its own looks like text in a pybers table. Numbers keeps all 17, `Default`'s
+values included (99b, remade 1 December 2026), but clears `show_in_bookmarks_list` on
+`paragraph-style-default`, which pybers composes cleared.
 
 **Numbers recounts a root style's `override_count` from the properties it states.** A
 media style stating its stroke alone with a count of 4 was saved at 1, and the table

@@ -47,7 +47,7 @@ __date__ = "2026/10/20"
 import datetime
 from dataclasses import dataclass, field, fields, replace
 from decimal import Context, Decimal
-from typing import TYPE_CHECKING, NoReturn
+from typing import TYPE_CHECKING, NoReturn, override
 
 from pybers.absence import UNCHANGED, UNDETERMINED
 from pybers.addressing.ranges import CellRange
@@ -340,6 +340,7 @@ class Cell:
         )
         return self.formula
 
+    @override
     def __repr__(self) -> str:
         """Return the fields the dataclass shows, a private one under its public name.
 

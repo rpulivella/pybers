@@ -31,8 +31,10 @@ import pybers
 from conftest import copyDocument, readPlainText
 from pybers import (
     UNCHANGED,
+    CellControl,
     CellControlPopUpMenu,
     CellControlSlider,
+    CellFormat,
     CellFormatAutomatic,
     CellFormatBoolean,
     CellFormatNumber,
@@ -53,10 +55,16 @@ def readPresentation(path: Path, address: str) -> pybers.CellPresentation:
     return pybers.open(path).sheets[0].tables[0].cell(address).presentation
 
 
-def setAndSave(path: Path, address: str, **parts: object) -> pybers.CellChanges:
+def setAndSave(
+    path: Path, address: str, *,
+    control: CellControl | None | UNCHANGED = UNCHANGED,
+    format: CellFormat | UNCHANGED = UNCHANGED,
+) -> pybers.CellChanges:
     """Set parts of one cell of the first table, save, and return the changes."""
     document = pybers.open(path)
-    changes = document.cellSet(f"::Table 1::{address}", UNCHANGED, **parts)
+    changes = document.cellSet(
+        f"::Table 1::{address}", UNCHANGED, format=format, control=control
+    )
     document.save()
     return changes
 

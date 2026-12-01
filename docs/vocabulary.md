@@ -11,6 +11,7 @@ A method ends in its verb, `rowAdd`, and a module-level function begins with it,
 | Set | Replace a whole part with the value given | CSS `cssText` | `document.cellSet` |
 | Update | Change each property given and keep every other | Python `dict.update` | `document.cellStyleUpdate` |
 | Add | Insert a new part | Python `set.add` | `table.rowAdd` |
+| Rename | Give a part a new name and keep everything else, its place among the others included | Numbers' Rename Style | `document.paragraphStyleRename` |
 | Remove | Delete a part and return it, or the changes that record it | Python `dict.pop` | `table.rowRemove`, `document.cellStylePropertyRemove` |
 | Copy | Duplicate a block of cells at another position, keeping the source | Python `shutil.copy` | `table.cellsCopy` |
 | Move | Relocate a block of cells, emptying the source | Python `shutil.move` | `table.cellsMove` |
@@ -38,10 +39,12 @@ A command is a verb, and an option of `set` is the part it sets. A verb with no 
 
 | Verb | Command line | Example |
 | ---- | ------------ | ------- |
-| Set | `pybers set`, one option for each part: `--cell-format`, `--cell-control`, `--cell-style`, `--border` and `--table-style` | `pybers set budget.numbers Summary::Costs::B4 --cell-format number` |
+| Set | `pybers set`, one option for each part it replaces: `--cell-format`, `--cell-control`, `--cell-style` and `--border` | `pybers set budget.numbers Summary::Costs::B4 --cell-format number` |
 | Set, for a locale | `pybers set` given `--locale` and no `SELECTOR` | `pybers set budget.numbers --locale de_DE` |
-| Update | `--cell-style-update` on `pybers set` | `pybers set budget.numbers Summary::Costs::B4 --cell-style-update 'padding: 12pt'` |
-| Remove | `--cell-style-remove` on `pybers set` | `pybers set budget.numbers Summary::Costs::B4 --cell-style-remove background` |
+| Update | `pybers update`, one option for each part it changes: `--cell-style`, `--table-style`, `--paragraph-style` and `--character-style` | `pybers update budget.numbers Summary::Costs::B4 --cell-style 'padding: 12pt'` |
+| Add | `pybers add` | `pybers add report.numbers '@paragraph-style::Heading Fira' --paragraph-style 'font-weight: 600' --source pybers-base` |
+| Rename | `pybers rename` | `pybers rename report.numbers '@character-style::Book Title' 'Title Italic'` |
+| Remove | `pybers remove`, or one property of each part with `--cell-style-property` | `pybers remove budget.numbers Summary::Costs::B4 --cell-style-property background` |
 | select | The `SELECTOR` argument of every command taking one | `pybers show budget.numbers Summary::Costs::B2:B9` |
 | show, for typefaces | `pybers show` given `typefaces` or a font file as its `FILE` | `pybers show typefaces 'Avenir Next::*Demi*'` |
 | parse | The text every option and `VALUE` argument reads | `--cell-style 'background: #ff0000ff'` |
@@ -73,6 +76,7 @@ Each noun below keeps one meaning across the library, the command line and the d
 | style | How a part looks: a cell's box, a table's lines, or a named style. `CellBorderStyle` and `--border-style` keep CSS's `border-style` name for a border's line: solid, dashed, dotted or hidden. | CSS style |
 | named style | A style a document keeps by name and several parts share | CSS class |
 | variation | A part's own changes to the named style beneath it | CSS inline style |
+| listed | Offered in Numbers' paragraph or character style menu, which the theme's presets decide. An unlisted named style exists in the document, though no menu offers it | Numbers' style menus |
 | property | One quality a style states, such as its background or padding, by its CSS name | CSS property |
 | format | How a cell writes its value as text, such as currency or date | `Intl.NumberFormat` |
 | family | One kind of format, such as number, currency or duration | Numbers' Format pop-up menu |
@@ -94,6 +98,7 @@ Each noun below keeps one meaning across the library, the command line and the d
 | reference | An address with `$` on each axis and, where needed, its table | Numbers' cell reference |
 | range | A rectangle of cells | Numbers' cell range |
 | selector | Text choosing parts of a document, written as CSS writes one | CSS selector |
+| dependent | A part relying on another, such as a cell set in a named style or a style stating a font. A dependent falls back rather than breaks when what it relies on goes, as a removed style's dependents take its replacement | CSS Variables' dependency, Excel's Trace Dependents |
 | locale | The language and region whose conventions govern how a document writes its values | Numbers' Language & Region |
 | region | The country or area a locale specifies, `DE` in `de_DE` | `Intl.Locale.region` |
 

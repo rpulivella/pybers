@@ -14,6 +14,11 @@ Measured 2026-11-03 and 2026-11-16 in findings-10-creation.md.
 Private. The document feature's archive half, reached by document creation.
 
 UPDATES
+2026-12-01  `Default` states the font, size, color, line spacing and indents
+            `pybers-base` states, for PYB-268.
+2026-11-30  The character preset is `None`, and `Link` is keyed but unlisted, as
+            in Numbers' own themes, for PYB-268.
+2026-11-26  `readCreatedStyles` introduced, for PYB-268.
 2026-11-17  The table preset's table style states the model's reset, for PYB-266.
 2026-11-16  Composes every style Numbers looks up by key, the chart's text of its own,
             and the presets and flags Numbers adds on opening, for PYB-292.
@@ -55,9 +60,20 @@ from .._generated.themestyles import drawablePresets, keyedStyles, themeStyles
 from .._persistence.types import archiveTypes
 from ..color._archive import composeColor
 from ..color.colors import Color, ColorSpace
-from ..style._write import composeCellProperties, composeCellStyleArchive
+from ..style._read import readCharacterStyle, readParagraphStyle
+from ..style._write import (
+    composeCellProperties,
+    composeCellStyleArchive,
+    composeNumbersCharacterStyles,
+)
 from ..style.cells import createdCellStyle
+from ..style.typography import (
+    CharacterStyleNamed,
+    DocumentStyles,
+    ParagraphStyleNamed,
+)
 from ..table._reset import (
+    baseStyleName,
     composeBaseStyle,
     composeResetText,
     namedStyleKey,
@@ -73,6 +89,13 @@ listStyleKey: str = "text-0-liststyle-None"
 sheetStyleKey: str = "sheet-0-sheetStyle"
 dropCapStyleKey: str = "drop-cap-style-default"
 defaultParagraphKey: str = "paragraph-style-default"
+# What `Default` states as `pybers-base` does: font, size, color, spacing and indents.
+defaultCharacterFields: tuple[str, ...] = (
+    "font_name", "font_size", "font_color", "tsd_fill",
+)
+defaultParagraphFields: tuple[str, ...] = (
+    "line_spacing", "first_line_indent", "left_indent", "right_indent",
+)
 
 # The lengths of the chart preset's lists in Numbers' Blank theme, kept in case a chart
 # reaches an entry by position.
@@ -165,6 +188,20 @@ def composeKeyedStyle(
         # Numbers clears it on opening, measured 2026-11-16.
         paragraph = cast(tswp.ParagraphStyleArchive, style)
         paragraph.para_properties.show_in_bookmarks_list = False
+        # Text with no style of its own then looks like text in a pybers table.
+        reset = composeResetText(stylesheet, 0)
+        copied: tuple[tuple[Message, Message, tuple[str, ...]], ...] = (
+            (paragraph.char_properties, reset.char_properties, defaultCharacterFields),
+            (paragraph.para_properties, reset.para_properties, defaultParagraphFields),
+        )
+        for stated, stating, names in copied:
+            for name in names:
+                value = getattr(stating, name)
+                if isinstance(value, Message):
+                    getattr(stated, name).CopyFrom(value)
+                else:
+                    setattr(stated, name, value)
+
     references = cast(tuple[tuple[tuple[str, ...], str], ...], entry["references"])
     for path, target in references:
         holder: Any = style
@@ -278,8 +315,11 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
         for key in keyedStyles
     ]
     styleAdd("chartText", composeChartText(stylesheet, composed.listStyle))
+    # Numbers' own themes list `None` first and key `Link` without listing it.
+    (noneKey, none), (linkKey, link) = composeNumbersCharacterStyles(stylesheet)
+    styleIds[noneKey] = styleAdd("character", none)
+    styleIds[linkKey] = styleAdd("characterLink", link)
     for name, styleClass in (
-        ("character", tswp.CharacterStyleArchive),
         ("line", tswp.ShapeStyleArchive),
         ("shape", tswp.ShapeStyleArchive),
         ("textbox", tswp.ShapeStyleArchive),
@@ -314,7 +354,8 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
                  svgImportStyle: styleIds["svgImport"],
                  namedStyleKey.format(0): composed.baseStyle}
     maps = {key: "identifier_to_style_map"
-            for key in (drawingLineStyle, svgImportStyle, namedStyleKey.format(0))}
+            for key in (drawingLineStyle, svgImportStyle, namedStyleKey.format(0),
+                        noneKey, linkKey)}
     maps |= {key: cast(str, entry["map"])
              for key, entry in keyedStyles.items() if entry["map"] is not None}
     for key in sorted(maps):
@@ -376,4 +417,38 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
     return composed
 
 
-__all__ = ["ComposedTheme", "composeTheme"]
+def readCreatedStyles() -> DocumentStyles:
+    """Return the named styles a created document's theme holds, as `open` reads them.
+
+    They are composed apart from the theme, whose chart preset draws a UUID and
+    would shift every UUID drawn after it. `pybers-base` is the only paragraph
+    preset, so Numbers lists it and not `Default`. `None` is the only character
+    preset, so Numbers lists it and not `Link`.
+    """
+    listStyle = cast(tswp.ListStyleArchive, composeKeyedStyle(listStyleKey, 0, {}, 0))
+    listId, baseId = 1, 2
+    names = {listId: listStyle.super.name, baseId: baseStyleName}
+    default = composeKeyedStyle(defaultParagraphKey, 0, {listStyleKey: listId}, baseId)
+    base = composeBaseStyle(namedStyleKey.format(0), 0, listId)
+    (_, none), (_, link) = composeNumbersCharacterStyles(0)
+    return DocumentStyles(
+        paragraphStyles=tuple(
+            ParagraphStyleNamed(
+                archive.super.name, readParagraphStyle(archive, names.get), listed,
+                _overrideCount=archive.override_count,
+            )
+            for archive, listed in (
+                (cast(tswp.ParagraphStyleArchive, default), False), (base, True),
+            )
+        ),
+        characterStyles=tuple(
+            CharacterStyleNamed(
+                each.super.name, readCharacterStyle(each, names.get), listed,
+                _overrideCount=each.override_count,
+            )
+            for each, listed in ((none, True), (link, False))
+        ),
+    )
+
+
+__all__ = ["ComposedTheme", "composeTheme", "readCreatedStyles"]

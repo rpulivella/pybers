@@ -32,10 +32,16 @@ from pathlib import Path
 
 import pytest
 from test_format_refcounts import forgeDataList, readTableModels
-from test_writer import copyDocument, readRecordAt
+from test_writer import readRecordAt
 
 import pybers
-from conftest import allDocuments, checkFormatChosen, findDocumentPath, findShownFamily
+from conftest import (
+    allDocuments,
+    checkFormatChosen,
+    copyDocument,
+    findDocumentPath,
+    findShownFamily,
+)
 from pybers import CellFormatFamily, CellKind, FormulaReferenceRelocation
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence import chooseOffsetUnit, decodeRow, readPackage, writePackage

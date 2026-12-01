@@ -7,6 +7,8 @@ property is None while the cell inherits it from its table. Frozen, because Numb
 shares one style among every cell styled alike.
 
 UPDATES
+2026-11-28  A padding accepts an int, held as a Decimal, so a script's type
+            checker accepts what the runtime check always did, for PYB-268.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
 2026-11-19  `CellStyleProperty`, each property by its CSS name, and
             `updateCellStyles`, moved from the table's archive half, and
@@ -65,7 +67,7 @@ class CellStyleProperty(StrEnum):
         return head + "".join(each.title() for each in rest)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, init=False)
 class CellStyle:
     """What a cell's own style states about its box, each property None when inherited.
 
@@ -76,6 +78,21 @@ class CellStyle:
     padding: Decimal | CellStylePaddingSides | None = None
     verticalAlign: CellStyleVerticalAlign | None = None
     textWrap: CellStyleTextWrap | None = None
+
+    def __init__(
+        self,
+        background: Fill | None = None,
+        padding: Decimal | int | CellStylePaddingSides | None = None,
+        verticalAlign: CellStyleVerticalAlign | None = None,
+        textWrap: CellStyleTextWrap | None = None,
+    ) -> None:
+        """Hold a box's properties, converting an int padding to a Decimal."""
+        if isinstance(padding, int) and not isinstance(padding, bool):
+            padding = Decimal(padding)
+        object.__setattr__(self, "background", background)
+        object.__setattr__(self, "padding", padding)
+        object.__setattr__(self, "verticalAlign", verticalAlign)
+        object.__setattr__(self, "textWrap", textWrap)
 
 
 # What a cell shows where no style states otherwise: no fill, 4pt, top, wrapping.

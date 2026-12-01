@@ -13,6 +13,7 @@ the same cells, and the two mean different things: one follows the table as it
 grows and the other does not.
 
 UPDATES
+2026-12-01  A selection may match a named style, for PYB-268.
 2026-11-20  `formatEndpoint` writes the text a range parses back, for PYB-309.
 2026-11-19  `resolve` fills a range's unbounded axes, as `slice.indices` does, for
             PYB-301.
@@ -39,11 +40,14 @@ __date__ = "2026/09/01"
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
+from typing import override
 
 from pybers.addressing.reference import (
     CellAddress,
     CellReference,
     CellReferenceLike,
+    FontReference,
+    NamedStyleReference,
     SheetReference,
     TableReference,
     absoluteMarker,
@@ -411,6 +415,7 @@ class CellRange:
             for col in range(self.startCol, self.endCol + 1):
                 yield CellAddress(row, col)
 
+    @override
     def __str__(self) -> str:
         """Return the written form, qualified by its table when it names one."""
         if self.table is None:
@@ -461,13 +466,17 @@ class CellRangeList:
         """Return how many ranges this list names."""
         return len(self.ranges)
 
+    @override
     def __str__(self) -> str:
         """Return the written form, so an error message reads as a list."""
         return self.asReference()
 
 
 # One thing a selector matches, qualified by its sheet and table.
-type SelectionMatch = SheetReference | TableReference | CellReference | CellRange
+type SelectionMatch = (
+    SheetReference | TableReference | CellReference | CellRange | NamedStyleReference
+    | FontReference
+)
 
 # What a caller may hand to anything that addresses more than one cell. A plain
 # string covers both a single range and a comma-separated list of them.
