@@ -98,6 +98,7 @@ Each noun below keeps one meaning across the library, the command line and the d
 | reference | An address with `$` on each axis and, where needed, its table | Numbers' cell reference |
 | range | A rectangle of cells | Numbers' cell range |
 | selector | Text choosing parts of a document, written as CSS writes one | CSS selector |
+| dependent | A part relying on another, such as a cell set in a named style or a style stating a font. A dependent falls back rather than breaks when what it relies on goes, as a removed style's dependents take its replacement | CSS Variables' dependency, Excel's Trace Dependents |
 | locale | The language and region whose conventions govern how a document writes its values | Numbers' Language & Region |
 | region | The country or area a locale specifies, `DE` in `de_DE` | `Intl.Locale.region` |
 

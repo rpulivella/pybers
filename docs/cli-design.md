@@ -108,6 +108,23 @@ pybers remove FILE '@paragraph-style::Old Body' [--replacement Body]
 - **`remove` without `--replacement` is refused while the style is in use**, naming each part using it, as the library refuses. Numbers asks for a replacement there, and a command never prompts. `--replacement` is a name of the same kind.
 - **A style prints as a part**: `Paragraph style: @paragraph-style::Body`, its reference so it pastes back, an `UNLISTED` badge where Numbers' style menu does not list it, then each declaration under `Properties:`. A writing verb prints each style it changed, then `Written:`, and `remove` prints each style it removed.
 - **`--output-format json`** prints an array of each style's own JSON form, which `parseJsonForm` reads back.
+- **A style prints its dependents** after its properties, under `Dependents:`, one per line by reference, a run of text as `a run of text in` its cell, so a person sees what relies on a style before removing it.
+
+## Fonts in a document
+
+`pybers show FILE '@font'` prints every font the document's styles state, and `'@font::AvenirNext-DemiBold'` or `'@font::Avenir*'` narrows it, so a person learns where a font is used before replacing it.
+
+```
+Font: @font::AvenirNext-DemiBold   Typeface: Avenir Next   Weight: 600   Slant: normal   Source: catalog
+  Dependents:
+    @paragraph-style::Heading
+    @character-style::Book Title
+    a run of text in Sheet 1::Table 1::C2
+```
+
+- **A font prints as a part**, its reference first and then the fields `show typefaces` prints, or an `UNKNOWN` badge where no typeface pybers knows has it.
+- **Its dependents follow**, as a style's do.
+- **`--output-format json`** prints each font's `FontDependents` form, its PostScript name and its dependents, which `parseJsonForm` reads back.
 
 ## Formulas
 
