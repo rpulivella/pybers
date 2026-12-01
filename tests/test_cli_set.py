@@ -296,11 +296,11 @@ def testTheHelpShowsAConditionInItsExampleSelector() -> None:
 
 
 def testARefusedChoiceNoneIsCloseToSaysWhereEveryChoiceIs(working: Path) -> None:
-    result = runSetCommand(
-        str(working), "Sheet 1::Table 2", "--table-style", "zzzz: none"
-    )
+    result = runner.invoke(app, [
+        "update", str(working), "Sheet 1::Table 2", "--table-style", "zzzz: none"
+    ])
     assert result.exit_code == 1
     assert readPlainText(result.stderr) == (
-        "pybers set: 'zzzz' is not a table style property. `pybers set --help` "
-        "lists every one."
+        "pybers update: 'zzzz' is not a table style property. `pybers update "
+        "--help` lists every one."
     )

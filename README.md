@@ -11,13 +11,13 @@ Read and write Apple Numbers documents from Python, with the aim that an edit ma
 [![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rpulivella/pybers/coverage/badge.json)](https://github.com/rpulivella/pybers/blob/coverage/README.md)
 [![License](https://img.shields.io/github/license/rpulivella/pybers)](LICENSE)
 
-> **Status, 1 December 2026:** pybers is early and unreleased. The Python library reads and writes real `.numbers` files, the command line has three commands, `pybers check`, `pybers show` and `pybers set`, and nothing is on PyPI.
+> **Status, 1 December 2026:** pybers is early and unreleased. The Python library reads and writes real `.numbers` files, the command line has five commands, `pybers check`, `pybers show`, `pybers set`, `pybers update` and `pybers remove`, and nothing is on PyPI.
 
 ## Command line
 
 `pybers check FILE` says whether pybers can read a document, what it is running on, the tree of its sheets and tables, each shown by its kind and size, and each font the document uses with where pybers knows it, in a form safe to paste into a public bug report. `--names` shows the name of each sheet and table and the address of each unrecognized cell, for the person holding the document.
 
-`pybers set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--cell-style-update STYLE] [--cell-style-remove PROPERTY] [--border POSITION] [--table-style STYLE] [--locale LOCALE]` sets the value, the format, the control, the cell style and the borders of every cell a [selector](#selectors) matches, and the lines of every table it matches, each part optional and a part not given left as it was. It skips a cell a formula backs, and reads the value as a number, a currency amount, a boolean, a date, a duration or text unless `--as` specifies the kind. It prints each cell it wrote as `pybers show` prints it, and each it skipped on stderr with the reason. It changes FILE itself, `-o NEW` writes the change to a new document instead, and `--preview` shows the change without writing it:
+`pybers set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--border POSITION] [--locale LOCALE]` replaces the value, the format, the control, the cell style and the borders of every cell a [selector](#selectors) matches, each part optional and a part not given left as it was. `pybers update` changes only the properties it is given and keeps the rest, and `pybers remove` clears one. It skips a cell a formula backs, and reads the value as a number, a currency amount, a boolean, a date, a duration or text unless `--as` specifies the kind. It prints each cell it wrote as `pybers show` prints it, and each it skipped on stderr with the reason. It changes FILE itself, `-o NEW` writes the change to a new document instead, and `--preview` shows the change without writing it:
 
 ```bash
 pybers set budget.numbers "Summary::Costs::B4" 1250.00
@@ -49,11 +49,11 @@ pybers set budget.numbers "Summary::Costs::B2:B9" --cell-style none
 
 A background is a color in any form [Colors](#colors) lists, or `none` for no fill even where the table gives the cell one. A gradient or image background is read and kept but not yet written, and padding is one length for every side, since Numbers offers one. Either is refused by name before anything is written.
 
-`--cell-style-update` changes only the properties it states and keeps every other property each cell states, and `--cell-style-remove` clears one property, so the cell shows what its table gives it there. Either reports `Nothing written: already set` when every cell already states what it was given:
+`pybers update --cell-style` changes only the properties it states and keeps every other property each cell states, and `pybers remove --cell-style-property` clears one property, so the cell shows what its table gives it there. Each reports `Nothing written` when every cell already holds what it was given:
 
 ```bash
-pybers set budget.numbers "Summary::Costs::B2:B9" --cell-style-update "padding: 12pt"
-pybers set budget.numbers "Summary::Costs::B2" --cell-style-remove background
+pybers update budget.numbers "Summary::Costs::B2:B9" --cell-style "padding: 12pt"
+pybers remove budget.numbers "Summary::Costs::B2" --cell-style-property background
 ```
 
 `--border` draws borders on one block of cells, at a position named for the part of the block it draws: `all`, `outer`, `outer-top`, `outer-right`, `outer-bottom`, `outer-left`, `between`, `between-rows` or `between-columns`. `--border-style` is `solid`, `dashed` or `dotted`, `--border-width` a length such as `1pt` and `--border-color` a color, and a style given alone draws 0.35pt black, as Numbers does. `hidden` draws nothing and hides the table's line there, as Numbers' No Border does, and `none` removes the borders so the table's own lines show. A merged cell is bordered whole:
@@ -64,25 +64,25 @@ pybers set budget.numbers "Summary::Costs::B2:D9" --border between-rows
 pybers set budget.numbers "Summary::Costs::B2:D9" --border all --border-style none
 ```
 
-`--table-style` sets the lines a table draws, as `pybers show` prints them: `table-outline`, `table-title`, `table-outline-title`, and the gridlines and separators of its body, header rows, header columns and footer rows, each `width style color` or `none`. A line's `-width`, `-style` or `-color` changes one part of it, and setting what a table already draws writes nothing:
+`pybers update --table-style` changes the lines a table draws, as `pybers show` prints them: `table-outline`, `table-title`, `table-outline-title`, and the gridlines and separators of its body, header rows, header columns and footer rows, each `width style color` or `none`. A line's `-width`, `-style` or `-color` changes one part of it, and updating a table to what it already draws writes nothing:
 
 ```bash
-pybers set budget.numbers "Summary::Costs" --table-style "body-vertical-gridlines: none; table-outline: 1pt solid black"
-pybers set budget.numbers "Summary::Costs" --table-style "table-outline-color: #ff3b30ff; table-outline-title: yes"
+pybers update budget.numbers "Summary::Costs" --table-style "body-vertical-gridlines: none; table-outline: 1pt solid black"
+pybers update budget.numbers "Summary::Costs" --table-style "table-outline-color: #ff3b30ff; table-outline-title: yes"
 ```
 
 `banded-rows` colors every second body row, counted from the first, beneath any fill a cell has of its own, and never a header or footer row. It takes a color, or `none` to turn banding off, which keeps the color for the next time it is on, and `banded-rows-background` changes the color alone. `pybers show` prints a band that is off as `hidden` and its color:
 
 ```bash
-pybers set budget.numbers "Summary::Costs" --table-style "banded-rows: #f2f2f7ff"
-pybers set budget.numbers "Summary::Costs" --table-style "banded-rows: none"
+pybers update budget.numbers "Summary::Costs" --table-style "banded-rows: #f2f2f7ff"
+pybers update budget.numbers "Summary::Costs" --table-style "banded-rows: none"
 pybers show budget.numbers "Summary::Costs" | grep banded-rows   # banded-rows: hidden #f2f2f7ff
 ```
 
 A table's style also holds the box each section's cells take unless they state their own: `body`, `header-rows`, `header-columns` and `footer-rows`, each with `-background`, `-padding`, `-vertical-align` and `-text-wrap`, written as `--cell-style` writes them. A changed box is written for that table alone, so another table sharing its theme's style keeps its own, and `pybers show` prints each cell's own style beside the style it computes, every layer resolved:
 
 ```bash
-pybers set budget.numbers "Summary::Costs" --table-style "header-rows-background: #ffd60aff; header-rows-vertical-align: middle"
+pybers update budget.numbers "Summary::Costs" --table-style "header-rows-background: #ffd60aff; header-rows-vertical-align: middle"
 pybers show budget.numbers "Summary::Costs::B1" | grep "Cell style"
 #   Cell style: none
 #   Cell style computed: background: #ffd60aff; padding: 4pt; vertical-align: middle; text-wrap: wrap

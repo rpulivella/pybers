@@ -104,7 +104,7 @@ def test_a_command_draws_and_reads_a_tables_lines(tmp_path: Path) -> None:
     runner = CliRunner()
 
     runner.invoke(app, ["set", path, "::Untouched::B2:C3", "--border", "outer"])
-    runner.invoke(app, ["set", path, "*::Untouched",
+    runner.invoke(app, ["update", path, "*::Untouched",
                         "--table-style", "table-outline: 1pt dashed black"])
     shown = runner.invoke(app, ["show", path, "*::Untouched"]).stdout
 

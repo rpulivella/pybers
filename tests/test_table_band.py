@@ -195,7 +195,7 @@ def testACommandBandsATableAndShowsIt(tmp_path: Path) -> None:
     path = str(copyDocument("102-bands-base", tmp_path))
     runner = CliRunner()
 
-    runner.invoke(app, ["set", path, "Sheet 1::Table 1",
+    runner.invoke(app, ["update", path, "Sheet 1::Table 1",
                         "--table-style", "banded-rows: #ffd60aff"])
     shown = runner.invoke(app, ["show", path, "Sheet 1::Table 1"]).stdout
 
@@ -212,10 +212,10 @@ def testACommandRefusesABandNumbersCannotDraw(
 ) -> None:
     path = copyDocument("102-bands-base", tmp_path)
     result = CliRunner().invoke(app, [
-        "set", str(path), "Sheet 1::Table 1", "--table-style", declaration,
+        "update", str(path), "Sheet 1::Table 1", "--table-style", declaration,
     ])
     assert result.stderr == (
-        f"pybers set: {named} is not one Numbers draws, since it bands rows with a "
+        f"pybers update: {named} is not one Numbers draws, since it bands rows with a "
         "color alone. Give the band a color.\n"
     )
 
@@ -224,7 +224,7 @@ def testACommandSettingTheBandATableHoldsWritesNothing(tmp_path: Path) -> None:
     path = copyDocument("102b-bands-on", tmp_path)
     before = path.read_bytes()
     result = CliRunner().invoke(app, [
-        "set", str(path), "Sheet 1::Table 1", "--table-style",
+        "update", str(path), "Sheet 1::Table 1", "--table-style",
         "banded-rows: color(srgb 0.9601849 0.9601849 0.9601849 / 1)",
     ])
     assert "Nothing written: already set" in result.stderr
