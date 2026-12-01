@@ -15,6 +15,7 @@ __email__ = "pybers@richardulivella.com"
 __status__ = "Development"
 __date__ = "2026/11/30"
 
+import dataclasses
 from pathlib import Path
 
 import pytest
@@ -29,6 +30,7 @@ from pybers._persistence import readPackage
 from pybers._persistence.cells import findSlotValue, paragraphStyleSlot
 from pybers._persistence.index import ArchiveIndex, findRoot
 from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
+from pybers.style._read import readParagraphStyle
 from pybers.table._read import iterateCellRecords
 
 
@@ -176,3 +178,19 @@ def testPartPybersDoesNotDescribeIsCountedAsAnotherPart(tmp_path: Path) -> None:
     document, _ = openBase(tmp_path, "00-baseline")
     with pytest.raises(pybers.WriteError, match=r"other parts? of the document"):
         document.paragraphStyleRemove("Body")
+
+
+def testCellVariationReadsAsTheStyleTypeStatingOnlyItsOverride() -> None:
+    measured = findDocumentPath("105i-delete-used-para-with-override")
+    index = ArchiveIndex(readPackage(measured))
+    variations = [
+        index.identifierResolve(identifier, tswp.ParagraphStyleArchive)
+        for identifier, archive in index.byIdentifier.items()
+        if readArchiveTypeId(archive) == findArchiveTypeId(tswp.ParagraphStyleArchive)
+        and index.identifierResolve(identifier, tswp.ParagraphStyleArchive)
+        .super.is_variation
+    ]
+    red = [readParagraphStyle(each, lambda _: None) for each in variations
+           if each.override_count == 1]
+    assert [each.textColor is not None for each in red] == [True]
+    assert dataclasses.replace(red[0], textColor=None) == pybers.ParagraphStyle()

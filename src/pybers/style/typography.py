@@ -11,6 +11,8 @@ is kept as protobuf text under its archive field name, so it survives a round tr
 appears in the JSON form (findings-04-text.md).
 
 UPDATES
+2026-12-01  A stated font, text color or line height drops its explicit none,
+            for PYB-268.
 2026-12-01  A font of weight 590 or more implies the bold flag, as Numbers sets it,
             for PYB-268.
 2026-11-30  `ParagraphStyleChange` and `CharacterStyleChange`, for PYB-268.
@@ -80,6 +82,32 @@ boldWeight: int = 590
 
 type TextStyleFont = str | TypefaceFont
 
+# The `*_null` fields marking a typed property explicitly none, kept by archive name.
+characterNullFields: frozendict[str, tuple[str, ...]] = frozendict({
+    "font": ("font_name_null",), "textColor": ("font_color_null", "tsd_fill_null"),
+})
+paragraphNullFields: frozendict[str, tuple[str, ...]] = frozendict({
+    "lineHeight": ("line_spacing_null",),
+})
+
+
+def dropStatedNullFields(
+    archived: frozendict[str, str], stated: dict[str, object],
+    nullFields: frozendict[str, tuple[str, ...]],
+) -> frozendict[str, str]:
+    """Return archive fields without the explicit none of each property stated.
+
+    A value and its `*_null` field contradict each other (findings-04-text.md), so a
+    stated value replaces an inherited or carried explicit none.
+    """
+    dropped = {
+        name for named, names in nullFields.items()
+        if stated[named] is not None for name in names
+    }
+    return frozendict({
+        name: text for name, text in archived.items() if name not in dropped
+    })
+
 
 def findFontFlags(
     font: TextStyleFont | None, fontWeight: TypefaceWeight | None,
@@ -122,6 +150,9 @@ class TextStyleBase:
         """Set the character properties, holding a font by name and an int as Decimal.
         """
         name, weight, slant = findFontFlags(font, fontWeight, fontSlant)
+        archiveFields = dropStatedNullFields(
+            archiveFields, {"font": name, "textColor": textColor}, characterNullFields
+        )
         if isinstance(fontSize, int) and not isinstance(fontSize, bool):
             fontSize = Decimal(fontSize)
         for each, value in (
@@ -191,7 +222,9 @@ class ParagraphStyle(TextStyleBase):
             if isinstance(length, int) and not isinstance(length, bool):
                 length = Decimal(length)
             object.__setattr__(self, each, length)
-        object.__setattr__(self, "archiveParagraphFields", archiveParagraphFields)
+        object.__setattr__(self, "archiveParagraphFields", dropStatedNullFields(
+            archiveParagraphFields, {"lineHeight": lineHeight}, paragraphNullFields
+        ))
 
 
 @dataclass(frozen=True, slots=True)

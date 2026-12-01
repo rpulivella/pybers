@@ -35,6 +35,7 @@ from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence import readPackage
 from pybers._persistence.index import ArchiveIndex, findRoot
 from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
+from pybers.style.typography import updateTextStyle
 
 fira = pybers.openTypefaces(firaSansDirectory)
 heading = ParagraphStyle(
@@ -318,3 +319,35 @@ def testCreatedStyleWritesTheLineHeightItStates(tmp_path: Path) -> None:
     assert airy.properties.lineHeight == pybers.TextLineHeight(
         pybers.TextLineHeightMode.AT_LEAST, Decimal(24)
     )
+
+
+def testExplicitNoneSurvivesASaveByArchiveName(tmp_path: Path) -> None:
+    document = pybers.create("en_US")
+    document.characterStyleAdd("No Shadow", CharacterStyle(
+        archiveFields=frozendict({"shadow_null": "shadow_null: true"})
+    ))
+    document.save(tmp_path / "created.numbers")
+    reopened = pybers.open(tmp_path / "created.numbers")
+    saved = next(
+        each for each in reopened.styles.characterStyles if each.name == "No Shadow"
+    )
+    assert saved.properties.archiveFields == {"shadow_null": "shadow_null: true"}
+    assert saved._overrideCount == 1
+
+
+def testStatedColorDropsTheExplicitNoneItReplaces() -> None:
+    cleared = CharacterStyle(archiveFields=frozendict({
+        "font_color_null": "font_color_null: true", "shadow_null": "shadow_null: true",
+    }))
+    colored = updateTextStyle(cleared, CharacterStyle(textColor=pybers.Color.black))
+    assert colored.archiveFields == {"shadow_null": "shadow_null: true"}
+
+
+def testStatedLineHeightDropsItsExplicitNone() -> None:
+    style = ParagraphStyle(
+        lineHeight=pybers.TextLineHeight(pybers.TextLineHeightMode.LINES, Decimal(1)),
+        archiveParagraphFields=frozendict(
+            {"line_spacing_null": "line_spacing_null: true"}
+        ),
+    )
+    assert style.archiveParagraphFields == {}
