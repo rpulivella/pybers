@@ -23,6 +23,12 @@
     },
     {
       "$ref": "#/$defs/TypefacesJsonForm"
+    },
+    {
+      "$ref": "#/$defs/ParagraphStyleJsonForm"
+    },
+    {
+      "$ref": "#/$defs/CharacterStyleJsonForm"
     }
   ],
   "$defs": {
@@ -812,7 +818,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 13
+          "const": 14
         },
         "sheetName": {
           "anyOf": [
@@ -1093,6 +1099,24 @@
       "required": [],
       "additionalProperties": false
     },
+    "CharacterStyleJsonForm": {
+      "type": "object",
+      "description": "One named character style, as a selector of named styles matches one.",
+      "properties": {
+        "jsonFormVersion": {
+          "type": "integer",
+          "const": 14
+        },
+        "characterStyle": {
+          "$ref": "#/$defs/CharacterStyleNamed"
+        }
+      },
+      "required": [
+        "jsonFormVersion",
+        "characterStyle"
+      ],
+      "additionalProperties": false
+    },
     "CharacterStyleNamed": {
       "type": "object",
       "description": "A named character style, and whether Numbers lists it in its style menu.",
@@ -1147,7 +1171,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 13
+          "const": 14
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1237,7 +1261,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 13
+          "const": 14
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1728,6 +1752,24 @@
       "required": [],
       "additionalProperties": false
     },
+    "ParagraphStyleJsonForm": {
+      "type": "object",
+      "description": "One named paragraph style, as a selector of named styles matches one.",
+      "properties": {
+        "jsonFormVersion": {
+          "type": "integer",
+          "const": 14
+        },
+        "paragraphStyle": {
+          "$ref": "#/$defs/ParagraphStyleNamed"
+        }
+      },
+      "required": [
+        "jsonFormVersion",
+        "paragraphStyle"
+      ],
+      "additionalProperties": false
+    },
     "ParagraphStyleNamed": {
       "type": "object",
       "description": "A named paragraph style, and whether Numbers lists it in its style menu.",
@@ -1772,7 +1814,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 13
+          "const": 14
         },
         "sheetName": {
           "anyOf": [
@@ -1835,7 +1877,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 13
+          "const": 14
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -2178,7 +2220,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 13
+          "const": 14
         },
         "sheetName": {
           "anyOf": [
@@ -2436,7 +2478,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 13
+          "const": 14
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

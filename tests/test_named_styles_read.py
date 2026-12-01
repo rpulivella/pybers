@@ -155,3 +155,17 @@ def testStylesReadBackEqualFromTheJsonForm() -> None:
     readBack = pybers.parseJsonForm(pybers.formatJsonForm(base))
     assert isinstance(readBack, pybers.Document)
     assert readBack.styles == base.styles
+
+
+@pytest.mark.parametrize("named", [
+    findParagraphStyle(base, "Heading"), findCharacterStyle(base, "Italic"),
+])
+def testNamedStyleFormReadsBackEqual(
+    named: ParagraphStyleNamed | CharacterStyleNamed,
+) -> None:
+    assert pybers.parseJsonForm(pybers.formatJsonForm(named)) == named
+
+
+def testArrayOfStyleFormsReadsBackAsEachStyle() -> None:
+    shown = [findParagraphStyle(base, "Body"), findCharacterStyle(base, "Gray")]
+    assert pybers.parseJsonForm(pybers.formatJsonForm(shown)) == shown
