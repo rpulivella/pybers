@@ -29,11 +29,12 @@ __email__ = "pybers@richardulivella.com"
 __status__ = "Development"
 __date__ = "2026/11/12"
 
+import functools
 import json
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import replace
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, overload
 
 from google.protobuf import text_format
 from google.protobuf.message import Message
@@ -77,14 +78,20 @@ from pybers.style.strokes import (
     strokeDashSlots,
 )
 from pybers.style.typography import (
+    CharacterStyle,
     CharacterStyleNamed,
     DocumentStyles,
     ParagraphStyle,
     ParagraphStyleNamed,
     TextStyleBase,
     TypefaceWeight,
+    countStatedProperties,
+    findFontFlags,
 )
 from pybers.typeface.fonts import TypefaceSlant
+
+if TYPE_CHECKING:
+    from pybers.typeface.typefaces import Typefaces
 
 # A variation's identity in its table's pool: its parent and its serialized properties.
 type CellStyleKey = tuple[int, bytes]
@@ -348,6 +355,51 @@ def applyArchiveFields(
         text_format.Merge(text, archive)
 
 
+@functools.cache
+def readKnownTypefaces() -> Typefaces:
+    """Return the typefaces pybers knows, read once, to resolve a bare font name."""
+    from pybers.typeface.typefaces import openTypefaces
+
+    return openTypefaces()
+
+
+@overload
+def resolveNamedFont(named: ParagraphStyleNamed) -> ParagraphStyleNamed: ...
+@overload
+def resolveNamedFont(named: CharacterStyleNamed) -> CharacterStyleNamed: ...
+@overload
+def resolveNamedFont(
+    named: ParagraphStyleNamed | CharacterStyleNamed,
+) -> ParagraphStyleNamed | CharacterStyleNamed: ...
+def resolveNamedFont(
+    named: ParagraphStyleNamed | CharacterStyleNamed,
+) -> ParagraphStyleNamed | CharacterStyleNamed:
+    """Return a named style whose bare font name gains both flags, counted.
+
+    A flag the run inherits would overrule the font otherwise (findings-04-text.md),
+    so the flags come from the typefaces pybers knows. A name nobody knows keeps the
+    flags given, and Numbers asks the person to replace the font.
+    """
+    style = named.properties
+    if style.font is None or (
+        style.fontWeight is not None and style.fontSlant is not None
+    ):
+        return named
+    known = readKnownTypefaces().font(postScriptName=style.font)
+    if known is None:
+        return named
+    _, fontWeight, fontSlant = findFontFlags(known, style.fontWeight, style.fontSlant)
+    resolved = replace(style, fontWeight=fontWeight, fontSlant=fontSlant)
+    count = named._overrideCount + (
+        countStatedProperties(resolved) - countStatedProperties(style)
+    )
+    if isinstance(named, ParagraphStyleNamed):
+        assert isinstance(resolved, ParagraphStyle)
+        return replace(named, properties=resolved, _overrideCount=count)
+    assert isinstance(resolved, CharacterStyle)
+    return replace(named, properties=resolved, _overrideCount=count)
+
+
 def applyTextStyle(
     style: TextStyleBase, archive: tswp.CharacterStylePropertiesArchive,
     findIdentifier: StyleIdentifierFinder,
@@ -372,6 +424,7 @@ def composeParagraphStyleArchive(
     findIdentifier: StyleIdentifierFinder,
 ) -> tswp.ParagraphStyleArchive:
     """Return a new root archive for a named paragraph style, keyed as a person's is."""
+    named = resolveNamedFont(named)
     style = tswp.ParagraphStyleArchive(override_count=named._overrideCount)
     style.super.name = named.name
     style.super.style_identifier = key
@@ -466,13 +519,15 @@ def updateNamedStyles(
         ):
             continue
         identifier = named._identifier
+        changed = was.properties != named.properties
+        named = resolveNamedFont(named)
         style: tswp.ParagraphStyleArchive | tswp.CharacterStyleArchive
         if isinstance(named, ParagraphStyleNamed):
             style = index.identifierResolve(identifier, tswp.ParagraphStyleArchive)
         else:
             style = index.identifierResolve(identifier, tswp.CharacterStyleArchive)
         style.super.name = named.name
-        if was.properties != named.properties:
+        if changed:
             style.ClearField("char_properties")
             applyTextStyle(named.properties, style.char_properties, findIdentifier)
             if isinstance(style, tswp.ParagraphStyleArchive):
@@ -486,8 +541,7 @@ def updateNamedStyles(
         else:
             style.ClearField("override_count")
         registry.archiveReplace(
-            named._identifier, style,
-            registry.referencesReconcile(named._identifier, style),
+            identifier, style, registry.referencesReconcile(identifier, style),
         )
         updated = True
     return updated
@@ -613,6 +667,7 @@ def writeNamedStyles(
             if character._identifier is not None:
                 continue
             identifier = registry.identifierAllocate()
+            character = resolveNamedFont(character)
             style = composeCharacterStyleArchive(
                 character.name, character._overrideCount, stylesheetId
             )

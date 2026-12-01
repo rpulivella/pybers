@@ -351,3 +351,23 @@ def testStatedLineHeightDropsItsExplicitNone() -> None:
         ),
     )
     assert style.archiveParagraphFields == {}
+
+
+@pytest.mark.parametrize(("font", "flags"), [
+    ("AvenirNext-DemiBold", (TypefaceWeight.BOLD, TypefaceSlant.NORMAL)),
+    ("AvenirNext-Regular", (TypefaceWeight.NORMAL, TypefaceSlant.NORMAL)),
+    ("PybersMissing-Regular", (None, None)),
+])
+def testBarePostScriptNameIsSavedWithItsFontsOwnFlags(
+    tmp_path: Path, font: str, flags: tuple[object, object]
+) -> None:
+    document = pybers.create("en_US")
+    document.characterStyleAdd("Named", CharacterStyle(font=font))
+    document.save(tmp_path / "created.numbers")
+    named = next(
+        each for each in pybers.open(tmp_path / "created.numbers").styles
+        .characterStyles if each.name == "Named"
+    )
+    saved = named.properties
+    assert (saved.font, saved.fontWeight, saved.fontSlant) == (font, *flags)
+    assert named._overrideCount == 1 + sum(each is not None for each in flags)

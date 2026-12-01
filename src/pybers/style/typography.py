@@ -11,6 +11,8 @@ is kept as protobuf text under its archive field name, so it survives a round tr
 appears in the JSON form (findings-04-text.md).
 
 UPDATES
+2026-12-01  A font states both flags as its own traits, and a contradicting flag is
+            refused, for PYB-268.
 2026-12-01  A stated font, text color or line height drops its explicit none,
             for PYB-268.
 2026-12-01  A font of weight 590 or more implies the bold flag, as Numbers sets it,
@@ -36,6 +38,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from pybers.color.colors import Color
+from pybers.errors import PybersError, composeRefusal
 from pybers.typeface.fonts import TypefaceFont, TypefaceSlant
 
 
@@ -109,22 +112,37 @@ def dropStatedNullFields(
     })
 
 
+class TextStyleError(PybersError, ValueError):
+    """A style's text or properties state something its kind of style cannot."""
+
+
 def findFontFlags(
     font: TextStyleFont | None, fontWeight: TypefaceWeight | None,
     fontSlant: TypefaceSlant | None,
 ) -> tuple[str | None, TypefaceWeight | None, TypefaceSlant | None]:
-    """Return a font's PostScript name, and the bold and italic flags its traits imply.
+    """Return a font's PostScript name and both flags, each the font's own trait.
 
-    Numbers stores those flags beside the name (107-font-bold-italic). A flag the
-    caller set is kept.
+    A flag a run inherits overrules the font a style names, so both are stated, false
+    included, and a flag contradicting the font is refused (findings-04-text.md). A
+    bare PostScript name keeps the flags given, for the save to resolve.
     """
     if not isinstance(font, TypefaceFont):
         return font, fontWeight, fontSlant
-    if fontWeight is None and font.weight >= boldWeight:
-        fontWeight = TypefaceWeight.BOLD
-    if fontSlant is None and font.slant is not TypefaceSlant.NORMAL:
-        fontSlant = TypefaceSlant.ITALIC
-    return font.postScriptName, fontWeight, fontSlant
+    weight = TypefaceWeight.BOLD if font.weight >= boldWeight else TypefaceWeight.NORMAL
+    slant = (
+        TypefaceSlant.NORMAL if font.slant is TypefaceSlant.NORMAL
+        else TypefaceSlant.ITALIC
+    )
+    for stated, trait, name in (
+        (fontWeight, weight, "font-weight"), (fontSlant, slant, "font-slant"),
+    ):
+        if stated is not None and stated != trait:
+            raise TextStyleError(composeRefusal(
+                f"The {name} {stated}", f"contradicts the font {font.postScriptName}, "
+                f"whose own {name} is {trait}, so Numbers would draw another font",
+                "Choose the font with that trait, or omit the flag",
+            ))
+    return font.postScriptName, weight, slant
 
 
 @dataclass(frozen=True, slots=True, init=False)
@@ -269,6 +287,10 @@ def updateTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
         if getattr(stated, each.name) is not None
         and not each.name.startswith("archive")
     }
+    if stated.font is not None:
+        # A new font's flags replace the old font's, which would contradict it.
+        changes["fontWeight"] = stated.fontWeight
+        changes["fontSlant"] = stated.fontSlant
     changes["archiveFields"] = base.archiveFields | stated.archiveFields
     if isinstance(base, ParagraphStyle) and isinstance(stated, ParagraphStyle):
         changes["archiveParagraphFields"] = (
@@ -329,6 +351,7 @@ __all__ = [
     "CharacterStyle", "CharacterStyleChange", "CharacterStyleNamed", "DocumentStyles",
     "ParagraphStyle", "ParagraphStyleChange",
     "ParagraphStyleNamed", "TextAlign", "TextLineHeight", "TextLineHeightMode",
-    "TextStyleBase", "TypefaceWeight", "boldWeight", "countStatedProperties",
+    "TextStyleBase", "TextStyleError", "TypefaceWeight", "boldWeight",
+    "countStatedProperties", "findFontFlags",
     "updateTextStyle",
 ]

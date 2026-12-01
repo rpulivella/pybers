@@ -18,6 +18,7 @@ __date__ = "2026/11/26"
 from decimal import Decimal
 from pathlib import PurePath
 
+import pytest
 from click.testing import CliRunner
 
 import pybers
@@ -112,9 +113,21 @@ def testSemiboldAtNumbersBoldWeightImpliesTheBoldFlag() -> None:
     assert pybers.CharacterStyle(font=semibold).fontWeight is TypefaceWeight.BOLD
 
 
-def testMediumBelowNumbersBoldWeightImpliesNoFlag() -> None:
+def testMediumBelowNumbersBoldWeightStatesBothFlagsNormal() -> None:
     medium = TypefaceFont(
         "SF Pro", "Medium", "SFPro-Medium", 510, TypefaceSlant.NORMAL,
         TypefaceSource.CATALOG, PurePath("SF-Pro.ttf"),
     )
-    assert pybers.CharacterStyle(font=medium).fontWeight is None
+    style = pybers.CharacterStyle(font=medium)
+    assert (style.fontWeight, style.fontSlant) == (
+        TypefaceWeight.NORMAL, TypefaceSlant.NORMAL,
+    )
+
+
+def testFlagContradictingTheFontIsRefused() -> None:
+    medium = TypefaceFont(
+        "SF Pro", "Medium", "SFPro-Medium", 510, TypefaceSlant.NORMAL,
+        TypefaceSource.CATALOG, PurePath("SF-Pro.ttf"),
+    )
+    with pytest.raises(pybers.TextStyleError, match="contradicts the font SFPro"):
+        pybers.CharacterStyle(font=medium, fontWeight=TypefaceWeight.BOLD)

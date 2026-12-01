@@ -10,6 +10,8 @@ resolver a document's selector is, every name compared loosely, so `AvenirNext`
 selects Avenir Next.
 
 UPDATES
+2026-12-01  A weight or slant the typeface lacks names its closest font, for
+            PYB-268.
 2026-11-26  `openTypefaces` reads a folder of font files, for PYB-268.
 2026-11-25  A refused font says Numbers would draw a different one, for PYB-268.
 2026-11-24  `openTypefaces` reports its progress, and each font file it cannot read
@@ -259,9 +261,13 @@ class Typefaces:
             each for each in inTypeface if each.weight == weight and each.slant is slant
         ]
         if not found:
+            sloped = [each for each in inTypeface if each.slant is slant] or inTypeface
+            closest = min(sloped, key=lambda each: abs(each.weight - weight))
             raise TypefaceError(composeRefusal(
                 quoted, f"has no font of weight {weight} and {slant} slant",
-                f"Its fonts are {formatFontChoices(inTypeface)}",
+                f"The closest is {formatFontChoices([closest])}, "
+                f"{closest.postScriptName}, and its fonts are "
+                f"{formatFontChoices(inTypeface)}",
             ))
         if len(found) > 1:
             names = formatChoiceList([

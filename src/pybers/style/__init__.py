@@ -60,10 +60,10 @@ from pybers.style.typography import (
     TextLineHeight,
     TextLineHeightMode,
     TextStyleBase,
+    TextStyleError,
     TypefaceWeight,
 )
 from pybers.style.typographytext import (
-    TextStyleError,
     formatTextStyle,
     parseCharacterStyle,
     parseParagraphStyle,

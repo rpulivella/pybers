@@ -90,7 +90,7 @@ def runAdd(
     if not paragraph and source is not None:
         raise composeUsageRefusal(
             "--source", "applies to a paragraph style, and a character style "
-            "states only what it changes", "Leave it out", pybers.nothingWritten,
+            "states only what it changes", "Omit it", pybers.nothingWritten,
         )
     target = findSaveTarget(file, output, preview)
     with reportPybersErrors(context), showProgress() as onProgress:

@@ -210,7 +210,8 @@ def testFaceDefaultsToRegularUpright() -> None:
 
 def testWeightTheFamilyLacksIsRefusedListingItsFaces() -> None:
     with pytest.raises(pybers.TypefaceError, match=(
-        r"'Avenir Next' has no font of weight 700 and normal slant. Its fonts are "
+        r"'Avenir Next' has no font of weight 700 and normal slant. The closest is "
+        r"'Demi Bold' \(600, normal\), AvenirNext-DemiBold, and its fonts are "
         r"'Regular' \(400, normal\), 'Italic' \(400, italic\)"
     )):
         typefaces.font("Avenir Next", weight=700)

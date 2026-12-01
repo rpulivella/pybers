@@ -31,7 +31,7 @@ from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
 from pybers.color.colors import Color
-from pybers.errors import PybersError, composeChoiceRefusal, composeRefusal
+from pybers.errors import composeChoiceRefusal, composeRefusal
 from pybers.format.text import splitDeclarations
 from pybers.style.text import parseLength
 from pybers.style.typography import (
@@ -41,6 +41,7 @@ from pybers.style.typography import (
     TextLineHeight,
     TextLineHeightMode,
     TextStyleBase,
+    TextStyleError,
     TypefaceWeight,
     boldWeight,
 )
@@ -185,10 +186,6 @@ paragraphProperties: tuple[str, ...] = (
 )
 # CSS's weight keywords, which identify a font only once a typeface is given.
 keywordWeights: frozendict[str, int] = frozendict({"normal": 400, "bold": 700})
-
-
-class TextStyleError(PybersError, ValueError):
-    """A style's CSS text holds a property or value its kind of style does not take."""
 
 
 def readDeclarations(text: str, allowed: Sequence[str], kind: str) -> dict[str, str]:

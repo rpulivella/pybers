@@ -1265,35 +1265,91 @@ def editNamedStyles(document: pybers.Document) -> None:
     document.characterStyleRename("Book Title", "Title Italic")
 
 
-# Each character style the flags golden creates, its text, and what Numbers should draw.
-namedStyleFlags: tuple[tuple[str, str, str], ...] = (
-    ("Strong", "font-weight: bold", "the typeface's own Bold, Avenir Next Bold on "
-     "this table's text"),
-    ("No Shadow", "shadow_null: true", "no shadow, canceling any shadow the text "
-     "beneath carries"),
+# A character style a golden creates: its name, its properties, the text stating them,
+# and what Numbers should draw with it.
+type CharacterStyleCase = tuple[str, pybers.CharacterStyle, str, str]
+
+# Its archive's text for one color in each field Numbers stores a text color in.
+fontColorRed: str = (
+    "font_color { model: rgb r: 0.7529412 g: 0.22352941 b: 0.16862746 a: 1.0 "
+    "rgbspace: srgb headroom: 1.0 }"
+)
+fillBlue: str = (
+    "tsd_fill { color { model: rgb r: 0.16078432 g: 0.5019608 b: 0.7254902 a: 1.0 "
+    "rgbspace: srgb headroom: 1.0 } }"
+)
+
+namedStyleFlags: tuple[CharacterStyleCase, ...] = (
+    ("Strong", pybers.parseCharacterStyle("font-weight: bold"), "font-weight: bold",
+     "the typeface's own Bold, Avenir Next Bold on this table's text"),
+    ("No Shadow", pybers.CharacterStyle(
+        archiveFields=frozendict({"shadow_null": "shadow_null: true"})
+    ), "shadow_null: true", "no shadow, canceling any shadow the text beneath "
+     "carries"),
+)
+colorFieldStyles: tuple[CharacterStyleCase, ...] = (
+    ("Font Color Only", pybers.CharacterStyle(
+        archiveFields=frozendict({"font_color": fontColorRed})
+    ), "font_color red alone", "the text in whichever color Numbers reads, red "
+     "if font_color"),
+    ("Fill Only", pybers.CharacterStyle(
+        archiveFields=frozendict({"tsd_fill": fillBlue})
+    ), "tsd_fill blue alone", "the text in whichever color Numbers reads, blue "
+     "if tsd_fill"),
+)
+missingFontStyles: tuple[CharacterStyleCase, ...] = (
+    ("Missing Font", pybers.CharacterStyle(font="PybersMissing-Regular"),
+     "font: PybersMissing-Regular, a font no Mac carries",
+     "whatever Numbers does with a font it cannot find"),
+)
+postScriptAloneStyles: tuple[CharacterStyleCase, ...] = (
+    ("Demi Alone", pybers.CharacterStyle(font="AvenirNext-DemiBold"),
+     "font: AvenirNext-DemiBold, pybers stating bold beside it",
+     "Avenir Next Demi Bold"),
+    ("Regular Alone", pybers.CharacterStyle(font="AvenirNext-Regular"),
+     "font: AvenirNext-Regular, pybers stating bold false, applied over bold text",
+     "Avenir Next Regular"),
 )
 
 
-def addFlagStyles(document: pybers.Document) -> None:
-    """Create character styles stating a bold flag alone and an explicit none.
+def addLabeledCharacterStyles(
+    document: pybers.Document, tableName: str, cases: tuple[CharacterStyleCase, ...]
+) -> None:
+    """Create each character style, its name in row 1 and its label beneath.
 
     Applying a style to a run of text is PYB-270, so the maintainer applies each by
     hand in Numbers to confirm what it draws.
     """
-    columns = len(namedStyleFlags) + 1
-    table = document.sheet().tableAdd("Flags", rows=2, cols=columns)
-    for column, (name, stated, drawn) in enumerate(namedStyleFlags, start=1):
-        document.characterStyleAdd(name, (
-            pybers.CharacterStyle(archiveFields=frozendict({"shadow_null": stated}))
-            if stated.startswith("shadow_null")
-            else pybers.parseCharacterStyle(stated)
-        ))
+    columns = len(cases) + 1
+    table = document.sheet().tableAdd(tableName, rows=2, cols=columns)
+    for column, (name, style, stated, drawn) in enumerate(cases, start=1):
+        document.characterStyleAdd(name, style)
         table.cell(pybers.CellAddress(1, column)).value = name
         writeLabel(
-            document, f"::Flags::{pybers.CellAddress(2, column)}",
+            document, f"::{tableName}::{pybers.CellAddress(2, column)}",
             f"character style {name} created by pybers as {stated}, drawing {drawn}",
         )
     table.cell(pybers.CellAddress(1, columns)).value = "empty"
+
+
+def addFlagStyles(document: pybers.Document) -> None:
+    """Create character styles stating a bold flag alone and an explicit none."""
+    addLabeledCharacterStyles(document, "Flags", namedStyleFlags)
+
+
+def addColorFieldStyles(document: pybers.Document) -> None:
+    """Create a character style stating each field a text color is stored in, alone."""
+    addLabeledCharacterStyles(document, "Color Fields", colorFieldStyles)
+
+
+def addMissingFontStyle(document: pybers.Document) -> None:
+    """Create a character style naming a font no Mac carries."""
+    addLabeledCharacterStyles(document, "Missing Font", missingFontStyles)
+
+
+def addPostScriptAloneStyle(document: pybers.Document) -> None:
+    """Create a character style naming a font by its PostScript name and no flag."""
+    addLabeledCharacterStyles(document, "PostScript Alone", postScriptAloneStyles)
 
 
 # Each removal the golden makes, with what Numbers should then show.
@@ -1373,6 +1429,12 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   labeled=True),
     GoldenBuilder("00-created-named-styles-flags-by-pybers", None, addFlagStyles,
                   labeled=True),
+    GoldenBuilder("00-created-style-color-fields-by-pybers", None,
+                  addColorFieldStyles, labeled=True),
+    GoldenBuilder("00-created-style-missing-font-by-pybers", None,
+                  addMissingFontStyle, labeled=True),
+    GoldenBuilder("00-created-style-postscript-alone-by-pybers", None,
+                  addPostScriptAloneStyle, labeled=True),
 )
 
 # No golden joins this tuple, since one added from a measurement states its own reason.
