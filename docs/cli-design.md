@@ -20,11 +20,13 @@ Workflows are top-level verbs. A noun groups verbs only once one resource needs 
 | `show FILE [SELECTOR]` | A whole document, or every part a selector matches, for reading. `show typefaces [SELECTOR]` shows the typefaces pybers knows, and a font file or a folder of them as FILE shows its own |
 | `export FILE [SELECTOR]` | JSON, YAML, CSV or a new `.numbers` document, to stdout or `-o`, never changing FILE |
 | `set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--cell-style-update STYLE] [--cell-style-remove PROPERTY] [--border POSITION ...] [--table-style STYLE]` | The value, the format, the control, the cell style and the borders of every cell a selector matches, or the lines of every table it matches, each optional. `set FILE --locale LOCALE` changes a document's language and region instead |
+| `paragraph-style show\|add\|update\|rename\|remove FILE …` | A document's named paragraph styles, shown or changed one at a time |
+| `character-style show\|add\|update\|rename\|remove FILE …` | A document's named character styles, shown or changed one at a time |
 | `import [FILE] DATA` | Data brought into FILE in place, into a changed copy at `-o`, or into a new document when no FILE is given |
 | `diff A B` | The cells that differ between two documents |
 | `visinum FILE [ADDRESS]` | The read-only terminal browser |
 
-`check`, `show`, `set` and `visinum` are committed. The rest are the agreed vocabulary, and each gains its options in its own ticket. With no arguments, `pybers` prints its help.
+`check`, `show`, `set`, `paragraph-style`, `character-style` and `visinum` are committed. The rest are the agreed vocabulary, and each gains its options in its own ticket. With no arguments, `pybers` prints its help.
 
 - **The command line is built on [Click](https://click.palletsprojects.com/)**, from the `cli` extra, and `decisions.md` records why.
 - **The default action** comes from a Click `Group` subclass that routes a first argument naming no command to `check --names`. A file named like a command is reached as `./check`.
@@ -82,6 +84,32 @@ A style names a font, and a person finds the font before writing the style, so `
     Font: AvenirNext-DemiBold   Name: Demi Bold   Weight: 600   Slant: normal   Source: catalog
     Font: AvenirNext-DemiBoldItalic   Name: Demi Bold Italic   Weight: 600   Slant: italic   Source: catalog
   ```
+
+## Named styles
+
+A named style is a resource with several verbs, so its kind is a noun grouping them, as `uv python install` groups its verbs. Each verb is one library call.
+
+```
+pybers paragraph-style show   FILE [NAME]                         document.styles
+pybers paragraph-style add    FILE NAME STYLE --source NAME       document.paragraphStyleAdd
+pybers paragraph-style update FILE NAME STYLE                     document.paragraphStyleUpdate
+pybers paragraph-style rename FILE NAME NEW-NAME                  document.paragraphStyleRename
+pybers paragraph-style remove FILE NAME [--replacement NAME]      document.paragraphStyleRemove
+```
+
+- **`character-style` takes the same verbs.** Its `add` takes no `--source`, since a character style states only what it changes.
+- **STYLE is the style's CSS text form**, the declarations `show` prints, so a printed style pastes back: `'font-family: Fira Sans; font-weight: 600; font-size: 18pt'`. A font is chosen among the typefaces `show typefaces` lists, and `--typefaces PATH` chooses among the fonts of a font file or a folder instead, as `show` reads one as FILE.
+- **`show` prints each style of its kind exactly as `pybers show FILE` prints it**, listed styles first and each unlisted one badged `UNLISTED`, and a NAME narrows it to that style.
+- **A writing verb prints the style as `show` prints it, then `Written:`**, through `pybers.cli._common`, and `remove` prints the style it removed. `-o NEW` and `--preview` work as they do for every writing verb, and an `update` or a `rename` that changes nothing writes nothing and says so.
+- **`remove` without `--replacement` is refused while the style is in use**, naming each part using it, as the library refuses. Numbers asks for a replacement there, and a command never prompts.
+- **`--output-format json`** prints the style's JSON form, and `show` an array of them.
+
+```bash
+pybers paragraph-style show report.numbers Body
+pybers paragraph-style add report.numbers 'Heading Fira' 'font-family: Fira Sans; font-weight: 600; font-size: 18pt' --source pybers-base
+pybers paragraph-style remove report.numbers 'Old Body' --replacement Body
+pybers character-style rename report.numbers 'Book Title' 'Title Italic'
+```
 
 ## Formulas
 
