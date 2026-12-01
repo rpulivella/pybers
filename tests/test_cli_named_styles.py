@@ -127,3 +127,24 @@ def testShowJsonOfStylesReadsBack(working: Path) -> None:
     shown = pybers.parseJsonForm(result.stdout)
     assert isinstance(shown, list)
     assert [each.name for each in shown] == ["Italic"]  # type: ignore[union-attr]
+
+
+def testShowPrintsAStylesDependents(working: Path) -> None:
+    shown = runPybers("show", working, "@paragraph-style::Fixture Para").stdout
+    assert "  Dependents:\n    Sheet 1::Table 1::B1" in shown
+
+
+def testShowPrintsAFontWithItsFieldsAndDependents(working: Path) -> None:
+    shown = runPybers("show", working, "@font::HelveticaNeue-Bold").stdout
+    assert shown.startswith(
+        "Font: @font::HelveticaNeue-Bold   Typeface: Helvetica Neue"
+    )
+    assert "    @paragraph-style::Fixture Para" in shown
+
+
+def testShowJsonOfAFontReadsBack(working: Path) -> None:
+    result = runPybers("show", working, "@font::HelveticaNeue-Bold",
+                       "--output-format", "json")
+    [shown] = pybers.parseJsonForm(result.stdout)  # type: ignore[misc]
+    assert isinstance(shown, pybers.FontDependents)
+    assert shown.font == "HelveticaNeue-Bold"

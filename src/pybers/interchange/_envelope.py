@@ -2,7 +2,7 @@
 """\
 The top of the JSON form: its version, and which part or color it holds.
 
-Nine shapes, each writing keys no other writes, so a reader knows which it holds
+Ten shapes, each writing keys no other writes, so a reader knows which it holds
 from its keys alone. A table, a range and a cell carry the name of their sheet, or
 null for a table on none, and every part carries the directory of its document's
 tables, against which its formulas' text is read.
@@ -10,6 +10,7 @@ tables, against which its formulas' text is read.
 Private. Part of the JSON form's mechanism.
 
 UPDATES
+2026-12-01  Version 15, a font's dependents as a form of its own, for PYB-268.
 2026-12-01  Version 14, a named paragraph or character style's own form, for
             PYB-268.
 2026-11-26  Version 13: a document holds its named styles after its sheets, and a
@@ -49,12 +50,13 @@ from pybers.addressing.reference import CellAddress
 from pybers.color.colors import Color
 from pybers.document._form import DocumentForm, SheetForm, TableEntry
 from pybers.interchange._tree import jsonFormConst
+from pybers.style.dependents import FontDependents
 from pybers.style.typography import CharacterStyleNamed, ParagraphStyleNamed
 from pybers.table._form import TableForm
 from pybers.typeface.typefaces import Typefaces
 
 # Any change to the form's shape is a new version, recorded in `docs/decisions.md`.
-jsonFormVersion: Final[int] = 14
+jsonFormVersion: Final[int] = 15
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,10 +140,18 @@ class CharacterStyleJsonForm:
     characterStyle: CharacterStyleNamed
 
 
+@dataclass(frozen=True, slots=True)
+class FontDependentsJsonForm:
+    """One font a document's styles state, and the parts relying on it."""
+
+    jsonFormVersion: int = field(metadata={jsonFormConst: jsonFormVersion})
+    fontDependents: FontDependents
+
+
 type JsonForm = (
     DocumentJsonForm | SheetJsonForm | TableJsonForm | RangeJsonForm | CellJsonForm
     | ColorJsonForm | TypefacesJsonForm | ParagraphStyleJsonForm
-    | CharacterStyleJsonForm
+    | CharacterStyleJsonForm | FontDependentsJsonForm
 )
 
 __all__ = [
@@ -149,6 +159,7 @@ __all__ = [
     "CharacterStyleJsonForm",
     "ColorJsonForm",
     "DocumentJsonForm",
+    "FontDependentsJsonForm",
     "TypefacesJsonForm",
     "JsonForm",
     "ParagraphStyleJsonForm",

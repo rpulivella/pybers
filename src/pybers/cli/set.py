@@ -92,7 +92,8 @@ def printCellChanges(
         for reference in dict.fromkeys(each.reference for each in changes.changes)
         if reference.table is not None
     ]
-    printResult([*shown, *parts], outputFormat, formatShownParts)
+    printResult([*shown, *parts], outputFormat,
+                lambda each: formatShownParts(each, document))
     for skip in changes.skipped:
         statusConsole.print(formatSkip(skip))
 

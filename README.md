@@ -99,6 +99,13 @@ pybers rename report.numbers "@character-style::Book Title" "Title Italic"
 pybers remove report.numbers "@paragraph-style::Old Body" --replacement Body
 ```
 
+`pybers show` prints each style's dependents, every cell, run of text and style relying on it, and `@font` shows each font the document's styles state, with its dependents, so a person learns where a font is used before replacing it:
+
+```bash
+pybers show report.numbers "@font"                         # every font, each with its dependents
+pybers show report.numbers "@font::AvenirNext-DemiBold"    # one font
+```
+
 A format applies to every cell a range holds, an empty one included, as Numbers keeps it for whatever is typed in later. A formula takes its format whatever its result, and Numbers shows it whenever the result is of the format's kind. pybers sets each family the Data Format menu offers as its own ticket adds it, so for now a format is Automatic or the family Automatic picks for the value, and a control can be removed but not yet given. Anything else is refused by name before anything is written.
 
 A date is stored as wall-clock time, as Numbers stores it. One given with an offset, such as `2026-10-20T16:00Z`, is written as the time it was in the zone pybers is running in, or in the zone `--time-zone America/New_York` specifies.
@@ -523,7 +530,12 @@ document.paragraphStyleRemove("Old Body", replacement="Body")
 document.save()
 ```
 
-A created paragraph style copies each property it leaves None from `source`, and Numbers lists it in its paragraph menu. A style in use is removed only with a `replacement`, which every part using it then takes. A name several styles carry, such as the six `Table Title 1` styles a Numbers theme holds, is refused, since it specifies none of them. `pybers.parseParagraphStyle` and `pybers.parseCharacterStyle` read the declarations `pybers show` prints, and `pybers.formatTextStyle` writes them.
+A created paragraph style copies each property it leaves None from `source`, and Numbers lists it in its paragraph menu. A style in use is removed only with a `replacement`, which every part using it then takes. A name several styles carry, such as the six `Table Title 1` styles a Numbers theme holds, is refused, since it specifies none of them. `pybers.parseParagraphStyle` and `pybers.parseCharacterStyle` read the declarations `pybers show` prints, and `pybers.formatTextStyle` writes them. `document.dependentsFind` returns every part relying on a named style or a font, each a typed `PartDependent`:
+
+```python
+for font in document.select("@font"):
+    print(font, pybers.formatPartDependents(document.dependentsFind(font)))
+```
 
 ### Colors
 
@@ -573,6 +585,7 @@ One selector syntax reaches any sheet, table, range or cell, in the library, at 
 | `Budget::Q*:not(Q4)::B:nth-row(2n):not(:empty)` | Every second row of column `B` holding something, in each quarter but the fourth |
 | `Budget::*, Notes::Table 1` | Several selectors at once |
 | `@paragraph-style::Body`, `@character-style::*[listed=no]` | A named style, and every character style no menu lists |
+| `@font`, `@font::Avenir*` | Every font the document's styles state, and those whose PostScript names start with `Avenir` |
 
 A condition reads what pybers models, `[kind=duration]`, `[format=currency]`, `[control=slider]` or `[conditional]`, and a pseudo-class a cell's state or place: `:empty`, `:formula`, `:merged`, `:header`, `:footer`, `:nth-row(2n+1)` and `:nth-column(3n)`. A backslash takes a character literally, so a sheet named `Q3, draft` is `Q3\, draft`. `document.select`, `sheet.select` and `table.select` read a selector relative to their owner, as a path is read, and return a tuple of references, changing nothing:
 

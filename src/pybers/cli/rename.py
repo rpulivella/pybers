@@ -85,7 +85,8 @@ def runRename(
         if target is not None and change.changed:
             document.save(target, onProgress=onProgress)
     shown: list[ShownPart] = [change.after]
-    printResult(shown, outputFormat, formatShownParts)
+    printResult(shown, outputFormat,
+                lambda each: formatShownParts(each, document))
     statusConsole.print(
         composeOutcome(change.changed, target, f"already named {renamed}")
     )

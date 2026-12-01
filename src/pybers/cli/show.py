@@ -10,6 +10,8 @@ JSON is always an array of those forms, which `parseJsonForm` reads back.
 `tests/test_cli_show.py` fails when the form gains a field this command does not print.
 
 UPDATES
+2026-12-01  A named style prints its dependents, and `@font` shows each font with
+            its dependents, for PYB-268.
 2026-12-01  A named style prints by its reference, and a selector shows the
             named styles it matches, for PYB-268.
 2026-11-26  A document prints its named styles, each font as the fewest
@@ -210,8 +212,17 @@ def findStyleReference(named: NamedStyle) -> pybers.NamedStyleReference:
     return pybers.NamedStyleReference(kind, named.name)
 
 
-def formatNamedStyle(named: NamedStyle) -> Group:
-    """Return a named style's line, badged when unlisted, then its declarations."""
+def formatDependents(dependents: Sequence[pybers.PartDependent]) -> RenderableType:
+    """Return a part's dependents under `Dependents:`, one per line, or none."""
+    if not dependents:
+        return formatFields(childIndent, ("Dependents", "none"))
+    return formatListed(
+        "Dependents", pybers.formatPartDependents(dependents), childIndent
+    )
+
+
+def formatNamedStyle(named: NamedStyle, document: pybers.Document) -> Group:
+    """Return a named style's line, its declarations and its dependents."""
     declarations = pybers.formatTextStyle(named.properties, readShownTypefaces())
     badge = None if named.listed else formatBadge("unlisted", BadgeLevel.INFO)
     label = (
@@ -222,7 +233,26 @@ def formatNamedStyle(named: NamedStyle) -> Group:
         formatSegments(0, label, str(findStyleReference(named)), badge=badge),
         formatListed("Properties", declarations, childIndent) if declarations
         else formatFields(childIndent, ("Properties", "none")),
+        formatDependents(document.dependentsFind(findStyleReference(named))),
     )
+
+
+def formatFontDependents(shown: pybers.FontDependents) -> Group:
+    """Return a font's line, its fields as `show typefaces` prints them, dependents."""
+    font = readShownTypefaces().font(postScriptName=shown.font)
+    reference = str(pybers.FontReference(shown.font))
+    if font is None:
+        line = formatSegments(
+            0, "Font", reference, badge=formatBadge("unknown", BadgeLevel.WARNING)
+        )
+    else:
+        line = formatSegments(0, "Font", reference).append(fieldGap).append_text(
+            formatFields(
+                0, ("Typeface", font.typeface), ("Weight", str(font.weight)),
+                ("Slant", font.slant.value), ("Source", font.source.value),
+            )
+        )
+    return Group(line, formatDependents(shown.dependents))
 
 
 def formatDocument(document: pybers.Document) -> Group:
@@ -236,7 +266,7 @@ def formatDocument(document: pybers.Document) -> Group:
     ordered = sorted(named, key=lambda each: not each.listed)
     parts = [
         *(formatSheet(each) for each in document.sheets),
-        *(formatNamedStyle(each) for each in ordered),
+        *(formatNamedStyle(each, document) for each in ordered),
     ]
     locale = document.localeIdentifier
     return Group(formatLine("Locale", locale or "none"), *listChildren(parts))
@@ -255,7 +285,10 @@ def formatPart(part: DocumentPart) -> RenderableType:
             return formatCell(part)
 
 
-type ShownPart = DocumentPart | NamedStyle | tuple[pybers.Table, pybers.CellRange]
+type ShownPart = (
+    DocumentPart | NamedStyle | pybers.FontDependents
+    | tuple[pybers.Table, pybers.CellRange]
+)
 
 
 def findPart(document: pybers.Document, match: pybers.SelectionMatch) -> ShownPart:
@@ -276,23 +309,27 @@ def findPart(document: pybers.Document, match: pybers.SelectionMatch) -> ShownPa
                 else document.styles.characterStyles
             )
             return next(each for each in styles if each.name == name)
+        case pybers.FontReference(postScriptName=font):
+            return pybers.FontDependents(font, document.dependentsFind(match))
         case _:
             pass
     raise AssertionError(f"The match {match!r} belongs to no table.")
 
 
-def formatShownPart(part: ShownPart) -> RenderableType:
+def formatShownPart(part: ShownPart, document: pybers.Document) -> RenderableType:
     """Return one part as `show` prints it alone, a range as its narrowed table."""
     if isinstance(part, tuple):
         return formatRange(*part)
     if isinstance(part, pybers.ParagraphStyleNamed | pybers.CharacterStyleNamed):
-        return formatNamedStyle(part)
+        return formatNamedStyle(part, document)
+    if isinstance(part, pybers.FontDependents):
+        return formatFontDependents(part)
     return formatPart(part)
 
 
-def formatShownParts(parts: list[ShownPart]) -> Group:
+def formatShownParts(parts: list[ShownPart], document: pybers.Document) -> Group:
     """Return each part as it prints alone, a blank line between each."""
-    return formatParts([formatShownPart(part) for part in parts])
+    return formatParts([formatShownPart(part, document) for part in parts])
 
 
 def formatFont(font: pybers.TypefaceFont) -> Text:
@@ -371,6 +408,6 @@ def runShow(
             printResult(document, outputFormat, formatPart)
             return
         parts = [findPart(document, each) for each in document.select(selector)]
-    printResult(parts, outputFormat, formatShownParts)
+    printResult(parts, outputFormat, lambda shown: formatShownParts(shown, document))
 
 __all__ = ["runShow"]

@@ -112,7 +112,8 @@ def runAdd(
         if target is not None:
             document.save(target, onProgress=onProgress)
     shown: list[ShownPart] = [added]
-    printResult(shown, outputFormat, formatShownParts)
+    printResult(shown, outputFormat,
+                lambda each: formatShownParts(each, document))
     statusConsole.print(composeOutcome(True, target, ""))
 
 

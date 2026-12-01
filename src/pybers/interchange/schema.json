@@ -29,6 +29,9 @@
     },
     {
       "$ref": "#/$defs/CharacterStyleJsonForm"
+    },
+    {
+      "$ref": "#/$defs/FontDependentsJsonForm"
     }
   ],
   "$defs": {
@@ -818,7 +821,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 14
+          "const": 15
         },
         "sheetName": {
           "anyOf": [
@@ -1105,7 +1108,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 14
+          "const": 15
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1171,7 +1174,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 14
+          "const": 15
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1261,7 +1264,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 14
+          "const": 15
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1329,6 +1332,57 @@
       },
       "required": [
         "fillType"
+      ],
+      "additionalProperties": false
+    },
+    "FontDependents": {
+      "type": "object",
+      "description": "A font a document's styles state, by its PostScript name, and its dependents.",
+      "properties": {
+        "font": {
+          "type": "string"
+        },
+        "dependents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PartDependent"
+          }
+        }
+      },
+      "required": [
+        "font",
+        "dependents"
+      ],
+      "additionalProperties": false
+    },
+    "FontDependentsJsonForm": {
+      "type": "object",
+      "description": "One font a document's styles state, and the parts relying on it.",
+      "properties": {
+        "jsonFormVersion": {
+          "type": "integer",
+          "const": 15
+        },
+        "fontDependents": {
+          "$ref": "#/$defs/FontDependents"
+        }
+      },
+      "required": [
+        "jsonFormVersion",
+        "fontDependents"
+      ],
+      "additionalProperties": false
+    },
+    "FontReference": {
+      "type": "object",
+      "description": "A font a document's styles state, by PostScript name, `@font::Avenir-Book`.",
+      "properties": {
+        "postScriptName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "postScriptName"
       ],
       "additionalProperties": false
     },
@@ -1632,6 +1686,29 @@
       ],
       "additionalProperties": false
     },
+    "NamedStyleKind": {
+      "enum": [
+        "paragraph-style",
+        "character-style"
+      ]
+    },
+    "NamedStyleReference": {
+      "type": "object",
+      "description": "A named style, by its kind and its name, `@paragraph-style::Body`.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/NamedStyleKind"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "additionalProperties": false
+    },
     "ParagraphStyle": {
       "type": "object",
       "description": "The paragraph and character properties a paragraph style states.",
@@ -1758,7 +1835,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 14
+          "const": 15
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -1791,6 +1868,72 @@
       ],
       "additionalProperties": false
     },
+    "PartDependent": {
+      "type": "object",
+      "description": "One part relying on a named style or a font.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/PartDependentKind"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SheetReference"
+            },
+            {
+              "$ref": "#/$defs/TableReference"
+            },
+            {
+              "type": "string",
+              "examples": [
+                "Sheet 1::Table 1::$B$3"
+              ]
+            },
+            {
+              "type": "string",
+              "examples": [
+                "B3:D9"
+              ]
+            },
+            {
+              "$ref": "#/$defs/NamedStyleReference"
+            },
+            {
+              "$ref": "#/$defs/FontReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "excerpt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "PartDependentKind": {
+      "enum": [
+        "named-style",
+        "cell",
+        "text-run",
+        "table",
+        "table-preset",
+        "theme",
+        "text-box",
+        "unreadable"
+      ]
+    },
     "PartSkip": {
       "type": "object",
       "description": "A part a call matched and left as it was, and why, as a short phrase.",
@@ -1814,7 +1957,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 14
+          "const": 15
         },
         "sheetName": {
           "anyOf": [
@@ -1877,7 +2020,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 14
+          "const": 15
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -1893,6 +2036,19 @@
         "jsonFormVersion",
         "sheet",
         "documentTables"
+      ],
+      "additionalProperties": false
+    },
+    "SheetReference": {
+      "type": "object",
+      "description": "A sheet, by its name.",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
       ],
       "additionalProperties": false
     },
@@ -2220,7 +2376,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 14
+          "const": 15
         },
         "sheetName": {
           "anyOf": [
@@ -2271,6 +2427,29 @@
       "required": [
         "visible",
         "stroke"
+      ],
+      "additionalProperties": false
+    },
+    "TableReference": {
+      "type": "object",
+      "description": "A table, by its name, and by its sheet's when another sheet shares the name.",
+      "properties": {
+        "sheet": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SheetReference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
       ],
       "additionalProperties": false
     },
@@ -2478,7 +2657,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 14
+          "const": 15
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

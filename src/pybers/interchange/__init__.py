@@ -14,6 +14,7 @@ and this package owns only the mechanism, so a feature adding a field adds no co
 here.
 
 UPDATES
+2026-12-01  A font's dependents write their own form and read back, for PYB-268.
 2026-12-01  A named style writes its own form and reads back, for PYB-268.
 2026-11-24  Typefaces write their form and read back, for PYB-318.
 2026-11-24  Typefaces write their form, the version once, and read back, for PYB-315.
@@ -53,6 +54,7 @@ lazy from pybers.interchange._envelope import (
     CharacterStyleJsonForm,
     ColorJsonForm,
     DocumentJsonForm,
+    FontDependentsJsonForm,
     JsonForm,
     ParagraphStyleJsonForm,
     RangeJsonForm,
@@ -64,6 +66,7 @@ lazy from pybers.interchange._envelope import (
 lazy from pybers.interchange._jsontext import readJsonText, writeJsonText
 lazy from pybers.interchange._leaves import JsonFormError, Tree, composeFormRefusal
 lazy from pybers.interchange._tree import decodeTree, encodeTree
+lazy from pybers.style.dependents import FontDependents
 lazy from pybers.style.typography import CharacterStyleNamed, ParagraphStyleNamed
 lazy from pybers.table._form import buildTableForm
 lazy from pybers.table.cell import Cell
@@ -82,7 +85,7 @@ def formatJsonForm(subject: object, extent: CellRangeLike | None = None) -> str:
 
 type JsonFormPart = (
     Document | Sheet | Table | tuple[Cell, ...] | Cell | Color | Typefaces
-    | ParagraphStyleNamed | CharacterStyleNamed
+    | ParagraphStyleNamed | CharacterStyleNamed | FontDependents
 )
 
 
@@ -139,6 +142,8 @@ def buildFormPart(tree: Tree, path: str) -> JsonFormPart:
             return named
         case CharacterStyleJsonForm(characterStyle=named):
             return named
+        case FontDependentsJsonForm(fontDependents=dependents):
+            return dependents
         case _:
             raise composeFormRefusal(path, "holds no part of a document")
 
@@ -159,6 +164,8 @@ def buildJsonForm(subject: object, extent: CellRangeLike | None) -> object:
             return ParagraphStyleJsonForm(jsonFormVersion, subject)
         case CharacterStyleNamed():
             return CharacterStyleJsonForm(jsonFormVersion, subject)
+        case FontDependents():
+            return FontDependentsJsonForm(jsonFormVersion, subject)
         case list():
             return [
                 buildJsonForm(*each) if isinstance(each, tuple)
