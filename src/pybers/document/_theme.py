@@ -14,6 +14,8 @@ Measured 2026-11-03 and 2026-11-16 in findings-10-creation.md.
 Private. The document feature's archive half, reached by document creation.
 
 UPDATES
+2026-12-01  `Default` states the font, size, color, line spacing and indents
+            `pybers-base` states, for PYB-268.
 2026-11-30  The character preset is `None`, and `Link` is keyed but unlisted, as
             in Numbers' own themes, for PYB-268.
 2026-11-26  `readCreatedStyles` introduced, for PYB-268.
@@ -87,6 +89,13 @@ listStyleKey: str = "text-0-liststyle-None"
 sheetStyleKey: str = "sheet-0-sheetStyle"
 dropCapStyleKey: str = "drop-cap-style-default"
 defaultParagraphKey: str = "paragraph-style-default"
+# What `Default` states as `pybers-base` does: font, size, color, spacing and indents.
+defaultCharacterFields: tuple[str, ...] = (
+    "font_name", "font_size", "font_color", "tsd_fill",
+)
+defaultParagraphFields: tuple[str, ...] = (
+    "line_spacing", "first_line_indent", "left_indent", "right_indent",
+)
 
 # The lengths of the chart preset's lists in Numbers' Blank theme, kept in case a chart
 # reaches an entry by position.
@@ -179,6 +188,20 @@ def composeKeyedStyle(
         # Numbers clears it on opening, measured 2026-11-16.
         paragraph = cast(tswp.ParagraphStyleArchive, style)
         paragraph.para_properties.show_in_bookmarks_list = False
+        # Text with no style of its own then looks like text in a pybers table.
+        reset = composeResetText(stylesheet, 0)
+        copied: tuple[tuple[Message, Message, tuple[str, ...]], ...] = (
+            (paragraph.char_properties, reset.char_properties, defaultCharacterFields),
+            (paragraph.para_properties, reset.para_properties, defaultParagraphFields),
+        )
+        for stated, stating, names in copied:
+            for name in names:
+                value = getattr(stating, name)
+                if isinstance(value, Message):
+                    getattr(stated, name).CopyFrom(value)
+                else:
+                    setattr(stated, name, value)
+
     references = cast(tuple[tuple[tuple[str, ...], str], ...], entry["references"])
     for path, target in references:
         holder: Any = style

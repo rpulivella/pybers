@@ -169,3 +169,24 @@ def testNamedStyleFormReadsBackEqual(
 def testArrayOfStyleFormsReadsBackAsEachStyle() -> None:
     shown = [findParagraphStyle(base, "Body"), findCharacterStyle(base, "Gray")]
     assert pybers.parseJsonForm(pybers.formatJsonForm(shown)) == shown
+
+
+def testCreatedDefaultStatesWhatPybersBaseStates() -> None:
+    created = {each.name: each.properties for each in pybers.create("en_US")
+               .styles.paragraphStyles}
+    default, base = created["Default"], created["pybers-base"]
+    assert [
+        (getattr(default, name), getattr(base, name)) for name in (
+            "font", "fontSize", "textColor", "lineHeight", "indentFirstLine",
+            "indentLeft", "indentRight",
+        ) if getattr(default, name) != getattr(base, name)
+    ] == []
+
+
+def testNumbersKeepsWhatACreatedDefaultStates() -> None:
+    saved = pybers.open(findDocumentPath("99b-created-document-saved-unedited"))
+    default = findParagraphStyle(saved, "Default").properties
+    assert (default.font, default.lineHeight) == (
+        "AvenirNext-Regular",
+        pybers.TextLineHeight(pybers.TextLineHeightMode.EXACTLY, Decimal("15.5")),
+    )
