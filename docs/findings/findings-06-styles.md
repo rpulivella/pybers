@@ -589,6 +589,10 @@ inspector shows `Body*`. The bold `Fixture Para` stated is gone. A delete theref
 the deleted style for its replacement wherever it is referenced, as a cell's style or as a
 variation's parent, and each variation keeps exactly its own overrides.
 
+### A style's name is case-sensitive
+
+`105j` creates a paragraph style named `body` in a document holding `Body`. Numbers accepts it, and its paragraph menu lists both, so two styles of one kind may differ in case alone, and a name specifies a style only with its case.
+
 ### A character style made from selected text captures its font
 
 `Fixture Char` in `105`, made after Format > Font > Italic on Helvetica Neue text, states
