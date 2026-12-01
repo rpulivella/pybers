@@ -6,8 +6,8 @@ A line is `label: value`, and a count's noun agrees with it in number.
 See `docs/cli-design.md`.
 
 UPDATES
-2026-11-26  A part's line and a tree's node each take a badge after the name, for
-            PYB-268.
+2026-11-26  A part's line and a tree node take an optional badge after the name,
+            for PYB-268.
 2026-11-24  `composeOutcome` and `formatSkip`, the outcome of a write and a part it
             skipped, for PYB-319.
 2026-11-24  A part's line, a line of fields and the blank line between parts, moved
@@ -75,9 +75,9 @@ def formatYesNo(flag: bool) -> str:
 def formatSegments(
     indent: int, label: str, name: str, *segments: str, badge: Text | None = None
 ) -> Text:
-    """Return a part's line: its label, name and badge, then each segment holding one.
+    """Return a part's line: its label, its name, an optional badge, then segments.
 
-    An empty segment is left out, so a count of zero or an empty list never prints.
+    An empty segment is omitted, so a zero count or an empty list prints nothing.
     """
     # A part's own label is full weight, as the tree in `check` draws one.
     shown = Text.assemble(" " * indent, (f"{label}: ", "value"), (name, "identifier"))
@@ -140,7 +140,7 @@ def formatTree(root: Text) -> TreeCompact:
 def formatTreeNode(
     name: str, value: str | None = None, *, badge: Text | None = None
 ) -> Text:
-    """Return a tree's node: its name and badge, and what describes it after a colon."""
+    """Return a tree node: its name, an optional badge, then a description."""
     shown = Text(name, "value")
     if badge is not None:
         shown.append(" ").append_text(badge)

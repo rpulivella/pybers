@@ -7,8 +7,8 @@ property is None while the cell inherits it from its table. Frozen, because Numb
 shares one style among every cell styled alike.
 
 UPDATES
-2026-11-28  A padding given as an int is held as its Decimal, so a script's type
-            checker accepts the int its check always did, for PYB-268.
+2026-11-28  A padding accepts an int, held as a Decimal, so a script's type
+            checker accepts what the runtime check always did, for PYB-268.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
 2026-11-19  `CellStyleProperty`, each property by its CSS name, and
             `updateCellStyles`, moved from the table's archive half, and
@@ -86,7 +86,7 @@ class CellStyle:
         verticalAlign: CellStyleVerticalAlign | None = None,
         textWrap: CellStyleTextWrap | None = None,
     ) -> None:
-        """Hold a box's properties, a padding given as an int held as its Decimal."""
+        """Hold a box's properties, converting an int padding to a Decimal."""
         if isinstance(padding, int) and not isinstance(padding, bool):
             padding = Decimal(padding)
         object.__setattr__(self, "background", background)

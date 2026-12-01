@@ -10,8 +10,8 @@ JSON is always an array of those forms, which `parseJsonForm` reads back.
 `tests/test_cli_show.py` fails when the form gains a field this command does not print.
 
 UPDATES
-2026-11-26  A document prints its named paragraph and character styles, each
-            font as the fewest declarations that choose it, for PYB-268.
+2026-11-26  A document prints its named styles, each font as the fewest
+            declarations that identify it, for PYB-268.
 2026-11-26  A folder of font files as FILE shows its fonts, for PYB-268.
 2026-11-24  Progress shows on stderr while a document or the typefaces are read,
             and each font file skipped is composed, for PYB-319.
@@ -194,7 +194,7 @@ type NamedStyle = pybers.ParagraphStyleNamed | pybers.CharacterStyleNamed
 def formatNamedStyle(
     label: str, named: NamedStyle, typefaces: pybers.Typefaces
 ) -> Group:
-    """Return a named style's line, badged where it is unlisted, then its CSS."""
+    """Return a named style's line, badged when unlisted, then its declarations."""
     declarations = pybers.formatTextStyle(named.properties, typefaces)
     badge = None if named.listed else formatBadge("unlisted", BadgeLevel.INFO)
     return Group(
@@ -205,10 +205,10 @@ def formatNamedStyle(
 
 
 def formatDocument(document: pybers.Document) -> Group:
-    """Return a document's locale, each sheet, then its named styles, as its JSON.
+    """Return a document's locale, sheets and named styles, in its JSON form's order.
 
-    Every style Numbers lists comes first, paragraph then character, then every one
-    it does not.
+    Listed paragraph styles print first, then listed character styles, then every
+    unlisted style.
     """
     with showProgress() as onProgress:
         typefaces = pybers.openTypefaces(onProgress=onProgress)
@@ -296,7 +296,7 @@ def formatFonts(fonts: Sequence[pybers.TypefaceFont]) -> Group:
 
 
 def isFontPath(path: Path) -> bool:
-    """Return whether FILE is a font file or a folder of them, never a package."""
+    """Return whether FILE is a font file, or a folder that is no `.numbers` package."""
     suffix = path.suffix.lower()
     return suffix in pybers.fontSuffixes or (path.is_dir() and suffix != ".numbers")
 

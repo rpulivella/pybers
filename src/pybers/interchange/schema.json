@@ -1031,7 +1031,7 @@
     },
     "CharacterStyle": {
       "type": "object",
-      "description": "What a character style states about a run of text, nothing it inherits.",
+      "description": "The properties a character style states for a run of text, never inherited ones.",
       "properties": {
         "font": {
           "anyOf": [
@@ -1251,7 +1251,7 @@
     },
     "DocumentStyles": {
       "type": "object",
-      "description": "The named paragraph and character styles a document keeps, each in file order.",
+      "description": "A document's named paragraph and character styles, each in stylesheet order.",
       "properties": {
         "paragraphStyles": {
           "type": "array",
@@ -1610,7 +1610,7 @@
     },
     "ParagraphStyle": {
       "type": "object",
-      "description": "What a paragraph style states, its character properties and its paragraph's.",
+      "description": "The paragraph and character properties a paragraph style states.",
       "properties": {
         "font": {
           "anyOf": [
@@ -2328,7 +2328,7 @@
     },
     "TextLineHeight": {
       "type": "object",
-      "description": "A paragraph's line spacing: a multiple of the font's lines, or points.",
+      "description": "A paragraph's line spacing: its mode, and an amount in lines or in points.",
       "properties": {
         "mode": {
           "$ref": "#/$defs/TextLineHeightMode"

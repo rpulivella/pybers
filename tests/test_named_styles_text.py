@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """\
-A text style's text form, each font as the fewest declarations that choose it.
+A text style's CSS text form, each font as the fewest declarations identifying it.
 
 UPDATES
 2026-11-26  Written for PYB-268.

@@ -37,8 +37,8 @@ A document is a tree of mutable owners, and everything a caller holds as a value
 | `TableStyleChange` | What setting a table's lines did: the lines it drew before and after | Frozen |
 | `DocumentStyles` | A document's named paragraph and character styles, `document.styles` | Frozen |
 | `ParagraphStyleNamed`, `CharacterStyleNamed` | A named style: its name, the properties it states, and whether Numbers lists it in its style menu | Frozen |
-| `ParagraphStyle`, `CharacterStyle` | What a paragraph or character style states, a property None where the text beneath decides. A paragraph style carries every character property beside its own, and a property pybers does not yet name is kept by its archive field name | Frozen |
-| `Typefaces` | The fonts of the typefaces pybers knows, or a font file's or a folder's, selected as a document's parts are, and each font file it skipped | Frozen |
+| `ParagraphStyle`, `CharacterStyle` | The properties a paragraph or character style states, None where the text beneath decides. A paragraph style also holds every character property, and a property pybers does not model is kept by its archive field name | Frozen |
+| `Typefaces` | The fonts pybers knows, or the fonts of a font file or folder, selected as a document's parts are, with each font file it skipped | Frozen |
 | `TypefaceFont` | One font: its typeface, its name, its PostScript name, its weight, its `TypefaceSlant` and its `TypefaceSource`, the catalog, this machine or a font file | Frozen |
 | `Formula` | A formula's tree of nodes, turned into text only on request | Frozen |
 | `CellAddress` | Where a cell is in any table: a row and a column, counted from one, with no table and no `$` | Frozen |
@@ -131,7 +131,7 @@ A `Color` specifies its space and always includes an alpha (opacity). pybers doe
 
 ## Typefaces
 
-A style names a font by its PostScript name, and a script finds that name before it writes the style. `pybers.openTypefaces()` returns the typefaces pybers knows, the catalog it ships and the fonts installed on the machine running it, and `pybers.openTypefaces(path)` the fonts of a font file, or of every font file in a folder. `typefaces.select(selector)` returns every `TypefaceFont` a selector matches, as `document.select` does, through the typefaces selector that [the command-line design](cli-design.md#typefaces) defines. `typefaces.font("Avenir Next", weight=600)` returns the one font a typeface, a weight and a slant specify, and refuses one the typeface lacks, listing the fonts it has, since Numbers would silently draw another of its fonts, an upright one for a missing italic. `typefaces.font(postScriptName="BrandSans-Semibold")` returns the font pybers knows by that name, or `None` when neither the catalog nor this machine knows it, since a style holds only the name and needs no font to write it.
+A style stores its font as a PostScript name, and a script finds that name before it writes the style. `pybers.openTypefaces()` returns the typefaces pybers knows, the catalog it ships and the fonts installed on the machine running it. `pybers.openTypefaces(path)` returns the fonts of one font file, or of every font file in a folder. `typefaces.select(selector)` returns every `TypefaceFont` a selector matches, as `document.select` does, through the typefaces selector that [the command-line design](cli-design.md#typefaces) defines. `typefaces.font("Avenir Next", weight=600)` returns the one font a typeface, a weight and a slant specify. It refuses a weight or slant the typeface lacks and lists the fonts it has, because Numbers would silently draw a different font, such as an upright one for a missing italic. `typefaces.font(postScriptName="BrandSans-Semibold")` returns the font pybers knows by that name, or `None` when neither the catalog nor this machine knows it, since a style holds only the name and needs no font to write it.
 
 ## Lines
 

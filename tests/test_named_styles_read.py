@@ -37,12 +37,12 @@ base = pybers.open(findDocumentPath("105-named-styles-base"))
 
 
 def findParagraphStyle(document: pybers.Document, name: str) -> ParagraphStyleNamed:
-    """Return the one named paragraph style a document holds by that name."""
+    """Return the document's named paragraph style with this name."""
     return next(each for each in document.styles.paragraphStyles if each.name == name)
 
 
 def findCharacterStyle(document: pybers.Document, name: str) -> CharacterStyleNamed:
-    """Return the one named character style a document holds by that name."""
+    """Return the document's named character style with this name."""
     return next(each for each in document.styles.characterStyles if each.name == name)
 
 

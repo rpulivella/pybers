@@ -1190,7 +1190,7 @@ confirmedBeforeCreation: str = (
 
 # ── 268: named paragraph and character styles ──────────────────────────────
 
-# Each named style the golden creates, and the declarations stating it.
+# Each named style the golden creates, with the declarations it states.
 namedStyleCases: tuple[tuple[str, str, str], ...] = (
     ("paragraph", "Heading Fira",
      "font-family: Fira Sans; font-weight: 600; font-size: 18pt; text-align: center; "
@@ -1202,7 +1202,8 @@ namedStyleCases: tuple[tuple[str, str, str], ...] = (
 def addNamedStyles(document: pybers.Document) -> None:
     """Create a paragraph and a character style, each labeled by what it states.
 
-    The paragraph style copies `pybers-base`, so both of Numbers' style menus list one.
+    The paragraph style copies `pybers-base`, so each of Numbers' style menus lists
+    one new style.
     """
     typefaces = pybers.openTypefaces(firaSansDirectory)
     table = document.sheet().tableAdd("Styles", rows=2, cols=len(namedStyleCases) + 1)
@@ -1224,7 +1225,7 @@ def addNamedStyles(document: pybers.Document) -> None:
     table.cell(pybers.CellAddress(1, len(namedStyleCases) + 1)).value = "empty"
 
 
-# Each edit the golden makes to a named style, and what Numbers should then show.
+# Each edit the golden makes to a named style, with what Numbers should show.
 namedStyleEdits: tuple[tuple[str, str], ...] = (
     ("pybers-base updated", "text-color: #c0392bff; font-size: 13pt, so every cell "
      "of this table draws red at 13pt"),
@@ -1238,7 +1239,7 @@ namedStyleEdits: tuple[tuple[str, str], ...] = (
 def editNamedStyles(document: pybers.Document) -> None:
     """Update the style every created table's text uses, and rename two created ones.
 
-    Numbers should restyle every cell without a write to any of them.
+    Numbers should restyle every cell, though no cell is written.
     """
     typefaces = pybers.openTypefaces(firaSansDirectory)
     columns = len(namedStyleEdits) + 1

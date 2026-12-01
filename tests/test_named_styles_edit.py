@@ -30,13 +30,13 @@ from pybers._persistence.index import ArchiveIndex
 
 
 def openBase(tmp_path: Path) -> tuple[pybers.Document, Path]:
-    """Return a working copy of 105 opened, and where it is."""
+    """Return a working copy of 105, opened, and its path."""
     working = copyDocument("105-named-styles-base", tmp_path)
     return pybers.open(working), working
 
 
 def findParagraph(document: pybers.Document, name: str) -> pybers.ParagraphStyleNamed:
-    """Return the named paragraph style a document holds by that name."""
+    """Return the document's named paragraph style with this name."""
     return next(each for each in document.styles.paragraphStyles if each.name == name)
 
 
@@ -123,7 +123,7 @@ def testRenameToTheSameNameReportsNoChange(tmp_path: Path) -> None:
 def testRenameToANameTheKindHoldsIsRefused(tmp_path: Path) -> None:
     document, _ = openBase(tmp_path)
     before = document.styles
-    with pytest.raises(pybers.WriteError, match="'Title' is held by a paragraph"):
+    with pytest.raises(pybers.WriteError, match="'Title' is taken by another"):
         document.paragraphStyleRename("Body", "Title")
     assert document.styles == before
 

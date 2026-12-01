@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 """\
-A text style's properties, and the named paragraph and character styles of a document.
+The properties of a text style, and a document's named paragraph and character styles.
 
 `ParagraphStyle` and `CharacterStyle` hold what a style states, as `CellStyle` does for
-a box, so a property is None while the style leaves it to the text beneath. A paragraph
-style carries every character property beside its own, since Numbers stores both on
-one archive, and both share one base so the two never drift. Every property Numbers
-stores that pybers does not yet name is carried by its archive field name, as protobuf
-text, so it survives and shows rather than being dropped (findings-04-text.md).
+a cell's box, and a property is None when the style leaves it to the text beneath.
+Numbers stores a paragraph style's character properties on the same archive as its
+paragraph properties, so `ParagraphStyle` holds both, and the two classes share one base
+so their character properties cannot diverge. A stored property pybers does not model
+is kept as protobuf text under its archive field name, so it survives a round trip and
+appears in the JSON form (findings-04-text.md).
 
 UPDATES
 2026-12-01  A font of weight 590 or more implies the bold flag, as Numbers sets it,
             for PYB-268.
 2026-11-30  `ParagraphStyleChange` and `CharacterStyleChange`, for PYB-268.
-2026-11-30  `lineHeight`, a paragraph's line spacing, for PYB-268.
-2026-11-30  `font` takes a `TypefaceFont`, a named style carries its archive and its
-            override count, for PYB-268.
+2026-11-30  `lineHeight` introduced, a paragraph's line spacing, for PYB-268.
+2026-11-30  `font` accepts a `TypefaceFont`, and a named style holds its archive and
+            its override count, for PYB-268.
 2026-11-26  Written for PYB-268.
 """
 from __future__ import annotations
@@ -37,10 +38,10 @@ from pybers.typeface.fonts import TypefaceFont, TypefaceSlant
 
 
 class TypefaceWeight(StrEnum):
-    """The weight a style asks of its font's typeface, as CSS's two keywords name it.
+    """The bold flag a text style sets, named by CSS's two weight keywords.
 
-    `bold` draws the typeface's own Bold, whatever weight the font is, as Numbers
-    measured in 107-font-bold-italic.
+    `bold` makes Numbers draw the typeface's own Bold font, whatever the weight of
+    the stored font (107-font-bold-italic).
     """
 
     NORMAL = "normal"
@@ -48,7 +49,7 @@ class TypefaceWeight(StrEnum):
 
 
 class TextAlign(StrEnum):
-    """Where a paragraph's lines sit across its width; `auto` follows its content."""
+    """How a paragraph's lines align across its width; `auto` aligns by content."""
 
     AUTO = "auto"
     LEFT = "left"
@@ -58,7 +59,7 @@ class TextAlign(StrEnum):
 
 
 class TextLineHeightMode(StrEnum):
-    """How a paragraph's lines are spaced, as Numbers' Spacing menu names each way."""
+    """A line spacing mode, one for each entry in Numbers' Spacing menu."""
 
     LINES = "lines"
     EXACTLY = "exactly"
@@ -68,7 +69,7 @@ class TextLineHeightMode(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class TextLineHeight:
-    """A paragraph's line spacing: a multiple of the font's lines, or points."""
+    """A paragraph's line spacing: its mode, and an amount in lines or in points."""
 
     mode: TextLineHeightMode
     amount: Decimal
@@ -84,9 +85,10 @@ def findFontFlags(
     font: TextStyleFont | None, fontWeight: TypefaceWeight | None,
     fontSlant: TypefaceSlant | None,
 ) -> tuple[str | None, TypefaceWeight | None, TypefaceSlant | None]:
-    """Return a font's PostScript name and the flags its traits give, as Numbers does.
+    """Return a font's PostScript name, and the bold and italic flags its traits imply.
 
-    A flag the caller gave is kept, measured in 107-font-bold-italic.
+    Numbers stores those flags beside the name (107-font-bold-italic). A flag the
+    caller set is kept.
     """
     if not isinstance(font, TypefaceFont):
         return font, fontWeight, fontSlant
@@ -99,10 +101,10 @@ def findFontFlags(
 
 @dataclass(frozen=True, slots=True, init=False)
 class TextStyleBase:
-    """The character properties both kinds of text style state.
+    """The character properties paragraph and character styles share.
 
-    `font` holds a PostScript name, given as one or as a `TypefaceFont`, and
-    `archiveFields` every other stored field by name.
+    `font` holds a PostScript name, given directly or as a `TypefaceFont`.
+    `archiveFields` holds every other stored field, by its archive field name.
     """
 
     font: str | None = None
@@ -117,7 +119,8 @@ class TextStyleBase:
         fontSlant: TypefaceSlant | None, fontSize: Decimal | int | None,
         textColor: Color | None, archiveFields: frozendict[str, str],
     ) -> None:
-        """Hold the character properties, a font as its name, an int as its Decimal."""
+        """Set the character properties, holding a font by name and an int as Decimal.
+        """
         name, weight, slant = findFontFlags(font, fontWeight, fontSlant)
         if isinstance(fontSize, int) and not isinstance(fontSize, bool):
             fontSize = Decimal(fontSize)
@@ -131,7 +134,8 @@ class TextStyleBase:
 
 @dataclass(frozen=True, slots=True, init=False)
 class CharacterStyle(TextStyleBase):
-    """What a character style states about a run of text, nothing it inherits."""
+    """The properties a character style states for a run of text, never inherited ones.
+    """
 
     def __init__(
         self, *, font: TextStyleFont | None = None,
@@ -140,7 +144,7 @@ class CharacterStyle(TextStyleBase):
         fontSize: Decimal | int | None = None, textColor: Color | None = None,
         archiveFields: frozendict[str, str] = frozendict(),
     ) -> None:
-        """State a run's character properties, each None where the text decides."""
+        """Set a run's character properties; None leaves a property unstated."""
         self._characterAssign(
             font, fontWeight, fontSlant, fontSize, textColor, archiveFields
         )
@@ -148,9 +152,10 @@ class CharacterStyle(TextStyleBase):
 
 @dataclass(frozen=True, slots=True, init=False)
 class ParagraphStyle(TextStyleBase):
-    """What a paragraph style states, its character properties and its paragraph's.
+    """The paragraph and character properties a paragraph style states.
 
-    `archiveParagraphFields` carries the paragraph fields pybers does not yet name.
+    `archiveParagraphFields` holds the stored paragraph fields pybers does not
+    model.
     """
 
     textAlign: TextAlign | None = None
@@ -173,7 +178,7 @@ class ParagraphStyle(TextStyleBase):
         indentRight: Decimal | int | None = None,
         archiveParagraphFields: frozendict[str, str] = frozendict(),
     ) -> None:
-        """State a paragraph's properties, each None where the text decides."""
+        """Set a paragraph's properties; None leaves a property unstated."""
         self._characterAssign(
             font, fontWeight, fontSlant, fontSize, textColor, archiveFields
         )
@@ -193,8 +198,9 @@ class ParagraphStyle(TextStyleBase):
 class ParagraphStyleNamed:
     """A named paragraph style, and whether Numbers lists it in its style menu.
 
-    `_identifier` is its archive, None until a save creates it, and `_overrideCount`
-    the count its archive records, carried since it cannot be derived (findings-06).
+    `_identifier` is its archive, None until a save creates one. `_overrideCount` is
+    the count its archive records, kept because the properties cannot derive it
+    (findings-06).
     """
 
     name: str
@@ -208,8 +214,7 @@ class ParagraphStyleNamed:
 class CharacterStyleNamed:
     """A named character style, and whether Numbers lists it in its style menu.
 
-    `_identifier` and `_overrideCount` are a paragraph style's, as `ParagraphStyleNamed`
-    holds them.
+    `_identifier` and `_overrideCount` mean what they mean on `ParagraphStyleNamed`.
     """
 
     name: str
@@ -222,9 +227,9 @@ class CharacterStyleNamed:
 def updateTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
     base: StyleT, stated: StyleT
 ) -> StyleT:
-    """Return `base` with each property `stated` gives, every other kept.
+    """Return `base` with each property `stated` sets replaced, and the rest kept.
 
-    A field `stated` carries by archive name replaces the same field of `base`.
+    Archive fields merge the same way, field by field.
     """
     changes = {
         each.name: getattr(stated, each.name) for each in fields(stated)
@@ -242,8 +247,8 @@ def updateTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
 def countStatedProperties(style: TextStyleBase) -> int:
     """Return how many properties a style states, as `override_count` counts them.
 
-    A field and its `_null` partner are one property, and a color stored twice counts
-    once (findings-06-styles.md).
+    A field and its `_null` partner count as one property, as does a color stored in
+    two fields (findings-06-styles.md).
     """
     named = sum(
         getattr(style, each.name) is not None for each in fields(style)
@@ -255,7 +260,7 @@ def countStatedProperties(style: TextStyleBase) -> int:
 
 @dataclass(frozen=True, slots=True)
 class ParagraphStyleChange:
-    """What updating or renaming a named paragraph style did: it before and after."""
+    """A named paragraph style before and after an update or a rename."""
 
     before: ParagraphStyleNamed
     after: ParagraphStyleNamed
@@ -268,7 +273,7 @@ class ParagraphStyleChange:
 
 @dataclass(frozen=True, slots=True)
 class CharacterStyleChange:
-    """What updating or renaming a named character style did: it before and after."""
+    """A named character style before and after an update or a rename."""
 
     before: CharacterStyleNamed
     after: CharacterStyleNamed
@@ -281,7 +286,7 @@ class CharacterStyleChange:
 
 @dataclass(frozen=True, slots=True)
 class DocumentStyles:
-    """The named paragraph and character styles a document keeps, each in file order."""
+    """A document's named paragraph and character styles, each in stylesheet order."""
 
     paragraphStyles: tuple[ParagraphStyleNamed, ...] = ()
     characterStyles: tuple[CharacterStyleNamed, ...] = ()

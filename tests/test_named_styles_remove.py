@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """\
-Removing named styles, against 105e to 105i, Numbers' own deletes of each kind.
+Removing named styles, checked against Numbers' own deletes in 105e to 105i.
 
 UPDATES
 2026-11-30  Written for PYB-268.
@@ -35,14 +35,16 @@ from pybers.table._read import iterateCellRecords
 def openBase(tmp_path: Path, stem: str = "105-named-styles-base") -> tuple[
     pybers.Document, Path
 ]:
-    """Return a working copy of a measurement opened, and where it is."""
+    """Return a working copy of a measurement, opened, and its path."""
     working = copyDocument(stem, tmp_path)
     return pybers.open(working), working
 
 
 def readCellStyleNames(path: Path) -> dict[str, tuple[str, bool]]:
-    """Return the named style each cell of the first table names, and whether through
-    a variation of it."""
+    """Return each cell's paragraph style in the first table, and whether a variation.
+
+    A variation reports the name of the named style it varies.
+    """
     index = ArchiveIndex(readPackage(path))
     modelType = findArchiveTypeId(tst.TableModelArchive)
     model = next(
@@ -68,7 +70,7 @@ def readCellStyleNames(path: Path) -> dict[str, tuple[str, bool]]:
 
 
 def readStylesheetIdentifiers(path: Path) -> list[int]:
-    """Return each identifier the stylesheet lists, the dangling ones included."""
+    """Return each identifier the stylesheet lists, including any left dangling."""
     index = ArchiveIndex(readPackage(path))
     stylesheet = index.resolve(findRoot(index).stylesheet, tss.StylesheetArchive)
     return [int(each.identifier) for each in stylesheet.styles]
@@ -144,7 +146,7 @@ def testStyleCreatedAndRemovedBeforeASaveIsNeverWritten(tmp_path: Path) -> None:
 
 def testReplacementTheKindLacksIsRefusedListingThem(tmp_path: Path) -> None:
     document, _ = openBase(tmp_path)
-    with pytest.raises(pybers.WriteError, match="'Nope' is not a named paragraph"):
+    with pytest.raises(pybers.WriteError, match="'Nope' is not a paragraph"):
         document.paragraphStyleRemove("Fixture Para", replacement="Nope")
 
 
@@ -155,7 +157,7 @@ def testStyleCannotReplaceItself(tmp_path: Path) -> None:
 
 
 def testThemeStyleOfADocumentNeverSavedIsRefused() -> None:
-    with pytest.raises(pybers.WriteError, match="Save it first"):
+    with pytest.raises(pybers.WriteError, match="Save the document"):
         pybers.create("en_US").paragraphStyleRemove(
             "pybers-base", replacement="Default"
         )

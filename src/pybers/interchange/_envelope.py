@@ -10,8 +10,8 @@ tables, against which its formulas' text is read.
 Private. Part of the JSON form's mechanism.
 
 UPDATES
-2026-11-26  Version 13, a document carrying its named styles after its sheets, and a
-            check its named styles, for PYB-268.
+2026-11-26  Version 13: a document holds its named styles after its sheets, and a
+            check holds one entry per named style, for PYB-268.
 2026-11-24  Version 12, the typefaces' `skipped`, each font file a `PartSkip`, for
             PYB-319.
 2026-11-20  Version 9: Automatic's format is `computed`, and a cell carries its

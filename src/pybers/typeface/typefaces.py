@@ -11,8 +11,7 @@ selects Avenir Next.
 
 UPDATES
 2026-11-26  `openTypefaces` reads a folder of font files, for PYB-268.
-2026-11-25  A refused font says Numbers would draw another, as measured, for
-            PYB-268.
+2026-11-25  A refused font says Numbers would draw a different one, for PYB-268.
 2026-11-24  `openTypefaces` reports its progress, and each font file it cannot read
             is a `PartSkip`, for PYB-319.
 2026-11-24  A typeface is the design and a font one weight and slant of it, and a
@@ -225,11 +224,11 @@ class Typefaces:
         slant: TypefaceSlant = TypefaceSlant.NORMAL, *,
         postScriptName: str | None = None,
     ) -> TypefaceFont | None:
-        """Return the font a typeface, weight and slant specify, or a name finds.
+        """Return the font a typeface, weight and slant specify, or a PostScript name.
 
-        A font the typeface lacks is refused, listing those it has, since Numbers would
-        draw another of its fonts instead. A PostScript name pybers does not know finds
-        None.
+        A weight or slant the typeface lacks is refused, listing the fonts it
+        has, because Numbers would draw a different font. An unknown PostScript
+        name returns None.
         """
         if (typeface is None) == (postScriptName is None):
             given = "neither" if typeface is None else "both"
@@ -291,10 +290,10 @@ def formatFontChoices(fonts: Iterable[TypefaceFont]) -> str:
 def openTypefaces(
     path: Path | str | None = None, *, onProgress: ProgressListener | None = None
 ) -> Typefaces:
-    """Return the fonts pybers knows, or the fonts at `path`, a font file or a folder.
+    """Return the fonts pybers knows, or the fonts of the font file or folder `path`.
 
-    A folder offers every font file directly inside it, as a typeface shipped in
-    file form does. `onProgress` hears each step, and each font file read.
+    For a folder, every font file directly inside it is read. `onProgress` receives
+    each step and each font file read.
     """
     report = onProgress or dropProgress
     if path is None:
@@ -319,7 +318,7 @@ def openTypefaces(
     )
     if not files:
         raise TypefaceError(composeRefusal(
-            str(target), "holds no font file, .otf, .ttf, .ttc or .otc", None,
+            str(target), "holds no .otf, .ttf, .ttc or .otc font file", None,
             nothingRead,
         ))
     return readFontFiles(
@@ -331,9 +330,9 @@ def readFontFiles(
     fonts: dict[str, TypefaceFont], files: Sequence[Path], source: TypefaceSource,
     phrase: str, report: ProgressListener,
 ) -> Typefaces:
-    """Return `fonts` with every font the files offer, each unreadable file skipped.
+    """Return `fonts` plus every font the files hold, skipping each unreadable file.
 
-    A PostScript name already found keeps its first font.
+    When a PostScript name repeats, the first font found is kept.
     """
     skipped: list[PartSkip] = []
     report(composeProgressCount(phrase, 0, len(files)))

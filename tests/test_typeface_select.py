@@ -180,7 +180,7 @@ def testFolderWeightTwoFontsShareIsRefusedNamingBoth() -> None:
 
 def testFolderHoldingNoFontFileIsRefused(tmp_path: Path) -> None:
     (tmp_path / "notes.txt").write_text("not a font")
-    with pytest.raises(pybers.TypefaceError, match="holds no font file"):
+    with pytest.raises(pybers.TypefaceError, match="holds no .otf"):
         pybers.openTypefaces(tmp_path)
 
 

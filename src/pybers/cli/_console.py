@@ -8,8 +8,8 @@ Lines are soft-wrapped, so a pasted report keeps each fact on one line, and a tr
 draws two-column guides rather than Rich's four. See `docs/cli-design.md`.
 
 UPDATES
-2026-11-26  A terminal wraps a long line at a space, and piped output stays whole,
-            for PYB-268.
+2026-11-26  A long line wraps at a space in a terminal and never when piped, for
+            PYB-268.
 2026-11-24  `showProgress`, a spinner for a step and a bar for a known total, for
             PYB-319.
 2026-11-23  The logo's styles, for PYB-304.
@@ -61,9 +61,10 @@ theme: Theme = Theme(themeStyles)
 
 
 def composeConsole(stderr: bool) -> Console:
-    """Return a console wrapping a long line at a space in a terminal, never when piped.
+    """Return a console that wraps a long line at a space, only in a terminal.
 
-    Piped output stays whole, so a pasted report and JSON are never broken at 80.
+    Piped output is never wrapped, so a pasted report or JSON document keeps each
+    line intact.
     """
     composed = Console(theme=theme, highlight=False, stderr=stderr)
     composed.soft_wrap = not composed.is_terminal

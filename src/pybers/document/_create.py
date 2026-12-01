@@ -15,8 +15,7 @@ sheet without one. Numbers rebuilds its guides. See docs/decisions.md and
 findings-10-creation.md.
 
 UPDATES
-2026-11-26  A created document reports the named styles its theme holds, for
-            PYB-268.
+2026-11-26  A created document holds the named styles of its theme, for PYB-268.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
 2026-11-02  A document created from nothing, for PYB-261.
 2026-11-02  Composed field by field rather than copied from a template, and the

@@ -19,8 +19,7 @@ Numbers opens with its charts, conditional formats and print settings quietly
 gone, rather than as an error.
 
 UPDATES
-2026-11-30  Each named style the model holds and the file does not is created, for
-            PYB-268.
+2026-11-30  A save creates, updates and removes named styles, for PYB-268.
 2026-11-24  A save reports each table and member it writes, for PYB-319.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
 2026-11-03  A document built in memory is created on save, for PYB-261.
@@ -86,7 +85,7 @@ from .sheets import Document, Sheet
 def applyDocumentEdits(
     document: Document, package: NumbersPackage, onProgress: ProgressListener
 ) -> tuple[TableSave, DocumentStyles]:
-    """Write every changed cell of every table, and each named style created, back.
+    """Write each changed cell and each named style change back into the archives.
 
     The model is compared against the archives rather than tracked as it is edited.
     A caller assigns to `Cell.value` directly, so there is no hook to record a
@@ -225,7 +224,7 @@ def writeDocument(
             document._package = None
             document.sheets[0]._identifier = None
         raise
-    # Taken only once the file is written, so a failed save leaves the model as it was.
+    # Assigned after the file is written, so a failed save leaves the model unchanged.
     document.styles = styles
     document._styleRemovals.clear()
     updateCellOrigins(document)

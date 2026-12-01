@@ -14,10 +14,9 @@ Measured 2026-11-03 and 2026-11-16 in findings-10-creation.md.
 Private. The document feature's archive half, reached by document creation.
 
 UPDATES
-2026-11-30  The character preset is `None`, with `Link` keyed beside it, as a
-            Numbers theme holds them, for PYB-268.
-2026-11-26  `readCreatedStyles`, the named styles a created document reports, for
-            PYB-268.
+2026-11-30  The character preset is `None`, and `Link` is keyed but unlisted, as
+            in Numbers' own themes, for PYB-268.
+2026-11-26  `readCreatedStyles` introduced, for PYB-268.
 2026-11-17  The table preset's table style states the model's reset, for PYB-266.
 2026-11-16  Composes every style Numbers looks up by key, the chart's text of its own,
             and the presets and flags Numbers adds on opening, for PYB-292.
@@ -293,8 +292,7 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
         for key in keyedStyles
     ]
     styleAdd("chartText", composeChartText(stylesheet, composed.listStyle))
-    # `None` is the character menu's first entry, as in Numbers' own themes, and `Link`
-    # is keyed beside it and unlisted, as Numbers adds it (findings-06).
+    # Numbers' own themes list `None` first and key `Link` without listing it.
     (noneKey, none), (linkKey, link) = composeNumbersCharacterStyles(stylesheet)
     styleIds[noneKey] = styleAdd("character", none)
     styleIds[linkKey] = styleAdd("characterLink", link)
@@ -397,11 +395,12 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
 
 
 def readCreatedStyles() -> DocumentStyles:
-    """Return the named styles a created theme holds, as `open` reads them back.
+    """Return the named styles a created document's theme holds, as `open` reads them.
 
-    Composed alone rather than with the theme, whose chart preset draws a UUID.
-    `pybers-base` is the one paragraph preset, so Numbers lists it and not `Default`,
-    and `None` the one character preset, so it is listed and `Link` is not.
+    They are composed apart from the theme, whose chart preset draws a UUID and
+    would shift every UUID drawn after it. `pybers-base` is the only paragraph
+    preset, so Numbers lists it and not `Default`. `None` is the only character
+    preset, so Numbers lists it and not `Link`.
     """
     listStyle = cast(tswp.ListStyleArchive, composeKeyedStyle(listStyleKey, 0, {}, 0))
     listId, baseId = 1, 2

@@ -7,13 +7,14 @@ so replacing a cell's box leaves the rest of its style as it was. Cells whose
 variations would match share one entry, as Numbers shares them. See
 findings-09-cell-records.md.
 
-A named paragraph or character style a save creates is composed here from the model,
-keyed and listed as Numbers lists one (findings-06-styles.md).
+This module also writes named paragraph and character styles. It creates, updates
+and removes them, and keys and lists a new one the way Numbers does
+(findings-06-styles.md).
 
 Private. The archive half of the style feature.
 
 UPDATES
-2026-11-30  Named paragraph and character styles created on save, for PYB-268.
+2026-11-30  Named styles created, updated and removed on save, for PYB-268.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
 2026-11-17  A stroke composed as `TSD.StrokeArchive`, for PYB-266.
 2026-11-12  Written for PYB-265.
@@ -312,14 +313,14 @@ def applyCellStyle(
     return applySlotValue(raw, cellStyleSlot, key)
 
 
-# A user paragraph style's key, numbered from 0 apart from the theme's (findings-06).
+# The key of a person's paragraph style, numbered apart from the theme's.
 paragraphStyleKey: str = "text-{}-paragraphstyle"
 # The two character styles every Numbers document keys, added with the first one a
 # person makes in a document holding none, as 106b-created-character-style-added shows.
 noneCharacterKey: str = "character-style-null"
 linkCharacterKey: str = "character-style-hyperlink"
 referencePattern: re.Pattern[str] = re.compile(r'(\w+): (".*")')
-# The kind of style each reference a text style carries specifies.
+# The archive class each style reference field points to, by field name.
 referenceClasses: frozendict[str, type[Message]] = frozendict({
     "list_style": tswp.ListStyleArchive,
     "following_style": tswp.ParagraphStyleArchive,
@@ -332,7 +333,7 @@ def applyArchiveFields(
     archive: Message, carried: frozendict[str, str],
     findIdentifier: StyleIdentifierFinder,
 ) -> None:
-    """Merge each field a style carries by name, a reference resolved by its name."""
+    """Merge each archive field a style keeps, resolving a style reference by name."""
     for name, text in carried.items():
         found = referencePattern.fullmatch(text)
         if found is not None and name in referenceClasses:
@@ -351,7 +352,7 @@ def applyTextStyle(
     style: TextStyleBase, archive: tswp.CharacterStylePropertiesArchive,
     findIdentifier: StyleIdentifierFinder,
 ) -> None:
-    """Write a style's character properties, its color in both fields Numbers fills."""
+    """Write a style's character properties, its color in both fields Numbers uses."""
     applyArchiveFields(archive, style.archiveFields, findIdentifier)
     if style.font is not None:
         archive.font_name = style.font
@@ -370,7 +371,7 @@ def composeParagraphStyleArchive(
     named: ParagraphStyleNamed, stylesheetId: int, key: str,
     findIdentifier: StyleIdentifierFinder,
 ) -> tswp.ParagraphStyleArchive:
-    """Return a named paragraph style's archive, a root keyed as a user's style is."""
+    """Return a new root archive for a named paragraph style, keyed as a person's is."""
     style = tswp.ParagraphStyleArchive(override_count=named._overrideCount)
     style.super.name = named.name
     style.super.style_identifier = key
@@ -384,7 +385,7 @@ def applyParagraphStyle(
     properties: ParagraphStyle, paragraph: tswp.ParagraphStylePropertiesArchive,
     findIdentifier: StyleIdentifierFinder,
 ) -> None:
-    """Write a paragraph style's paragraph properties, each as Numbers stores it."""
+    """Write a style's paragraph properties in the encoding Numbers uses."""
     applyArchiveFields(paragraph, properties.archiveParagraphFields, findIdentifier)
     if properties.lineHeight is not None:
         stored = next(
@@ -412,9 +413,9 @@ def applyParagraphStyle(
 def composeCharacterStyleArchive(
     name: str, overrideCount: int, stylesheetId: int, key: str | None = None
 ) -> tswp.CharacterStyleArchive:
-    """Return a root character style's archive holding no property yet.
+    """Return an empty root archive for a named character style.
 
-    A count of zero is left unwritten, as Numbers leaves it on `None` (99b).
+    An `override_count` of zero is omitted, as Numbers omits it on `None` (99b).
     """
     style = tswp.CharacterStyleArchive()
     if overrideCount:
@@ -429,10 +430,10 @@ def composeCharacterStyleArchive(
 def composeNumbersCharacterStyles(
     stylesheetId: int,
 ) -> tuple[tuple[str, tswp.CharacterStyleArchive], ...]:
-    """Return `None` and `Link` by their keys, the character styles Numbers always keys.
+    """Return the archives of `None` and `Link` by key, as every Numbers document has.
 
-    Valued as Numbers wrote them in 106b-created-character-style-added: `None` stating
-    nothing and `Link` its single underline.
+    They match 106b-created-character-style-added: `None` states nothing, and `Link`
+    states only an underline.
     """
     none = composeCharacterStyleArchive("None", 0, stylesheetId, noneCharacterKey)
     link = composeCharacterStyleArchive("Link", 1, stylesheetId, linkCharacterKey)
@@ -447,10 +448,10 @@ def updateNamedStyles(
     index: ArchiveIndex, registry: PackageRegistry,
     findIdentifier: StyleIdentifierFinder,
 ) -> bool:
-    """Rewrite each named style whose archive reads otherwise, and report whether any.
+    """Rewrite each named style whose archive differs from the model, reporting any.
 
-    A rename writes the name alone, as Numbers' does (105b to 105d), and a property
-    change rewrites the properties of the archive that was read, keeping its key and
+    A rename changes only the name, as Numbers does (105b to 105d). A property
+    change rewrites the properties of the existing archive, which keeps its key and
     its place in the menus.
     """
     readBack: list[ParagraphStyleNamed | CharacterStyleNamed] = [
@@ -496,10 +497,10 @@ def removeNamedStyles(
     removals: Sequence[tuple[int, str | None]], index: ArchiveIndex,
     registry: PackageRegistry, findIdentifier: StyleIdentifierFinder,
 ) -> bool:
-    """Remove each named style the model dropped, its replacement found by name.
+    """Remove each style the model dropped, and return whether any was removed.
 
-    Resolved once every created style exists, so a replacement created alongside
-    it is found. Reports whether any was removed.
+    A replacement is found by name after the save creates new styles, so a style
+    created in the same session can be the replacement.
     """
     for identifier, replacement in removals:
         styleClass = styleClasses[readArchiveTypeId(index.byIdentifier[identifier])]
@@ -514,11 +515,12 @@ def writeNamedStyles(
     styles: DocumentStyles, removals: Sequence[tuple[int, str | None]],
     index: ArchiveIndex, registry: PackageRegistry,
 ) -> DocumentStyles:
-    """Create each named style the model holds and the stylesheet does not.
+    """Write the model's named styles to the stylesheet, and return them as read back.
 
-    A model style with no archive takes the unclaimed one of its kind and name, which
-    is how a created document's own styles meet the package composed for it. Every
-    other is created, keyed and listed, and the styles return as the stylesheet reads.
+    A model style with no archive first adopts an unclaimed archive of the same kind
+    and name, which is how a created document's styles meet the package composed for
+    it. Any other new style is created, keyed and added to its menu, a changed one
+    is rewritten, and a removed one is deleted.
     """
     root = findRoot(index)
     stylesheetId = int(root.stylesheet.identifier)
@@ -569,7 +571,7 @@ def writeNamedStyles(
     if all(each._identifier is not None for each in paragraphs) and all(
         each._identifier is not None for each in characters
     ):
-        # Nothing created: the model as given, or as the stylesheet now reads.
+        # Nothing created, so the model stands unless an update or removal wrote.
         if removeNamedStyles(removals, index, registry, findIdentifier) or updated:
             return readDocumentStyles(index)
         return DocumentStyles(tuple(paragraphs), tuple(characters))
@@ -626,7 +628,7 @@ def writeNamedStyles(
     themeReferences.extend(identifier for identifier, _ in created)
     registry.archiveReplace(themeId, theme, themeReferences)
     removeNamedStyles(removals, index, registry, findIdentifier)
-    # Read back, so the model holds the stylesheet's own order and what reopening reads.
+    # Read back, so the model matches what reopening the document would read.
     return readDocumentStyles(index)
 
 

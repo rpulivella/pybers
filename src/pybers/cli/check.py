@@ -9,8 +9,8 @@ means pybers opened the document, and 1 means it could not, or that the file cou
 be checked.
 
 UPDATES
-2026-11-26  Each kind of named style counted, and named with `--names`, for
-            PYB-268.
+2026-11-26  Named styles are counted by kind, and listed by name with `--names`,
+            for PYB-268.
 2026-11-24  Progress shows as a spinner or a bar, for PYB-319.
 2026-11-23  Declared for Click, for PYB-304.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
@@ -131,7 +131,7 @@ def formatSheets(
 
 
 def formatStyleCount(styles: tuple[pybers.CheckStyle, ...]) -> str:
-    """Return how many styles a document names, `12 (10 + 2 unlisted)`."""
+    """Return a style count, with its unlisted share: `12 (10 + 2 unlisted)`."""
     unlisted = sum(not each.listed for each in styles)
     if not styles:
         return "none"
@@ -143,7 +143,7 @@ def formatStyleCount(styles: tuple[pybers.CheckStyle, ...]) -> str:
 def formatStyles(
     label: str, styles: tuple[pybers.CheckStyle, ...] | pybers.UNDETERMINED,
 ) -> list[RenderableType]:
-    """Return a kind of named style counted, each by name where names were asked."""
+    """Return one kind of named style's count, then each name when names were asked."""
     if styles is pybers.UNDETERMINED:
         return [formatLine(label, "unknown")]
     return [formatLine(label, formatStyleCount(styles)), *(

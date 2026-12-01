@@ -45,7 +45,7 @@ alignment 0 = left      alignment 2 = center      alignment 4 = auto
 alignment 1 = right     alignment 3 = justify
 ```
 
-Note that **1 is right and 2 is center**, which is not the order anyone would guess. **4 is
+**1 is right and 2 is center**, although the Text inspector shows center before right. **4 is
 auto**, which aligns by content: in `105-named-styles-base` `Table Style 2` stores 4, and
 the Text inspector shows its fifth alignment button, auto, selected. Every theme paragraph
 style there stores 4 but `Caption`, `Label`, `Label Dark`, `Object Title`, `Object Caption`

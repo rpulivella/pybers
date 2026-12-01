@@ -21,11 +21,10 @@ learn by being wrong:
   is handled rather than assumed away.
 
 UPDATES
-2026-11-30  Remove for each kind of named style, refused while in use without a
-            replacement, for PYB-268.
-2026-11-30  Update and rename for each kind of named style, for PYB-268.
+2026-11-30  `paragraphStyleRemove` and `characterStyleRemove`, for PYB-268.
+2026-11-30  Update and Rename for both kinds of named style, for PYB-268.
 2026-11-30  `paragraphStyleAdd` and `characterStyleAdd`, for PYB-268.
-2026-11-26  `styles`, the named paragraph and character styles, for PYB-268.
+2026-11-26  `styles` holds the named paragraph and character styles, for PYB-268.
 2026-11-24  `save` takes `onProgress`, and a skipped cell is a `PartSkip`, for
             PYB-319.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
@@ -246,23 +245,29 @@ def findTableIdentities(
 
 
 def refuseStyleName(name: object, held: Sequence[str], kind: str) -> None:
-    """Refuse a style name that is not text, is blank, or one of its kind holds."""
-    if not isinstance(name, str) or not name.strip():
+    """Refuse a style name that is not text, is blank, or another style of its kind has.
+    """
+    if not isinstance(name, str):
         raise WriteError(composeRefusal(
-            f"The name {name!r}", f"is not one a {kind} style can take",
-            "Give it some text", nothingWritten,
+            f"The {kind} style name {name!r}", "is not text",
+            "Give the name as a string", nothingWritten,
+        ))
+    if not name.strip():
+        raise WriteError(composeRefusal(
+            f"The {kind} style name {name!r}", "is blank",
+            "Give a name holding at least one character", nothingWritten,
         ))
     if name in held:
         raise WriteError(composeRefusal(
-            f"The name {name!r}", f"is held by a {kind} style already",
-            "Give another name", nothingWritten,
+            f"The {kind} style name {name!r}", "is taken by another style",
+            "Choose another name", nothingWritten,
         ))
 
 
 def findStyleNamed[NamedT: (ParagraphStyleNamed, CharacterStyleNamed)](
     held: Sequence[NamedT], name: str, kind: str
 ) -> tuple[int, NamedT]:
-    """Return the position and the named style of a kind a name specifies, or refuse."""
+    """Return a named style and its position in `held`, refusing a name none has."""
     for position, each in enumerate(held):
         if each.name == name:
             return position, each
@@ -275,7 +280,8 @@ def findStyleNamed[NamedT: (ParagraphStyleNamed, CharacterStyleNamed)](
 def countAddedProperties(before: TextStyleBase, after: TextStyleBase) -> int:
     """Return how many properties `after` states that `before` did not.
 
-    A property newly stated is one more an archive counts, and one only changed is not.
+    An archive's `override_count` grows by one for each newly stated property, and a
+    changed value leaves it as it was.
     """
     return countStatedProperties(after) - countStatedProperties(before)
 
@@ -407,7 +413,7 @@ class Document:
     _tableStyleTheme: TableStyle = field(
         default=blankTableStyle, repr=False, compare=False
     )
-    # Each named style removed since the last save: its archive and its replacement.
+    # Applied by the next save, which holds the archives a removal must rewrite.
     _styleRemovals: list[tuple[int, str | None]] = field(
         default_factory=list, repr=False, compare=False
     )
@@ -791,8 +797,11 @@ class Document:
     def paragraphStyleAdd(
         self, name: str, properties: ParagraphStyle, *, copyFrom: str
     ) -> ParagraphStyleNamed:
-        """Create a named paragraph style, every property it leaves None copied from
-        the named paragraph style `copyFrom`, listed in Numbers' paragraph menu."""
+        """Create a named paragraph style based on the named paragraph style `copyFrom`.
+
+        Each property `properties` leaves None is copied from `copyFrom`, and
+        Numbers lists the new style in its paragraph style menu.
+        """
         if not isinstance(properties, ParagraphStyle):
             raise WriteError(composeRefusal(
                 f"A {type(properties).__name__}", "is not a paragraph style",
@@ -816,8 +825,11 @@ class Document:
     def characterStyleAdd(
         self, name: str, properties: CharacterStyle
     ) -> CharacterStyleNamed:
-        """Create a named character style stating only `properties`, listed in Numbers'
-        character menu, so the text beneath decides every other."""
+        """Create a named character style stating only `properties`.
+
+        Each property it leaves None comes from the text it is applied to, and
+        Numbers lists the new style in its character style menu.
+        """
         if not isinstance(properties, CharacterStyle):
             raise WriteError(composeRefusal(
                 f"A {type(properties).__name__}", "is not a character style",
@@ -834,9 +846,10 @@ class Document:
     def paragraphStyleUpdate(
         self, name: str, properties: ParagraphStyle
     ) -> ParagraphStyleChange:
-        """Change each property `properties` states on a named paragraph style.
+        """Change the properties `properties` states on a named paragraph style.
 
-        Every other is kept, and every cell and run of text using it is restyled.
+        A property it leaves None is kept, and every cell and paragraph using
+        the style shows the change.
         """
         if not isinstance(properties, ParagraphStyle):
             raise WriteError(composeRefusal(
@@ -857,9 +870,10 @@ class Document:
     def characterStyleUpdate(
         self, name: str, properties: CharacterStyle
     ) -> CharacterStyleChange:
-        """Change each property `properties` states on a named character style.
+        """Change the properties `properties` states on a named character style.
 
-        Every other is kept, and every run of text using it is restyled.
+        A property it leaves None is kept, and every run of text using the style
+        shows the change.
         """
         if not isinstance(properties, CharacterStyle):
             raise WriteError(composeRefusal(
@@ -878,7 +892,8 @@ class Document:
         return CharacterStyleChange(before, after)
 
     def paragraphStyleRename(self, name: str, newName: str) -> ParagraphStyleChange:
-        """Give a named paragraph style a new name, keeping everything else."""
+        """Rename a named paragraph style, keeping its properties and its menu position.
+        """
         held = self.styles.paragraphStyles
         position, before = findStyleNamed(held, name, "paragraph")
         if newName != name:
@@ -890,7 +905,8 @@ class Document:
         return ParagraphStyleChange(before, after)
 
     def characterStyleRename(self, name: str, newName: str) -> CharacterStyleChange:
-        """Give a named character style a new name, keeping everything else."""
+        """Rename a named character style, keeping its properties and its menu position.
+        """
         held = self.styles.characterStyles
         position, before = findStyleNamed(held, name, "character")
         if newName != name:
@@ -904,9 +920,11 @@ class Document:
     def paragraphStyleRemove(
         self, name: str, replacement: str | None = None
     ) -> ParagraphStyleNamed:
-        """Remove a named paragraph style and return it, its users given `replacement`.
+        """Remove a named paragraph style and return it.
 
-        A style in use is refused without one, naming each user, as Numbers asks.
+        A style in use needs `replacement`, another paragraph style that each
+        user of the removed one then takes, as Numbers requires. Without one,
+        the call is refused and names each user.
         """
         held = self.styles.paragraphStyles
         position, removed = findStyleNamed(held, name, "paragraph")
@@ -921,9 +939,11 @@ class Document:
     def characterStyleRemove(
         self, name: str, replacement: str | None = None
     ) -> CharacterStyleNamed:
-        """Remove a named character style and return it, its runs given `replacement`.
+        """Remove a named character style and return it.
 
-        A style in use is refused without one, naming each run of text using it.
+        A style in use needs `replacement`, another character style that each
+        run of text using the removed one then takes, as Numbers requires.
+        Without one, the call is refused and names each run.
         """
         held = self.styles.characterStyles
         position, removed = findStyleNamed(held, name, "character")
@@ -939,25 +959,27 @@ class Document:
         self, removed: ParagraphStyleNamed | CharacterStyleNamed,
         replacement: str | None, held: Sequence[str],
     ) -> None:
-        """Refuse a removal Numbers would not make, naming why.
+        """Refuse a removal that Numbers would not allow.
 
-        A replacement must be another style of the kind, a document never saved keeps
-        its theme's styles, and a style in use needs a replacement.
+        `replacement` must be another style of the same kind. A theme style of a
+        document never saved cannot be removed, since its archive does not exist
+        until the first save, and a style in use cannot be removed without a
+        replacement.
         """
         kind = "paragraph" if isinstance(removed, ParagraphStyleNamed) else "character"
         if replacement is not None:
             if replacement == removed.name:
                 raise WriteError(composeRefusal(
                     f"The {kind} style {removed.name!r}", "cannot replace itself",
-                    "Give another style", nothingWritten,
+                    f"Give another {kind} style as its replacement", nothingWritten,
                 ))
             if replacement not in held:
                 raise composeChoiceRefusal(
-                    WriteError, replacement, f"a named {kind} style to replace it",
+                    WriteError, replacement, f"a {kind} style in this document",
                     [each for each in held if each != removed.name], nothingWritten,
                 )
         if self._package is None:
-            # Imported here, as `save` reaches the writer, so the model loads alone.
+            # Imported here, as `save` imports the writer, so the model loads alone.
             from pybers.document._theme import readCreatedStyles
 
             created = readCreatedStyles()
@@ -966,9 +988,9 @@ class Document:
             }
             if removed.name in themed:
                 raise WriteError(composeRefusal(
-                    f"The {kind} style {removed.name!r}", "is the created theme's, "
-                    "and this document has not been saved", "Save it first",
-                    nothingWritten,
+                    f"The {kind} style {removed.name!r}", "belongs to the theme of "
+                    "a document never saved, so it has no archive to remove",
+                    "Save the document, then remove the style", nothingWritten,
                 ))
             return
         if removed._identifier is None or replacement is not None:
@@ -981,7 +1003,7 @@ class Document:
             raise WriteError(composeRefusal(
                 f"The {kind} style {removed.name!r}",
                 f"is used by {formatChoiceList(users)}",
-                "Give a replacement for each of them, as Numbers asks for one",
+                f"Give another {kind} style as its replacement, as Numbers requires",
                 nothingWritten,
             ))
 

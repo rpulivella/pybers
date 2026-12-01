@@ -17,8 +17,8 @@ message, because pybers's own read path refers to archives by identifier. Any ot
 error keeps only its type and where pybers raised it.
 
 UPDATES
-2026-11-26  Each named paragraph and character style, those Numbers lists first,
-            for PYB-268.
+2026-11-26  Each named paragraph and character style is reported, listed ones
+            first, for PYB-268.
 2026-11-24  `onProgress` hears a `ProgressStep`, each member, table and font file
             counted, for PYB-319.
 2026-11-23  A missing part states why it is missing, for PYB-307.
@@ -162,7 +162,10 @@ def readCheckSheets(document: Document, names: bool) -> tuple[CheckSheet, ...]:
 def readCheckStyles(
     styles: Sequence[ParagraphStyleNamed | CharacterStyleNamed], names: bool
 ) -> tuple[CheckStyle, ...]:
-    """Return each named style, those Numbers lists first, each name if asked for."""
+    """Return a check entry for each named style, the listed ones first.
+
+    A name is WITHHELD unless `names` is true.
+    """
     return tuple(
         CheckStyle(each.name if names else WITHHELD, each.listed)
         for each in sorted(styles, key=lambda each: not each.listed)

@@ -13,8 +13,8 @@ holds them, and the theme's preset lists decide which Numbers lists in its style
 menus (findings-06-styles.md).
 
 UPDATES
-2026-11-26  Text style properties, and a document's named paragraph and character
-            styles, for PYB-268.
+2026-11-26  Text style properties, and a document's named styles, read for
+            PYB-268.
 2026-11-23  Every message composed by its shape's composer, for PYB-307.
 2026-11-17  A stroke read from `TSD.StrokeArchive`, for PYB-266.
 2026-11-12  Written for PYB-265.
@@ -242,7 +242,7 @@ def readCellStyles(
     }
 
 
-# By stored value, measured in 30-style-align and 105, since Apple names none of them.
+# By stored value, measured in 30-style-align and 105, since Apple documents none.
 textAligns: tuple[TextAlign, ...] = (
     TextAlign.LEFT, TextAlign.RIGHT, TextAlign.CENTER, TextAlign.JUSTIFY,
     TextAlign.AUTO,
@@ -250,7 +250,7 @@ textAligns: tuple[TextAlign, ...] = (
 characterFieldsNamed: frozenset[str] = frozenset({
     "font_name", "bold", "italic", "font_size", "font_color",
 })
-# The text styles a reference names, each by its archive type.
+# The archive class of each style kind a reference can point to, by type.
 type TextStyleClass = (
     type[tswp.ParagraphStyleArchive] | type[tswp.CharacterStyleArchive]
     | type[tswp.ListStyleArchive]
@@ -274,15 +274,16 @@ paragraphFieldsNamed: frozenset[str] = frozenset({
 })
 
 
-# Finds the name of the style an identifier specifies, or None for an unnamed one.
+# Returns the name of the style an identifier specifies, or None if it has none.
 type StyleNameFinder = Callable[[int], str | None]
 
 
 def formatArchiveField(archive: Message, name: str, findName: StyleNameFinder) -> str:
-    """Return one field of an archive as protobuf text, `shadow_null: true`.
+    """Return one archive field as protobuf text, such as `shadow_null: true`.
 
-    A reference reads as the name of the style it specifies, `list_style: "None"`,
-    since an identifier means nothing outside its document.
+    A reference is written as the name of the style it specifies, such as
+    `list_style: "None"`, because an identifier means nothing outside its own
+    document.
     """
     value = getattr(archive, name)
     if isinstance(value, tsp.Reference):
@@ -300,7 +301,7 @@ def formatArchiveField(archive: Message, name: str, findName: StyleNameFinder) -
 def listArchiveFields(
     archive: Message, named: frozenset[str], findName: StyleNameFinder
 ) -> frozendict[str, str]:
-    """Return every field an archive stores that no property names, by field name."""
+    """Return each stored field that no modeled property covers, by field name."""
     return frozendict({
         each.name: formatArchiveField(archive, each.name, findName)
         for each, _ in archive.ListFields() if each.name not in named
@@ -308,7 +309,7 @@ def listArchiveFields(
 
 
 def readOptionalDecimal(stated: bool, value: float) -> Decimal | None:
-    """Return a stored length as the decimal it was typed as, or None when unstated."""
+    """Return a stored length as the decimal a person typed, or None when unset."""
     return findShortestDecimal(value) if stated else None
 
 
@@ -318,8 +319,9 @@ def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
 ) -> StyleT:
     """Return the character properties an archive states, as either kind of style.
 
-    A color is stored twice, `font_color` and a `tsd_fill` holding the same color,
-    so a matching fill is the color and any other fill is carried by name.
+    Numbers stores a text color twice, in `font_color` and in a `tsd_fill` of the
+    same color. A fill matching `font_color` is therefore read as the color, and any
+    other fill is kept as an archive field.
     """
     stated = archive.HasField
     textColor = readColor(archive.font_color) if stated("font_color") else None
@@ -345,17 +347,19 @@ def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
 def readCharacterStyle(
     archive: tswp.CharacterStyleArchive, findName: StyleNameFinder
 ) -> CharacterStyle:
-    """Return what a character style archive states, nothing it inherits."""
+    """Return the properties a character style archive states, excluding inherited ones.
+    """
     return readTextStyle(archive.char_properties, findName, CharacterStyle)
 
 
 def readLineHeight(
     paragraph: tswp.ParagraphStylePropertiesArchive,
 ) -> TextLineHeight | None:
-    """Return the line spacing a paragraph states, or None for one pybers carries.
+    """Return a paragraph's line spacing, or None when it is kept as an archive field.
 
-    Only a mode Numbers' Spacing menu offers, with its amount and nothing else, is
-    modeled; any other spacing, an empty one among them, is carried by name.
+    A spacing is modeled only when it holds one mode Numbers' Spacing menu offers,
+    with its amount and nothing else. Any other spacing, including an empty one, is
+    kept as an archive field.
     """
     if not paragraph.HasField("line_spacing"):
         return None
@@ -371,9 +375,10 @@ def readLineHeight(
 def readParagraphStyle(
     archive: tswp.ParagraphStyleArchive, findName: StyleNameFinder
 ) -> ParagraphStyle:
-    """Return what a paragraph style archive states, its character properties too.
+    """Return the paragraph and character properties a paragraph style archive states.
 
-    An alignment beyond the five Numbers offers is carried by name, never guessed.
+    An alignment outside the five Numbers offers is kept as an archive field rather
+    than guessed.
     """
     paragraph = archive.para_properties
     stated = paragraph.HasField
@@ -401,8 +406,8 @@ def readParagraphStyle(
 def readDocumentStyles(index: ArchiveIndex) -> DocumentStyles:
     """Return the named paragraph and character styles a document's stylesheet holds.
 
-    A variation and an unnamed style are no named style, and an identifier Numbers
-    left behind after a delete resolves to nothing and is passed over (105e).
+    Variations and unnamed styles are excluded. An identifier Numbers leaves in the
+    stylesheet after a delete resolves to no archive and is skipped (105e).
     """
     root = findRoot(index)
     theme = index.resolve(root.theme, tn.ThemeArchive)

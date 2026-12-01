@@ -11,7 +11,7 @@ Read and write Apple Numbers documents from Python, with the aim that an edit ma
 [![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/rpulivella/pybers/coverage/badge.json)](https://github.com/rpulivella/pybers/blob/coverage/README.md)
 [![License](https://img.shields.io/github/license/rpulivella/pybers)](LICENSE)
 
-> **Status, 19 November 2026:** pybers is early and unreleased. The Python library reads and writes real `.numbers` files, the command line has three commands, `pybers check`, `pybers show` and `pybers set`, and nothing is on PyPI yet.
+> **Status, 1 December 2026:** pybers is early and unreleased. The Python library reads and writes real `.numbers` files, the command line has three commands, `pybers check`, `pybers show` and `pybers set`, and nothing is on PyPI.
 
 ## Command line
 
@@ -327,7 +327,7 @@ $ pybers show shapes.numbers "*::Table 2" --output-format json
 
 </details>
 
-`pybers show typefaces` prints every font pybers knows: the catalog of fonts macOS installs, which pybers reads from the macOS of each release and ships, so a document built anywhere names fonts every Mac on that macOS carries, and the fonts this machine offers. `pybers show FONTFILE` prints a font file's own fonts, installed or not, and a folder of font files prints every font in them. A [selector](#selectors) narrows either, its positions a typeface and a font, every name compared ignoring case, spaces and hyphens, and a quoted value ending in `s` compared exactly. Each typeface prints as a part, its fonts one line each beneath it, so the PostScript name a style needs is found before the style is written:
+`pybers show typefaces` prints every font pybers knows: the fonts this machine offers, and a catalog of the fonts macOS installs. pybers ships that catalog, read from each macOS release, so a document built on any machine names fonts every Mac on that release carries. `pybers show FONTFILE` prints a font file's own fonts, installed or not, and a folder prints the fonts of every font file in it. A [selector](#selectors) narrows either list. Its two positions are a typeface and a font, a name is compared ignoring case, spaces and hyphens, and a quoted value ending in `s` is compared exactly. Each typeface prints as a part with one line per font beneath it, which shows the PostScript name a style needs before the style is written:
 
 ```console
 $ pybers show typefaces 'avenirnext::*demi*'
@@ -509,7 +509,7 @@ A `Color` specifies its space and always includes an alpha (opacity). pybers doe
 
 ### Typefaces
 
-A style names its font by a PostScript name, `AvenirNext-DemiBold`, which few people know by heart, so pybers finds it from what a designer specifies, a typeface, a weight and a slant. `pybers.openTypefaces()` holds the typefaces pybers knows, the catalog of fonts macOS installs and the fonts this machine offers, and `pybers.openTypefaces(path)` a font file's own, or those of every font file in a folder. `typefaces.select` takes the same [selector](#selectors) a document does, and `typefaces.font` returns the one font a typeface, a weight and a slant specify:
+A style stores its font as a PostScript name, such as `AvenirNext-DemiBold`. Few people know these names, so pybers finds one from what a designer specifies: a typeface, a weight and a slant. `pybers.openTypefaces()` returns the typefaces pybers knows, the catalog of fonts macOS installs and the fonts this machine offers. `pybers.openTypefaces(path)` returns the fonts of one font file, or of every font file in a folder. `typefaces.select` takes the same [selector](#selectors) a document does, and `typefaces.font` returns the one font a typeface, a weight and a slant specify:
 
 ```python
 typefaces = pybers.openTypefaces()
@@ -521,7 +521,7 @@ brand = pybers.openTypefaces("BrandSans.otf")
 brand.font("Brand Sans", weight=600, slant=pybers.TypefaceSlant.ITALIC)
 ```
 
-A weight or a slant the typeface lacks is refused, listing the fonts it has, since Numbers would silently draw another of its fonts, and several fonts of one weight and slant are refused naming each, to be chosen by PostScript name. A name nobody here knows finds `None` rather than an error, since a style holds only the name, and a server lacking a font can still name a font for a reader who has it.
+`typefaces.font` refuses a weight or a slant the typeface lacks and lists the fonts it has, because Numbers would silently draw a different font. When several fonts share one weight and slant, it refuses and lists each, so the caller chooses one by PostScript name. An unknown PostScript name returns `None` rather than raising, because a style stores only the name, so a server without the font can still write a style for a reader who has it.
 
 ### Selectors
 
