@@ -97,10 +97,10 @@ def testShowPrintsEachNamedStyleAfterTheSheetsTheUnlistedBadgedLast() -> None:
     )
     assert result.exit_code == 0, result.output
     lines = result.stdout.splitlines()
-    italic = lines.index("Character style: Italic")
+    italic = lines.index("Character style: @character-style::Italic")
     assert lines[italic + 1:italic + 3] == ["  Properties:", "    font-slant: italic"]
-    parts = [line for line in lines if line.endswith("style: Default  UNLISTED ")]
-    assert parts == ["Paragraph style: Default  UNLISTED "]
+    parts = [line for line in lines if line.endswith("::Default  UNLISTED ")]
+    assert parts == ["Paragraph style: @paragraph-style::Default  UNLISTED "]
     assert lines.index(parts[0]) > italic > lines.index("Sheet: Sheet 1  1 table")
 
 

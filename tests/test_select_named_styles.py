@@ -77,9 +77,17 @@ def testGroupsMixStylesWithOtherParts() -> None:
     )
 
 
-def testNameNoStyleCarriesIsRefusedListingTheStyles() -> None:
-    with pytest.raises(pybers.SelectionError, match="'Bdy' selects no paragraph"):
+def testNameNoStyleCarriesIsRefusedStatingTheClosest() -> None:
+    with pytest.raises(
+        pybers.SelectionError, match="The closest is '@paragraph-style::Body'"
+    ):
         base.select("@paragraph-style::Bdy")
+
+
+def testNameNothingIsCloseToIsRefusedListingEachNameOnce() -> None:
+    with pytest.raises(pybers.SelectionError) as refused:
+        base.select("@paragraph-style::Zzzzzzzz")
+    assert str(refused.value).count("Table Title 1") == 1
 
 
 def testPatternMatchingNothingSelectsNothing() -> None:

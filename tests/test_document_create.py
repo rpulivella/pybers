@@ -439,6 +439,8 @@ def testTheShowCommandReadsACreatedDocument(tmp_path: Path) -> None:
     parts = [line for line in result.stdout.splitlines() if not line.startswith(" ")]
     assert parts == [
         "Locale: en_US", "", "Sheet: Sheet 1", "",
-        "Paragraph style: pybers-base", "", "Character style: None", "",
-        "Paragraph style: Default  UNLISTED ", "", "Character style: Link  UNLISTED ",
+        "Paragraph style: @paragraph-style::pybers-base", "",
+        "Character style: @character-style::None", "",
+        "Paragraph style: @paragraph-style::Default  UNLISTED ", "",
+        "Character style: @character-style::Link  UNLISTED ",
     ]

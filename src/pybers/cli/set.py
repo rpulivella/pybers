@@ -83,16 +83,16 @@ borderStyles: tuple[str, ...] = ("solid", "dashed", "dotted", "hidden")
 
 
 def printCellChanges(
-    document: pybers.Document, changes: pybers.CellChanges, tables: list[ShownPart],
+    document: pybers.Document, changes: pybers.CellChanges, parts: list[ShownPart],
     outputFormat: OutputFormat,
 ) -> None:
-    """Print each cell changed once and each table, as `show` prints it, then skips."""
+    """Print each cell changed once and each other part as `show` does, then skips."""
     shown: list[ShownPart] = [
         document.table(reference.table).cell(reference)
         for reference in dict.fromkeys(each.reference for each in changes.changes)
         if reference.table is not None
     ]
-    printResult([*shown, *tables], outputFormat, formatShownParts)
+    printResult([*shown, *parts], outputFormat, formatShownParts)
     for skip in changes.skipped:
         statusConsole.print(formatSkip(skip))
 

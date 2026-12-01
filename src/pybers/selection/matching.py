@@ -35,6 +35,7 @@ __email__ = "pybers@richardulivella.com"
 __status__ = "Development"
 __date__ = "2026/11/03"
 
+import difflib
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from functools import partial
@@ -275,11 +276,16 @@ def matchNamedStyles(owner: SelectionOwner, group: SelectorGroup) -> list[PartMa
         each for each in styles
         if matchName(component, each.name, namedStyleScheme.nameMatch)
     ]
-    if not named:
+    if not named and component is not None:
+        kind = str(group.atRule).replace("-", " ")
+        names = list(dict.fromkeys(each.name for each in styles))
+        closest = difflib.get_close_matches(component.pattern, names, n=1)
         refuseExactMiss(
-            component, str(group.atRule).replace("-", " "), "this document",
-            listPresent(str(group.atRule).replace("-", " "), [
-                str(NamedStyleReference(group.atRule, each.name)) for each in styles
+            component, kind, "this document",
+            f"The closest is {quoteReferenceText(
+                str(NamedStyleReference(group.atRule, closest[0]))
+            )}" if closest else listPresent(kind, [
+                str(NamedStyleReference(group.atRule, each)) for each in names
             ]),
         )
     return [

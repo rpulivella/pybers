@@ -8,6 +8,8 @@ skipped prints why on stderr, and the document is saved only when something chan
 and the call was not a preview.
 
 UPDATES
+2026-12-01  `--paragraph-style` and `--character-style` change named styles, and a
+            part no option changes is skipped, for PYB-268.
 2026-12-01  Written for PYB-268, from `set --cell-style-update` and
             `set --table-style`.
 """
@@ -37,6 +39,13 @@ from pybers.cli._common import (
 from pybers.cli._console import showProgress, statusConsole
 from pybers.cli._formats import OutputFormat, outputFormatOption
 from pybers.cli._help import PybersArgument, PybersCommand
+from pybers.cli._named import (
+    composeMatchSkip,
+    findAmbiguousSkip,
+    openParsingTypefaces,
+    typefacesOption,
+    updateNamedStyle,
+)
 from pybers.cli._report import composeOutcome
 from pybers.cli.set import printCellChanges
 from pybers.cli.show import ShownPart
@@ -49,8 +58,8 @@ from pybers.cli.show import ShownPart
 )
 @click.argument(
     "selector", cls=PybersArgument, shell_complete=listSelectorCompletions,
-    help="The cells or tables to update, such as `Budget::Q3::B2:B9` or "
-    "`Budget::Q3`.",
+    help="The cells, tables or named styles to update, such as "
+    "`Budget::Q3::B2:B9`, `Budget::Q3` or `@paragraph-style::Body`.",
 )
 @click.option(
     "--cell-style", "cellStyle", metavar="STYLE",
@@ -76,6 +85,17 @@ from pybers.cli.show import ShownPart
         "box their cells inherit."
     ),
 )
+@click.option(
+    "--paragraph-style", "paragraphStyle", metavar="STYLE",
+    help="The declarations to change on each named paragraph style SELECTOR "
+    "matches, such as `font-size: 13pt`, every property not given kept.",
+)
+@click.option(
+    "--character-style", "characterStyle", metavar="STYLE",
+    help="The declarations to change on each named character style SELECTOR "
+    "matches, every property not given kept.",
+)
+@typefacesOption
 @outputOption
 @previewOption
 @click.option(
@@ -86,18 +106,25 @@ from pybers.cli.show import ShownPart
 @click.pass_context
 def runUpdate(
     context: click.Context, file: Path, selector: str, cellStyle: str | None,
-    tableStyle: str | None, output: Path | None, preview: bool, extend: bool,
+    tableStyle: str | None, paragraphStyle: str | None, characterStyle: str | None,
+    typefacesPath: Path | None, output: Path | None, preview: bool, extend: bool,
     outputFormat: OutputFormat,
 ) -> None:
     """Change each property given on what SELECTOR matches, keeping every other."""
-    if cellStyle is None and tableStyle is None:
+    styleTexts = {
+        pybers.NamedStyleKind.PARAGRAPH: paragraphStyle,
+        pybers.NamedStyleKind.CHARACTER: characterStyle,
+    }
+    if cellStyle is None and tableStyle is None and not any(styleTexts.values()):
         raise composeUsageRefusal(
-            "SELECTOR", "is given with nothing to update",
-            "Give a --cell-style or a --table-style", pybers.nothingWritten,
+            "SELECTOR", "is given with nothing to update", "Give a --cell-style, a "
+            "--table-style, a --paragraph-style or a --character-style",
+            pybers.nothingWritten,
         )
     target = findSaveTarget(file, output, preview)
     with reportPybersErrors(context), showProgress() as onProgress:
         document = pybers.open(file, onProgress=onProgress)
+        matches = document.select(selector)
         changes = pybers.CellChanges(())
         if cellStyle is not None:
             stated = pybers.parseCellStyle(cellStyle)
@@ -108,25 +135,45 @@ def runUpdate(
                     "box", pybers.nothingWritten,
                 ))
             changes = document.cellStyleUpdate(selector, stated, extend=extend)
-        tables: list[ShownPart] = []
+        shown: list[ShownPart] = []
         skipped: list[pybers.PartSkip] = []
-        if tableStyle is not None:
-            for match in document.select(selector):
-                if not isinstance(match, pybers.TableReference):
-                    if cellStyle is None:
-                        skipped.append(pybers.PartSkip(str(match), "is not a table"))
-                    continue
-                table = document.table(match)
-                if table.tableStyleSet(
-                    pybers.parseTableStyle(tableStyle, table.tableStyle)
-                ).changed:
-                    tables.append(table)
-        changed = changes.changed or bool(tables)
+        for match in matches:
+            match match:
+                case pybers.TableReference() if tableStyle is not None:
+                    table = document.table(match)
+                    if table.tableStyleSet(
+                        pybers.parseTableStyle(tableStyle, table.tableStyle)
+                    ).changed:
+                        shown.append(table)
+                case pybers.NamedStyleReference(kind=kind) if styleTexts[kind]:
+                    ambiguous = findAmbiguousSkip(document, match)
+                    if ambiguous is not None:
+                        skipped.append(ambiguous)
+                        continue
+                    change = updateNamedStyle(
+                        document, match, styleTexts[kind] or "",
+                        openParsingTypefaces(typefacesPath),
+                    )
+                    if change.changed:
+                        shown.append(change.after)
+                case pybers.CellReference() | pybers.CellRange() if (
+                    cellStyle is not None
+                ):
+                    pass
+                case _:
+                    skipped.append(composeMatchSkip(match))
+        # A part the cell call skipped for not being a cell is reported above.
+        uncelled = {
+            str(each) for each in matches
+            if not isinstance(each, pybers.CellReference | pybers.CellRange)
+        }
+        skipped += [each for each in changes.skipped if each.place not in uncelled]
+        changed = changes.changed or bool(shown)
         if target is not None and changed:
             document.save(target, onProgress=onProgress)
     printCellChanges(
-        document, pybers.CellChanges(changes.changes, (*changes.skipped, *skipped)),
-        tables, outputFormat,
+        document, pybers.CellChanges(changes.changes, tuple(skipped)), shown,
+        outputFormat,
     )
     statusConsole.print(composeOutcome(changed, target, "already set"))
 

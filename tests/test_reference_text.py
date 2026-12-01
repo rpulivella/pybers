@@ -30,7 +30,14 @@ import pytest
 
 import pybers
 import pybers.addressing
-from pybers import CellRange, CellReference, SheetReference, TableReference
+from pybers import (
+    CellRange,
+    CellReference,
+    NamedStyleKind,
+    NamedStyleReference,
+    SheetReference,
+    TableReference,
+)
 from pybers.addressing.text import referenceSeparator, specialCharacters
 
 pybersDirectory: Path = Path(pybers.__file__).resolve().parent
@@ -63,6 +70,9 @@ builders: dict[type, Callable[[str], object]] = {
     CellRange: lambda name: replace(
         CellRange.parse("B2:$D9"),
         table=TableReference(sheet=SheetReference(sheetName), name=name),
+    ),
+    NamedStyleReference: lambda name: NamedStyleReference(
+        NamedStyleKind.PARAGRAPH, name
     ),
 }
 

@@ -312,6 +312,19 @@ class NamedStyleReference:
     kind: NamedStyleKind
     name: str
 
+    @classmethod
+    def parse(cls, text: str) -> NamedStyleReference:
+        """Return the style `@paragraph-style::Body` specifies, one exact name."""
+        parts = splitReferenceText(text)
+        kinds = [f"{atMarker}{each}" for each in NamedStyleKind]
+        if len(parts) != 2 or parts[0].strip() not in kinds:
+            raise ReferenceError(composeRefusal(
+                quoteReferenceText(text), "specifies no named style",
+                "Write one as '@paragraph-style::Body' or '@character-style::Italic'",
+            ))
+        kind = NamedStyleKind(parts[0].strip().removeprefix(atMarker))
+        return cls(kind, readReferenceName(parts[1], text))
+
     @override
     def __str__(self) -> str:
         return composeReferenceText(

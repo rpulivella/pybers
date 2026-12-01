@@ -3,7 +3,7 @@
 The command registry: the `pybers` Click group, its root options, and every command.
 
 UPDATES
-2026-12-01  `update` and `remove`, for PYB-268.
+2026-12-01  `add`, `update`, `rename` and `remove`, for PYB-268.
 2026-11-23  A Click group, its help drawn by the renderer in `_help`, for PYB-304.
 2026-11-19  `locale` removed, a locale set by `set --locale`, for PYB-301.
 2026-10-28  `locale` registered, for PYB-272.
@@ -28,8 +28,10 @@ import click
 
 from pybers.cli._common import CommandSettings
 from pybers.cli._help import writeHelp
+from pybers.cli.add import runAdd
 from pybers.cli.check import runCheck
 from pybers.cli.remove import runRemove
+from pybers.cli.rename import runRename
 from pybers.cli.set import runSet
 from pybers.cli.show import runShow
 from pybers.cli.update import runUpdate
@@ -72,7 +74,7 @@ app: PybersGroup = PybersGroup(
         ["--debug"], is_flag=True, envvar="PYBERS_DEBUG", show_envvar=True,
         help="Print the full traceback of any error instead of one line.",
     )],
-    commands=[runCheck, runRemove, runSet, runShow, runUpdate],
+    commands=[runAdd, runCheck, runRemove, runRename, runSet, runShow, runUpdate],
     help="Read and write Apple Numbers documents.",
 )
 

@@ -57,7 +57,7 @@ commandIds: list[str] = [" ".join(("pybers", *path)) for path, _ in everyCommand
 
 def composeExpectedPiece(argument: click.Argument) -> str:
     """Return an argument as POSIX writes it, `FILE` or `[SELECTOR]`."""
-    name = (argument.name or "").upper()
+    name = (argument.metavar or argument.name or "").upper()
     shown = name if argument.required else f"[{name}]"
     return shown if argument.nargs == 1 else f"{shown}..."
 
@@ -193,3 +193,11 @@ def testASelectorCompletesOnlyWhatStartsWithTheWordTyped(budgetPath: Path) -> No
 
 def testASelectorAfterAFileThatIsNoDocumentCompletesToNothing(tmp_path: Path) -> None:
     assert listCompletions("show", str(tmp_path / "absent.numbers"), "") == []
+
+
+def testASelectorStartingWithTheAtMarkerCompletesToNamedStyles(
+    budgetPath: Path,
+) -> None:
+    assert listCompletions("show", str(budgetPath), "@par") == [
+        "@paragraph-style::Default", "@paragraph-style::pybers-base",
+    ]

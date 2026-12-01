@@ -277,7 +277,7 @@ def testACommandRemovesOnePropertyOfACellsBox(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(("verb", "option", "outcome"), [
     ("update", ("--cell-style", "padding: 6pt"), "already set"),
-    ("remove", ("--cell-style-property", "padding"), "already removed"),
+    ("remove", ("--cell-style-property", "padding"), "already clear"),
 ])
 def testACommandChangingNothingWritesNothing(
     tmp_path: Path, verb: str, option: tuple[str, str], outcome: str
@@ -291,16 +291,11 @@ def testACommandChangingNothingWritesNothing(
     assert path.read_bytes() == before
 
 
-@pytest.mark.parametrize(("arguments", "reason"), [
-    (("--cell-style-property", "bakground"), "The closest is background"),
-    ((), "Give a --cell-style-property"),
-])
-def testACommandRefusesARemovalBeforeReadingTheFile(
-    tmp_path: Path, arguments: tuple[str, ...], reason: str
-) -> None:
+def testACommandRefusesAPropertyBeforeReadingTheFile(tmp_path: Path) -> None:
     path = saveStyled(tmp_path)
     before = path.read_bytes()
-    result = runVerb("remove", str(path), cells, *arguments)
+    result = runVerb("remove", str(path), cells, "--cell-style-property", "bakground")
+    reason = "The closest is background"
     assert result.exit_code == 2
     assert reason in " ".join(result.stderr.split())
     assert path.read_bytes() == before
