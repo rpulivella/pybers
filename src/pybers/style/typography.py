@@ -10,6 +10,8 @@ stores that pybers does not yet name is carried by its archive field name, as pr
 text, so it survives and shows rather than being dropped (findings-04-text.md).
 
 UPDATES
+2026-12-01  A font of weight 590 or more implies the bold flag, as Numbers sets it,
+            for PYB-268.
 2026-11-30  `ParagraphStyleChange` and `CharacterStyleChange`, for PYB-268.
 2026-11-30  `lineHeight`, a paragraph's line spacing, for PYB-268.
 2026-11-30  `font` takes a `TypefaceFont`, a named style carries its archive and its
@@ -72,8 +74,8 @@ class TextLineHeight:
     amount: Decimal
 
 
-# CSS treats a weight of 600 or more as bold, where a font's own bold flag agrees.
-boldWeight: int = 600
+# Numbers flags SF Pro Semibold, 590, bold and Medium, 510, not (findings-04-text.md).
+boldWeight: int = 590
 
 type TextStyleFont = str | TypefaceFont
 

@@ -16,6 +16,7 @@ __status__ = "Development"
 __date__ = "2026/11/26"
 
 from decimal import Decimal
+from pathlib import PurePath
 
 from click.testing import CliRunner
 
@@ -25,7 +26,9 @@ from pybers import (
     CharacterStyle,
     ParagraphStyle,
     TextAlign,
+    TypefaceFont,
     TypefaceSlant,
+    TypefaceSource,
     TypefaceWeight,
     formatTextStyle,
 )
@@ -99,3 +102,19 @@ def testShowPrintsEachNamedStyleAfterTheSheetsTheUnlistedBadgedLast() -> None:
     parts = [line for line in lines if line.endswith("style: Default  UNLISTED ")]
     assert parts == ["Paragraph style: Default  UNLISTED "]
     assert lines.index(parts[0]) > italic > lines.index("Sheet: Sheet 1  1 table")
+
+
+def testSemiboldAtNumbersBoldWeightImpliesTheBoldFlag() -> None:
+    semibold = TypefaceFont(
+        "SF Pro", "Semibold", "SFPro-Semibold", 590, TypefaceSlant.NORMAL,
+        TypefaceSource.CATALOG, PurePath("SF-Pro.ttf"),
+    )
+    assert pybers.CharacterStyle(font=semibold).fontWeight is TypefaceWeight.BOLD
+
+
+def testMediumBelowNumbersBoldWeightImpliesNoFlag() -> None:
+    medium = TypefaceFont(
+        "SF Pro", "Medium", "SFPro-Medium", 510, TypefaceSlant.NORMAL,
+        TypefaceSource.CATALOG, PurePath("SF-Pro.ttf"),
+    )
+    assert pybers.CharacterStyle(font=medium).fontWeight is None
