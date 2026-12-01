@@ -36,6 +36,7 @@ __date__ = "2026/10/22"
 import dataclasses
 import datetime
 import random
+import tempfile
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -1264,6 +1265,46 @@ def editNamedStyles(document: pybers.Document) -> None:
     document.characterStyleRename("Book Title", "Title Italic")
 
 
+# Each removal the golden makes, with what Numbers should then show.
+namedStyleRemovals: tuple[tuple[str, str], ...] = (
+    ("pybers-base removed", "replaced by Body Fira, Fira Sans 400 in green, so every "
+     "cell of this table draws in it and the paragraph menu lists Body Fira alone"),
+    ("Unused Para removed", "a paragraph style created and saved, then removed with "
+     "no replacement, so the paragraph menu no longer lists it"),
+    ("Unused Char removed", "a character style created and saved, then removed with "
+     "no replacement, so the character menu lists None alone"),
+)
+
+
+def removeNamedStyles(document: pybers.Document) -> None:
+    """Remove a used paragraph style with a replacement, and two unused styles.
+
+    A removal needs the styles saved first, so the document is saved once before it.
+    """
+    typefaces = pybers.openTypefaces(firaSansDirectory)
+    columns = len(namedStyleRemovals) + 1
+    table = document.sheet().tableAdd("Removed", rows=2, cols=columns)
+    for column, (removal, outcome) in enumerate(namedStyleRemovals, start=1):
+        table.cell(pybers.CellAddress(1, column)).value = removal
+        writeLabel(
+            document, f"::Removed::{pybers.CellAddress(2, column)}",
+            f"{removal} by pybers: {outcome}",
+        )
+    table.cell(pybers.CellAddress(1, columns)).value = "empty"
+    document.paragraphStyleAdd("Body Fira", pybers.parseParagraphStyle(
+        "font-family: Fira Sans; font-weight: 400; text-color: #1e8449ff", typefaces
+    ), copyFrom="pybers-base")
+    document.paragraphStyleAdd(
+        "Unused Para", pybers.ParagraphStyle(), copyFrom="pybers-base"
+    )
+    document.characterStyleAdd("Unused Char", pybers.CharacterStyle(fontSize=9))
+    with tempfile.TemporaryDirectory() as directory:
+        document.save(Path(directory) / "first.numbers")
+    document.paragraphStyleRemove("pybers-base", replacement="Body Fira")
+    document.paragraphStyleRemove("Unused Para")
+    document.characterStyleRemove("Unused Char")
+
+
 createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-blank-by-pybers", None, writeNothing),
     GoldenBuilder("00-created-sheets-added-by-pybers", None, addSheets),
@@ -1296,6 +1337,8 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-named-styles-by-pybers", None, addNamedStyles,
                   labeled=True),
     GoldenBuilder("00-created-named-styles-edited-by-pybers", None, editNamedStyles,
+                  labeled=True),
+    GoldenBuilder("00-created-named-styles-removed-by-pybers", None, removeNamedStyles,
                   labeled=True),
 )
 
