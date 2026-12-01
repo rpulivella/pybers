@@ -6,6 +6,8 @@ A first line giving the active ticket's stage and title, then its tasks in state
 order, the queue of tickets after it, and the tickets that recently merged.
 
 UPDATES
+2026-12-01  Task markers ■ □ ✓, which more monospace fonts carry, so the
+            columns line up; an old marker still parses and sorts last.
 2026-10-15  The save helpers other commands called are gone; only the dashboard
             command writes the file, for PYB-156.
 2026-10-14  Written for PYB-211.
@@ -42,7 +44,7 @@ noteSeparator: str = " › "
 blockedNote: str = "blocked by "
 
 # A task's state is its first character, and this is the order the section keeps.
-stateOrder: tuple[str, ...] = ("◼", "◻", "✔")
+stateOrder: tuple[str, ...] = ("■", "□", "✓")
 ticketKeyPattern: re.Pattern[str] = re.compile(r"\b[A-Z]{3,4}-\d+\b")
 
 

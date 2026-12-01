@@ -34,6 +34,7 @@ from tools.workflow.lib.dashboard import (
     recordMerge,
     renderBoard,
     setBlockers,
+    sortTasks,
     updateDashboard,
     writeDashboard,
 )
@@ -47,9 +48,9 @@ def isolateDashboard(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 dashboard: str = """WiP · PYB-211: Give session tasks a status line
 \n## Tasks
-✔ PYB-211 AC 1 status line
-◻ PYB-211 AC 3 queue › blocked by PYB-157
-◼ PYB-211 AC 2 state order
+✓ PYB-211 AC 1 status line
+□ PYB-211 AC 3 queue › blocked by PYB-157
+■ PYB-211 AC 2 state order
 \n## Tickets Queue
 PYB-156 make the repository public
 PYB-164 accept pull requests from anyone › blocked by PYB-156
@@ -65,7 +66,14 @@ def testADashboardReadsBackAsWritten() -> None:
 
 def testTasksRunInProgressThenPendingThenDone() -> None:
     tasks = parseBoard(renderBoard(parseBoard(dashboard))).tasks
-    assert [task[0] for task in tasks] == ["◼", "◻", "✔"]
+    assert [task[0] for task in tasks] == ["■", "□", "✓"]
+
+
+def testATaskWithAnOldMarkerStillParsesAndSortsLast() -> None:
+    old = "\u2714 PYB-1 AC 01 done under the old marker"
+    assert sortTasks([old, "\u2713 PYB-1 AC 02 done", "\u25a1 PYB-1 AC 03"]) == [
+        "\u25a1 PYB-1 AC 03", "\u2713 PYB-1 AC 02 done", old,
+    ]
 
 
 @pytest.mark.parametrize(("open", "draft", "status", "stage"), [
@@ -108,7 +116,7 @@ def testTheRecentListKeepsOnlyTheNewest() -> None:
 
 
 @pytest.mark.parametrize("text", [
-    "## Tasks\n◼ a task\n",
+    "## Tasks\n■ a task\n",
     "None\n\n## Notes\nsomething\n",
     "None\nstray line\n",
 ])
