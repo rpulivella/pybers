@@ -72,6 +72,18 @@ There is also `tsd_fill_should_fill_text_container`, which looks like it might t
 fill into a container fill. Nothing observed sets it, so its behavior is **untested and
 unknown**, recorded only so it is not assumed to be the background field.
 
+### Numbers draws either color field alone
+
+`00-created-style-color-fields-by-pybers` creates two character styles that each state one
+field: `Font Color Only` states `font_color` red and `Fill Only` states `tsd_fill` blue.
+Applied by hand to a run of text in Numbers 15.4 on 1 December 2026, each draws its color:
+the run under `Font Color Only` is red and the run under `Fill Only` is blue, and the Text
+Color well shows that color while the run is selected. With the cell selected the well
+shows the paragraph style's black, since the color belongs to the run. Either field alone
+is therefore a color Numbers reads, and pybers writes both with the same color, as Numbers
+does whenever a person changes a color (findings-06-styles.md), so neither reading depends
+on which field a later edit leaves behind.
+
 ## Synthetic typography sits right beside the real thing
 
 `CharacterStylePropertiesArchive` offers both routes, and this is the single most important
@@ -844,6 +856,43 @@ AvenirNext-MediumItalic   italic           AvenirNext-MediumItalic
 
 `32-named-styles` holds the same pairs a person made by hand, `HelveticaNeue-Bold` with
 `bold` and `SkolarSansLatn-ElIt` with `italic`, which are the second encoding.
+
+### The flags a run inherits overrule the font a style names
+
+`00-created-style-postscript-alone-by-pybers` creates two character styles that name a font
+and state no flag. Applied by hand in Numbers 15.4 on 1 December 2026:
+
+```
+style           font_name stated       flag inherited    font drawn
+Demi Alone      AvenirNext-DemiBold    bold: false       Avenir Next Regular
+Regular Alone   AvenirNext-Regular     bold: true        Avenir Next Bold
+```
+
+`bold` and `italic` are traits, not weights. When they agree with the named font's own
+traits, Numbers draws that font exactly: `AvenirNext-DemiBold` with `bold` draws Demi
+Bold, which is why Numbers writes `bold` beside any font weighing 590 or more. When one
+disagrees, inherited or stated, Numbers draws the typeface's font with the flagged traits
+instead. A PostScript name alone therefore does not choose a font: a style naming one must
+state both flags, `false` included, each as the font's own trait, or the paragraph beneath
+decides. Width and optical size have no flag, so the name alone chooses them. Every
+property that does not choose the font, OpenType features among them, applies to the font
+drawn, so it reaches the named font only when the flags agree with it.
+
+### A font no Mac carries opens, and Numbers asks the person to replace it
+
+`00-created-style-missing-font-by-pybers` creates a character style naming
+`PybersMissing-Regular`, which no Mac carries, and no text uses it. Opened in Numbers 15.4
+on 1 December 2026, the document opens normally and shows a banner, "This spreadsheet has
+a missing font.", at once, so Numbers warns about any style naming a missing font, used
+or not. Its arrow opens "Choose which fonts to replace.", listing `PybersMissing-Regular`
+with a warning beside every other font the document holds, each "(Don't Replace)". Numbers  <!-- standards-ok: Numbers' own button label, quoted -->
+neither refuses the document nor substitutes a font on its own. A PostScript name pybers
+does not know is therefore safe to write: the person is told and chooses.
+
+Accepting Avenir Next Regular as the replacement and saving, `109-missing-font-replaced`,
+rewrites the style's own `font_name` to `AvenirNext-Regular`, its `override_count` still
+1, with no variation or override added, as the dialog's "affects the entire spreadsheet,
+including paragraph styles" says.
 
 ### A font that one weight and slant do not choose has a PostScript name of its own
 
