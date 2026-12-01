@@ -1265,6 +1265,37 @@ def editNamedStyles(document: pybers.Document) -> None:
     document.characterStyleRename("Book Title", "Title Italic")
 
 
+# Each character style the flags golden creates, its text, and what Numbers should draw.
+namedStyleFlags: tuple[tuple[str, str, str], ...] = (
+    ("Strong", "font-weight: bold", "the typeface's own Bold, Avenir Next Bold on "
+     "this table's text"),
+    ("No Shadow", "shadow_null: true", "no shadow, canceling any shadow the text "
+     "beneath carries"),
+)
+
+
+def addFlagStyles(document: pybers.Document) -> None:
+    """Create character styles stating a bold flag alone and an explicit none.
+
+    Applying a style to a run of text is PYB-270, so the maintainer applies each by
+    hand in Numbers to confirm what it draws.
+    """
+    columns = len(namedStyleFlags) + 1
+    table = document.sheet().tableAdd("Flags", rows=2, cols=columns)
+    for column, (name, stated, drawn) in enumerate(namedStyleFlags, start=1):
+        document.characterStyleAdd(name, (
+            pybers.CharacterStyle(archiveFields=frozendict({"shadow_null": stated}))
+            if stated.startswith("shadow_null")
+            else pybers.parseCharacterStyle(stated)
+        ))
+        table.cell(pybers.CellAddress(1, column)).value = name
+        writeLabel(
+            document, f"::Flags::{pybers.CellAddress(2, column)}",
+            f"character style {name} created by pybers as {stated}, drawing {drawn}",
+        )
+    table.cell(pybers.CellAddress(1, columns)).value = "empty"
+
+
 # Each removal the golden makes, with what Numbers should then show.
 namedStyleRemovals: tuple[tuple[str, str], ...] = (
     ("pybers-base removed", "replaced by Body Fira, Fira Sans 400 in green, so every "
@@ -1339,6 +1370,8 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-named-styles-edited-by-pybers", None, editNamedStyles,
                   labeled=True),
     GoldenBuilder("00-created-named-styles-removed-by-pybers", None, removeNamedStyles,
+                  labeled=True),
+    GoldenBuilder("00-created-named-styles-flags-by-pybers", None, addFlagStyles,
                   labeled=True),
 )
 

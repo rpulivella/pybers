@@ -593,6 +593,10 @@ variation's parent, and each variation keeps exactly its own overrides.
 
 `105j` creates a paragraph style named `body` in a document holding `Body`. Numbers accepts it, and its paragraph menu lists both, so two styles of one kind may differ in case alone, and a name specifies a style only with its case.
 
+### A run in a character style marks its paragraph style as changed
+
+Once a run of text carries a character style, Numbers' paragraph style menu shows the paragraph's style with an asterisk and an Update button, `pybers-base*`, though the paragraph style itself is unchanged. The maintainer confirmed it on 1 December 2026 in Numbers 15.4, applying `Strong` and `No Shadow` in `00-created-named-styles-flags-by-pybers`, and it holds for every character style. The asterisk therefore does not mean a paragraph override was written.
+
 ### A character style made from selected text captures its font
 
 `Fixture Char` in `105`, made after Format > Font > Italic on Helvetica Neue text, states
