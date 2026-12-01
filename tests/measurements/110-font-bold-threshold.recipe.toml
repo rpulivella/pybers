@@ -1,0 +1,77 @@
+# How Numbers makes 110-font-bold-threshold: Lorem ipsum in one font per column, each
+# weighing between 511 and 589, where whether Numbers stores the bold flag was unmeasured.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 110-font-bold-threshold`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "tableExtend"
+range = "D2"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "header row count"
+value = "0"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "header column count"
+value = "0"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "footer row count"
+value = "0"
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "Lorem ipsum"
+
+[[step]]
+action = "fontSet"
+range = "A1"
+value = "SFPro-CondensedMedium"
+
+[[step]]
+action = "labelSet"
+range = "A2"
+value = "input as Lorem ipsum, font SFPro-CondensedMedium set through AppleScript: SF Pro Condensed Medium, weight 540"
+
+[[step]]
+action = "valueSet"
+range = "B1"
+value = "Lorem ipsum"
+
+[[step]]
+action = "fontSet"
+range = "B1"
+value = "SFCompact-Medium"
+
+[[step]]
+action = "labelSet"
+range = "B2"
+value = "input as Lorem ipsum, font SFCompact-Medium set through AppleScript: SF Compact Medium, weight 556"
+
+[[step]]
+action = "valueSet"
+range = "C1"
+value = "Lorem ipsum"
+
+[[step]]
+action = "fontSet"
+range = "C1"
+value = "NewYork-Semibold"
+
+[[step]]
+action = "labelSet"
+range = "C2"
+value = "input as Lorem ipsum, font NewYork-Semibold set through AppleScript: New York Semibold, weight 568"
+
+[[step]]
+action = "valueSet"
+range = "D1"
+value = "empty"

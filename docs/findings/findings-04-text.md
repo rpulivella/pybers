@@ -870,13 +870,33 @@ Regular Alone   AvenirNext-Regular     bold: true        Avenir Next Bold
 
 `bold` and `italic` are traits, not weights. When they agree with the named font's own
 traits, Numbers draws that font exactly: `AvenirNext-DemiBold` with `bold` draws Demi
-Bold, which is why Numbers writes `bold` beside any font weighing 590 or more. When one
+Bold, which is why Numbers writes `bold` beside every font macOS calls bold. When one
 disagrees, inherited or stated, Numbers draws the typeface's font with the flagged traits
 instead. A PostScript name alone therefore does not choose a font: a style naming one must
 state both flags, `false` included, each as the font's own trait, or the paragraph beneath
 decides. Width and optical size have no flag, so the name alone chooses them. Every
 property that does not choose the font, OpenType features among them, applies to the font
 drawn, so it reaches the named font only when the flags agree with it.
+
+### The bold flag is macOS's verdict on the font, which no file states
+
+`110-font-bold-threshold` sets three fonts weighing between 511 and 589 through Numbers
+15.4, on 1 December 2026: SF Pro Condensed Medium (540) and New York Semibold (568) are
+stored with `bold`, and SF Compact Medium (556) without. No weight threshold separates
+them. Asked of AppKit's font manager on macOS 27.2.1, each font's bold trait matches what
+Numbers stored, and across 97 variable instances macOS resolves by name the trait is set
+exactly when CoreText's weight trait is 0.24 or more. That weight trait does not follow
+from the file: New York's instances carry Apple's standard values with no `STAT` weight
+records, Bitter's Medium is 0.2 and its Black 0.8, and SF Pro's Condensed Medium crosses
+the line at 540 where its Medium, 510, does not.
+
+Static fonts are no better. Of 663 static fonts macOS installs, a weight class of 600 or
+more is bold for 637, and the 26 others include Impact, Krungthep and Silom, regular at
+class 400 with no bold bit yet bold to macOS, and Bodoni 72 Oldstyle Bold, whose bits are
+all set and which macOS calls not bold. The `fsSelection` bold bit disagrees with macOS
+for 101 of them. pybers therefore records macOS's verdict for every font in its catalog,
+read when the catalog is extracted, and takes weight 600 as the dividing line only for a
+font whose verdict is unrecorded.
 
 ### A font no Mac carries opens, and Numbers asks the person to replace it
 
@@ -900,7 +920,7 @@ including paragraph styles" says.
 its PostScript name and nothing else: Adobe Jenson Pro's Caption, Subhead and Display at
 weight 400 as `AJensonPro-Capt`, `-Subh` and `-Disp`, `AvenirNextCondensed-DemiBold`, and
 SF Pro's named instances as `SFPro-Medium`, `SFPro-Semibold` and `SFPro-CondensedSemibold`.
-A font weighing 590 or more also stores `bold`, and SF Pro Medium at 510 does not. The
+SF Pro Semibold also stores `bold`, and SF Pro Medium does not, each as macOS calls it. The
 optical size and the width are therefore chosen by the font's name, and no field records
 either. Numbers 15.4 offers a variable font's named instances and nothing between them. On
 25 November 2026 the Text inspector's font menu listed every SF Pro instance, Ultralight to
