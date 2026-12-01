@@ -23,6 +23,7 @@ learn by being wrong:
 UPDATES
 2026-11-30  `paragraphStyleRemove` and `characterStyleRemove`, for PYB-268.
 2026-11-30  Update and Rename for both kinds of named style, for PYB-268.
+2026-12-01  `paragraphStyleAdd` takes its source style as `source`, for PYB-268.
 2026-11-30  `paragraphStyleAdd` and `characterStyleAdd`, for PYB-268.
 2026-11-26  `styles` holds the named paragraph and character styles, for PYB-268.
 2026-11-24  `save` takes `onProgress`, and a skipped cell is a `PartSkip`, for
@@ -795,11 +796,11 @@ class Document:
         return CellChanges(tuple(changes))
 
     def paragraphStyleAdd(
-        self, name: str, properties: ParagraphStyle, *, copyFrom: str
+        self, name: str, properties: ParagraphStyle, *, source: str
     ) -> ParagraphStyleNamed:
-        """Create a named paragraph style based on the named paragraph style `copyFrom`.
+        """Create a named paragraph style from the named paragraph style `source`.
 
-        Each property `properties` leaves None is copied from `copyFrom`, and
+        Each property `properties` leaves None is copied from `source`, and
         Numbers lists the new style in its paragraph style menu.
         """
         if not isinstance(properties, ParagraphStyle):
@@ -809,10 +810,10 @@ class Document:
             ))
         held = self.styles.paragraphStyles
         refuseStyleName(name, [each.name for each in held], "paragraph")
-        base = next((each for each in held if each.name == copyFrom), None)
+        base = next((each for each in held if each.name == source), None)
         if base is None:
             raise composeChoiceRefusal(
-                WriteError, copyFrom, "a named paragraph style to copy from",
+                WriteError, source, "a named paragraph style to copy from",
                 [each.name for each in held], nothingWritten,
             )
         merged = updateTextStyle(base.properties, properties)

@@ -1212,7 +1212,7 @@ def addNamedStyles(document: pybers.Document) -> None:
         if kind == "paragraph":
             document.paragraphStyleAdd(
                 name, pybers.parseParagraphStyle(declarations, typefaces),
-                copyFrom="pybers-base",
+                source="pybers-base",
             )
         else:
             document.characterStyleAdd(
@@ -1257,7 +1257,7 @@ def editNamedStyles(document: pybers.Document) -> None:
     ))
     document.paragraphStyleAdd("Heading Fira", pybers.parseParagraphStyle(
         "font-family: Fira Sans; font-weight: 600; font-size: 18pt", typefaces
-    ), copyFrom="pybers-base")
+    ), source="pybers-base")
     document.paragraphStyleRename("Heading Fira", "Heading")
     document.characterStyleAdd(
         "Book Title", pybers.parseCharacterStyle("font-slant: italic")
@@ -1293,9 +1293,9 @@ def removeNamedStyles(document: pybers.Document) -> None:
     table.cell(pybers.CellAddress(1, columns)).value = "empty"
     document.paragraphStyleAdd("Body Fira", pybers.parseParagraphStyle(
         "font-family: Fira Sans; font-weight: 400; text-color: #1e8449ff", typefaces
-    ), copyFrom="pybers-base")
+    ), source="pybers-base")
     document.paragraphStyleAdd(
-        "Unused Para", pybers.ParagraphStyle(), copyFrom="pybers-base"
+        "Unused Para", pybers.ParagraphStyle(), source="pybers-base"
     )
     document.characterStyleAdd("Unused Char", pybers.CharacterStyle(fontSize=9))
     with tempfile.TemporaryDirectory() as directory:

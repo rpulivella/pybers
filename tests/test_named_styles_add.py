@@ -80,7 +80,7 @@ def readPresetNames(path: Path) -> tuple[list[str], list[str]]:
 def createSaved(tmp_path: Path) -> Path:
     """Return a saved created document holding one new style of each kind."""
     document = pybers.create("en_US")
-    document.paragraphStyleAdd("Heading Fira", heading, copyFrom="pybers-base")
+    document.paragraphStyleAdd("Heading Fira", heading, source="pybers-base")
     document.characterStyleAdd("Book Title", bookTitle)
     path = tmp_path / "styles.numbers"
     document.save(path)
@@ -169,7 +169,7 @@ def testNameTheKindHoldsIsRefusedAndNothingChanges() -> None:
     document = pybers.create("en_US")
     before = document.styles
     with pytest.raises(pybers.WriteError, match="'pybers-base' is taken by another"):
-        document.paragraphStyleAdd("pybers-base", heading, copyFrom="Default")
+        document.paragraphStyleAdd("pybers-base", heading, source="Default")
     assert document.styles == before
 
 
@@ -181,7 +181,7 @@ def testNameOfTheOtherKindIsFree() -> None:
 
 def testCopyingFromAStyleTheDocumentLacksIsRefusedListingThem() -> None:
     with pytest.raises(pybers.WriteError, match="choices are Default and pybers-base"):
-        pybers.create("en_US").paragraphStyleAdd("H", heading, copyFrom="Body")
+        pybers.create("en_US").paragraphStyleAdd("H", heading, source="Body")
 
 
 def testBlankNameIsRefused() -> None:
@@ -192,7 +192,7 @@ def testBlankNameIsRefused() -> None:
 def testCharacterStyleGivenToAParagraphStyleIsRefused() -> None:
     with pytest.raises(pybers.WriteError, match="is not a paragraph style"):
         pybers.create("en_US").paragraphStyleAdd(
-            "H", bookTitle, copyFrom="pybers-base"  # type: ignore[arg-type]
+            "H", bookTitle, source="pybers-base"  # type: ignore[arg-type]
         )
 
 
@@ -267,7 +267,7 @@ def testAScriptCreatesAParagraphAndACharacterStyle(tmp_path: Path) -> None:
     document.paragraphStyleAdd(
         "Heading", pybers.parseParagraphStyle(
             "font-family: Fira Sans; font-weight: 600; font-size: 18pt", fonts
-        ), copyFrom="pybers-base",
+        ), source="pybers-base",
     )
     document.characterStyleAdd(
         "Book Title", pybers.parseCharacterStyle("font-slant: italic")
@@ -312,7 +312,7 @@ def testCreatedStyleWritesTheLineHeightItStates(tmp_path: Path) -> None:
     document = pybers.create("en_US")
     document.paragraphStyleAdd(
         "Airy", pybers.parseParagraphStyle("line-height: at-least 24pt"),
-        copyFrom="pybers-base",
+        source="pybers-base",
     )
     document.save(tmp_path / "airy.numbers")
     airy = pybers.open(tmp_path / "airy.numbers").styles.paragraphStyles[-1]
