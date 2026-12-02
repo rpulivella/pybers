@@ -95,6 +95,8 @@ addopts = "-n auto --dist loadgroup"
 branch = true
 source = ["src/pybers"]
 omit = ["src/pybers/_generated/*"]
+# Measured against the C tracer in docs/decisions.md.
+core = "sysmon"
 # Inside a directory every tool already ignores, so a run leaves nothing behind.
 data_file = ".pytest_cache/coverage"
 
