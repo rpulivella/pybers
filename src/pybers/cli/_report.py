@@ -129,11 +129,11 @@ class Gutter:
     def __init__(self, renderable: RenderableType) -> None:
         self.renderable = renderable
 
-    def listLeaves(self, renderable: RenderableType) -> Iterator[RenderableType]:
+    def leavesList(self, renderable: RenderableType) -> Iterator[RenderableType]:
         """Yield each renderable a group holds, at any depth, in order."""
         if isinstance(renderable, Group):
             for each in renderable.renderables:
-                yield from self.listLeaves(each)
+                yield from self.leavesList(each)
         else:
             yield renderable
 
@@ -141,7 +141,7 @@ class Gutter:
         self, console: Console, options: ConsoleOptions
     ) -> Iterator[Segment]:
         inner = options.update_width(max(options.max_width - 1, 1))
-        for leaf in self.listLeaves(self.renderable):
+        for leaf in self.leavesList(self.renderable):
             if isinstance(leaf, SectionHeading):
                 yield from console.render(leaf, options)
                 continue
