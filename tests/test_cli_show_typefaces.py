@@ -11,7 +11,7 @@ from click.testing import CliRunner, Result
 from fontbuilders import buildFont, saveCollection
 
 import pybers
-from conftest import firaSansDirectory
+from conftest import firaSansDirectory, removeGutter
 from pybers.cli._app import app
 
 runner: CliRunner = CliRunner()
@@ -35,7 +35,7 @@ def brandPath(tmp_path: Path) -> Path:
 def testFontFileShowsItsTypefaceAndEachFaceOnOneLine(brandPath: Path) -> None:
     result = runShowCommand(brandPath)
     assert result.exit_code == 0
-    assert result.stdout.splitlines() == [
+    assert removeGutter(result.stdout).splitlines() == [
         "Typeface: Brand Sans  2 fonts",
         "  Font: BrandSans-Regular   Name: Regular   Weight: 400   Slant: normal   "
         "Source: file",
@@ -49,7 +49,7 @@ def testFamiliesAreSeparatedByABlankLine(tmp_path: Path) -> None:
         buildFont("Brand Sans", "Regular", "BrandSans-Regular"),
         buildFont("Brand Serif", "Regular", "BrandSerif-Regular"),
     ], tmp_path / "brand.ttc")
-    lines = runShowCommand(path).stdout.splitlines()
+    lines = removeGutter(runShowCommand(path).stdout).splitlines()
     assert [line for line in lines if not line.startswith("  ")] == [
         "Typeface: Brand Sans  1 font", "", "Typeface: Brand Serif  1 font",
     ]
@@ -58,7 +58,7 @@ def testFamiliesAreSeparatedByABlankLine(tmp_path: Path) -> None:
 def testFolderOfFontFilesShowsEveryFont() -> None:
     result = runShowCommand(firaSansDirectory, "Fira Sans::*Bold*")
     assert result.exit_code == 0
-    assert result.stdout.splitlines()[0] == "Typeface: Fira Sans  4 fonts"
+    assert removeGutter(result.stdout).splitlines()[0] == "Typeface: Fira Sans  4 fonts"
 
 
 def testSelectorNarrowsAFontFile(brandPath: Path) -> None:
@@ -104,4 +104,4 @@ def testUnreadableMachineFontPrintsSkippedOnStderr(
     result = runShowCommand("typefaces", "Helvetica::Bold")
     assert result.exit_code == 0
     assert "Font: Helvetica-Bold" in result.stdout
-    assert result.stderr.startswith("Skipped: ") and "broken.otf" in result.stderr
+    assert result.stderr.startswith(" Skipped: ") and "broken.otf" in result.stderr

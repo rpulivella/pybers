@@ -3,15 +3,17 @@
 """\
 The lines and parts every command prints with, so the same fact always reads alike.
 
-A line is `label: value`, and a count's noun agrees with it in number. Each
-component draws through the theme's styles alone. See `docs/cli-design.md`.
+A line is `label: value`, and a count's noun agrees with it in number. Everything a
+command reports sits one column in, and that gutter holds only each section's marker.
+Each component draws through the theme's styles alone. See `docs/cli-design.md`.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from enum import StrEnum
 from pathlib import Path
 
-from rich.console import Group, RenderableType
+from rich.console import Console, ConsoleOptions, Group, RenderableType
+from rich.segment import Segment
 from rich.text import Text
 
 import pybers
@@ -102,6 +104,55 @@ def formatHeading(label: str, indent: int = 0) -> Text:
     return Text(f"{' ' * indent}{label}:", "label")
 
 
+# A block element, which terminals draw in one cell, where a font can draw `■` wide.
+sectionMarker: str = "▌"
+
+
+class SectionHeading(Text):
+    """A section's title, the one line `Gutter` leaves in the gutter's column."""
+
+
+def formatSection(title: str, value: str | None = None) -> SectionHeading:
+    """Return a section's marker and title, `▌Sheets`, then its value if it has one."""
+    shown = SectionHeading(f"{sectionMarker}{title}", "heading")
+    if value is not None:
+        shown.append(": ", "heading").append(value, "value")
+    return shown
+
+
+class Gutter:
+    """What a command reports, one column in, each section's marker in that column.
+
+    Groups are walked so a section heading nested in one still reaches the edge.
+    """
+
+    def __init__(self, renderable: RenderableType) -> None:
+        self.renderable = renderable
+
+    def listLeaves(self, renderable: RenderableType) -> Iterator[RenderableType]:
+        """Yield each renderable a group holds, at any depth, in order."""
+        if isinstance(renderable, Group):
+            for each in renderable.renderables:
+                yield from self.listLeaves(each)
+        else:
+            yield renderable
+
+    def __rich_console__(
+        self, console: Console, options: ConsoleOptions
+    ) -> Iterator[Segment]:
+        inner = options.update_width(max(options.max_width - 1, 1))
+        for leaf in self.listLeaves(self.renderable):
+            if isinstance(leaf, SectionHeading):
+                yield from console.render(leaf, options)
+                continue
+            for line in Segment.split_lines(console.render(leaf, inner)):
+                # A blank line stays empty, so nothing pasted ends in a space.
+                if any(segment.text for segment in line):
+                    yield Segment(" ")
+                yield from line
+                yield Segment.line()
+
+
 def formatListed(label: str, items: Iterable[str], indent: int = 0) -> Group:
     """Return a heading, then each item a value on its own line beneath it."""
     return Group(
@@ -157,11 +208,11 @@ def formatCount(count: int, noun: str) -> str:
 
 
 __all__ = [
-    "BadgeLevel", "childIndent", "composeOutcome",
+    "BadgeLevel", "Gutter", "SectionHeading", "childIndent", "composeOutcome",
     "fieldGap", "formatBadge", "formatBadgedNode",
     "formatCount", "formatCountShown", "formatFields", "formatHeading",
     "formatLine", "formatListed", "formatNote", "formatParts", "formatRefusal",
-    "formatSegments", "formatSkip",
+    "formatSection", "formatSegments", "formatSkip",
     "formatTree", "formatTreeNode",
-    "formatYesNo", "listChildren", "segmentGap",
+    "formatYesNo", "listChildren", "sectionMarker", "segmentGap",
 ]

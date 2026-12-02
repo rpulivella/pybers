@@ -22,8 +22,8 @@ from pybers.cli._common import (
     previewOption,
     reportPybersErrors,
 )
-from pybers.cli._console import showProgress, statusConsole
-from pybers.cli._formats import OutputFormat, outputFormatOption
+from pybers.cli._console import showProgress
+from pybers.cli._formats import OutputFormat, outputFormatOption, printStatus
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import (
     composeMatchSkip,
@@ -161,7 +161,7 @@ def runUpdate(
         document, pybers.CellChanges(changes.changes, tuple(skipped)), shown,
         outputFormat,
     )
-    statusConsole.print(composeOutcome(changed, target, "already set"))
+    printStatus(composeOutcome(changed, target, "already set"))
 
 
 __all__ = ["runUpdate"]

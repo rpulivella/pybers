@@ -14,7 +14,7 @@ from test_cli_show import runShowCommand
 from test_writer import listArchiveDifferences, readRecordAt, tableInfoTypeId
 
 import pybers
-from conftest import copyDocument, findDocumentPath
+from conftest import copyDocument, findDocumentPath, removeGutter
 from pybers import (
     CellStyle,
     CellStyleTextWrap,
@@ -226,7 +226,7 @@ def testACommandSetsACellsBoxAndShowPrintsIt(tmp_path: Path) -> None:
     assert result.exit_code == 0
     assert f"Written: {working}" in result.stderr
     shown = runShowCommand(working, "Sheet 1::Table 1::A1").stdout
-    assert f"  Cell style: {declared}" in shown.splitlines()
+    assert f"  Cell style: {declared}" in removeGutter(shown).splitlines()
 
 
 def testACommandClearsACellsBoxWithNone(tmp_path: Path) -> None:

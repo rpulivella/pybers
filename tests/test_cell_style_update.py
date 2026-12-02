@@ -14,7 +14,7 @@ from test_cell_set_style import listStyleCountMismatches
 from test_cli_show import runShowCommand
 
 import pybers
-from conftest import copyDocument
+from conftest import copyDocument, removeGutter
 from pybers import (
     CellStyle,
     CellStyleProperty,
@@ -244,7 +244,7 @@ def testACommandUpdatesPartOfACellsBoxAndShowPrintsIt(tmp_path: Path) -> None:
     result = runVerb("update", str(path), cells, "--cell-style", "padding: 12pt")
     assert result.exit_code == 0
     assert f"Written: {path}" in result.stderr
-    shown = runShowCommand(path, "Sheet 1::T::A1").stdout
+    shown = removeGutter(runShowCommand(path, "Sheet 1::T::A1").stdout)
     assert (
         "  Cell style: background: #ffd60aff; padding: 12pt; vertical-align: middle; "
         "text-wrap: wrap"

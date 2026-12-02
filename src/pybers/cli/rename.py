@@ -20,8 +20,13 @@ from pybers.cli._common import (
     previewOption,
     reportPybersErrors,
 )
-from pybers.cli._console import showProgress, statusConsole
-from pybers.cli._formats import OutputFormat, outputFormatOption, printResult
+from pybers.cli._console import showProgress
+from pybers.cli._formats import (
+    OutputFormat,
+    outputFormatOption,
+    printResult,
+    printStatus,
+)
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import findMatchKind
 from pybers.cli._report import composeOutcome
@@ -76,7 +81,7 @@ def runRename(
     shown: list[ShownPart] = [change.after]
     printResult(shown, outputFormat,
                 lambda each: formatShownParts(each, document))
-    statusConsole.print(
+    printStatus(
         composeOutcome(change.changed, target, f"already named {renamed}")
     )
 

@@ -22,8 +22,13 @@ from rich.text import Text
 
 import pybers
 from pybers.cli._common import listSelectorCompletions, reportPybersErrors
-from pybers.cli._console import showProgress, statusConsole
-from pybers.cli._formats import OutputFormat, outputFormatOption, printResult
+from pybers.cli._console import showProgress
+from pybers.cli._formats import (
+    OutputFormat,
+    outputFormatOption,
+    printResult,
+    printStatus,
+)
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._report import (
     BadgeLevel,
@@ -36,6 +41,7 @@ from pybers.cli._report import (
     formatLine,
     formatListed,
     formatParts,
+    formatSection,
     formatSegments,
     formatSkip,
     formatYesNo,
@@ -246,20 +252,23 @@ def formatFontDependents(shown: pybers.FontDependents) -> Group:
 
 
 def formatDocument(document: pybers.Document) -> Group:
-    """Return a document's locale, sheets and named styles, in its JSON form's order.
+    """Return a document's locale, then its sheets and its named styles as sections.
 
-    Listed paragraph styles print first, then listed character styles, then every
-    unlisted style.
+    Each follows its JSON form's order, and listed paragraph styles print first, then
+    listed character styles, then every unlisted style.
     """
     styles = document.styles
     named: list[NamedStyle] = [*styles.paragraphStyles, *styles.characterStyles]
     ordered = sorted(named, key=lambda each: not each.listed)
-    parts = [
-        *(formatSheet(each) for each in document.sheets),
-        *(formatNamedStyle(each, document) for each in ordered),
+    sections = [
+        ("Sheets", [formatSheet(each) for each in document.sheets]),
+        ("Named styles", [formatNamedStyle(each, document) for each in ordered]),
     ]
     locale = document.localeIdentifier
-    return Group(formatLine("Locale", locale or "none"), *listChildren(parts))
+    return Group(formatLine("Locale", locale or "none"), *listChildren([
+        Group(formatSection(title), formatParts(parts))
+        for title, parts in sections if parts
+    ]))
 
 
 def formatPart(part: DocumentPart) -> RenderableType:
@@ -377,7 +386,7 @@ def showTypefaces(file: str, selector: str | None, outputFormat: OutputFormat) -
     if selector is not None:
         typefaces = pybers.Typefaces(typefaces.select(selector), typefaces.skipped)
     for skip in typefaces.skipped:
-        statusConsole.print(formatSkip(skip))
+        printStatus(formatSkip(skip))
     printResult(typefaces, outputFormat, lambda shown: formatFonts(shown.fonts))
 
 

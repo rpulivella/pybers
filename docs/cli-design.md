@@ -133,6 +133,17 @@ A command shows a formula as the library returns it, stored and never recalculat
 ## Report lines
 
 - **Every command prints through the components in `pybers.cli._report`**, a part's line, a line of fields, a heading over a list, a tree and its nodes, a badge, a report line and a refusal, so everything shown has one layout, spacing and color. A command states what it shows and how much it asks of the reader, a `BadgeLevel`, and never builds Rich text or names a style, which `tests/test_cli_components.py` holds.
+- **Everything a command reports sits one column in**, a result on stdout and a `Written:` or `Skipped:` line on stderr alike, through `Gutter` in `pybers.cli._report`. That gutter column holds only the half block `▌` opening a section of a document, such as its sheets or the fonts it uses, with the section's title in bold directly after it, so sections scan down the left edge with no blank lines added and each title aligns with the lines it heads. A part is never a section. Many terminals draw `▌`, a block element, themselves to fill one cell, as they draw the tree's box-drawing guides, where `■` comes from a font that can draw it two columns wide and push the title out of line. A refusal is a message rather than a report, and starts at column 0.
+
+  ```
+   Readable: yes
+   Unrecognized cell types: none
+  ▌Sheets
+   Sheet
+   └ Table: 2 rows × 14 columns
+  ▌Fonts
+   HelveticaNeue: catalog
+  ```
 - **Each line opens with the shortest label that specifies its value**, then `: ` and the value: `Readable: yes`, `OS: macOS-26.6.1`.
 - **Labels that belong together match** in structure, wording and tense: `Unrecognized cell types` beside `Unrecognized cells`, never one of them a clause.
 - **A value pybers could not determine reads `unknown`**, and an empty one reads `none`.
@@ -141,18 +152,18 @@ A command shows a formula as the library returns it, stored and never recalculat
 - **A writing command ends with its outcome on stderr**, `Written: budget.numbers` or `Nothing written: already set`, which `composeOutcome` in `pybers.cli._report` builds.
 - **A count names its noun in the number it agrees with**: `1 row`, `10 rows`, through `formatCount` in `pybers.cli._report`, which holds every line more than one command prints.
 - **A flag reads `yes` or `no`.**
-- **Several parts print one after another, a blank line between each**, and each opens with a line specifying it in full, its label at full weight: `Table: Sheet 1::Table 2`, `Cell: Sheet 1::Table 2::B3`. A part's children are indented two spaces beneath it, and a part printed alone starts at column 0.
+- **Several parts print one after another, a blank line between each**, and each opens with a line specifying it in full, its label a `heading` and its reference a `reference`: `Table: Sheet 1::Table 2`, `Cell: Sheet 1::Table 2::B3`. A part's children are indented two spaces beneath it, and a part printed alone starts in the gutter's column. `show` prints a whole document as its locale, then a `Sheets` section and a `Named styles` section.
 - **A part's line folds what describes it after its name, two spaces apart**: `Table: Budget::Q1  5 rows × 3 columns  1 header row, 1 footer row  12 cells`. A count of zero or an empty list is omitted. A size reads `5 rows × 3 columns`, in a tree as on a line.
 - **`show` prints a cell's fields in the order and under the names of its JSON form**, each key in words, so `formulaText` reads `Formula text`, folded three spaces apart onto fixed lines: its value, kind and formula, then its presentation, then its cell style, then its borders, then its unrecognized type code. A format prints as its text form, the format shown leading and `(automatic)` after one Automatic chose, `number (automatic)`, so it pastes into `set --cell-format`. A control prints as its text form too, `slider; minimum: 0; maximum: 100; increment: 1`, so it pastes into `set --cell-control`, and `none` removes one. A cell style prints as CSS declarations, `background: #ffd60aff; padding: 6pt`, so it pastes into `set --cell-style`, and `none` removes one. Borders print as CSS, `border: 1pt dashed #000000ff` where all four sides agree and a longhand per side otherwise, `border-top: 1pt dashed #000000ff; border-left: hidden`, leaving out a side that stores none, and a side whose neighbor stores another stroke specifies that cell and its stroke in parentheses. **Wherever CSS has a shorthand for what prints, it is used.** A color prints exactly as stored, so a value pastes back as the same color, which is why one off the 255 grid prints in `color()` rather than hex. `tests/test_cli_show.py` fails for a format or a control that does not read back from its line.
 - **A named style prints as a part, as a table does**: `Paragraph style: Body` or `Character style: Italic`. An `UNLISTED` info badge follows the name when Numbers' style menu does not list the style. Beneath it, each property the style states prints as a CSS declaration, one per line under `Properties:`, as a table's style does, or `Properties: none` when it states nothing. A document prints in the order of its JSON form: its locale, then its sheets with each table's style before the table, then its named styles. Listed paragraph styles come first, then listed character styles, then every unlisted style. A font prints as the fewest declarations that identify it: `font-family`, `font-weight` and `font-slant` when those identify exactly one font among the typefaces pybers knows, and otherwise `font` with its PostScript name.
-- **A hierarchy is a tree under its label**, drawn with `TreeCompact` from `pybers.cli._console`: Rich's `Tree` with two-column guides rather than four, the guides in `label` style and the top level at column 0.
+- **A hierarchy is a tree under its section**, drawn with `TreeCompact` from `pybers.cli._console`: Rich's `Tree` with two-column guides rather than four, the guides in `label` style and the top level in the gutter's column.
 
   ```
-  Unrecognized cells:
-  Sheet1
-  └ Table 1
-    ├ B7: cell type 4
-    └ C9: cell type 4
+  ▌Sheets
+   Sheet1
+   └ Table 1: 10 rows × 5 columns
+     ├ B7  UNRECOGNIZED  cell type 4
+     └ C9  UNRECOGNIZED  cell type 4
   ```
 
 ## Errors

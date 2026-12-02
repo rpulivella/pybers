@@ -39,7 +39,7 @@ def runLocaleCommand(document: Path, identifier: str, *arguments: str | Path) ->
 def testACommandChangesTheDocumentItNames(working: Path) -> None:
     result = runLocaleCommand(working, "de_DE")
     assert result.exit_code == 0
-    assert result.stdout.splitlines() == ["Locale: de_DE"]
+    assert result.stdout.splitlines() == [" Locale: de_DE"]
     assert f"Written: {working}" in result.stderr
     assert pybers.open(working).localeIdentifier == "de_DE"
 

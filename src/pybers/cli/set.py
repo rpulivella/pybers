@@ -27,8 +27,13 @@ from pybers.cli._common import (
     previewOption,
     reportPybersErrors,
 )
-from pybers.cli._console import showProgress, statusConsole
-from pybers.cli._formats import OutputFormat, outputFormatOption, printResult
+from pybers.cli._console import showProgress
+from pybers.cli._formats import (
+    OutputFormat,
+    outputFormatOption,
+    printResult,
+    printStatus,
+)
 from pybers.cli._help import ChoiceOfValues, PybersArgument, PybersCommand
 from pybers.cli._report import composeOutcome, formatLine, formatSkip
 from pybers.cli.show import ShownPart, formatShownParts
@@ -56,7 +61,7 @@ def printCellChanges(
     printResult([*shown, *parts], outputFormat,
                 lambda each: formatShownParts(each, document, removed))
     for skip in changes.skipped:
-        statusConsole.print(formatSkip(skip))
+        printStatus(formatSkip(skip))
 
 
 @dataclass(frozen=True, slots=True)
@@ -298,7 +303,7 @@ def runSet(
         if target is not None and changes.changed:
             document.save(target, onProgress=onProgress)
     printCellChanges(document, changes, [], outputFormat)
-    statusConsole.print(composeOutcome(changes.changed, target, "already set"))
+    printStatus(composeOutcome(changes.changed, target, "already set"))
 
 
 def setLocale(
@@ -313,7 +318,7 @@ def setLocale(
         if target is not None and changed:
             document.save(target, onProgress=onProgress)
     printResult(DocumentLocale(document.localeIdentifier), outputFormat, formatLocale)
-    statusConsole.print(
+    printStatus(
         composeOutcome(changed, target, f"already {document.localeIdentifier}")
     )
 

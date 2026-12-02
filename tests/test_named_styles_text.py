@@ -11,7 +11,7 @@ import pytest
 from click.testing import CliRunner
 
 import pybers
-from conftest import findDocumentPath, firaSansDirectory
+from conftest import findDocumentPath, firaSansDirectory, removeGutter
 from pybers import (
     CharacterStyle,
     ParagraphStyle,
@@ -86,7 +86,7 @@ def testShowPrintsEachNamedStyleAfterTheSheetsTheUnlistedBadgedLast() -> None:
         app, ["show", str(findDocumentPath("105-named-styles-base"))]
     )
     assert result.exit_code == 0, result.output
-    lines = result.stdout.splitlines()
+    lines = removeGutter(result.stdout).splitlines()
     italic = lines.index("Character style: @character-style::Italic")
     assert lines[italic + 1:italic + 3] == ["  Properties:", "    font-slant: italic"]
     parts = [line for line in lines if line.endswith("::Default  UNLISTED ")]

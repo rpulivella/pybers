@@ -10,7 +10,7 @@ import pytest
 from click.testing import CliRunner, Result
 
 import pybers
-from conftest import copyDocument, firaSansDirectory
+from conftest import copyDocument, firaSansDirectory, removeGutter
 from pybers.cli._app import app
 
 
@@ -120,11 +120,11 @@ def testShowJsonOfStylesReadsBack(working: Path) -> None:
 
 def testShowPrintsAStylesDependents(working: Path) -> None:
     shown = runPybers("show", working, "@paragraph-style::Fixture Para").stdout
-    assert "  Dependents:\n    Sheet 1::Table 1::B1" in shown
+    assert "  Dependents:\n    Sheet 1::Table 1::B1" in removeGutter(shown)
 
 
 def testShowPrintsAFontWithItsFieldsAndDependents(working: Path) -> None:
-    shown = runPybers("show", working, "@font::HelveticaNeue-Bold").stdout
+    shown = removeGutter(runPybers("show", working, "@font::HelveticaNeue-Bold").stdout)
     assert shown.startswith(
         "Font: @font::HelveticaNeue-Bold   Typeface: Helvetica Neue"
     )
@@ -143,9 +143,10 @@ def testRemovePrintsTheDependentsTheStyleHad(working: Path) -> None:
     result = runPybers(
         "remove", working, "@paragraph-style::Fixture Para", "--replacement", "Body"
     )
-    assert "  Dependents:\n    Sheet 1::Table 1::B1" in result.stdout
+    assert "  Dependents:\n    Sheet 1::Table 1::B1" in removeGutter(result.stdout)
 
 
 def testShowSaysHowManyStylesCarryASharedName(working: Path) -> None:
     shown = runPybers("show", working, "@paragraph-style::Table Title 1").stdout
     assert "carried by 6 styles" in shown.splitlines()[0]
+

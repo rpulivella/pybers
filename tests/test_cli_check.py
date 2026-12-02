@@ -22,6 +22,7 @@ from pybers._persistence import readPackage, writePackage
 from pybers.cli import main
 from pybers.cli._app import app
 from pybers.cli._logo import formatLogo
+from pybers.cli._report import Gutter
 from pybers.cli.check import formatCheck
 
 baselinePath: Path = findDocumentPath("00-baseline")
@@ -29,15 +30,20 @@ recordsPath: Path = findDocumentPath("22e-merge-imported")
 runner: CliRunner = CliRunner()
 
 reportLabels: tuple[str, ...] = (
-    "pybers: ",
-    "Python: ",
-    "protobuf: ",
-    "OS: ",
-    "Saved with: ",
-    "Readable: ",
-    "Untested archive types: ",
-    "Unrecognized cell types: ",
+    " pybers: ",
+    " Python: ",
+    " protobuf: ",
+    " OS: ",
+    " Saved with: ",
+    " Readable: ",
+    " Untested archive types: ",
+    " Unrecognized cell types: ",
 )
+
+
+def renderCheck(found: pybers.Check) -> str:
+    """Return a check as `pybers check` prints it, in its gutter and without color."""
+    return renderPlain(Gutter(formatCheck(found)))
 
 
 def listDocumentWords(path: Path) -> set[str]:
@@ -60,8 +66,8 @@ def testCheckReportsEveryFactForADocumentPybersOpens() -> None:
     lines = result.stdout.splitlines()
     labels = [line.split(": ")[0] + ": " for line in lines[:len(reportLabels)]]
     assert labels == list(reportLabels)
-    assert "Readable: yes" in lines
-    assert "Saved with: Numbers 15.3.1 (build 7050.1.1-2)" in lines
+    assert " Readable: yes" in lines
+    assert " Saved with: Numbers 15.3.1 (build 7050.1.1-2)" in lines
 
 
 @pytest.mark.parametrize(
@@ -136,8 +142,8 @@ def testJsonForARefusedFilePrintsNothingOnStdout(tmp_path: Path) -> None:
 def testAnUninstalledPybersVersionReadsUnknown() -> None:
     found = pybers.checkDocument(baselinePath)
     environment = replace(found.environment, pybersVersion=pybers.UNDETERMINED)
-    printed = renderPlain(formatCheck(replace(found, environment=environment)))
-    assert printed.startswith("pybers: unknown\n")
+    printed = renderCheck(replace(found, environment=environment))
+    assert printed.startswith(" pybers: unknown\n")
 
 
 def findAbsentPath(tmp_path: Path) -> Path:
@@ -230,10 +236,11 @@ def testEveryCheckShowsTheSheetsAndTablesByKindAndSize() -> None:
     result = runner.invoke(app, ["check", str(recordsPath)])
     lines = result.stdout.splitlines()
     styles = next(
-        index for index, line in enumerate(lines) if line.startswith("Paragraph styles")
+        index for index, line in enumerate(lines)
+        if line.startswith("▌Paragraph styles")
     )
-    assert lines[lines.index("Sheets:") + 1:styles] == [
-        "Sheet", "└ Table: 10 rows × 7 columns"
+    assert lines[lines.index("▌Sheets") + 1:styles] == [
+        " Sheet", " └ Table: 10 rows × 7 columns"
     ]
 
 
@@ -241,8 +248,8 @@ def testNamesListTheDocumentsSheetsAndTables() -> None:
     result = runner.invoke(app, ["check", "--names", str(recordsPath)])
     assert result.exit_code == 0
     lines = result.stdout.splitlines()
-    assert "Sheet1" in lines
-    assert "└ Table 1: 10 rows × 7 columns" in lines
+    assert " Sheet1" in lines
+    assert " └ Table 1: 10 rows × 7 columns" in lines
 
 
 @pytest.mark.parametrize(
@@ -287,8 +294,8 @@ def testANameInBracketsPrintsAsWritten() -> None:
     found = pybers.checkDocument(baselinePath)
     table = pybers.CheckTable("[draft]", 1, 1)
     sheets = (pybers.CheckSheet("[bold]Q3", (table,)),)
-    printed = renderPlain(formatCheck(replace(found, sheets=sheets)))
-    assert "\n[bold]Q3\n" in printed
+    printed = renderCheck(replace(found, sheets=sheets))
+    assert "\n [bold]Q3\n" in printed
     assert "└ [draft]: 1 row × 1 column" in printed
 
 
@@ -299,7 +306,7 @@ def testASavedVersionPrintsNoneWhenAbsentAndUnknownWhenUnreadable(
     savedBy: pybers.UNDETERMINED | None, shown: str
 ) -> None:
     found = replace(pybers.checkDocument(baselinePath), savedBy=savedBy)
-    assert f"Saved with: {shown}\n" in renderPlain(formatCheck(found))
+    assert f" Saved with: {shown}\n" in renderCheck(found)
 
 
 def testAPartPybersCouldNotDetermineReadsUnknown() -> None:
@@ -311,18 +318,18 @@ def testAPartPybersCouldNotDetermineReadsUnknown() -> None:
         characterStyles=pybers.UNDETERMINED,
         fonts=pybers.UNDETERMINED,
     )
-    printed = renderPlain(formatCheck(found))
-    assert "Unrecognized cell types: unknown\n" in printed
+    printed = renderCheck(found)
+    assert " Unrecognized cell types: unknown\n" in printed
     assert printed.endswith(
-        "Sheets: unknown\nParagraph styles: unknown\nCharacter styles: unknown\n"
-        "Fonts: unknown\n"
+        "▌Sheets: unknown\n▌Paragraph styles: unknown\n▌Character styles: unknown\n"
+        "▌Fonts: unknown\n"
     )
 
 
 def testAWithheldMessageLeavesOnlyTheErrorType() -> None:
     failure = pybers.CheckFailure("KeyError", pybers.WITHHELD, ())
     found = replace(pybers.checkDocument(baselinePath), failure=failure)
-    assert "Readable: no, KeyError\n" in renderPlain(formatCheck(found))
+    assert " Readable: no, KeyError\n" in renderCheck(found)
 
 
 def testUnrecognizedCellsHangUnderTheirTableBadged() -> None:
@@ -330,13 +337,13 @@ def testUnrecognizedCellsHangUnderTheirTableBadged() -> None:
     cells = (pybers.CheckCell("B7", 4), pybers.CheckCell("C9", 4))
     table = pybers.CheckTable(pybers.WITHHELD, 10, 5, cells)
     sheets = (pybers.CheckSheet(pybers.WITHHELD, (table,)),)
-    printed = renderPlain(formatCheck(replace(
+    printed = renderCheck(replace(
         found, sheets=sheets, paragraphStyles=(), characterStyles=(), fonts=()
-    )))
+    ))
     assert printed.endswith(
-        "Sheets:\nSheet\n└ Table: 10 rows × 5 columns\n"
-        "  ├ B7  UNRECOGNIZED  cell type 4\n  └ C9  UNRECOGNIZED  cell type 4\n"
-        "Paragraph styles: none\nCharacter styles: none\nFonts: none\n"
+        "▌Sheets\n Sheet\n └ Table: 10 rows × 5 columns\n"
+        "   ├ B7  UNRECOGNIZED  cell type 4\n   └ C9  UNRECOGNIZED  cell type 4\n"
+        "▌Paragraph styles: none\n▌Character styles: none\n▌Fonts: none\n"
     )
 
 
@@ -345,12 +352,12 @@ def testStylesAreCountedWithTheUnlistedApartAndNoName() -> None:
         pybers.CheckStyle(pybers.WITHHELD, True),
         pybers.CheckStyle(pybers.WITHHELD, False),
     )
-    printed = renderPlain(formatCheck(replace(
+    printed = renderCheck(replace(
         pybers.checkDocument(baselinePath), paragraphStyles=styles,
         characterStyles=styles[:1], fonts=(),
-    )))
+    ))
     assert printed.endswith(
-        "Paragraph styles: 2 (1 + 1 unlisted)\nCharacter styles: 1\nFonts: none\n"
+        "▌Paragraph styles: 2 (1 + 1 unlisted)\n▌Character styles: 1\n▌Fonts: none\n"
     )
 
 
@@ -359,10 +366,10 @@ def testNamesListEachStyleUnderItsCountTheUnlistedBadgedLast() -> None:
         app, ["check", "--names", str(findDocumentPath("105-named-styles-base"))]
     )
     lines = result.stdout.splitlines()
-    start = lines.index("Paragraph styles: 27 (8 + 19 unlisted)")
+    start = lines.index("▌Paragraph styles: 27 (8 + 19 unlisted)")
     assert lines[start + 1:start + 10] == [
-        "Title", "Subtitle", "Heading", "Heading Red", "Body", "Caption",
-        "Fixture Para", "Unused Para", "Default  UNLISTED ",
+        " Title", " Subtitle", " Heading", " Heading Red", " Body", " Caption",
+        " Fixture Para", " Unused Para", " Default  UNLISTED ",
     ]
 
 
@@ -378,10 +385,10 @@ def testEachFacePrintsItsNameAndSourceUnderTheHeading() -> None:
         pybers.CheckFont("Helvetica-Bold", pybers.TypefaceSource.CATALOG),
         pybers.CheckFont("BrandSans-Bold", None),
     )
-    printed = renderPlain(formatCheck(replace(
-        pybers.checkDocument(baselinePath), fonts=fonts
-    )))
-    assert printed.endswith("Fonts:\nHelvetica-Bold: catalog\nBrandSans-Bold: none\n")
+    printed = renderCheck(replace(pybers.checkDocument(baselinePath), fonts=fonts))
+    assert printed.endswith(
+        "▌Fonts\n Helvetica-Bold: catalog\n BrandSans-Bold: none\n"
+    )
 
 
 def testEveryBadgeLevelHasAStyleInTheTheme() -> None:

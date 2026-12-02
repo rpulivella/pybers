@@ -18,7 +18,13 @@ import pytest
 from click.testing import CliRunner, Result
 
 import pybers
-from conftest import copyDocument, findDocumentPath, listShownFields, renderPlain
+from conftest import (
+    copyDocument,
+    findDocumentPath,
+    listShownFields,
+    removeGutter,
+    renderPlain,
+)
 from pybers.cli._app import app
 from pybers.cli.show import (
     formatCell,
@@ -59,10 +65,11 @@ def testADocumentShowsItsLocaleThenEachSheetInFullThenItsNamedStyles() -> None:
     result = runShowCommand(shapesPath)
     styles = pybers.open(shapesPath).styles
     assert result.exit_code == 0
-    assert result.stdout.splitlines()[:5] == [
-        "Locale: en_US", "", "Sheet: Sheet 1  2 tables", "",
+    assert removeGutter(result.stdout).splitlines()[:6] == [
+        "Locale: en_US", "", "▌Sheets", "Sheet: Sheet 1  2 tables", "",
         "  Table: Sheet 1::Table 1  12 rows × 8 columns  26 cells",
     ]
+    assert "▌Named styles" in result.stdout.splitlines()
     assert len(findLines(result, "Paragraph style")) == len(styles.paragraphStyles)
     assert len(findLines(result, "Character style")) == len(styles.characterStyles)
     assert findLines(result, "Sheet") == [
@@ -77,7 +84,7 @@ def testADocumentShowsItsLocaleThenEachSheetInFullThenItsNamedStyles() -> None:
 def testACellFoldsItsFieldsOntoLinesUnderIt() -> None:
     result = runShowCommand(shapesPath, "Sheet 1::Table 1::A11")
     assert result.exit_code == 0
-    assert result.stdout.splitlines() == [
+    assert removeGutter(result.stdout).splitlines() == [
         "Cell: Sheet 1::Table 1::A11",
         "  Value: 55   Kind: number   Formula text: =SUM(A1:A10)   Value cached: yes",
         "  Format: number (automatic)   Control: none",
@@ -92,7 +99,8 @@ def testACellFoldsItsFieldsOntoLinesUnderIt() -> None:
 def testACellPrintsItsCellStyleAsItsTextForm() -> None:
     path = findDocumentPath("98b-cell-box-styles")
     result = runShowCommand(path, "Sheet 1::Table 1::B1")
-    assert "  Cell style: background: #ffd60aff" in result.stdout.splitlines()
+    lines = removeGutter(result.stdout).splitlines()
+    assert "  Cell style: background: #ffd60aff" in lines
 
 
 def testACellsFieldsFollowTheNamesAndOrderOfItsJsonForm() -> None:
@@ -165,7 +173,7 @@ def testEveryControlShowsAsTheTextFormItReadsBackFrom() -> None:
 
 
 def testATableShowsItsSizeAndCellCountOnOneLineThenEachCell() -> None:
-    lines = runShowCommand(shapesPath, "*::Table 2").stdout.splitlines()
+    lines = removeGutter(runShowCommand(shapesPath, "*::Table 2").stdout).splitlines()
     assert lines[0] == "Table: Sheet 1::Table 2  10 rows × 5 columns  1 cell"
     assert lines[lines.index("") + 1] == "  Cell: Sheet 1::Table 2::A1"
 
@@ -193,7 +201,7 @@ def testATableShowsItsLinesUnderItsOwnLineEachPastingBack() -> None:
 
 def testATableListsEachOfItsMerges() -> None:
     result = runShowCommand(findDocumentPath("22-merge-2x2"), "*::Table 1")
-    assert result.stdout.splitlines()[0] == (
+    assert removeGutter(result.stdout).splitlines()[0] == (
         "Table: Sheet 1::Table 1  2 rows × 13 columns  "
         "merges A1:B1, C1:D1, E1:F1, G1:H1, I1:J1  18 cells"
     )
@@ -214,11 +222,12 @@ def testAFormatASaveHasNotChosenReadsUnknown() -> None:
 
 def testASheetShowsEachOfItsTablesIndentedUnderIt() -> None:
     result = runShowCommand(shapesPath, "Sheet 1")
-    assert result.stdout.splitlines()[:3] == [
+    lines = removeGutter(result.stdout).splitlines()
+    assert lines[:3] == [
         "Sheet: Sheet 1  2 tables", "",
         "  Table: Sheet 1::Table 1  12 rows × 8 columns  26 cells",
     ]
-    assert [line.split("  ")[1] for line in result.stdout.splitlines()
+    assert [line.split("  ")[1] for line in lines
             if line.startswith("  Table: ")] == [
         "Table: Sheet 1::Table 1", "Table: Sheet 1::Table 2",
     ]
@@ -226,7 +235,9 @@ def testASheetShowsEachOfItsTablesIndentedUnderIt() -> None:
 
 def testARangeShowsOnlyTheCellsWithinIt() -> None:
     result = runShowCommand(shapesPath, "Sheet 1::Table 1::A1:C3")
-    assert result.stdout.splitlines()[0] == "Range: Sheet 1::Table 1::A1:C3  3 cells"
+    assert removeGutter(result.stdout).splitlines()[0] == (
+        "Range: Sheet 1::Table 1::A1:C3  3 cells"
+    )
     assert findLines(result, "Cell") == [
         "Cell: Sheet 1::Table 1::A1",
         "Cell: Sheet 1::Table 1::A2",
@@ -236,7 +247,9 @@ def testARangeShowsOnlyTheCellsWithinIt() -> None:
 
 def testARangeHoldingNothingShowsItsNameAlone() -> None:
     result = runShowCommand(shapesPath, "::Table 2::B2:C4")
-    assert result.stdout.splitlines() == ["Range: Sheet 1::Table 2::B2:C4"]
+    assert removeGutter(result.stdout).splitlines() == [
+        "Range: Sheet 1::Table 2::B2:C4"
+    ]
 
 
 @pytest.mark.parametrize(("selector", "part"), [

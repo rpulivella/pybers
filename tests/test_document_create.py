@@ -18,7 +18,7 @@ from click.testing import CliRunner
 from google.protobuf.message import Message
 
 import pybers
-from conftest import findDocumentPath
+from conftest import findDocumentPath, removeGutter
 from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSCHArchives_pb2 as tsch
 from pybers._generated import TSPArchiveMessages_pb2 as tspArchive
@@ -420,10 +420,13 @@ def testTheShowCommandReadsACreatedDocument(tmp_path: Path) -> None:
     result = CliRunner().invoke(app, ["show", str(createSaved(tmp_path))])
 
     assert result.exit_code == 0, result.output
-    parts = [line for line in result.stdout.splitlines() if not line.startswith(" ")]
+    parts = [
+        line for line in removeGutter(result.stdout).splitlines()
+        if not line.startswith(" ")
+    ]
     assert parts == [
-        "Locale: en_US", "", "Sheet: Sheet 1", "",
-        "Paragraph style: @paragraph-style::pybers-base", "",
+        "Locale: en_US", "", "▌Sheets", "Sheet: Sheet 1", "",
+        "▌Named styles", "Paragraph style: @paragraph-style::pybers-base", "",
         "Character style: @character-style::None", "",
         "Paragraph style: @paragraph-style::Default  UNLISTED ", "",
         "Character style: @character-style::Link  UNLISTED ",
