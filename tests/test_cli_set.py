@@ -16,7 +16,7 @@ import pytest
 from click.testing import CliRunner, Result
 
 import pybers
-from conftest import copyDocument, listShownFields, readPlainText
+from conftest import copyDocument, listShownFields, readPlainText, removeGutter
 from pybers.cli._app import app
 from pybers.cli._common import (
     composeUsageChoiceRefusal,
@@ -156,7 +156,10 @@ def testExtendGrowsTheTableToHoldTheCell(working: Path) -> None:
 def testEveryCellMatchedIsWrittenAndPrintedAsShowPrintsIt(working: Path) -> None:
     result = runSetCommand(str(working), "::Table 1::B2", "1")
     assert result.exit_code == 0
-    cells = [line for line in result.stdout.splitlines() if line.startswith("Cell: ")]
+    cells = [
+        line for line in removeGutter(result.stdout).splitlines()
+        if line.startswith("Cell: ")
+    ]
     assert cells == [
         "Cell: Sheet 1::Table 1::B2", "Cell: Sheet 2::Table 1::B2",
     ]
@@ -170,7 +173,7 @@ def testACellItCannotWriteIsSkippedOnStderrSayingWhy(working: Path) -> None:
     assert "Cell: Sheet 1::Table 1::A10" in result.stdout
     assert "Skipped" not in result.stdout
     assert (
-        "Skipped: Sheet 1::Table 1::A11  holds a formula"
+        " Skipped: Sheet 1::Table 1::A11  holds a formula"
         in result.stderr.splitlines()
     )
 

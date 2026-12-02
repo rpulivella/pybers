@@ -82,7 +82,7 @@ def testSetShowsItsSaveOnATerminal(terminal: io.StringIO, working: Path) -> None
 
 def testOffATerminalProgressWritesNothing(working: Path) -> None:
     result = runCommand("set", working, "::Table 2::B2", "42")
-    assert result.stderr.splitlines() == [f"Written: {working}"]
+    assert result.stderr.splitlines() == [f" Written: {working}"]
 
 
 @pytest.mark.parametrize(("changed", "target", "shown"), [
@@ -106,8 +106,8 @@ def testASkippedPartPrintsItsPlaceThenItsReason() -> None:
 def testSetPrintsACellItSkipped(working: Path) -> None:
     result = runCommand("set", working, "Sheet 1::Table 1::A11", "1")
     assert result.stderr.splitlines() == [
-        "Skipped: Sheet 1::Table 1::A11  holds a formula",
-        "Nothing written: already set",
+        " Skipped: Sheet 1::Table 1::A11  holds a formula",
+        " Nothing written: already set",
     ]
 
 
@@ -122,5 +122,5 @@ def testShowPrintsAFontFileItSkipped(
     result = runCommand("show", "typefaces", "Helvetica::Bold")
     assert result.exit_code == 0
     assert result.stderr.splitlines() == [
-        f"Skipped: {broken}  is not a font file pybers can read",
+        f" Skipped: {broken}  is not a font file pybers can read",
     ]

@@ -971,7 +971,9 @@ class Document:
         if dependents:
             raise WriteError(composeRefusal(
                 f"The {kind} style {removed.name!r}",
-                f"is used by {formatChoiceList(formatPartDependents(dependents))}",
+                "is used by " + formatChoiceList(
+                    [each.text for each in formatPartDependents(dependents)]
+                ),
                 f"Give another {kind} style as its replacement, as Numbers requires",
                 nothingWritten,
             ))

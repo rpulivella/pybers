@@ -16,8 +16,9 @@ import click
 from rich.console import RenderableType
 
 import pybers
-from pybers.cli._console import console
+from pybers.cli._console import console, statusConsole
 from pybers.cli._help import ChoiceOfValues
+from pybers.cli._report import Gutter
 
 
 class OutputFormat(StrEnum):
@@ -48,7 +49,12 @@ def printResult[T](
     if outputFormat is OutputFormat.JSON:
         console.out(pybers.formatJsonForm(result, extent), highlight=False)
     else:
-        console.print(renderText(result))
+        console.print(Gutter(renderText(result)))
 
 
-__all__ = ["OutputFormat", "outputFormatOption", "printResult"]
+def printStatus(line: RenderableType) -> None:
+    """Print `Written:` or `Skipped:` on stderr, in the gutter the result sits in."""
+    statusConsole.print(Gutter(line))
+
+
+__all__ = ["OutputFormat", "outputFormatOption", "printResult", "printStatus"]

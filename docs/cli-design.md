@@ -108,18 +108,19 @@ pybers remove FILE '@paragraph-style::Old Body' [--replacement Body]
 - **`remove` without `--replacement` is refused while the style is in use**, naming each part using it, as the library refuses. Numbers asks for a replacement there, and a command never prompts. `--replacement` is a name of the same kind.
 - **A style prints as a part**: `Paragraph style: @paragraph-style::Body`, its reference so it pastes back, an `UNLISTED` badge where Numbers' style menu does not list it, then each declaration under `Properties:`. A writing verb prints each style it changed, then `Written:`, and `remove` prints each style it removed.
 - **`--output-format json`** prints an array of each style's own JSON form, which `parseJsonForm` reads back.
-- **A style prints its dependents** after its properties, under `Dependents:`, one per line by reference, a run of text as `a run of text in` its cell, so a person sees what relies on a style before removing it.
+- **A style prints its dependents** after its properties, under `Dependents:`, one per line, so a person sees what relies on a style before removing it. A dependent a reference reaches prints as that reference, a `reference` that pastes back as a selector. One no reference reaches prints in words as a `note`, such as `the theme's table preset`, and a run of text as `a run of text in` its cell.
 
 ## Fonts in a document
 
 `pybers show FILE '@font'` prints every font the document's styles state, and `'@font::AvenirNext-DemiBold'` or `'@font::Avenir*'` narrows it, so a person learns where a font is used before replacing it.
 
 ```
-Font: @font::AvenirNext-DemiBold   Typeface: Avenir Next   Weight: 600   Slant: normal   Source: catalog
-  Dependents:
-    @paragraph-style::Heading
-    @character-style::Book Title
-    a run of text in Sheet 1::Table 1::C2
+ Font: @font::AvenirNext-DemiBold   Typeface: Avenir Next   Weight: 600   Slant: normal   Source: catalog
+   Dependents:
+     @paragraph-style::Heading
+     @character-style::Book Title
+     Sheet 1::Table 1
+     a run of text in Sheet 1::Table 1::C2
 ```
 
 - **A font prints as a part**, its reference first and then the fields `show typefaces` prints, or an `UNKNOWN` badge where no typeface pybers knows has it.
@@ -132,7 +133,31 @@ A command shows a formula as the library returns it, stored and never recalculat
 
 ## Report lines
 
-- **Every command prints through the components in `pybers.cli._report`**, a part's line, a line of fields, a heading over a list, a tree and its nodes, a badge, a report line and a refusal, so everything shown has one layout, spacing and color. A command states what it shows and how much it asks of the reader, a `BadgeLevel`, and never builds Rich text or names a style, which `tests/test_cli_components.py` holds.
+- **Every command prints through the components in `pybers.cli._report`**, so everything shown has one layout, spacing and color. A command states what it shows and how much it asks of the reader, a `BadgeLevel`, and never builds Rich text or names a style, which `tests/test_cli_components.py` holds. Each component draws only through the styles below, so changing a style's look is one change.
+
+  | Component | Built by | Styles |
+  | --------- | -------- | ------ |
+  | The help screen | `writeHelp` in `pybers.cli._help` | `heading`, `literal`, `placeholder`, `note` |
+  | A section | `formatSection` | `heading`, `value` |
+  | A part's line | `formatSegments` | `heading`, `reference`, `value` |
+  | A line of fields | `formatLine`, `formatFields` | `label`, `value`, or its level's style |
+  | A heading over a list | `formatHeading`, `formatListed` | `label`, `value` |
+  | A part's dependents | `formatDependentsListed` | `label`, `reference`, `note` |
+  | A tree and its nodes | `formatTree`, `formatTreeNode`, `formatBadgedNode` | `label`, `value`, `reference`, `note` |
+  | A badge | `formatBadge` | `badge.info`, `badge.success`, `badge.warning`, `badge.failure` |
+  | A report line | `composeOutcome`, `formatSkip`, `formatNote` | `label`, `value`, `note` |
+  | A refusal | `formatRefusal` | `failure` |
+- **Everything a command reports sits one column in**, a result on stdout and a `Written:` or `Skipped:` line on stderr alike, through `Gutter` in `pybers.cli._report`. That gutter column holds only the half block `▌` opening a section of a document, such as its sheets or the fonts it uses, with the section's title in bold directly after it, so sections scan down the left edge with no blank lines added and each title aligns with the lines it heads. A part is never a section. Many terminals draw `▌`, a block element, themselves to fill one cell, as they draw the tree's box-drawing guides, where `■` comes from a font that can draw it two columns wide and push the title out of line. A refusal is a message rather than a report, and starts at column 0.
+
+  ```
+   Readable: yes
+   Unrecognized cell types: none
+  ▌Sheets
+   Sheet
+   └ Table: 2 rows × 14 columns
+  ▌Fonts
+   HelveticaNeue: catalog
+  ```
 - **Each line opens with the shortest label that specifies its value**, then `: ` and the value: `Readable: yes`, `OS: macOS-26.6.1`.
 - **Labels that belong together match** in structure, wording and tense: `Unrecognized cell types` beside `Unrecognized cells`, never one of them a clause.
 - **A value pybers could not determine reads `unknown`**, and an empty one reads `none`.
@@ -141,18 +166,18 @@ A command shows a formula as the library returns it, stored and never recalculat
 - **A writing command ends with its outcome on stderr**, `Written: budget.numbers` or `Nothing written: already set`, which `composeOutcome` in `pybers.cli._report` builds.
 - **A count names its noun in the number it agrees with**: `1 row`, `10 rows`, through `formatCount` in `pybers.cli._report`, which holds every line more than one command prints.
 - **A flag reads `yes` or `no`.**
-- **Several parts print one after another, a blank line between each**, and each opens with a line specifying it in full, its label at full weight: `Table: Sheet 1::Table 2`, `Cell: Sheet 1::Table 2::B3`. A part's children are indented two spaces beneath it, and a part printed alone starts at column 0.
+- **Several parts print one after another, a blank line between each**, and each opens with a line specifying it in full, its label a `heading` and its reference a `reference`: `Table: Sheet 1::Table 2`, `Cell: Sheet 1::Table 2::B3`. A part's children are indented two spaces beneath it, and a part printed alone starts in the gutter's column. `show` prints a whole document as its locale, then a `Sheets` section and a `Named styles` section.
 - **A part's line folds what describes it after its name, two spaces apart**: `Table: Budget::Q1  5 rows × 3 columns  1 header row, 1 footer row  12 cells`. A count of zero or an empty list is omitted. A size reads `5 rows × 3 columns`, in a tree as on a line.
 - **`show` prints a cell's fields in the order and under the names of its JSON form**, each key in words, so `formulaText` reads `Formula text`, folded three spaces apart onto fixed lines: its value, kind and formula, then its presentation, then its cell style, then its borders, then its unrecognized type code. A format prints as its text form, the format shown leading and `(automatic)` after one Automatic chose, `number (automatic)`, so it pastes into `set --cell-format`. A control prints as its text form too, `slider; minimum: 0; maximum: 100; increment: 1`, so it pastes into `set --cell-control`, and `none` removes one. A cell style prints as CSS declarations, `background: #ffd60aff; padding: 6pt`, so it pastes into `set --cell-style`, and `none` removes one. Borders print as CSS, `border: 1pt dashed #000000ff` where all four sides agree and a longhand per side otherwise, `border-top: 1pt dashed #000000ff; border-left: hidden`, leaving out a side that stores none, and a side whose neighbor stores another stroke specifies that cell and its stroke in parentheses. **Wherever CSS has a shorthand for what prints, it is used.** A color prints exactly as stored, so a value pastes back as the same color, which is why one off the 255 grid prints in `color()` rather than hex. `tests/test_cli_show.py` fails for a format or a control that does not read back from its line.
 - **A named style prints as a part, as a table does**: `Paragraph style: Body` or `Character style: Italic`. An `UNLISTED` info badge follows the name when Numbers' style menu does not list the style. Beneath it, each property the style states prints as a CSS declaration, one per line under `Properties:`, as a table's style does, or `Properties: none` when it states nothing. A document prints in the order of its JSON form: its locale, then its sheets with each table's style before the table, then its named styles. Listed paragraph styles come first, then listed character styles, then every unlisted style. A font prints as the fewest declarations that identify it: `font-family`, `font-weight` and `font-slant` when those identify exactly one font among the typefaces pybers knows, and otherwise `font` with its PostScript name.
-- **A hierarchy is a tree under its label**, drawn with `TreeCompact` from `pybers.cli._console`: Rich's `Tree` with two-column guides rather than four, the guides in `label` style and the top level at column 0.
+- **A hierarchy is a tree under its section**, drawn with `TreeCompact` from `pybers.cli._console`: Rich's `Tree` with two-column guides rather than four, the guides in `label` style and the top level in the gutter's column.
 
   ```
-  Unrecognized cells:
-  Sheet1
-  └ Table 1
-    ├ B7: cell type 4
-    └ C9: cell type 4
+  ▌Sheets
+   Sheet1
+   └ Table 1: 10 rows × 5 columns
+     ├ B7  UNRECOGNIZED  cell type 4
+     └ C9  UNRECOGNIZED  cell type 4
   ```
 
 ## Errors
@@ -176,20 +201,22 @@ A command shows a formula as the library returns it, stored and never recalculat
 - **Text from a document or an exception is escaped** with `rich.markup.escape`, or printed with `markup=False, highlight=False`, because Rich silently swallows a bracketed word such as a table named `[draft]`.
 - **No borders.** A table is `Table(box=None)` and a section is a label, never a panel.
 
-## Color
+## Styles
 
-Named styles in one Rich `Theme`, so a command specifies a meaning and never a color.
+Named styles in one Rich `Theme`, each named for the role its text plays and never for how it looks, so a command specifies a meaning and never a color. Each role is one style.
 
 | Style | Rich style | Meaning | Example |
 | ----- | ---------- | ------- | ------- |
-| `label` | `dim` | The label before a value | `Readable:` |
-| `value` | `bold` | A value, a version, a sheet or table name | `15.3.1` |
+| `heading` | `bold` | `Usage:`, a help section's title, a document section's title and a part's own label, never underlined | `Options` |
+| `literal` | `bold cyan` | Text typed exactly as shown: a command's path, an option's name, a choice, and a span help quotes in backticks | `--output-format` |
+| `placeholder` | `italic yellow` | Text a person replaces with their own | `FILE` |
+| `label` | `dim` | The name of a field, a grid's header included | `Readable:` |
+| `value` | `bold` | Data | `15.3.1` |
+| `reference` | `cyan` | The address of a part of a document in a command's output | `Sheet 1::Table 2::B7` |
+| `note` | `italic` | Secondary text that stays readable, never dimmed | `[default: text]` |
 | `success` | `green` | A good outcome | `yes` |
 | `failure` | `red` | A refusal, an error, a failed read | `no, ReadError: …` |
 | `warning` | `yellow` | Something to look at, such as a nonzero count of untested types | `3008 (x2)` |
-| `detail` | `dim` | Secondary lines under a value | `  at document/_read.py:103` |
-| `identifier` | `bold cyan` | A type identifier, a cell address | `B7` |
-| `code` | `cyan` | Text a person types, which help quotes in backticks and shows without them | `Budget::Q3` |
 | `badge.info` | `bold black on cyan` | A badge for a fact worth noticing | |
 | `badge.success` | `bold black on green` | A badge for a good outcome | |
 | `badge.warning` | `bold black on yellow` | A badge for something to look at | ` UNRECOGNIZED ` |
@@ -201,7 +228,7 @@ Named styles in one Rich `Theme`, so a command specifies a meaning and never a c
 
 **A badge sets one word apart** that the reader must not miss, such as a cell pybers does not recognize. Every command writes one through `formatBadge(word, BadgeLevel.WARNING)` in `pybers.cli._report`, which writes the word upper case and padded, so it stands out in a pasted report too, and styles it by its level: info, success, warning or failure.
 
-Bold rather than bright white, which nearly vanishes on a light terminal.
+Bold rather than bright white, which nearly vanishes on a light terminal. A `placeholder` and a `literal` differ without color too, italic beside bold, and a placeholder is upper case, so `FILE` and `typefaces` never look alike. [clap](https://docs.rs/clap/), Rust's argument parser, is the model.
 
 ## Spinners and progress
 
@@ -232,7 +259,8 @@ Bold rather than bright white, which nearly vanishes on a light terminal.
 - **Every usage line follows the [POSIX utility argument syntax](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap12.html)**: a required argument bare and in capitals, `FILE`, an optional one in single brackets, `[SELECTOR]`, and `...` after one that repeats. Braces are never used, since a man page reads `{a|b}` as a choice, and no argument is wrapped twice. An option's alternatives are written `text|json`. `pybers set --help` opens with `Usage: pybers set [OPTIONS] FILE [SELECTOR] [VALUE]`.
 - **The root command's help opens with the logo**, a selected cell between gridlines holding the Python prompt and a caret, beside the name, which `formatLogo` in `pybers.cli._logo` returns for any front end to print. The ring and prompt take the terminal's own color, so the logo reads on a light or a dark background, and only the caret keeps the logo's orange. No command's own help repeats it.
 - **One renderer draws every help screen**, the root command's and each command's, in `pybers.cli._help`, with Rich and the theme's styles. A help screen is its usage line, its description indented two columns, then the sections `Arguments`, `Options` and `Commands`, each its title over its rows with no border, the rows indented two columns. A command is a `PybersCommand` and each argument a `PybersArgument`, which carries the help Click gives only to an option.
-- **Help quotes text a person types in backticks, as Markdown does**, `` `Budget::Q3` ``. In color the renderer shows it in the `code` style without them, and where Click strips the color the backticks stay, so a pasted help still marks it.
+- **Help quotes text a person types in backticks, as Markdown does**, `` `Budget::Q3` ``. In color the renderer shows it in the `literal` style without them, and where Click strips the color the backticks stay, so a pasted help still marks it.
+- **A usage line sets the command's path as a `literal` and each piece after it as a `placeholder`**: `pybers show` and then `[OPTIONS] FILE [SELECTOR]`. An argument's name is a `placeholder`, an option's name and its choices `text|json` are each a `literal`, a value an option takes such as `STYLE` is a `placeholder`, and `[default: text]` is a `note`.
 - **A command's help is its docstring**, and each argument's and option's help is its `help=`, both worded by the rules of [the message design](message-design.md). An option shown with its default or environment variable ends with `[default: text]` or `[env var: PYBERS_DEBUG]`.
 - **A usage error is Click's own**: the usage line, `Try 'pybers set --help' for help.`, then `Error:` and the message, with exit status 2.
 

@@ -27,9 +27,9 @@ from pybers.cli._report import (
     formatBadge,
     formatBadgedNode,
     formatCount,
-    formatDetail,
-    formatHeading,
     formatLine,
+    formatNote,
+    formatSection,
     formatTree,
     formatTreeNode,
 )
@@ -71,7 +71,7 @@ def formatReadable(failure: pybers.CheckFailure | None) -> list[Text]:
     if failure.message is not pybers.WITHHELD:
         reason = f"{reason}: {failure.message}"
     return [formatLine("Readable", f"no, {reason}", BadgeLevel.FAILURE)] + [
-        formatDetail(f"at {frame}", childIndent) for frame in failure.frames
+        formatNote(f"at {frame}", childIndent) for frame in failure.frames
     ]
 
 
@@ -100,10 +100,10 @@ def formatSheetTree(sheet: pybers.CheckSheet) -> TreeCompact:
 def formatSheets(
     sheets: tuple[pybers.CheckSheet, ...] | pybers.UNDETERMINED,
 ) -> list[RenderableType]:
-    """Return the sheets heading, then one tree per sheet holding its tables."""
+    """Return the sheets section, one tree per sheet holding its tables."""
     if sheets is pybers.UNDETERMINED:
-        return [formatLine("Sheets", "unknown")]
-    return [formatHeading("Sheets"), *(formatSheetTree(sheet) for sheet in sheets)]
+        return [formatSection("Sheets", "unknown")]
+    return [formatSection("Sheets"), *(formatSheetTree(sheet) for sheet in sheets)]
 
 
 def formatStyleCount(styles: tuple[pybers.CheckStyle, ...]) -> str:
@@ -119,10 +119,10 @@ def formatStyleCount(styles: tuple[pybers.CheckStyle, ...]) -> str:
 def formatStyles(
     label: str, styles: tuple[pybers.CheckStyle, ...] | pybers.UNDETERMINED,
 ) -> list[RenderableType]:
-    """Return one kind of named style's count, then each name when names were asked."""
+    """Return a section counting one kind of named style, naming each when asked."""
     if styles is pybers.UNDETERMINED:
-        return [formatLine(label, "unknown")]
-    return [formatLine(label, formatStyleCount(styles)), *(
+        return [formatSection(label, "unknown")]
+    return [formatSection(label, formatStyleCount(styles)), *(
         formatTreeNode(each.name, badge=None if each.listed else formatBadge(
             "unlisted", BadgeLevel.INFO
         ))
@@ -133,12 +133,12 @@ def formatStyles(
 def formatFonts(
     fonts: tuple[pybers.CheckFont, ...] | pybers.UNDETERMINED,
 ) -> list[RenderableType]:
-    """Return the fonts heading, then each font as a node, as each sheet is one."""
+    """Return the fonts section, one tree node per font."""
     if fonts is pybers.UNDETERMINED:
-        return [formatLine("Fonts", "unknown")]
+        return [formatSection("Fonts", "unknown")]
     if not fonts:
-        return [formatLine("Fonts", "none")]
-    return [formatHeading("Fonts"), *(
+        return [formatSection("Fonts", "none")]
+    return [formatSection("Fonts"), *(
         formatTreeNode(
             font.postScriptName, "none" if font.source is None else font.source.value
         )

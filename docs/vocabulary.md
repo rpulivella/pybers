@@ -93,7 +93,7 @@ Each noun below keeps one meaning across the library, the command line and the d
 | border | A stroke a cell draws on one of its sides | CSS `border` |
 | band | A color painted on every second body row | Numbers' Alternating Row Color |
 | header, footer | Rows or columns at a table's edge that Numbers styles itself | Numbers' Headers & Footer |
-| section | The body, header rows, header columns or footer rows of a table | HTML table sections |
+| section | The body, header rows, header columns or footer rows of a table, and in a command's report, a titled part such as its sheets or its fonts | HTML table sections |
 | address | A cell's row and column, counted from one, with no table | A1 notation |
 | reference | An address with `$` on each axis and, where needed, its table | Numbers' cell reference |
 | range | A rectangle of cells | Numbers' cell range |

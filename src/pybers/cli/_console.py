@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-The two consoles every command prints through, and the theme that names their styles.
+The two consoles every command prints through, and the theme naming each style by role.
 
 `console` carries results on stdout and `statusConsole` carries spinners, progress
 and refusals on stderr, so a piped or pasted result never holds a spinner frame.
@@ -21,14 +21,16 @@ from rich.tree import Tree
 import pybers
 
 themeStyles: frozendict[str, str] = frozendict({
+    "heading": "bold",
+    "literal": "bold cyan",
+    "placeholder": "italic yellow",
     "label": "dim",
     "value": "bold",
+    "reference": "cyan",
+    "note": "italic",
     "success": "green",
     "failure": "red",
     "warning": "yellow",
-    "detail": "dim",
-    "identifier": "bold cyan",
-    "code": "cyan",
     "badge.info": "bold black on cyan",
     "badge.success": "bold black on green",
     "badge.warning": "bold black on yellow",

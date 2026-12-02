@@ -21,8 +21,8 @@ from pybers.cli._common import (
     previewOption,
     reportPybersErrors,
 )
-from pybers.cli._console import showProgress, statusConsole
-from pybers.cli._formats import OutputFormat, outputFormatOption
+from pybers.cli._console import showProgress
+from pybers.cli._formats import OutputFormat, outputFormatOption, printStatus
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import composeMatchSkip, findAmbiguousSkip
 from pybers.cli._report import composeOutcome
@@ -117,7 +117,7 @@ def runRemove(
         document, pybers.CellChanges(changes.changes, tuple(skipped)), removed,
         outputFormat, reassigned,
     )
-    statusConsole.print(composeOutcome(changed, target, "already clear"))
+    printStatus(composeOutcome(changed, target, "already clear"))
 
 
 __all__ = ["runRemove"]

@@ -15,6 +15,7 @@ from pybers.style.dependents import (
     FontDependents,
     PartDependent,
     PartDependentKind,
+    PartDependentShown,
     formatPartDependents,
 )
 from pybers.style.fills import Fill, FillGradient, FillImage, FillNone, FillType
@@ -73,5 +74,6 @@ __all__ = [
     "ParagraphStyleNamed", "TextAlign", "TextLineHeight", "TextLineHeightMode",
     "TextStyleBase", "TypefaceWeight",
     "TextStyleError", "formatTextStyle", "parseCharacterStyle", "parseParagraphStyle",
-    "FontDependents", "PartDependent", "PartDependentKind", "formatPartDependents",
+    "FontDependents", "PartDependent", "PartDependentKind", "PartDependentShown",
+    "formatPartDependents",
 ]

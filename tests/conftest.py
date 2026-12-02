@@ -101,6 +101,13 @@ def renderPlain(renderable: object) -> str:
     return buffer.getvalue()
 
 
+def removeGutter(text: str) -> str:
+    """Return a command's report without its gutter, failing a line outside it."""
+    lines = text.splitlines(keepends=True)
+    assert all(line.startswith((" ", "▌")) or not line.strip() for line in lines), text
+    return "".join(line.removeprefix(" ") for line in lines)
+
+
 def listShownFields(text: str) -> list[tuple[str, str]]:
     """Return each `Label: value` field a command printed, in order, folded or not."""
     return [

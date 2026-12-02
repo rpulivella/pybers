@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-Help shows a span quoted in backticks as code, without the backticks only in color.
+Help shows a span quoted in backticks as a literal, without the backticks only in color.
 """
 
 import click
@@ -15,7 +15,7 @@ def testColoredHelpDropsTheBackticksAndStylesTheSpan() -> None:
     shown = formatHelpText("Give `fonts` or a file.", colored=True)
     assert shown.plain == "Give fonts or a file."
     assert [(span.start, span.end, span.style) for span in shown.spans] == [
-        (5, 10, "code"),
+        (5, 10, "literal"),
     ]
 
 

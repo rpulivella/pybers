@@ -5,7 +5,8 @@ The parts relying on a named style or a font, as `document.dependentsFind` retur
 
 A dependent falls back rather than breaks when what it relies on goes, as a removed
 style's dependents take its replacement. One formatter writes each as a person reads
-it, so a refusal and `pybers show` name a dependent alike.
+it, so a refusal and `pybers show` name a dependent alike: by its reference where one
+reaches it, so it pastes back as a selector, and in words where none does.
 """
 
 from collections.abc import Sequence
@@ -49,43 +50,58 @@ class FontDependents:
     dependents: tuple[PartDependent, ...]
 
 
-def formatPartDependent(dependent: PartDependent) -> str:
-    """Return a dependent as a person reads it, `a run of text in Q3::Costs::C2`."""
+@dataclass(frozen=True, slots=True)
+class PartDependentShown:
+    """A dependent as a person reads it, and whether it pastes back as a selector."""
+
+    text: str
+    pastesBack: bool
+
+
+def formatPartDependent(dependent: PartDependent) -> PartDependentShown:
+    """Return a dependent as its reference, or in words where none reaches it."""
     match dependent.kind:
         case PartDependentKind.TEXT_RUN:
-            return f"a run of text in {dependent.reference}"
-        case PartDependentKind.TABLE:
-            return f"the table {dependent.reference}"
+            return PartDependentShown(
+                f"a run of text in {dependent.reference}", False
+            )
         case PartDependentKind.TABLE_PRESET:
-            return "the theme's table preset"
+            return PartDependentShown("the theme's table preset", False)
         case PartDependentKind.THEME:
-            return "the theme's captions"
+            return PartDependentShown("the theme's captions", False)
         case PartDependentKind.TEXT_BOX:
-            return f"the text box reading {dependent.excerpt!r}"
+            return PartDependentShown(
+                f"the text box reading {dependent.excerpt!r}", False
+            )
         case PartDependentKind.UNREADABLE:
-            return "a part pybers cannot read"
+            return PartDependentShown("a part pybers cannot read", False)
         case _:
-            return str(dependent.reference)
+            return PartDependentShown(str(dependent.reference), True)
 
 
-def formatPartDependents(dependents: Sequence[PartDependent]) -> list[str]:
+def formatPartDependents(
+    dependents: Sequence[PartDependent],
+) -> list[PartDependentShown]:
     """Return each dependent as a person reads it, the unreadable ones counted once."""
-    named = list(dict.fromkeys(
+    shown = list(dict.fromkeys(
         formatPartDependent(each) for each in dependents
         if each.kind is not PartDependentKind.UNREADABLE
     ))
     others = sum(each.kind is PartDependentKind.UNREADABLE for each in dependents)
     if others == 1:
-        named.append("another part of the document")
+        shown.append(PartDependentShown("another part of the document", False))
     elif others:
-        named.append(f"{others} other parts of the document")
-    return named
+        shown.append(
+            PartDependentShown(f"{others} other parts of the document", False)
+        )
+    return shown
 
 
 __all__ = [
     "FontDependents",
     "PartDependent",
     "PartDependentKind",
+    "PartDependentShown",
     "formatPartDependent",
     "formatPartDependents",
 ]

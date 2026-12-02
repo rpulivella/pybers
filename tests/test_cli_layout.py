@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
+"""\
+A command's report sits in a one-column gutter, and each kind of text looks its role.
+
+Only a section of a document takes the gutter's column, marked by `sectionMarker`.
+"""
+
+import click
+import pytest
+from click.testing import CliRunner
+from rich.style import Style
+from rich.text import Text
+
+from conftest import findDocumentPath
+from pybers.cli._app import app
+from pybers.cli._console import themeStyles
+from pybers.cli._help import formatHelp
+from pybers.cli._report import sectionMarker
+
+runner: CliRunner = CliRunner()
+namesPath: str = str(findDocumentPath("105-named-styles-base"))
+
+
+@pytest.mark.parametrize("arguments", [
+    ["check", namesPath], ["check", "--names", namesPath], ["show", namesPath],
+    ["show", namesPath, "Sheet 1::Table 1"], ["show", "typefaces", "Avenir Next"],
+], ids=lambda arguments: " ".join(arguments[:2]))
+def testEveryLineSitsInTheGutterOrOpensASection(arguments: list[str]) -> None:
+    result = runner.invoke(app, arguments)
+    assert result.exit_code == 0, result.output
+    assert [
+        line for line in result.stdout.splitlines()
+        if line and not line.startswith((" ", sectionMarker))
+    ] == []
+    assert [line for line in result.stdout.splitlines() if line.isspace()] == []
+
+
+@pytest.mark.parametrize(("arguments", "sections"), [
+    (["check", namesPath], [
+        "Sheets", "Paragraph styles: 27 (8 + 19 unlisted)", "Character styles: 9",
+        "Fonts",
+    ]),
+    (["show", namesPath], ["Sheets", "Named styles"]),
+    (["show", namesPath, "Sheet 1::Table 1"], []),
+], ids=["check", "show", "show a part"])
+def testOnlyASectionTakesTheMarker(arguments: list[str], sections: list[str]) -> None:
+    lines = runner.invoke(app, arguments).stdout.splitlines()
+    assert [
+        line.removeprefix(sectionMarker)
+        for line in lines if line.startswith(sectionMarker)
+    ] == sections
+
+
+def testAReportLineOnStderrSitsInTheGutter() -> None:
+    result = runner.invoke(
+        app, ["set", namesPath, "Sheet 1::Table 1::A1", "1", "--preview"]
+    )
+    assert result.exit_code == 0, result.output
+    assert result.stderr.splitlines() == [" Nothing written: previewing only"]
+
+
+def listHelpSpans(name: str) -> dict[str, str]:
+    """Return each styled span of a command's help in color, by its text."""
+    command = app.get_command(click.Context(app), name)
+    assert command is not None
+    context = click.Context(command, info_name=name, color=True)
+    found: dict[str, str] = {}
+    for line in formatHelp(command, context).renderables:
+        if isinstance(line, Text):
+            found |= {
+                line.plain[span.start:span.end]: str(span.style) for span in line.spans
+            }
+    return found
+
+
+def testAUsageLineSetsThePathApartFromWhatAPersonReplaces() -> None:
+    spans = listHelpSpans("show")
+    assert spans["show"] == "literal"
+    assert spans["FILE"] == spans["[SELECTOR]"] == "placeholder"
+    assert spans["Usage: "] == "heading"
+
+
+@pytest.mark.parametrize("style", ["placeholder", "literal"])
+def testAPlaceholderAndALiteralDifferWithoutColor(style: str) -> None:
+    other = "literal" if style == "placeholder" else "placeholder"
+    shown = Style.parse(themeStyles[style]).without_color
+    assert shown != Style.parse(themeStyles[other]).without_color
+    assert shown.bold or shown.italic
+
+
+def testANoteStaysReadableAndAHeadingIsNeverUnderlined() -> None:
+    assert not Style.parse(themeStyles["note"]).dim
+    assert not Style.parse(themeStyles["heading"]).underline

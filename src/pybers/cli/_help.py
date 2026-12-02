@@ -64,18 +64,16 @@ def formatChoices(choices: Iterable[object]) -> str:
 
 def formatOptionName(option: click.Option) -> Text:
     """Return an option's flags and, unless it is a flag, what it takes."""
-    shown = Text(", ".join([*option.opts, *option.secondary_opts]), "identifier")
+    shown = Text(", ".join([*option.opts, *option.secondary_opts]), "literal")
     if option.is_flag:
         return shown
     if isinstance(option.type, click.Choice):
-        takes = formatChoices(option.type.choices)
-    else:
-        takes = option.metavar or option.type.name.upper()
-    return shown.append(f" {takes}", "label")
+        return shown.append(f" {formatChoices(option.type.choices)}", "literal")
+    return shown.append(f" {option.metavar or option.type.name.upper()}", "placeholder")
 
 
 def formatHelpText(text: str, colored: bool) -> Text:
-    """Return help text, each span in backticks styled as code.
+    """Return help text, each span in backticks styled as a literal.
 
     The backticks are dropped only where the color survives to mark the span.
     """
@@ -83,7 +81,7 @@ def formatHelpText(text: str, colored: bool) -> Text:
     end = 0
     for found in codeSpan.finditer(text):
         span = found[1] if colored else found[0]
-        shown.append(text[end:found.start()]).append(span, "code")
+        shown.append(text[end:found.start()]).append(span, "literal")
         end = found.end()
     return shown.append(text[end:])
 
@@ -93,9 +91,9 @@ def formatOptionHelp(option: click.Option, colored: bool) -> Text:
     shown = formatHelpText(option.help or "", colored)
     if option.show_default and option.default is not None:
         default = formatChoices([option.default])
-        shown.append(f" [default: {default}]", "detail")
+        shown.append(f" [default: {default}]", "note")
     if option.show_envvar and isinstance(option.envvar, str):
-        shown.append(f" [env var: {option.envvar}]", "detail")
+        shown.append(f" [env var: {option.envvar}]", "note")
     return shown
 
 
@@ -108,7 +106,7 @@ def formatSection(title: str, rows: list[tuple[Text, Text]]) -> list[RenderableT
     table.add_column()
     for name, help in rows:
         table.add_row(name, help)
-    return [Text(""), Text(title, "label"), Padding(table, (0, 0, 0, rowIndent))]
+    return [Text(""), Text(title, "heading"), Padding(table, (0, 0, 0, rowIndent))]
 
 
 def formatHelp(command: click.Command, context: click.Context) -> Group:
@@ -116,11 +114,13 @@ def formatHelp(command: click.Command, context: click.Context) -> Group:
 
     The root command's help opens with the logo, and no other command's does.
     """
-    usage = " ".join([context.command_path, *command.collect_usage_pieces(context)])
     # Click echoes help in the context's color, or in color only to a terminal.
     colored = sys.stdout.isatty() if context.color is None else context.color
     shown: list[RenderableType] = [] if context.parent else [formatLogo(), Text("")]
-    shown.append(Text.assemble(("Usage: ", "label"), (usage, "value")))
+    usage = Text.assemble(("Usage: ", "heading"), (context.command_path, "literal"))
+    for piece in command.collect_usage_pieces(context):
+        usage.append(" ").append(piece, "placeholder")
+    shown.append(usage)
     if command.help:
         shown += [
             Text(""),
@@ -129,7 +129,7 @@ def formatHelp(command: click.Command, context: click.Context) -> Group:
     parameters = command.get_params(context)
     shown += formatSection("Arguments", [
         (
-            Text(each.human_readable_name, "identifier"),
+            Text(each.human_readable_name, "placeholder"),
             formatHelpText(each.help or "", colored),
         )
         for each in parameters if isinstance(each, PybersArgument)
@@ -145,7 +145,7 @@ def formatHelp(command: click.Command, context: click.Context) -> Group:
         ]
         shown += formatSection("Commands", [
             (
-                Text(each.name or "", "identifier"),
+                Text(each.name or "", "literal"),
                 formatHelpText(each.get_short_help_str(10_000), colored),
             )
             for each in found if each is not None and not each.hidden

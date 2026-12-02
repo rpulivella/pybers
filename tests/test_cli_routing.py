@@ -32,7 +32,7 @@ def testNoArgumentsPrintsTheHelp() -> None:
 def testCheckByNameReachesCheckWithoutNames() -> None:
     result = runner.invoke(app, ["check", str(baselinePath)])
     assert result.exit_code == 0
-    assert "Sheet\n└ Table: 1 row × 1 column" in result.stdout
+    assert " Sheet\n └ Table: 1 row × 1 column" in result.stdout
     assert "Table 1" not in result.stdout
 
 
@@ -49,7 +49,7 @@ def testAFileNamedLikeACommandIsReachedThroughItsPath(
     monkeypatch.chdir(tmp_path)
     result = runner.invoke(app, ["./check"])
     assert result.exit_code == 0
-    assert "Sheets:" in result.stdout
+    assert "▌Sheets" in result.stdout
 
 
 def testAMisspelledCommandIsCheckedAsAFileAndRefused() -> None:

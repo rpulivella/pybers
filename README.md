@@ -534,7 +534,8 @@ A created paragraph style copies each property it leaves None from `source`, and
 
 ```python
 for font in document.select("@font"):
-    print(font, pybers.formatPartDependents(document.dependentsFind(font)))
+    shown = pybers.formatPartDependents(document.dependentsFind(font))
+    print(font, [each.text for each in shown])
 ```
 
 ### Colors
