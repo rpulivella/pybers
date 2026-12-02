@@ -297,8 +297,9 @@ def readRecordedColumns(path: Path, row: int) -> set[int]:
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_xdist_auto_num_workers(config: pytest.Config) -> int:
-    """Leave one core free. `tryfirst` outranks the count xdist computes itself."""
-    return max(2, (os.process_cpu_count() or 1) - 1)
+    """Use every core on CI, and leave one free elsewhere."""
+    cores = os.process_cpu_count() or 1
+    return cores if os.environ.get("CI") == "true" else max(2, cores - 1)
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
