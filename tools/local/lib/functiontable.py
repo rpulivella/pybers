@@ -1,26 +1,16 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The function table `functions-extract.py` writes, read back and compared.
 
 Prints nothing and reads no binary, so a test imports it without Numbers installed.
-
-UPDATES
-2026-11-20  `formatModule` writes the source Python reads back, for PYB-309.
-2026-10-13  Moved here from `functions-extract.py`, for PYB-204.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/04"
 
 import ast
 from dataclasses import dataclass
 from pathlib import Path
+
+from tools.local.lib.licenseheader import composeLicenseHeader
 
 
 @dataclass(frozen=True)
@@ -135,7 +125,7 @@ def compareTables(
     return TableComparison(added, removed, changed, unchanged)
 
 
-def formatModule(table: FunctionTable) -> str:
+def formatModule(table: FunctionTable, destination: Path) -> str:
     """Return the source of the generated module, one line per function."""
     entries = "\n".join(
         f'    "{function.name}": ({function.index}, '
@@ -144,8 +134,7 @@ def formatModule(table: FunctionTable) -> str:
         for _name, function in sorted(table.functions.items())
     )
     total = len(table.functions) + len(table.uncovered)
-    return f'''#!/usr/bin/env python3
-"""\\
+    return composeLicenseHeader(destination) + f'''"""\\
 Numbers formula functions, by index. Machine output, do not edit.
 
 Written by tools/local/functions_extract.py from Numbers {table.version}

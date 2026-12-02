@@ -1,22 +1,10 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Printing what the failed jobs on a pull request logged, and nothing else.
 
 GitHub is stood in for at the API boundary.
-
-UPDATES
-2026-10-13  Pull request summaries and check runs are dataclasses, for PYB-204.
-2026-10-09  Written for PYB-181, after both checks on PR #191 failed with no comment.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/09"
 
 import importlib
 from collections.abc import Callable

@@ -1,22 +1,10 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """A rectangular block of cells merged into one, anchored at its top-left cell.
 
 The model half of a merge. How one is stored, as a formula in the merge store,
 is `_merges`, and what it discards is `Table.mergeAdd`'s to say.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-09-29  Moved out of `cells` for PYB-136, which took that module past its limit.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/29"
 
 from dataclasses import dataclass
 

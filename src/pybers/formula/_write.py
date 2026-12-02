@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 One formula back into its archive, and the pool a table shares between cells.
 
@@ -14,31 +15,7 @@ what carries a formula this library does not understand through a rewrite intact
 one of them therefore means adding an entry rather than overwriting the shared
 one, which is the write-path half of the contract the frozen model keeps on the
 read path.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-10-29  The formula pool is the shared `EntryPool`, for PYB-278.
-2026-10-13  Every range tract holds `preserve_rectangular`, for PYB-200.
-2026-10-13  A node's content is written by matching it, checked exhaustive by
-            mypy, for PYB-139.
-2026-10-13  A boolean literal, and a range axis reaching every line, for PYB-139.
-2026-09-29  A copied record claims the formula it names, for PYB-118.
-2026-09-21  A broken reference's sentinels and sticky bits carry each axis's
-            lock, the end bits never set, for PYB-17.
-2026-09-18  A broken reference writes the lines it lost, for PYB-17.
-2026-09-11  A bracket is written back as the list node it was read from,
-            for #67.
-2026-09-08  Split out of `pybers.document._write` for #45, unchanged.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/08"
 
 import struct
 from decimal import Decimal

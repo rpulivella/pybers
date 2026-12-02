@@ -1,23 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A cell's computed box: every property it displays, beside the style it states itself.
 
 `98c-cell-box-regions` gives row 1 to the header, where Numbers fills a header cell
 gray, and B1 states No Fill. `102b-bands-on` and `104b-bands-merged-on` band their
 body rows.
-
-UPDATES
-2026-11-20  Written for PYB-291.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/20"
 
 import dataclasses
 from decimal import Decimal

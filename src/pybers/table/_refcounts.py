@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The refcounts a table's lists keep: which records claim which entry, and how many.
 
@@ -9,27 +10,7 @@ still refers to is removed at the end of the save, as Numbers removes it. Each l
 an `EntryPool`, which keys, claims and releases its entries.
 
 Private. Part of the table feature's archive half.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-12  `claimStyles`, the styles a record from a borrowed shape names, for
-            PYB-265.
-2026-10-29  Every list is an `EntryPool`, for PYB-278.
-2026-10-01  The per-kind format slots moved to `_persistence.cells`, for PYB-141.
-2026-09-29  A copied record claims its string and style entries, a copied
-            rich-text cell gains an entry of its own, and a spent one is removed
-            with the archives only it held, for PYB-118.
-2026-09-22  Split out of the table writer for PYB-113.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/22"
 
 from collections import Counter
 from collections.abc import Iterable

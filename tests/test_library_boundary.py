@@ -1,23 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The line between the library and its front ends, checked over the source itself.
 
 `pybers.cli` and `pybers.tui` are the front ends, and `pybers/__main__.py` is the
 command's second door. No other module prints or imports one, and a front end
 reaches the library through `import pybers` alone.
-
-UPDATES
-2026-10-07  Written for PYB-169, enforcing the PYB-168 constraint.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/07"
 
 import ast
 import re

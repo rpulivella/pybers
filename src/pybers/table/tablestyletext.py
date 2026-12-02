@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A table style as text: each line, flag, band and section box as a CSS declaration.
 
@@ -6,20 +7,7 @@ What `pybers show` prints and `pybers update --table-style` reads, so a table's 
 pastes back. A line's longhand, such as `table-outline-color`, changes one part, and a
 section's box is one declaration per property, such as `header-rows-padding`, each
 value written as `--cell-style` writes it.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-20  Written for PYB-291, moved from `tablestyle`, with each section's box.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/20"
 
 import re
 from dataclasses import replace

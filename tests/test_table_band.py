@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A table's banded rows, read as Numbers stores them and set as its checkbox sets them.
 
@@ -8,19 +9,7 @@ then No Fill and a gradient, and `102b-bands-on` the same with Alternating Row C
 turned on. Which fill each cell displays is read from the preview Numbers saved.
 `103c-bands-translucent` holds a band recolored by hand to `#ff3b30` at half opacity,
 and `104b-bands-merged-on` merges across banded and unbanded rows.
-
-UPDATES
-2026-11-18  Written for PYB-267.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/18"
 
 from dataclasses import replace
 from decimal import Decimal

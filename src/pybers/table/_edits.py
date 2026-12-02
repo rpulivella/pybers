@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The tile pass: every changed cell of one table written into the tiles holding it.
 
@@ -7,57 +8,7 @@ opens every list a written or removed record claims, so the counts move with the
 records in one pass.
 
 Private. Part of the table feature's archive half.
-
-UPDATES
-2026-11-12  A record specifies the cell style its cell asked for, for PYB-265.
-2026-11-02  A value or formula in a block of rows no tile stores gains its tile,
-            rather than being dropped or refused, and a first row over 255 columns
-            is written wide, for PYB-276.
-2026-10-29  Every list claimed and released through an `EntryPool`, for PYB-278.
-2026-10-22  A save compares a currency cell through its code, for PYB-220.
-2026-10-20  A value of any kind is written over any other, releasing the control
-            and rich text its record no longer specifies, and dropping a control
-            that cannot show the value, for PYB-144.
-2026-10-01  A cell's chosen format is read from its description, for PYB-141.
-2026-09-29  Filled cells take a duplicate of the record they copied, which claims
-            what it names, and a removed record releases its control, for PYB-118.
-2026-09-23  Cells moved as a block carry their records first, for PYB-18.
-2026-09-22  Split out of the table writer for PYB-113: records, refcounts and
-            merges went to modules of their own.
-2026-09-22  Archives written through the save's index, for PYB-109.
-2026-09-21  Tiles and the row primitives moved to `_tiles`, for PYB-17.
-2026-09-18  Rows and records move to their new lines, and a removed one releases
-            what it named as a merge-swallowed one does, for PYB-17.
-2026-09-16  A record carries the chosen-format bit its cell holds, so literal
-            text opens as Text, for PYB-83.
-2026-09-16  A formula swapped for another is reported as added, so the engine
-            hears what the cell reads now, for PYB-86.
-2026-09-15  A merge releases the formulas, rich text, strings and styles of the
-            records it removes, and a string nothing refers to is removed, for
-            PYB-92.
-2026-09-15  A format's refcount follows the cells referring to it, for PYB-89. Each
-            written record moves the counts its format slots changed, and a
-            borrowed shape keeps only the format slot of its own kind. Byte 9
-            `0x10` stores the kind a cell displays with rather than a key. A
-            format nothing refers to is removed, and a merge releases the formats
-            of the records it removes.
-2026-09-14  Text is written and pooled, and a cell changes between text and
-            a number, for #61. A format sits in the slot its kind uses, so a
-            type change moves it, drops the control, and keeps the style.
-2026-09-14  A row the file stores nothing for is created rather than the
-            formula being dropped, for #78. The walk over `rowInfos` never
-            saw it, and the save reported success.
-2026-09-08  Split out of the writer for #58, taking the merge formula with it.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/08"
 
 from dataclasses import dataclass
 

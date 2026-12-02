@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A currency amount, read from a cell, a formula and a custom format, and written back.
 
@@ -6,21 +7,7 @@ A currency amount, read from a cell, a formula and a custom format, and written 
 `89-currency-formats`, the golden's source, holds the same formats labeled with what was
 typed. `86-custom-text-and-currency` holds a custom format with a Currency token, and
 `88-formula-currency-results` the results of formulas over a euro and a dollar amount.
-
-UPDATES
-2026-10-22  The golden's writes and comparison moved to the golden builders, for
-            PYB-255.
-2026-10-22  Written for PYB-220.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/22"
 
 import re
 from collections.abc import Callable

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The reset's styles, which every text, cell and table slot of a created table names.
 
@@ -8,34 +9,7 @@ preset, written as `52-table-reset-styled` wrote them, and every text slot names
 per document and found again by name. See docs/decisions.md.
 
 Private. Part of the table feature's archive half, reached by table creation.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-17  The reset's table style composed from the model's reset over the theme,
-            for PYB-266.
-2026-11-16  A variation stating only what its parent states is not written, since
-            Numbers drops it, and the reset's text is composed apart from its name,
-            for PYB-292.
-2026-11-13  The reset's cell properties composed where its variation is, the
-            theme's cell style stating a created table's whole box, for PYB-265.
-2026-11-12  Styles registered through the style feature's `addStyles`, and the reset's
-            cell style composed from a `CellStyle`, for PYB-265.
-2026-11-06  Black comes from `Color`, for PYB-264.
-2026-11-02  The reset's table and cell properties applied in one place each, which a
-            created theme's table preset shares, for PYB-261.
-2026-11-02  Each style is composed field by field rather than copied from a
-            template, for PYB-276.
-2026-09-22  Split out of table creation for PYB-113.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/14"
 
 from dataclasses import dataclass
 

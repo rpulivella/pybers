@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A ticket, pull request or comment body, carried between GitHub and a file on disk.
 
@@ -12,20 +13,7 @@ GitHub shows as a trailing backslash, changing no other byte, and posting format
 the file with `mdformat`, which joins every wrap and keeps every break. Both are
 checked by rendering before and after, and a change GitHub would show is refused.
 Measured 2026-09-25: all 134 bodies filed up to then survived the round trip.
-
-UPDATES
-2026-10-13  Moved here from `scripts/github_body.py`, for PYB-204.
-2026-09-25  Written for PYB-134.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/25"
 
 import difflib
 import re

@@ -10,30 +10,6 @@
 // and the only values a request places into one are paths, cell names and cell values
 // it escapes. An inspector value is only matched against a menu item or typed into a field,
 // and a color or a count is parsed before it reaches a script.
-//
-// UPDATES
-// 2026-11-20  A label step types a label and wraps its cell, for PYB-305.
-// 2026-11-18  A step merges a range through scripting, for PYB-267.
-// 2026-11-18  Steps set a table's header counts, its Alternating Row Color, and a
-//             cell's fill, through scripting or the Fill section, for PYB-267.
-// 2026-11-16  Each cell's horizontal alignment is read, for PYB-292.
-// 2026-11-10  Each sheet capture is scanned for Numbers' blue corner chip, which marks a
-//             cell it changed or warns about, and a close-up of each is saved, for PYB-145.
-// 2026-11-02  Automation is checked by asking Numbers its name, since the permission
-//             call answers a running Numbers as not running, and a Numbers whose
-//             process has gone counts as closed though macOS still lists it, for PYB-276.
-// 2026-10-29  A failed capture logs every error and the window's state, and Numbers is
-//             shown for each capture, which a hidden window refuses, its effect on
-//             the frontmost app logged, for PYB-272.
-// 2026-10-29  A request reads cells as text alone, and a failed capture is a problem that
-//             leaves the readings, for PYB-272.
-// 2026-10-21  Names each Data Format control, a step sets one by its name, a step extends
-//             a table to a cell, and a step builds a custom format, for PYB-219.
-// 2026-09-30  Reads a date at the zone's offset now, which Numbers applies to every date, for PYB-137.
-// 2026-09-29  Edits copies of documents through named steps, to make a measurement, for PYB-118.
-// 2026-09-22  Reads a table's size and cell names, and names a closed Numbers, for PYB-111.
-// 2026-09-22  Waits for the Data Format section and for a capture stream to recover.
-// 2026-09-17  Written for PYB-94.
 
 import AppKit
 import ApplicationServices

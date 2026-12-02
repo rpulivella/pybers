@@ -1,29 +1,14 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-A formula written into a table pybers created: its registration, what it reads, and
-what it leaves alone.
+A formula written into a table pybers created.
+
+Its registration, what it reads, and what it leaves alone.
 
 `55-table-inserted-formula` is `48-table-inserted` with one formula typed into the
 table Numbers inserted, whose owner held no dependency tile either, so replaying that
 edit on `48` compares the tile pybers creates with the one Numbers created.
-
-UPDATES
-2026-11-02  A formula past row 128 or column 32 is registered in its block's tile,
-            for PYB-276.
-2026-10-22  The golden's tables are added by its builder, for PYB-255.
-2026-10-09  Nested sequences flattened by comprehension unpacking, for PYB-181.
-2026-09-15  Written for PYB-86.
 """
-
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/15"
 
 import uuid
 from decimal import Decimal

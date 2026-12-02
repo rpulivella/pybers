@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The fonts a font file holds, read from its own tables by fontTools on any system.
 
@@ -8,21 +9,7 @@ starts with `.` is hidden by macOS and never offered, so it is left out.
 
 Private. The font feature's read half, reached by the catalog's extraction and by
 reading a machine's fonts or a font file.
-
-UPDATES
-2026-11-24  A font pybers cannot read is refused in its own words, the reader's reason
-            chained, for PYB-318.
-2026-11-24  Written for PYB-315.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/24"
 
 import logging
 import re

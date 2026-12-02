@@ -1,23 +1,8 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Changing part of a cell's style: properties updated or one cleared, the rest kept.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-19  An update keeping a fill pybers cannot write is refused before any
-            change, for PYB-290.
-2026-11-19  A document Numbers saved, and every stored style counted, for PYB-290.
-2026-11-19  Written for PYB-290.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/19"
 
 import dataclasses
 from decimal import Decimal

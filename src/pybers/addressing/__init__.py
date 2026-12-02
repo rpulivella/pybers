@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 How a cell and a rectangle of cells are named, which every feature reaches for.
 
@@ -19,24 +20,7 @@ why each carries its own guard in the module that owns it:
 - **The dollar sign is a per-axis fact.** One formula holds an absolute column
   beside a relative row and then the reverse, so a single flag per reference
   cannot represent what Numbers stores.
-
-UPDATES
-2026-12-01  `NamedStyleKind`, `NamedStyleReference` and `FontReference` exported,
-            for PYB-268.
-2026-11-18  `escapeSelectorName` and `referenceSeparator`, from `addressing.text`,
-            for PYB-267.
-2026-09-18  `GridEdit`, where lines land after a structural edit, for PYB-17.
-2026-09-08  Made a package of its own for #58, out of `pybers.model`.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/08"
 
 from pybers.addressing.lines import GridEdit, LineMapping, LinesUnchanged
 from pybers.addressing.ranges import (

@@ -1,32 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 `pybers set`, run the way a person or an agent at a command line runs it.
 
 Each test edits a copy of `20-formula-shapes`, whose `Table 2` is ten rows by five
 columns and named on one sheet only, while `Table 1` is named on two.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-03  Every cell a selector matches is written and printed as `show` prints
-            it, and a cell it cannot write skipped on stderr, for PYB-223.
-2026-10-28  A write changes FILE itself unless `-o` names a new one, for
-            PYB-272.
-2026-10-27  Each listed table name quoted, for PYB-260.
-2026-10-24  A number read back as the JSON number it is printed as, and a duration
-            as ISO 8601, for PYB-259.
-2026-10-20  A date, a duration and a boolean, inferred or named, and the zone an
-            aware date is written in, for PYB-144.
-2026-10-20  Written for PYB-217.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/20"
 
 import datetime
 import json

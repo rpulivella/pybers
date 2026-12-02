@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Cell values: the one part of the format the protobuf schemas do not describe.
 
@@ -18,41 +19,7 @@ contents are known independently.
 Values are returned as `Decimal`, never `float`. Numbers stores them as IEEE-754
 decimal128, so `1234.5` is exact; routing it through a binary float would introduce
 rounding error into a document that never had any. See `pybers.table.cells`.
-
-UPDATES
-2026-11-30  `paragraphStyleSlot`, where a cell holds its paragraph style, for PYB-268.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-12  `cellStyleSlot` and `applySlotValue`, which fills, replaces or empties
-            one slot, for PYB-265.
-2026-10-22  A record's chosen format is the bit of the slot it displays with, for
-            PYB-255.
-2026-10-20  A date decodes as naive wall-clock time, for PYB-144.
-2026-10-01  The per-kind format slots and the displayed kind, gathered here from
-            the writers, so the reader can follow them, for PYB-141.
-2026-09-21  The trailing-reference slots and the conditional ones, gathered here
-            from the writers that each kept a copy, for PYB-17.
-2026-09-21  A row's offsets are read by the row's own width flag, for PYB-17.
-2026-09-16  Byte 6's chosen-format bit moved here from the writer, for PYB-83.
-2026-09-10  The formula key's position is computed from the attributes a
-            cell carries, for #65. Reading a fixed slot lost 416 formulas in
-            one real document. See findings-09-cell-records.md.
-2026-08-18  Written. Decodes numbers, currency, text, dates, booleans and durations,
-            verified against measurements 11 through 14.
-2026-09-03  The formula flag moved here from the writer for #41, so the one
-            module documenting the record layout owns all of it.
-2026-09-01  Moved the decimal128 codec out to pybers._persistence.decimal128, which
-            owns the format's limits and its 16-byte form as a real type. This
-            module keeps only Apple's own undocumented cell layout.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/08/18"
 
 import datetime
 import struct

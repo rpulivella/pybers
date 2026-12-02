@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 pybers locale sweep
 
@@ -25,19 +27,8 @@ stopped, since the results it has are kept.
 Usage:
     .venv/bin/python3 -m tools.local.locales_sweep
     .venv/bin/python3 -m tools.local.locales_sweep --locales de_DE en_ZA
-
-UPDATES
-2026-10-29  Written for PYB-272.
 """
-from __future__ import annotations
 
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/29"
 __usage__ = ".venv/bin/python3 -m tools.local.locales_sweep [options]"
 
 import argparse

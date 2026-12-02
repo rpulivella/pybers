@@ -1,26 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 `pybers set --locale`, run the way a person or an agent at a command line runs it.
 
 Each test changes a copy of `95-region-base`, a document under `en_US`, and the
 measurements derived from it record what Numbers writes for each region.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-19  `set --locale` in place of the `locale` command, for PYB-301.
-2026-11-03  The region prints as `show` prints it, read or changed, and the
-            regions offered are no longer listed, for PYB-223.
-2026-10-28  Written for PYB-272.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/28"
 
 import json
 from pathlib import Path

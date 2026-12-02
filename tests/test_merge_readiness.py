@@ -1,25 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The merge-readiness checks and the comment they render.
 
 Every check here is pure, so the suite exercises them without a token, a network
 or a pull request. What needs GitHub is the half that gathers the facts, and it is
 the workflows that prove that.
-
-UPDATES
-2026-11-05  Coverage against `develop`, and one golden in the singular, for PYB-277.
-2026-10-23  A deleted golden is not counted as touched, for PYB-255.
-2026-09-17  Written for PYB-76.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/17"
 
 import base64
 import json

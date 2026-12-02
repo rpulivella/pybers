@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """A table's header rows, header columns and footer rows, and how an edit moves them.
 
 Header rows sit at the top of a table, header columns at its left and footer rows at
@@ -11,27 +12,7 @@ pybers created carries no style and changes between them without anything else
 changing. A cell read from a file can carry a style parented to one, which Numbers
 re-parents when it changes, so `headersSet` refuses to move one.
 See findings-03-structure.md.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-19  `sectionsFind`, every section a cell lies in, for PYB-301.
-2026-11-19  `TableSection` and `sectionFind`, named for HTML's table sections, for
-            PYB-301.
-2026-11-12  `TableSection` and `sectionFind`, the section whose style a cell inherits,
-            for PYB-265.
-2026-11-05  Named for Numbers' Headers & Footer, and at least one row and one
-            column stay outside them, in a set and an edit alike, for PYB-223.
-2026-11-03  Written for PYB-223.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/03"
 
 import re
 from dataclasses import dataclass, fields

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """A block of cells repeated across a range, each filled cell a copy of its source.
 
 The block repeats from its own top-left corner, so a range reaching past the
@@ -10,30 +11,7 @@ Each filled cell refers to the record of the cell it copied, which a save duplic
 whole, so a record's style, format and highlighting fill with its value. Numbers'
 drag repeats the same way except where a column continues a series, the case
 `CONTINUE_SERIES` covers, in any one direction. See findings-03-structure.md.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-17  A copy no longer says whether borders go with it, since the table's
-            borders follow a paste and ignore a fill, for PYB-266.
-2026-11-13  A copy takes the cell style its source asked for, for PYB-265.
-2026-10-24  A filled cell copies no style, since a cell holds none yet, for PYB-259.
-2026-10-14  Checks a range against the grid through `bounds`, for PYB-193.
-2026-10-01  A filled cell copies its source's record description, for PYB-141.
-2026-09-30  `CONTINUE_SERIES` continues each column that begins a series, for
-            PYB-137.
-2026-09-29  A filled cell's copy says it draws no border, which a paste does,
-            for PYB-136.
-2026-09-29  Written for PYB-118, replacing `Table.formulaFill`.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/29"
 
 from enum import StrEnum
 from typing import TYPE_CHECKING

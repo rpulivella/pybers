@@ -1,21 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-Every command's usage line in POSIX notation, its help drawn by the one renderer, and
-SELECTOR completing to the sheets and tables of the document typed before it, and the
-logo opening the root help.
+Every command's usage line, its help, its completion and the root help's logo.
 
-UPDATES
-2026-11-23  Written for PYB-304.
+Each usage line is in POSIX notation and each help drawn by the one renderer. SELECTOR
+completes to the sheets and tables of the document typed before it.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/23"
 
 import ast
 import re

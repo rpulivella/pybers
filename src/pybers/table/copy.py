@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """A block of cells copied to a new anchor in its table, carrying its merges.
 
 Everything is checked before anything is copied, so a refused copy leaves the
@@ -9,23 +10,7 @@ No formula outside the copy changes, under either rule. See findings-03-structur
 
 **A copy never overwrites**, its own source included, so the source reads
 afterward exactly as it did before.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-17  Each position takes its source's borders in the model, for PYB-266.
-2026-10-14  Writes the table's own store, `cells` being read-only, and checks a
-            range against the grid through `bounds`, for PYB-193.
-2026-09-29  Written for PYB-136.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/29"
 
 from typing import TYPE_CHECKING
 

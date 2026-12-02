@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The JSON Schema of the JSON form, generated from the types the form is built from.
 
@@ -11,21 +12,7 @@ states each choice as an `if` and a `then`. `schema.json` beside this module is 
 output, committed, and a test fails when the two differ.
 
 Private. Part of the JSON form's mechanism.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-06  The form's description names a color, for PYB-264.
-2026-10-24  Written for PYB-259.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/24"
 
 import dataclasses
 import typing

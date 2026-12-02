@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A document's language and region, written into its archive as Numbers writes them.
 
@@ -10,20 +11,7 @@ recalculate on open, so the save marks every formula. See
 findings-12-language-and-region.md.
 
 Private. The locale's archive half, beside `locale`.
-
-UPDATES
-2026-11-02  A region's fields composed in one place, a creation's too, for PYB-261.
-2026-10-28  Written for PYB-272.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/28"
 
 from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSKArchives_pb2 as tsk

@@ -1,22 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A format through a range, a save, a fill, a copy and a move, and one pybers cannot read.
 
 `13-number-percent` holds a number Automatic formats in `A1` and a percent a person
 chose in `B1`, and `86-custom-text-and-currency` custom formats pybers reads as unknown.
-
-UPDATES
-2026-11-10  Written for PYB-145 AC 1, AC 4 and AC 5.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/10"
 
 from collections.abc import Callable
 from pathlib import Path

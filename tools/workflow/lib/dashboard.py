@@ -1,26 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The session dashboard, `workarea/dashboard.md`, read and written in its one shape.
 
 A first line giving the active ticket's stage and title, then its tasks in state
 order, the queue of tickets after it, and the tickets that recently merged.
-
-UPDATES
-2026-12-01  Task markers ■ □ ✓, which more monospace fonts carry, so the
-            columns line up; an old marker still parses and sorts last.
-2026-10-15  The save helpers other commands called are gone; only the dashboard
-            command writes the file, for PYB-156.
-2026-10-14  Written for PYB-211.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/14"
 
 import re
 from dataclasses import dataclass, field

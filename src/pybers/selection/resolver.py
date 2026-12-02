@@ -1,25 +1,13 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-The steps every resolver shares: placing components, comparing names, and meeting
-conditions, whatever a selector selects from.
+The steps every resolver shares, whatever a selector selects from.
+
+Each places components, compares names and meets conditions.
 
 A document's resolver and the typefaces' each walk their own parts and call these, so a
 wildcard, a `:not()` or an attribute means one thing everywhere.
-
-UPDATES
-2026-12-01  `matchNoPseudoClass`, shared by every scheme admitting none, for PYB-268.
-2026-11-24  An exact miss may carry no fix, for PYB-318.
-2026-11-24  Written for PYB-315, from the document resolver in `matching`.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/24"
 
 import operator
 import re

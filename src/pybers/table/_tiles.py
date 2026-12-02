@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A table's tiles: the rows they store, and rows moved between them by an edit.
 
@@ -12,26 +13,7 @@ table grown to 100,000 rows, so a tile is created where a row lands and removed
 when it empties.
 
 Private. Part of the table feature's archive half.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-02  A wide row grows to its last record and an empty tile takes a wide
-            first row, where a record past the end was dropped, for PYB-276.
-2026-10-29  `TileRange.rows` and `rowFor`, the walk and the row a placement
-            takes, for PYB-278.
-2026-09-22  The tile pass that uses these primitives is named `_edits`, for PYB-113.
-2026-09-22  Archives written through the save's index, for PYB-109.
-2026-09-21  Split out of `_write` for PYB-17.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/21"
 
 from collections.abc import Callable
 from dataclasses import dataclass, field

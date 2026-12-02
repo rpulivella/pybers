@@ -1,22 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The box each section of a table shows: read, set, written alone, and as text.
 
 `98c-cell-box-regions` gives row 1 to the header, gray in the Blank theme, and B1 there
 states its own No Fill, which a cell carries as a copy of its section's style.
-
-UPDATES
-2026-11-20  Written for PYB-291.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/20"
 
 import dataclasses
 from decimal import Decimal

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A formula written as text becomes the nodes the file stores, and reads back.
 
@@ -9,23 +10,7 @@ that came out of Numbers rather than out of this library.
 
 Node arrays are asserted as `(nodeType, content)` pairs, because `FormulaNode`
 excludes its archive bytes from equality and a parsed node has none to carry.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-10-22  The goldens' writes and comparisons moved to the golden builders, for
-            PYB-255.
-2026-09-11  Brackets, which are a node rather than a derivation, for #67.
-2026-09-08  Written for #45.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/08"
 
 from decimal import Decimal
 from pathlib import Path

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A document and its sheets as the JSON form holds them, and the form built back.
 
@@ -10,23 +11,7 @@ Numbers writes a table's name bare or with its sheet depends on every table in t
 document, which is why the directory is whole rather than the tables a part reaches.
 
 Private. The JSON form's half of the document feature, beside `_read` and `_write`.
-
-UPDATES
-2026-11-26  A document carries its named styles in `styles`, for PYB-268.
-2026-10-28  A document carries its locale identifier, for PYB-272.
-2026-10-26  A directory entry carries its sheet's position, so two sheets sharing a
-            name read back apart, for PYB-259.
-2026-10-24  Written for PYB-259.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/24"
 
 from collections.abc import Sequence
 from dataclasses import dataclass

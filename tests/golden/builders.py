@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 How every golden is built: its source document and the mutation pybers writes into it.
 
@@ -8,30 +9,7 @@ The one place a golden's construction is written down. `test_goldens.py` rebuild
 from here and compares the whole archive, and `--golden-write` writes each from here,
 so no golden is made any other way. A test asserting what a golden holds reads its
 writes from here rather than keeping a second copy.
-
-UPDATES
-2026-11-20  `GoldenCase` and `buildCaseTable`, the one layout of a golden declared
-            as cases, each label written and wrapped by `writeLabel`, for PYB-305.
-2026-11-19  `00-created-cell-boxes-updated-by-pybers`, part of a cell's style
-            changed or cleared, for PYB-290.
-2026-11-18  `00-created-rows-banded-by-pybers`, a table's banded rows, for PYB-267.
-2026-11-10  A label states a format or control a golden changed over the same value,
-            for PYB-145.
-2026-11-03  A golden setting a created table's headers, for PYB-223.
-2026-11-02  A golden starting from a fixture or measurement states why, for PYB-261.
-2026-11-02  A golden can start from a created document, for PYB-261.
-2026-10-29  A golden for each measured region, for PYB-272.
-2026-10-22  Written for PYB-255, gathering the builders the tests held.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/22"
 
 import dataclasses
 import datetime

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 What a formula reads, as the calculation engine records it.
 
@@ -11,21 +12,7 @@ Deriving one from the other is this module, and nothing here knows an archive.
 Numbers computes it on open, in an order of its own, and a formula reading a cell
 computed later caches the error that cell still held. Measured 2026-09-16 for
 PYB-86, see findings-02-formulas.md.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-09-18  A range of one cell reads as that cell, for PYB-17.
-2026-09-16  Written for PYB-86.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/16"
 
 from dataclasses import dataclass
 

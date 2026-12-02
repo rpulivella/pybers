@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The control a cell presents its value through, beside the format that shows it.
 
@@ -7,23 +8,7 @@ an ordinary format. A checkbox and a star rating are a format and a control both
 findings-11-formats.md, "Controls are a format plus a cell spec". Numbers clamps a value
 outside a range control, measured in `73-values-typed-over-controls`, while pybers never
 clamps, so a control that cannot show a value is dropped by the save.
-
-UPDATES
-2026-11-10  `controlFormatFamilies`, the formats each control shows through, for
-            PYB-145.
-2026-11-09  Moved into the format feature from `pybers.table`, for PYB-145.
-2026-10-24  Each control names its type, `controlType`, for PYB-259.
-2026-10-22  Written for PYB-255.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/22"
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass

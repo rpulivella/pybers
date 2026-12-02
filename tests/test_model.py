@@ -1,12 +1,7 @@
-#!/usr/bin/env python3
-"""Smoke tests for the pybers object model, proving the package installs, imports, and
-that the model's basic equality behavior holds before any real archive I/O exists. Real
-round-trip tests (read a document .numbers file, write it back unchanged, assert
-byte-for-byte equality) land once pybers._persistence exists, see CLAUDE.md.
-
-UPDATES
-2026-10-24  The cell's unread style no longer printed or tested, for PYB-259.
-2026-08-12  Initial scaffold.
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
+"""\
+Smoke tests for the pybers object model: the package installs, imports and compares.
 """
 
 import importlib

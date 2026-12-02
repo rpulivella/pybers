@@ -1,23 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The committed locale table against the formatting symbols Numbers wrote.
 
 Each `95` measurement is `95-region-base` with only its Language & Region changed in
 Numbers, so its `TSK.FormattingSymbolsArchive` is what Numbers writes for that region,
 and every field the table holds for it must be equal.
-
-UPDATES
-2026-10-28  Written for PYB-272.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/28"
 
 import pytest
 

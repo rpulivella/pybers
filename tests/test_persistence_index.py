@@ -1,24 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 One save reads every archive as it was last written, through one index.
 
 Each pass of a save reads what an earlier pass wrote. These tests pin that at the
 index, where the defect lived: a write replaced the member's archive while the
 index kept the old one, and every resolve parsed its own copy.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-09-22  Written for PYB-109.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/22"
 
 from pathlib import Path
 

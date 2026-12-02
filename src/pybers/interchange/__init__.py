@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The JSON form: one structure for a document and its parts that every tool agrees on.
 
@@ -12,29 +13,7 @@ are in `docs/decisions.md`, and `schema.json` beside this module describes the f
 A feature owns its own part of the form, `table/_form.py` and `document/_form.py`,
 and this package owns only the mechanism, so a feature adding a field adds no code
 here.
-
-UPDATES
-2026-12-01  A font's dependents write their own form and read back, for PYB-268.
-2026-12-01  A named style writes its own form and reads back, for PYB-268.
-2026-11-24  Typefaces write their form and read back, for PYB-318.
-2026-11-24  Typefaces write their form, the version once, and read back, for PYB-315.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-06  A color writes its form and reads back, for PYB-264.
-2026-11-03  A list of parts writes an array of their forms, and an array reads
-            back as each part, for PYB-223.
-2026-10-27  A range narrowing a table may name it, and one naming another is
-            refused, for PYB-260.
-2026-10-24  Written for PYB-259.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/24"
 
 # Lazy, because `formula.nodes` reaches `_tree` while the model is still loading.
 lazy from pybers.addressing.ranges import CellRange, CellRangeLike, toCellRanges

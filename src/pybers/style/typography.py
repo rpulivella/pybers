@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The properties of a text style, and a document's named paragraph and character styles.
 
@@ -9,29 +10,7 @@ paragraph properties, so `ParagraphStyle` holds both, and the two classes share 
 so their character properties cannot diverge. A stored property pybers does not model
 is kept as protobuf text under its archive field name, so it survives a round trip and
 appears in the JSON form (findings-04-text.md).
-
-UPDATES
-2026-12-01  A font states both flags as its own traits, and a contradicting flag is
-            refused, for PYB-268.
-2026-12-01  A stated font, text color or line height drops its explicit none,
-            for PYB-268.
-2026-12-01  A font's bold flag is macOS's verdict where recorded, and from weight
-            600 elsewhere, for PYB-268.
-2026-11-30  `ParagraphStyleChange` and `CharacterStyleChange`, for PYB-268.
-2026-11-30  `lineHeight` introduced, a paragraph's line spacing, for PYB-268.
-2026-11-30  `font` accepts a `TypefaceFont`, and a named style holds its archive and
-            its override count, for PYB-268.
-2026-11-26  Written for PYB-268.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/26"
 
 from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal

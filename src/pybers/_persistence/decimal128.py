@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 IEEE-754 decimal128: the type Python does not ship, and its binary interchange form.
 
@@ -16,20 +17,7 @@ out, because a hand-derived limit here was wrong once already: an exponent ceili
 Its own module because it is not an Apple concept. `pybers._persistence.cells` decodes a
 layout Apple never published, and this is a published international standard that
 happens to be used there.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-09-01  Extracted from pybers._persistence.cells and given a type, for #2.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/01"
 
 from dataclasses import dataclass
 from decimal import Decimal, IEEEContext

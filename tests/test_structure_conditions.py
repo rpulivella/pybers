@@ -1,22 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Conditional highlighting rewritten through a structural edit, as Numbers rewrites it.
 
 Ten edits across `57-conditions-*` and `59-conditions-relative-*`, each rule
 compared by content and each cell by the rule it names.
-
-UPDATES
-2026-09-21  Split out of `test_structure` for PYB-17.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/21"
 
 from collections.abc import Callable
 from pathlib import Path

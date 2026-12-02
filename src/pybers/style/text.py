@@ -1,27 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A cell style's text form: each property it states as a CSS declaration.
 
 `background: #ffd60aff; padding: 6pt; vertical-align: middle; text-wrap: nowrap` is
 what `pybers show` prints and `pybers set --cell-style` reads, each name the CSS one,
 and `none` sets no style.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-19  Each property's name read from `CellStyleProperty`, for PYB-290.
-2026-11-17  `parseLength`, one length in points, which a border's width shares, for
-            PYB-266.
-2026-11-12  Written for PYB-265.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/12"
 
 import re
 from decimal import Decimal

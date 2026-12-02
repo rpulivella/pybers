@@ -1,25 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A font, one weight and slant of a typeface's design, and where pybers found it.
 
 A style names a font by its PostScript name, `AvenirNext-DemiBold`, which is the one
 name every system agrees on, so a `TypefaceFont` carries it beside the names a person
 reads.
-
-UPDATES
-2026-12-01  `bold`, a font's bold trait as macOS reports it, for PYB-268.
-2026-11-24  A font's design is its `typeface`, for PYB-318.
-2026-11-24  Written for PYB-315.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/24"
 
 from dataclasses import dataclass
 from enum import StrEnum

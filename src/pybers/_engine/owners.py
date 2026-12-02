@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Which calculation-engine owner is which table, and the identity a formula knows it by.
 
@@ -6,22 +7,7 @@ A table records neither its internal owner id nor the identity a formula in anot
 table specifies it by. Both live on the engine's dependency entry for it, so finding
 either means walking the tracker rather than reading the table, and reading the
 table the obvious way finds nothing at all.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-02  A document holding no table may hold no engine, for PYB-261.
-2026-09-22  Split out of the engine module for PYB-113, and the engine archive is
-            found by its class.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/22"
 
 from dataclasses import dataclass
 

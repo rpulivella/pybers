@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A stored formula out as the text Numbers displays for it.
 
@@ -19,34 +20,7 @@ the tree still has to supply what the nodes do not.
 **What a person cannot type is dropped.** The whitespace nodes record where a
 person pressed the space bar, which retyping the formula in Numbers drops too, and
 the thunk brackets are structure the parser puts back from the function.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-20  Named for the text it writes, which `parseFormula` reads back: the
-            module `formatting`, `FormulaFormatter` and `formatFormulaNumber`, for
-            PYB-309.
-2026-11-18  `formatFormula` and `formatAddress` take format's verb, for PYB-301.
-2026-10-29  `formatFormulaNumber` declared the designated place a number is spelled,
-            for PYB-278.
-2026-10-22  A reference beyond its table's grid renders as `#REF!`, for PYB-255.
-2026-10-13  A node renders by matching what it holds, checked exhaustive by
-            mypy, for PYB-139.
-2026-10-13  A boolean literal renders as TRUE or FALSE, for PYB-139.
-2026-09-11  A bracket the author typed is written back, for #67. The claim that
-            the file records no parentheses was false; node type 25 is one.
-2026-09-08  `formatAddress` and `findShortestNames` exported for #13, so that one
-            reference can be shown without rendering the formula around it.
-2026-09-08  Written for #45.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/08"
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field

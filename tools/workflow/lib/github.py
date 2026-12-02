@@ -1,7 +1,7 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-The GitHub client every tooling script shares: issues, pull request comments and the
-pybers Project board.
+The GitHub client every tool shares: issues, pull request comments and the board.
 
 Talks to GitHub over urllib: REST for issues, GraphQL for the Project board. Never
 shells out to `gh` or `jq`, per the house rules in tools/workflow/README.md.
@@ -10,25 +10,7 @@ Authentication resolves in this order, and there is deliberately no third fallba
 a missing token is a loud failure, never a guess:
     1. GITHUB_TOKEN or GH_TOKEN in the environment
     2. a GITHUB_TOKEN= line in the git-ignored .dev.vars at the repository root
-
-UPDATES
-2026-10-26  Setting a board Status reads it back and fails loudly if it did not land.
-2026-10-14  `readAuthenticatedLogin` and `readPermission`, for a merge's approval
-            gate, for PYB-156.
-2026-10-14  `readBoardStatus`, a ticket's Status for the dashboard, for PYB-211.
-2026-10-14  `readOpenBlockers`, for the dashboard's blocked-by notes, for PYB-211.
-2026-10-13  Split from `ticket.py`, which keeps its commands, for PYB-204. The history
-            of this code before the split is in that file's UPDATES.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/08/12"
 
 import argparse
 import json

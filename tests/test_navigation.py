@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Reaching a sheet or a table by name or position, and iterating a document's cells.
 
@@ -11,20 +12,7 @@ Two cases cannot come from a document at all, because Numbers will not create th
 two tables on one sheet sharing a name, and two sheets sharing one. Those are
 constructed in the test, which is the honest way to test a defense against something
 the documents have no example of.
-
-UPDATES
-2026-10-27  An empty container says it holds none, for PYB-260.
-2026-09-02  Written for #14.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/02"
 
 import shutil
 from decimal import Decimal

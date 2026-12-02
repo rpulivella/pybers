@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A body carried between GitHub and a file on disk, and posted back unchanged.
 
@@ -6,25 +7,7 @@ A body carried between GitHub and a file on disk, and posted back unchanged.
 construct it holds**, and a construct no real body holds is written out below. A body is
 compared by the HTML it renders to, in GitHub's reading, where a newline inside a
 paragraph is a break.
-
-UPDATES
-2026-10-13  The missing-formatter case runs in a fresh interpreter, since
-            `lib/github_body.py` is now a lazy import that a test cannot unload.
-2026-10-13  `pr.py` reads a body in two places, its comment commands now being
-            `github.py`'s, for PYB-204.
-2026-10-06  The snapshot reduced to five bodies named for what they hold, for
-            PYB-162.
-2026-09-25  Written for PYB-134, replacing the tests of the unwrapper it removed.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/25"
 
 import subprocess
 import sys

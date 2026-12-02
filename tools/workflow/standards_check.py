@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Standards Check, the command line over `lib/standards.py`.
 
@@ -10,22 +12,8 @@ Usage:
     .venv/bin/python3 -m tools.workflow.standards_check --all
     .venv/bin/python3 -m tools.workflow.standards_check docs/decisions.md
     .venv/bin/python3 -m tools.workflow.standards_check --text 'draft copy'
-
-UPDATES
-2026-10-14  Moved here from `scripts/standards-check.py`, and run as a module,
-            for PYB-204.
-2026-10-13  Split from its checks, which moved to `lib/standards.py`, for
-            PYB-204.
 """
-from __future__ import annotations
 
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/08/27"
 __usage__ = (
     ".venv/bin/python3 -m tools.workflow.standards_check "
     "[--all | PATH ... | --text STRING]"

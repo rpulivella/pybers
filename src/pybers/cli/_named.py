@@ -1,22 +1,13 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-What every verb acting on named styles shares: their kinds, the library call each
-kind takes, and the skip of a part an option given does not change.
+What every verb acting on named styles shares.
+
+Their kinds, the library call each kind takes, and the skip of a part an option given
+does not change.
 
 Private. Part of the command line.
-
-UPDATES
-2026-12-01  Written for PYB-268.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/12/01"
 
 from collections.abc import Sequence
 from pathlib import Path

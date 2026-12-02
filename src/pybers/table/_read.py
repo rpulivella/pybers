@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 One table out of its archives and into the model: tiles, rows and cell records.
 
@@ -17,41 +18,7 @@ to a caller:
   that looks like a perfectly good number.
 
 Private. The table feature offers `Table` and `Cell`, not the walk that builds one.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-17  The lines the table draws, from its table style, for PYB-266.
-2026-11-17  The table's borders, keyed by row and column identity, for PYB-266.
-2026-11-12  Each cell's own cell style, and what each section's resolves to, for
-            PYB-265.
-2026-11-03  A table's header rows, header columns and footer rows, for PYB-223.
-2026-11-02  A table of a document never saved names none, for PYB-261.
-2026-10-29  A table's records walked through `StoredTiles`, for PYB-278.
-2026-10-22  Each cell's control read into its presentation, for PYB-255.
-2026-10-22  A currency record reads as a `CurrencyAmount` carrying its format's
-            code, for PYB-220.
-2026-10-20  Format type 1 is the boolean family, for PYB-144.
-2026-10-11  Fixed tables are frozendict, for PYB-189.
-2026-10-07  A row that fails to decode names its table by identifier, and a record
-            of a type pybers does not recognize keeps that type, for PYB-169.
-2026-10-01  A cell is described by the kind its record stores and the format it
-            shows with, and a save describes it afresh, for PYB-141.
-2026-09-30  A cell notes the text of a rich-text record it read, for PYB-137.
-2026-09-23  A cell records where its record sits, and reads the conditions of
-            its highlighting rules, for PYB-18.
-2026-09-18  Each row and column reads its identity from the UID map, for PYB-17.
-2026-09-16  A cell reads whether its format was chosen, for PYB-83.
-2026-09-08  Split out of `pybers.document._read` for #58, unchanged.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/08"
 
 from collections.abc import Iterator, Mapping
 from decimal import Decimal

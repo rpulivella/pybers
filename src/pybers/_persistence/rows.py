@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A table's stored rows, and the one walk over them.
 
@@ -9,20 +10,7 @@ plus the local index. Reading it as a table row gives eight different rows on an
 eight-tile table and raises nothing. See findings-03-structure.md.
 
 Private. Used by the table feature's reader and writer alike.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-10-29  Written for PYB-278, from the walks the reader and the writer each kept.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/29"
 
 from collections.abc import Iterator
 from dataclasses import dataclass

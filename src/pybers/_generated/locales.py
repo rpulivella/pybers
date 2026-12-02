@@ -1,7 +1,7 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-Each region's formatting symbols, by locale identifier. Machine output, do
-not edit.
+Each region's formatting symbols, by locale identifier. Machine output, do not edit.
 
 Written by tools/local/locales_extract.py from macOS 26.6.1, ICU
 78.1, CLDR 48 and CoreFoundation 5026.60.

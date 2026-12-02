@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The one place the merge-readiness comment takes its shape.
 
@@ -9,21 +10,7 @@ moves.
 
 The verdict says a change is ready for a person to test. It never says a change is
 ready to merge, because no automated check can know that.
-
-UPDATES
-2026-10-14  Moved to `tools/local/`, since no other repository uses it, for PYB-204.
-2026-10-13  Moved here from `scripts/merge_readiness_presenter.py`, for PYB-204.
-2026-09-17  Written for PYB-76.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/17"
 
 from datetime import UTC, datetime
 

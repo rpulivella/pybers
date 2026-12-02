@@ -1,27 +1,15 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-Adding a table to a sheet: its size, its name, the reset it is written in, the values
-it takes, and what it leaves alone.
+Adding a table to a sheet.
+
+Its size, its name, the reset it is written in, the values it takes, and what it leaves
+alone.
 
 `20-formula-shapes` is the source for the reason it is in `test_sheet_add.py`: its
 formulas read across tables and sheets, so anything a created table disturbed in the
 engine would show there. The golden was made from it the same way.
-
-UPDATES
-2026-11-02  A created table registers one owner and no header slot, for PYB-276.
-2026-10-22  The golden's tables are added by its builder, for PYB-255.
-2026-09-14  Written for PYB-63.
 """
-
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/14"
 
 from collections.abc import Callable
 from decimal import Decimal

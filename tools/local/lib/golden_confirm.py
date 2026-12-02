@@ -1,48 +1,14 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-The golden confirmation's logic: building and checking the helper, reading what a golden
-expects, comparing it with what Numbers read, and writing the report.
+The golden confirmation's logic.
+
+It builds and checks the helper, reads what a golden expects, compares it with what
+Numbers read, and writes the report.
 
 `golden_confirm.py` keeps only its command line, and the report's text functions run
 without Numbers, the helper or a logged-in Mac.
-
-UPDATES
-2026-11-16  Each cell's alignment is read from Numbers and checked against the one its
-            paragraph style states, for PYB-292.
-2026-11-13  Each fill a cell's own style states is read from Numbers and checked
-            through the conversion its scripting applies, for PYB-265.
-2026-11-10  Each cell Numbers changed on saving fails, stating what changed, and each
-            blue corner chip Numbers drew fails with its close-up, for PYB-145.
-2026-11-09  A format Numbers names is read from the format family, Automatic its own
-            member, for PYB-145.
-2026-10-29  A formula is compared as Numbers saved it, its shown text in the
-            document's language left for a person, for PYB-272.
-2026-10-24  The expectations' machine form is the golden's JSON form, for PYB-259.
-2026-10-23  `--preview` names what was `--dry-run`, as the command-line design does,
-            for PYB-156.
-2026-10-22  Every cell of every table is checked against what pybers reads from the
-            golden, and the inspector only where a setting needs it, for PYB-255.
-2026-10-22  A golden's expected values are generated from the golden, for PYB-220.
-2026-10-22  A run's folder holds a copy of the golden to open and its expectations
-            as headed Markdown, for PYB-220.
-2026-10-21  The helper names each Data Format control, and a recipe step sets one,
-            for PYB-219.
-2026-10-14  A missing or stale helper states the miss and stops, as house rule 11
-            asks, for PYB-204.
-2026-10-14  The confirmation's logic moved here from `golden_confirm.py`, for
-            PYB-204.
-2026-10-13  Moved here from `scripts/golden_confirm_lib.py`, for PYB-204.
-2026-10-13  Written for PYB-201.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/13"
 
 import hashlib
 import json

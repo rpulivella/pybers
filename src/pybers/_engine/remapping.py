@@ -1,27 +1,10 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-The engine's cell-keyed records a structural edit or a moved block carries, which no
-registration rewrites.
+The cell-keyed engine records a structural edit or a moved block carries.
 
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-18  `StoredLineMapping`, named apart from the map counted from one, for
-            PYB-267.
-2026-11-02  An owner carrying no extent, as a created table's does, keeps none,
-            for PYB-276.
-2026-09-23  Every record follows a mapping of cells, so a moved block reuses what a
-            structural edit does, for PYB-18.
-2026-09-22  Split out of the engine module for PYB-113.
+No registration rewrites them.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/22"
 
 from collections.abc import Callable, Mapping
 from typing import Protocol

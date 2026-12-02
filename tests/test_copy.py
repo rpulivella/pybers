@@ -1,25 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A block of cells copied to a new anchor, under the rule its caller names.
 
 What a copy writes against Numbers' own paste in `64*-copy-*`, the refusals that
 leave a table as it was, and the few lines a script or a command line writes to
 copy a block.
-
-UPDATES
-2026-11-17  Borders read side by side, for PYB-266.
-2026-10-22  The golden's comparison moved to the golden builders, for PYB-255.
-2026-09-29  Written for PYB-136.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/29"
 
 from collections.abc import Callable
 from decimal import Decimal

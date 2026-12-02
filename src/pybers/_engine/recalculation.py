@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The dirty set: the cells that moved, so Numbers recalculates what depends on them.
 
@@ -6,20 +7,7 @@ The dirty set: the cells that moved, so Numbers recalculates what depends on the
 `refs_to_dirty` or its dependents keep showing what they last computed. Listing only
 the cells that changed is enough: Numbers walks its own dependency graph from
 there, across tables and across sheets.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-09-22  Split out of the engine module for PYB-113.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/22"
 
 from .._generated import TSCEArchives_pb2 as tsce
 from .._persistence.index import ArchiveIndex

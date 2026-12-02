@@ -1,30 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A pooled entry's refcount against the cells that name it, before and after a save.
 
 Counts are read from the format list and from the cell records separately, so a test
 compares what the file declares with what its cells actually reference rather than
 asking the model, which would agree with itself while both halves were wrong.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-10-22  The goldens' comparisons moved to the golden builders, for PYB-255.
-2026-10-20  A borrowed shape keeps no format, and a copy reaches the guard, for PYB-144.
-2026-10-09  Nested sequences flattened by comprehension unpacking, for PYB-181.
-2026-09-15  Written for PYB-89, with the kind a cell displays with for its AC 7,
-            spent formats and merges for its AC 9 and 10. Strings and styles
-            a merge removes, and spent strings, for PYB-92, with formulas and
-            rich text for its AC 5.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/15"
 
 from collections import Counter
 from collections.abc import Callable

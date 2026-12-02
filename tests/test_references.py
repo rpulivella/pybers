@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Every reference a document makes, found, followed and moved.
 
@@ -10,23 +11,7 @@ show it.
 The retarget assertions read the formula back as TEXT rather than as nodes. A
 node array can be shifted correctly and still resolve against the wrong host, and
 `=SUM(H2:H11)` is the sentence a person would check in Numbers.
-
-UPDATES
-2026-10-23  The retarget golden is built on `94c-references-for-a-retarget`, for
-            PYB-255.
-2026-10-22  The golden's writes and comparison moved to the golden builders, for
-            PYB-255.
-2026-09-08  Written for #13.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/08"
 
 import dataclasses
 from pathlib import Path

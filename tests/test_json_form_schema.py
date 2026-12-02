@@ -1,22 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The JSON Schema of the JSON form: generated from the model, committed, and obeyed.
 
 A document is validated as any JSON reader parses it, integers as integers, since
 the schema describes the text rather than the Decimals pybers reads it into.
-
-UPDATES
-2026-10-24  Written for PYB-259.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/24"
 
 import json
 from functools import cache

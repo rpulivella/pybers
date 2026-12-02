@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The vocabulary both directions of formula text share: operators, and the tokens.
 
@@ -18,27 +19,7 @@ arithmetic raised.
 **A reference is an offset from the cell holding the formula**, which is why every
 conversion here takes that cell. Passing the wrong one is not an error, it is a
 wrong answer.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-18  `formulaQualifierSeparator`, Numbers' own, apart from a reference's, for
-            PYB-267.
-2026-10-13  A span of whole rows reads as an address, and TRUE and FALSE as
-            literals, for PYB-139.
-2026-10-11  Fixed tables are frozendict, for PYB-189.
-2026-09-13  A guessed table name no longer eats the operator in front of
-            it, for #67. It cost 1469 formulas in one document.
-2026-09-08  Written for #45.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/08"
 
 import re
 from collections.abc import Mapping, Sequence

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 pybers function table
 
@@ -56,32 +58,8 @@ Usage:
 Runs on the repository's venv. Needs no other tooling: the Mach-O parsing and the
 AArch64 decoding are both Python, so there is no objdump, no c++filt and no
 architecture-specific toolchain to install.
-
-UPDATES
-2026-10-23  `--preview` names what was `--dry-run`, as the command-line design does,
-            for PYB-156.
-2026-10-14  Moved here from `tools/functions-extract.py`, and run as a module,
-            for PYB-204.
-2026-10-13  The repository root and the help formatter come from
-            `scripts/lib/shared.py`, for PYB-204.
-2026-10-13  The table, its reading and its comparison moved to
-            `functiontable.py`, so a test imports them, for PYB-204.
-2026-10-12  The registry is found by its calls to the spec factories, since
-            Numbers 15.4 no longer loads the spec class's address, for PYB-139.
-2026-09-04  Names moved to the Objective-C metadata and arity added, for #44.
-            The authoring methods reach 324 functions and the classes 346, so
-            the first reading became the cross-check rather than the source.
-2026-09-04  Written for #44.
 """
-from __future__ import annotations
 
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/04"
 __usage__ = ".venv/bin/python3 -m tools.local.functions_extract [options]"
 
 import argparse
@@ -251,7 +229,7 @@ def main() -> int:
         )
         return 0
 
-    source = formatModule(table)
+    source = formatModule(table, generatedPath)
     if arguments.preview:
         console.print("\n[bold]Would write[/]")
         console.print(source, markup=False, highlight=False)

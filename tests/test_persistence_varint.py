@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Base-128 varints, checked as an exact inverse pair and against real archive streams.
 
@@ -6,20 +7,7 @@ The synthetic cases sit on the boundaries where the encoding grows a byte, which
 where an off-by-one in the shift arithmetic would show. The sweep across every document
 is the most important: every archive in every document is reached by reading a
 varint, so a bad decode desynchronizes the whole stream rather than raising.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-09-01  Split out of the Snappy codec's tests with the code they cover.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/01"
 
 import pytest
 

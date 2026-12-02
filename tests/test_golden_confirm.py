@@ -1,27 +1,10 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The golden confirmation report's text, as the report shows it.
 
-Only `lib/golden_confirm.py` is imported, so nothing here drives Numbers.
-
-UPDATES
-2026-10-21  The Data Format settings the helper names, and a recipe's setting key,
-            for PYB-219.
-2026-10-13  The late-import check moved to `test_tooling_layout.py`, which covers
-            every script, for PYB-204.
-2026-10-13  Written for PYB-201.
+Only `tools/local/lib/golden_confirm.py` is imported, so nothing here drives Numbers.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/13"
-
-
 
 import pytest
 

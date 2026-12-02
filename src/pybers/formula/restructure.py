@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """A formula rewritten for rows or columns added to or removed from a table.
 
 **A structural edit moves locked references too.** Locking pins a reference
@@ -10,23 +11,7 @@ those lines are mapped, and the result is stored back in the form it came in.
 **A range moves each end on its own**, which is what keeps `C3:C25` from losing
 its first rows when a row goes in at 10. A reference whose lines are all removed
 becomes `#REF!` and records the lines it lost, as Numbers does.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-10-29  A restructure walks the nodes through `mapFormulaNodes`, for PYB-278.
-2026-09-21  Both axes follow a mapping, so several edits combined are followed
-            too, which is what the archive half holds, for PYB-17.
-2026-09-18  Written for PYB-17.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/18"
 
 from collections.abc import Sequence
 from dataclasses import dataclass

@@ -1,23 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A control set as its own part of a cell, removed with None, and its text form.
 
 Each test edits a copy of `11-value-types-noformats`, which holds a checkbox in `E1`, a
 star rating in `F1`, a slider in `G1`, a stepper in `H1` and a pop-up menu in `I1`, and
 text in `A2`.
-
-UPDATES
-2026-11-10  Written for PYB-145 AC 20.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/10"
 
 import re
 from decimal import Decimal

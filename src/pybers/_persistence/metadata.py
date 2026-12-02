@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The package registry: which component holds each archive, and what it references.
 
@@ -13,28 +14,7 @@ the cross-component targets of its archives' `object_references`, identifying th
 object as 0 when it is the target component's own root. Only weak references are
 stored beyond that, and no schema marks a reference weak, so those are stated by
 the caller. See findings-10-creation.md.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-02  A created archive is composed from its body alone, for PYB-276.
-2026-10-09  Nested sequences flattened by comprehension unpacking, for PYB-181.
-2026-09-22  Type identifiers are asked of the registry by class, for PYB-113.
-2026-09-22  Built on the save's one index, which every change passes through, and
-            an archive's component found from it rather than kept beside it, for
-            PYB-109.
-2026-09-21  An archive's declared references follow its body, for PYB-17.
-2026-09-21  An archive nothing points at any more is removed, for PYB-17.
-2026-09-14  Written for PYB-63.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/14"
 
 from collections.abc import Collection
 

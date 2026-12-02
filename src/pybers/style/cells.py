@@ -1,29 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A cell's box: its fill, padding, vertical alignment and text wrap.
 
 A `CellStyle` holds what a cell's own style states, as a CSS inline style does, so a
 property is None while the cell inherits it from its table. Frozen, because Numbers
 shares one style among every cell styled alike.
-
-UPDATES
-2026-11-28  A padding accepts an int, held as a Decimal, so a script's type
-            checker accepts what the runtime check always did, for PYB-268.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-19  `CellStyleProperty`, each property by its CSS name, and
-            `updateCellStyles`, moved from the table's archive half, and
-            `findUnwritablePart`, for PYB-290.
-2026-11-12  Written for PYB-265.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/12"
 
 from dataclasses import dataclass, replace
 from decimal import Decimal

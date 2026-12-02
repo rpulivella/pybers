@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """Where each row or column of a table lands after lines are added or removed.
 
 A structural edit is one mapping from old lines to new ones, and everything that
@@ -9,21 +10,7 @@ Holding the mapping here keeps those three from each deriving their own.
 2026-09-18 in `56g-row-deleted-in-merge`: deleting row 3 turned `SUM(A3:A4)` into
 `SUM(A3:A3)` and `SUM(A2:A3)` into `SUM(A2:A2)`, and a range losing every line it
 covered became `#REF!` in `56c-row-deleted`.
-
-UPDATES
-2026-09-21  An edit is also a mapping of each axis, which is what a formula
-            follows, for PYB-17.
-2026-09-18  Written for PYB-17.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/18"
 
 from dataclasses import dataclass
 from typing import Protocol

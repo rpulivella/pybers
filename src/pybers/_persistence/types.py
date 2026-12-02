@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The archive type registry: which generated protobuf class a `typeId` selects.
 
@@ -19,35 +20,7 @@ Types map to the generated **class**, not to its name as a string. A name would
 need `descriptor_pool` and `message_factory` at runtime, and a misspelling in it
 would surface as a lookup failure at parse time without saying which entry was
 wrong. A misspelled symbol fails at import and names itself.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-17  The version of a stroke sidecar and layer, for PYB-266.
-2026-11-02  Every style and preset a created theme holds, and the version of each
-            type a created document holds, for PYB-261.
-2026-11-02  The version Numbers writes each created type at, for PYB-276.
-2026-10-22  Type 222, the custom format list, for PYB-220.
-2026-10-20  A pop-up menu's items, for PYB-144.
-2026-10-11  Fixed tables are frozendict, for PYB-189.
-2026-09-22  An identifier is asked for by its class, and nowhere else spells one,
-            for PYB-113.
-2026-09-22  The type identifiers found by scanning live here, for PYB-109.
-2026-09-14  The package metadata, the sidebar tree, and every type a created
-            sheet, table or reset style holds, for PYB-63.
-2026-09-02  The three TSCE types the write path needs to request a recalculation,
-            for #25.
-2026-08-31  Written for the document read path: root, sheets, tables, tiles,
-            data lists and cell styles.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/08/31"
 
 from google.protobuf.message import Message
 

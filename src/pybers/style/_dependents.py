@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Find the parts relying on a named style or a font, the walk behind `dependentsFind`.
 
@@ -9,19 +10,7 @@ style and the theme's menus offering it are not dependents.
 
 Private. The archive half of the style feature, used by `dependentsFind`, by a
 removal, and through `dependentsFind` by `check` and `pybers show`.
-
-UPDATES
-2026-12-01  Written for PYB-268, from the walk a removal used alone.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/12/01"
 
 from collections.abc import Iterator
 from dataclasses import dataclass

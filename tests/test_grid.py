@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Walking a table's declared grid, row by row or whole, and reaching a cell by number.
 
@@ -6,20 +7,7 @@ Walking a table's declared grid, row by row or whole, and reaching a cell by num
 so a covered position is recognizable in the anchor's joined value, and its three
 merges span rows as well as columns. `20-formula-shapes` carries the measurement
 the ticket quotes, 26 stored cells in a declared grid of 96.
-
-UPDATES
-2026-10-09  Nested sequences flattened by comprehension unpacking, for PYB-181.
-2026-09-14  Written for PYB-62.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/14"
 
 import shutil
 from decimal import Decimal

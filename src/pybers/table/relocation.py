@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """A block of cells moved to a new anchor in its table, carrying its merges.
 
 Everything is checked before anything moves, so a refused move leaves the table
@@ -8,27 +9,7 @@ Numbers performs both rules: see `pybers.formula.relocation`.
 **A move never overwrites.** Numbers overwrote the occupied cells a drag landed
 on without asking, measured 2026-09-23 in `60e-move-overwrite`, and pybers refuses
 instead, since that discards a value nobody asked to lose.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-17  Every position of the block carries its borders in the model, and
-            the facing side pybers wrote beside it, for PYB-266.
-2026-10-14  Writes the table's own store, `cells` being read-only, and checks a
-            range against the grid through `bounds`, for PYB-193.
-2026-10-09  Nested sequences flattened by comprehension unpacking, for PYB-181.
-2026-09-29  The refusals name the action, so a copy shares them, for PYB-136.
-2026-09-24  A move returns every formula left reading a cell it emptied.
-2026-09-23  Written for PYB-18.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/23"
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING

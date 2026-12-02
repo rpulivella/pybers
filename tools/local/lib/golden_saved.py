@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 What Numbers changed in each cell of a golden when it opened and saved a copy.
 
@@ -8,19 +9,7 @@ cell identifies it where the archive count alone cannot. Each cell is compared o
 pybers models and on the format entry and control behind it, since an entry can change
 in a field no model holds yet. A formula's value, kind and format are left to Numbers,
 which recalculates them.
-
-UPDATES
-2026-11-10  Written for PYB-145, after a chip Numbers drew on a golden went unreported.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/10"
 
 from dataclasses import dataclass, fields
 from pathlib import Path

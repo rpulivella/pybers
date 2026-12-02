@@ -1,28 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A block of cells filled across a range, under the two rules its caller names.
 
 What a fill writes into the model, the records a save duplicates and the entries
 they claim, the refusals that leave a table as it was, and the few lines a script
 or a command line writes to fill a block.
-
-UPDATES
-2026-10-22  The goldens' builders and comparisons moved to the golden builders,
-            for PYB-255.
-2026-09-30  Series continued by `CONTINUE_SERIES`, checked against the drag Numbers
-            made in `65b-series-dragged`, for PYB-137.
-2026-09-29  Written for PYB-118, taking over the fill tests of `formulaFill`, and
-            checked against the fills Numbers made in `63*-fill-*`.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/29"
 
 import datetime
 from collections import Counter

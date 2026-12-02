@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Write a `Document` back to a `.numbers` package: the write half of the binding.
 
@@ -17,46 +18,7 @@ parts survives only because nothing touched it. Constructing a fresh package fro
 the model would silently drop all of it, and the loss would show up as a document
 Numbers opens with its charts, conditional formats and print settings quietly
 gone, rather than as an error.
-
-UPDATES
-2026-11-30  A save creates, updates and removes named styles, for PYB-268.
-2026-11-24  A save reports each table and member it writes, for PYB-319.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-03  A document built in memory is created on save, for PYB-261.
-2026-11-02  A created document saves, for PYB-261.
-2026-10-28  A changed region is written, marking every formula for
-            recalculation, for PYB-272.
-2026-09-01  Written for #2: the unchanged round trip.
-2026-09-01  Numeric edits reach the tile they came from, for #2.
-2026-09-02  Edited cells are marked for recalculation, for #25.
-2026-09-02  Merges are written back to the merge store, for #16.
-2026-09-08  Formulas and the engine moved to modules of their own, for #45.
-2026-09-14  A sheet or table the model gained is created before anything else is
-            written, for PYB-63.
-2026-09-18  Rows and columns added or removed reach every archive indexed by one,
-            and the edited table's formulas are registered afresh, for PYB-17.
-2026-09-22  One index serves the whole save, creation included, for PYB-109.
-2026-09-22  Type identifiers are asked of the registry by class, for PYB-113.
-2026-09-22  Only the walk is left: every table is saved through the table feature's one
-            entry point, for PYB-113.
-2026-09-23  A successful save records where each cell's record now sits, for
-            PYB-18.
-2026-09-29  A filled cell forgets the cell it copied once the save placed its
-            record, for PYB-118.
-2026-09-29  A copied cell does the same, its copy now saying whether borders go
-            with it, for PYB-136.
-2026-10-01  A successful save describes each cell by the record it left, for
-            PYB-141.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/02"
 
 import tempfile
 from pathlib import Path

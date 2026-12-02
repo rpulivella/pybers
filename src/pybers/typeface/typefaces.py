@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The typefaces pybers knows, and selecting their fonts with a document's selector.
 
@@ -8,27 +9,7 @@ The typefaces pybers knows, and selecting their fonts with a document's selector
 typefaces selector has two positions, typeface and font, read by the one parser and
 resolver a document's selector is, every name compared loosely, so `AvenirNext`
 selects Avenir Next.
-
-UPDATES
-2026-12-01  A weight or slant the typeface lacks names its closest font, for
-            PYB-268.
-2026-11-26  `openTypefaces` reads a folder of font files, for PYB-268.
-2026-11-25  A refused font says Numbers would draw a different one, for PYB-268.
-2026-11-24  `openTypefaces` reports its progress, and each font file it cannot read
-            is a `PartSkip`, for PYB-319.
-2026-11-24  A typeface is the design and a font one weight and slant of it, and a
-            refusal says what is wrong in pybers' words alone, for PYB-318.
-2026-11-24  Written for PYB-315.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/24"
 
 import difflib
 import functools

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 pybers protobuf schema bootstrap
 
@@ -44,30 +46,8 @@ Usage:
 Runs on the repository's venv. protodump additionally requires protobuf and tqdm,
 generating Python from the dumped schemas requires protoc on PATH, and the type
 stubs beside it require mypy-protobuf's `protoc-gen-mypy` plugin there too.
-
-UPDATES
-2026-10-23  `--preview` names what was `--dry-run`, as the command-line design does,
-            for PYB-156.
-2026-10-14  Moved here from `tools/protos-extract.py`, and run as a module, for PYB-204.
-2026-10-13  The repository root comes from `scripts/lib/shared.py`, for
-            PYB-204.
-2026-09-04  Locating Numbers moved to tools/lib/numbersapp.py for #44, so the
-            function-index extractor searches the same way rather than a second
-            way that drifts.
-2026-08-16  Pinned encoding on both subprocess calls. text=True alone decodes with the
-            ambient locale, so a context without LANG mangled the toolchain's own
-            diagnostics, which are the text quoted into the RuntimeError, making the
-            one explanation of a failure the thing that got corrupted.
-2026-08-13  Written. Replaces the abandoned "reuse the vendored _pb2 classes" plan;
-            see CLAUDE.md decision 1 for why extracting our own is the correct call.
 """
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/08/13"
+
 __usage__ = ".venv/bin/python3 -m tools.local.protos_extract [options]"
 
 import argparse

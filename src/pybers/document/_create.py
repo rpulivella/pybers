@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Create a document from nothing, or the archives of a sheet the model gained.
 
@@ -13,28 +14,7 @@ headers and footers, since Numbers rebuilding them puts a page number in the cen
 footer. Its background is the document's own sheet style, because Numbers can make no
 sheet without one. Numbers rebuilds its guides. See docs/decisions.md and
 findings-10-creation.md.
-
-UPDATES
-2026-11-26  A created document holds the named styles of its theme, for PYB-268.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-02  A document created from nothing, for PYB-261.
-2026-11-02  Composed field by field rather than copied from a template, and the
-            guides left for Numbers to rebuild, for PYB-276.
-2026-09-22  A random UUID comes from the index module, shared with table creation, for
-            PYB-113.
-2026-09-22  Type identifiers are asked of the registry by class, for PYB-113.
-2026-09-22  Created on the save's one index, for PYB-109.
-2026-09-14  Written for PYB-63.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/14"
 
 import datetime
 import itertools

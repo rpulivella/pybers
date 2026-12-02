@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Check a document: read its package, open it, and count what pybers has not met.
 
@@ -15,32 +16,7 @@ cannot be opened therefore leaves both unknown.
 **A failure is reported without the document's words.** A `PybersError` keeps its
 message, because pybers's own read path refers to archives by identifier. Any other
 error keeps only its type and where pybers raised it.
-
-UPDATES
-2026-12-01  A document's fonts read through `@font`, the walk it shares with
-            `pybers show`, for PYB-268.
-2026-11-26  Each named paragraph and character style is reported, listed ones
-            first, for PYB-268.
-2026-11-24  `onProgress` hears a `ProgressStep`, each member, table and font file
-            counted, for PYB-319.
-2026-11-23  A missing part states why it is missing, for PYB-307.
-2026-11-03  Every check carries the sheets and tables, their names withheld
-            unless asked for, for PYB-223.
-2026-10-13  Six archive types a Numbers 15.4 template holds count as tested, for
-            PYB-139.
-2026-10-12  Each missing part of a check states why it is missing, for PYB-190.
-2026-10-11  Type counts are built as frozendict, for PYB-189.
-2026-10-07  Written for PYB-169.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/07"
 
 import plistlib
 import re

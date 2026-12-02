@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A table's borders read from its stroke sidecar, and the sidecar written from them.
 
@@ -9,21 +10,7 @@ joins neighbors drawing the same stroke at the same order into one run, as Numbe
 writes a table it draws, where a deletion it made would have split one.
 
 Private. Part of the table feature's archive half.
-
-UPDATES
-2026-11-17  Each edge read keeps the run it lies in, for PYB-266.
-2026-11-17  Written for PYB-266, replacing `_strokes`, which mapped the archive at
-            save time.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/17"
 
 from collections.abc import Sequence
 from dataclasses import replace

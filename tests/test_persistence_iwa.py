@@ -1,7 +1,7 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-The IWA write path: rebuilding an archive stream, framing it, and choosing between
-replaying a member and rewriting one.
+The IWA write path: rebuild a stream, frame it, and replay or rewrite each member.
 
 The sweep asserts the strongest property available: every one of the 2,549 IWA
 members in the documents re-serializes byte for byte from its decoded archives. That
@@ -13,19 +13,7 @@ The rest guards the two ways this can fail quietly. A member whose archives were
 edited must not be written from `originalBytes`, which would discard the edit and
 pass every round-trip test. A rewritten archive must keep the `ArchiveInfo`
 fields this library does not model, which 40.2% of messages carry.
-
-UPDATES
-2026-09-01  Written for #2, alongside the IWA write path.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/01"
 
 import zipfile
 from pathlib import Path

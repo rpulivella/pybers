@@ -1,7 +1,7 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-Read a Mach-O binary as data: sections, symbols, Objective-C metadata, and
-AArch64 immediates.
+Read a Mach-O binary as data: sections, symbols, Objective-C metadata, and immediates.
 
 Written for the function-table extractor, which needs four things out of the
 Numbers frameworks and finds none of them in a published table. Nothing here
@@ -17,20 +17,8 @@ every data pointer through `pointerAt`.
 pointers per entry; the current one stores three 32-bit offsets relative to the
 fields holding them, flagged by the high bit of the list's entry size. Reading a
 relative list as absolute yields offsets in the gigabytes and an exception.
-
-UPDATES
-2026-10-13  Moved here from `tools/lib/machoreader.py`, for PYB-204.
-2026-09-04  Written for #44.
 """
-from __future__ import annotations
 
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/04"
 __usage__ = "imported, never run: a module in lib/ holds no command"
 
 import bisect

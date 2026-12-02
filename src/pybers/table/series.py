@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """The series a line of seed values begins, as Numbers continues one when dragged.
 
 Every rule is one findings-03-structure.md measured, in all four directions: a
@@ -7,20 +8,7 @@ weekdays, months and quarters, and text ending in a number. A continuation is a
 function of the offset from the first seed, so a negative offset is a drag up or left
 and needs no rule of its own. Seeds that begin no series return no continuation, and
 a fill repeats them.
-
-UPDATES
-2026-10-22  A run of amounts in one currency continues, for PYB-220.
-2026-09-30  Written for PYB-137.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/30"
 
 import calendar
 import datetime

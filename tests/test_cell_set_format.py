@@ -1,27 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A format set with a value, or alone, through `cellSet` and `pybers set --cell-format`.
 
 Each test edits a copy of `13-number-percent`, whose `A1` is a number Automatic
 formats and whose `B1` is the same number in a percent format a person chose.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-19  The refusal lists the cell style update options, for PYB-290.
-2026-11-10  A format that cannot show the value is refused unless Automatic is asked
-            for, for PYB-145 AC 10.
-2026-11-10  Setting one part leaves the others as they were, for PYB-145 AC 19.
-2026-11-10  Written for PYB-145.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/10"
 
 import datetime
 from decimal import Decimal

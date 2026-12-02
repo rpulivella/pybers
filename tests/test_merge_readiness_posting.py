@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The posting half of the merge-readiness report, and the workflows around it.
 
@@ -6,21 +7,7 @@ A pull request from a fork chooses what its own job uploads, so these establish
 that nothing it uploads runs, that the comment is rendered by this repository's
 code, that it lands only on the pull request the run checked, and that no
 workflow hands a branch's values to a shell or keeps its token in a checkout.
-
-UPDATES
-2026-10-13  Imports `lib/readiness_posting.py` rather than the command, for
-            PYB-204.
-2026-10-03  Written for PYB-151.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/03"
 
 import json
 import re

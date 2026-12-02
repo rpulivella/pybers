@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The format a cell shows its value with, a closed family with one member per family.
 
@@ -6,22 +7,7 @@ A cell's record specifies a format entry, and a person either chose that format 
 Numbers' Automatic to choose it. The two are independent in the file, since a chosen
 format can equal the one Automatic picks, so `CellFormatAutomatic` wraps the format
 Numbers chose in `computed` rather than standing in for it. See findings-11-formats.md.
-
-UPDATES
-2026-11-20  `CellFormatAutomatic.computed`, the format Automatic computed, for
-            PYB-291.
-2026-11-10  `CellFormatConflict`, what a write does with a format that does not fit.
-2026-11-09  Written for PYB-145.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/09"
 
 from abc import ABC
 from dataclasses import dataclass

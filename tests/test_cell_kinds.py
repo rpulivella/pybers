@@ -1,28 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Each cell's stored kind, and its format read through one frozen presentation.
 
 The kind every record in the documents stores, the format families the labeled
 fixtures name, a kind following an edit, an unknown type carried through, and the
 few lines a script or a command line writes to ask a cell what it holds.
-
-UPDATES
-2026-10-22  The kind is the cell's own, and the format its presentation's, for
-            PYB-255.
-2026-10-12  A changed kind's format is UNDETERMINED, for PYB-190.
-2026-10-09  Nested sequences flattened by comprehension unpacking, for PYB-181.
-2026-10-07  An unknown kind keeps `unrecognizedTypeCode`, for PYB-169.
-2026-10-01  Written for PYB-141.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/01"
 
 import dataclasses
 import json

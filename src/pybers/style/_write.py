@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A cell's style composed as a variation, registered in its stylesheet, and pooled.
 
@@ -12,22 +13,7 @@ and removes them, and keys and lists a new one the way Numbers does
 (findings-06-styles.md).
 
 Private. The archive half of the style feature.
-
-UPDATES
-2026-11-30  Named styles created, updated and removed on save, for PYB-268.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-17  A stroke composed as `TSD.StrokeArchive`, for PYB-266.
-2026-11-12  Written for PYB-265.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/12"
 
 import functools
 import json

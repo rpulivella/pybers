@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A closed family of frozen dataclasses: an abstract base and the union a `match` uses.
 
@@ -10,23 +11,7 @@ dataclass, that the union forgets, or whose discriminator is missing or repeated
 stops the import.
 
 Private. Infrastructure the model families share.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-09  A union may hold another family alias, as `CellFormat` holds
-            `CellFormatShown`, for PYB-145.
-2026-10-24  A family names its members by a discriminator, for PYB-259.
-2026-10-22  Written for PYB-255.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/22"
 
 from enum import StrEnum
 from typing import TypeAliasType, get_args, override

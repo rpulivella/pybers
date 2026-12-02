@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Create the calculation engine a document's first table registers its owner in.
 
@@ -7,20 +8,7 @@ one on save. A table pybers adds registers an owner, so the engine is created fi
 dependency tracker holding no owner, the dirty list a recalculation request writes, and
 the document root specifying it. Numbers builds every owner beside the table's own.
 Measured 2026-11-02 in findings-10-creation.md.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-02  Written for PYB-261.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/02"
 
 from .._generated import TNArchives_pb2 as tn
 from .._generated import TSCEArchives_pb2 as tsce

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Cells moved or copied, carried into the tiles and headers that hold them.
 
@@ -16,34 +17,7 @@ text is given an entry of its own. A record referring to an entry this library c
 count is refused rather than guessed.
 
 Private. Part of the table feature's archive half.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-17  Borders are written from the table's own, so neither a move nor a
-            copy carries them here, for PYB-266.
-2026-11-02  A table with no stroke sidecar, as a created one is, moves and copies
-            no border, for PYB-276.
-2026-10-29  Lines counted by the one `countLineRecords`, and records walked
-            through `StoredTiles`, for PYB-278.
-2026-10-01  The format slots are read from `_persistence.cells`, for PYB-141.
-2026-09-29  A copy carries every position of a merge it copies, as a move does,
-            so what an import stores under covered cells goes with it, for PYB-136.
-2026-09-29  A copied cell takes exactly its source's borders, for PYB-136.
-2026-09-29  A filled cell's record is duplicated from the cell it copied, and the
-            record it replaces is returned for release, for PYB-118.
-2026-09-24  A moved merge carries the records an import left under it.
-2026-09-24  A highlighting rule whose conditions a move changed is rebuilt.
-2026-09-23  Written for PYB-18.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/23"
 
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping

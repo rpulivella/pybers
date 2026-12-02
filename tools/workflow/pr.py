@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 pybers pull request tool
 
@@ -40,82 +42,8 @@ Usage:
     .venv/bin/python3 -m tools.workflow.pr merge 8 --subject "..." --delete-branch
 
 Runs on the repository's venv.
-
-UPDATES
-2026-11-07  `ready` waits on both sides of a promotion, for PYB-264.
-2026-11-05  `checks` prints how long each check took, for PYB-277.
-2026-10-23  `--preview` names what was `--dry-run`, as the command-line design does,
-            for PYB-156.
-2026-10-23  `close`, a pull request closed without merging, for PYB-156.
-2026-10-15  `create`, `ready` and `merge` no longer touch the session dashboard, which
-            only its own command writes, for PYB-156.
-2026-10-14  `merge` refuses a pull request with no approving review unless its
-            author is the administrator merging it, for PYB-156.
-2026-10-14  `create`, `ready` and `merge` keep the dashboard's status line current,
-            for PYB-211.
-2026-10-14  A refused merge states the miss and stops, as house rule 11 asks,
-            for PYB-204.
-2026-10-14  Moved here from `scripts/pr.py`, and run as a module, for PYB-204.
-2026-10-13  The comment commands are `github.py`'s own, for PYB-204.
-2026-10-13  The repository root comes from `lib/shared.py`, for PYB-204.
-2026-10-09  Added `logs`, which prints each error a failed job logged, after both
-            checks on PR #191 failed with no readiness comment, for PYB-181.
-2026-10-06  A skipped run no longer hides another run of the same check, after a tie
-            on the start time reported PR #174's readiness as skipped, for PYB-175.
-2026-10-05  Added `rerun`, which restarts a pull request's canceled or failed workflow
-            runs, after a runner outage canceled both checks on PR #167, for PYB-153.
-2026-10-04  A merge deletes its head branch only with `--delete-branch`, which
-            replaces `--keep-branch`, and only when that branch lives in this
-            repository, so a fork's branch name never costs this repository a
-            branch, for PYB-152.
-2026-09-25  Bodies post and export through `github.py`'s shared handling, for
-            PYB-134.
-2026-09-01  Added `export-as-source`, matching github.py's command of the same name
-            down to the flags and the handler name. `edit` replaces the WHOLE body
-            and GitHub has no conflict detection, so a revision drafted from memory
-            silently discards whatever changed in the meantime. github.py has carried
-            the remedy since 2026-08-13 and this tool carried only the hazard, which was
-            hit twice in one day revising pull request 15. One divergence, forced by
-            the data rather than chosen: PullRequestSummary omits the body, so the
-            body emitter takes a string where github.py's takes a summary.
-2026-08-31  Added `edit`, and fixed two calls that passed a `ticket` argument their
-            signatures stopped taking when this module moved from injecting that
-            dependency to importing it. Both were unreachable until now: the first
-            blocked the first pull request this repository ever opened, and the
-            second sat on the MERGE path inside a handler that reports "whether it
-            landed is unknown", so a merge would have claimed an unknown outcome
-            having sent nothing at all. `edit` exists because a body is a durable
-            record that a branch outgrows, and because a waived preflight stage has
-            to be written into the body to count.
-2026-08-17  Round two of the same review. The merge PUT is now guarded as well as the
-            branch delete: urllib passes a read-phase TimeoutError through as an OSError
-            and a proxy error page makes json.loads raise ValueError, neither of which
-            is a RuntimeError, so both escaped to exit 1, the code meaning "no pull
-            request", after a merge that may have landed. main() is broadened for the
-            same reason. A delete answering 404 or 422 is now success, because the ref
-            is already gone whenever the repository deletes head branches automatically,
-            and an alarm that fires on success stops being read. `squash` stays
-            available: the tool serves repositories that permit it, and the prohibition
-            belongs in /pr-review-code, but the usage example teaching it is gone, since
-            permitting and advertising are different acts.
-2026-08-16  Fixed the four defects a code review found on 2026-08-14, all of them in
-            the half of this file that had never executed. A failed branch delete no
-            longer reports the completed merge as a failure; `find` says which of
-            three things happened instead of signalling "none" with silence; the
-            unpushed-branch guard reads a status code rather than searching the error
-            text for "404"; and `find` filters on base, refusing to choose when more
-            than one pull request still matches.
-2026-08-13  Written to take pull requests off `gh`. See the module docstring for
-            why: `gh` acts as whichever account is active in its keyring, which
-            no repository can pin.
 """
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/08/13"
+
 __usage__ = ".venv/bin/python3 -m tools.workflow.pr <command> [options]"
 
 import argparse

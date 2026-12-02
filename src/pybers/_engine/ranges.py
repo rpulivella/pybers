@@ -1,21 +1,8 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The engine's register of the rectangles and whole lines each formula reads.
-
-UPDATES
-2026-11-02  A created tile is composed from its body, for PYB-276.
-2026-09-22  Split out of the engine module for PYB-113, the tile's type identifier
-            asked of the registry.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/22"
 
 from collections.abc import Mapping
 

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A table's cell styles: what each section's style resolves to, and a cell's written.
 
@@ -9,28 +10,7 @@ creates holds, the cell's inherits from the first style that is not, its section
 properties copied in, as `99-cell-fill-in-a-created-table` measured.
 
 Private. Part of the table feature's archive half.
-
-UPDATES
-2026-11-20  `writeSectionCellStyles`, a changed section box written as a variation
-            for that table alone, its cells' copies rewritten, for PYB-291.
-2026-11-20  Each section's box read by its `TableStyle` field, from a table or a
-            theme's preset, for PYB-291.
-2026-11-19  `updateCellStyles` moved to the style model, for PYB-290.
-2026-11-19  A table's parts are sections, for PYB-301.
-2026-11-18  Combining styles is an update, for PYB-290.
-2026-11-13  A cell's variation inherits from its section's first non-variation
-            style, for PYB-265.
-2026-11-12  Written for PYB-265.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/12"
 
 from collections.abc import Mapping
 from dataclasses import dataclass

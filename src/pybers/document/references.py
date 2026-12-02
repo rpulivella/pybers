@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Every reference a document's formulas make, as places rather than as values.
 
@@ -15,20 +16,7 @@ would give a caller something to edit that nothing would ever store.
 **Every location has a target, and a table-local reference targets its own table.**
 Reporting `None` for the local case would put an `if` in every loop that filters
 by table, and the answer it would be hiding is one this already knows.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-09-08  Written for #13.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/08"
 
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 `pybers set`: the cells and tables a selector matches, or a document's locale.
 
@@ -7,49 +8,7 @@ saves only
 when a cell changed and the call was not a preview. Each cell written prints as
 `pybers show` prints it, in text and JSON alike, and each part skipped prints why on
 stderr.
-
-UPDATES
-2026-12-01  `--cell-style-update`, `--cell-style-remove` and `--table-style` move to
-            `update` and `remove`, so `set` only replaces, for PYB-268.
-2026-11-24  Progress shows on stderr while the document is read and saved, and
-            each outcome and skipped part is composed, for PYB-319.
-2026-11-23  Declared for Click, SELECTOR completing to sheets and tables, for
-            PYB-304.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-22  `--table-style` lists each section's box, for PYB-291.
-2026-11-19  `--cell-style-update` and `--cell-style-remove` change part of a
-            cell's box, for PYB-290.
-2026-11-19  `--locale` sets a document's language and region, for PYB-301.
-2026-11-18  `--table-style` lists `banded-rows`, for PYB-267.
-2026-11-17  `--table-style` sets the lines of each table matched, for PYB-266.
-2026-11-17  `--border` draws borders on one block, with `--border-style`,
-            `--border-width` and `--border-color`, for PYB-266.
-2026-11-13  `--cell-style` sets a cell's whole box by its text form, `none`
-            removing it, for PYB-265.
-2026-11-10  `--cell-control` sets a control by its text form, `none` removing one,
-            for PYB-145.
-2026-11-10  `--cell-format` sets a format by its text form, VALUE now optional, and
-            `--conflict` falls back to Automatic for a format that does not fit,
-            for PYB-145.
-2026-11-03  SELECTOR sets every cell it matches, reporting each skipped, for
-            PYB-223. Each cell written prints as `pybers show` prints it.
-2026-10-28  Where a write goes shared with `locale`, FILE itself unless `-o`
-            names a new one, for PYB-272.
-2026-10-27  Report lines shared with `show`, growth by one row reading `1 row`,
-            for PYB-260.
-2026-10-20  A date, a duration and a boolean, inferred or named, and the zone an
-            aware date is written in, for PYB-144.
-2026-10-20  Written for PYB-217.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/20"
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass

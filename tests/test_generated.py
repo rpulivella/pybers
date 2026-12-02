@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The generated protobuf tree: that it is complete, and that its type stubs match it.
 
@@ -13,19 +14,7 @@ than an error, so losing the check is worth failing a test over.
 
 Nothing here needs protoc, which is deliberate: the extraction requires a local
 Numbers.app and will never run in CI, but this check runs everywhere.
-
-UPDATES
-2026-09-02  Written for #4.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/02"
 
 from pathlib import Path
 

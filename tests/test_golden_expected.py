@@ -1,25 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 What a golden should show, generated from the golden, and its comparison with Numbers.
 
 A reading here is a dictionary of the shape the helper returns, so nothing drives
 Numbers.
-
-UPDATES
-2026-11-16  Each cell's stated alignment, and its check against Numbers', for PYB-292.
-2026-10-29  A formula checked as Numbers saved it, for PYB-272.
-2026-10-24  The machine form is the golden's JSON form, for PYB-259.
-2026-10-22  Written for PYB-255.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/22"
 
 import json
 from decimal import Decimal

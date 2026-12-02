@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The CSS text form of a text style, one declaration per property it states.
 
@@ -10,21 +11,7 @@ which reads the same on every machine. A style with no font prints `font-weight`
 `font-slant` as the flags asking for the typeface's own Bold or italic. A property
 pybers does not model appears only in the JSON form. Parsing requires the typeface to
 be among the typefaces given, so the parsed font is exactly the one requested.
-
-UPDATES
-2026-11-30  `line-height` introduced, written as CSS writes it, for PYB-268.
-2026-11-30  `parseParagraphStyle` and `parseCharacterStyle`, for PYB-268.
-2026-11-26  Written for PYB-268.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/26"
 
 from collections.abc import Sequence
 from decimal import Decimal, InvalidOperation

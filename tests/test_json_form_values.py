@@ -1,25 +1,8 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The rule each value follows in the JSON form, and what reading one refuses.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-18  A malformed form states the current version, for PYB-267.
-2026-11-06  Version 4, for PYB-264.
-2026-10-28  Version 2, whose document names its locale, for PYB-272.
-2026-10-27  A range narrowing a table may name it, and not another, for
-            PYB-260.
-2026-10-24  Written for PYB-259, taking the value rules `test_cli_formats` held.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/24"
 
 import ast
 import datetime

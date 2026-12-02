@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """Where a cell is, how something points at it, and the column letter conversion.
 
 Rectangles live in `pybers.addressing.ranges`, which imports this module and never the
@@ -14,37 +15,7 @@ why each carries its own guard:
 - **The dollar sign is a per-axis fact.** `$A1` locks the column and leaves the row
   free, and one formula holds an absolute column beside a relative row and then the
   reverse, so a single flag per reference cannot represent what Numbers stores.
-
-UPDATES
-2026-12-01  `FontReference`, a font a document's styles state, for PYB-268.
-2026-12-01  `NamedStyleReference`, a named style by its kind and name, for
-            PYB-268.
-2026-11-18  A reference prints each name escaped and parses through `addressing.text`,
-            and a sheet and a table reference parse their own text, for PYB-267.
-2026-10-27  `splitTableName`, the table a reference or a range names, for
-            PYB-260.
-2026-10-20  A reference reads the table and sheet its text names, for PYB-217.
-2026-10-20  `CellOffset`, a signed distance, and the arithmetic between it and an
-            address, for PYB-217.
-2026-10-20  `CellAddress`, a position alone, and the table and sheet a reference
-            names, for PYB-217.
-2026-10-19  `CellReferenceLike`, what a call accepts for one cell, for PYB-217.
-2026-09-23  `toCellReferenceNamed` moved here from the table model, for PYB-18.
-2026-09-22  The offset between stored and model coordinates lives here, for PYB-109.
-2026-09-13  An address past the far end of either axis is refused, for #67.
-            `Ledger` read as column 144,936,576 and raised nothing.
-2026-09-08  Moved into `pybers.addressing` for #58, unchanged.
-2026-09-01  Written for #9, replacing the loose reference helpers in `table.py`.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/01"
 
 import re
 from dataclasses import dataclass, field

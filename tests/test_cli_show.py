@@ -1,29 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 `pybers show`, run the way a person or an agent at a command line runs it.
 
 `20-formula-shapes` holds `Table 1` on each of its two sheets and `Table 2` on the
 first alone, and its `A11` holds `=SUM(A1:A10)`. `81-control-formats` holds a cell
 for each control, a slider in `A1` and a pop-up menu in `I1`.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-20  A cell prints its computed box beneath its own, for PYB-291.
-2026-11-12  A cell's cell style prints on its own line, for PYB-265.
-2026-11-03  A selector read by its positions, each match printed as it prints
-            alone, a document in full, and a table's headers, for PYB-223.
-2026-10-28  A document's outline opens with its locale, for PYB-272.
-2026-10-27  Written for PYB-260.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/27"
 
 import hashlib
 import json

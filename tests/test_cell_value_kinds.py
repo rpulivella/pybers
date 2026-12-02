@@ -1,28 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Any value kind written into any cell, whatever the cell held, and read back as written.
 
 Most tests write into a copy of `11-value-types-noformats`, whose row 1 holds a number,
 a date, a duration, a checkbox, a star rating, a slider, a stepper and a pop-up menu,
 and whose `J1` has no record at all.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-10-22  The goldens' writes and their comparison moved to the golden
-            builders, for PYB-255.
-2026-10-22  A number written into a currency cell keeps its currency, for
-            PYB-220.
-2026-10-20  Written for PYB-144.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/20"
 
 import datetime
 import zoneinfo

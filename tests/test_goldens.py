@@ -1,29 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Every golden rebuilt from its builder and compared, archive by archive, with its file.
 
 `--golden-write` writes each selected golden from its builder instead, the one way a
 golden is made. Narrow it with `-k`.
-
-UPDATES
-2026-11-22  A golden declared as table cases gives each case a table of every
-            section, its label as the table's title, for PYB-291.
-2026-11-20  A golden declared as cases wraps each label beneath its case, for
-            PYB-305.
-2026-11-02  A golden starting from a fixture or measurement must state why, for PYB-261.
-2026-10-23  Every label beneath a cell pybers changed is checked against the cell,
-            for PYB-255.
-2026-10-22  Written for PYB-255, replacing the comparison each golden's test held.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/22"
 
 import dataclasses
 import shutil
@@ -183,4 +165,3 @@ def testATableCaseShowsEverySectionAndItsLabelAsItsTitle() -> None:
     assert [table.cell(each).value for each in ("B1", "A2", "B4")] == [
         "header", "side", "footer"
     ]
-

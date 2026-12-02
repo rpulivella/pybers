@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A format's and a control's text form: its name, then each setting as a CSS declaration.
 
@@ -6,21 +7,7 @@ A format's and a control's text form: its name, then each setting as a CSS decla
 prints, a format Automatic chose followed by `(automatic)`, and `slider; minimum: 0;
 maximum: 100; increment: 1` what `--cell-control` reads. The JSON form carries the same
 setting names as an object, so the two say the same thing in two notations.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-10  A control's text form, `formatCellControl` and `parseCellControl`.
-2026-11-10  Written for PYB-145.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/10"
 
 import dataclasses
 import re

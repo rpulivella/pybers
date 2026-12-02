@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The persistence layer against real `.numbers` files.
 
@@ -17,28 +18,7 @@ members. A failure therefore says something about which shape broke.
 A missing document now FAILS rather than skips. These are first-party files committed
 to this repository, so an absent one is a defect, and a skip would let the round-trip
 contract quietly stop being tested.
-
-UPDATES
-2026-10-07  A directory, an unreadable file and a zip holding no IWA member are
-            each refused as a ContainerError, for PYB-169.
-2026-08-27  Repointed from the vendored numbers-parser `empty-*.numbers` files onto
-            this project's own documents, and turned the skip into a failure. The
-            vendored checkout was purged from the repository, which left all eleven
-            of these tests skipping, green, and testing nothing. The replacement
-            documents are better on every axis: first-party, saved by the same Numbers
-            15.3.1 the schemas were extracted from, and already the documents every
-            other test uses.
-2026-08-16  Written with the container layer.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/08/16"
 
 import os
 import struct

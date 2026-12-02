@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """Rows and columns added to and removed from a table, with every reference to them.
 
 One edit moves four things together: the cells past the edit, the merges, every
@@ -18,28 +19,7 @@ single selected cell does, which is what `56f` and `56g` were made from.
 
 **A merged value outlives the line its anchor sat on**, and a merge left one cell
 is unmerged rather than kept, both measured in `57-anchors-*` and `57-collapse-*`.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-17  An edit carries the table's borders as Numbers does, for PYB-266.
-2026-11-05  An edit leaving a header or footer count past five, or no line
-            outside them, is refused, for PYB-223.
-2026-11-03  An edit moves the table's header and footer counts in the model, for
-            PYB-223.
-2026-10-14  Writes the table's own store, `cells` being read-only, for PYB-193.
-2026-10-09  Nested sequences flattened by comprehension unpacking, for PYB-181.
-2026-09-24  A cell's highlighting conditions follow the edit too, for PYB-18.
-2026-09-18  Written for PYB-17.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/18"
 
 import uuid
 from typing import TYPE_CHECKING

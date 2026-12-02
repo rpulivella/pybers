@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The checks behind the merge-readiness report, and the facts a branch supplies them.
 
@@ -9,35 +10,7 @@ reads the stored results as data only, through `readStoredResults`.
 
 Every function here returns a result and prints nothing, so a check is testable
 without a token, a network or a pull request.
-
-UPDATES
-2026-11-23  Every ticket it names takes the key from `formatTicketRef`, for
-            PYB-307.
-2026-11-16  `readDeclaredPackages` and the PyPI address move to
-            `tools/workflow/lib/dependencies.py`, for PYB-295.
-2026-11-05  Reports the coverage the preflight measured against `develop`,
-            and counts one golden in the singular, for PYB-277.
-2026-10-23  A golden the branch deleted is not counted as touched, for PYB-255.
-2026-10-14  Moved to `tools/local/`, since no other repository uses it, for PYB-204.
-2026-10-14  Reading a pull request, its preflight, its base and the declared
-            packages moved here from `merge-readiness.py`, for PYB-204.
-2026-10-13  Moved here from `scripts/merge_readiness_lib.py`, for PYB-204.
-2026-10-13  The repository root and a branch's ticket number come from
-            `lib/shared.py`, for PYB-204.
-2026-10-03  Stored results are read back as data and refused when malformed, and a
-            ticket disagrees only with a CHANGELOG line the branch added, for
-            PYB-151.
-2026-09-17  Written for PYB-76.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/17"
 
 import base64
 import json

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 pybers theme style table
 
@@ -19,20 +21,8 @@ disagree. Nothing is written unless --write is passed.
 Usage:
     .venv/bin/python3 -m tools.local.themestyles_extract
     .venv/bin/python3 -m tools.local.themestyles_extract --write
-
-UPDATES
-2026-11-16  Reads the keyed styles and presets too, for PYB-292.
-2026-11-03  Written for PYB-261.
 """
-from __future__ import annotations
 
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/03"
 __usage__ = ".venv/bin/python3 -m tools.local.themestyles_extract [options]"
 
 import argparse

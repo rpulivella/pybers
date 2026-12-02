@@ -1,28 +1,14 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A table's merges: the merge store written, moved with its lines, and compared.
 
 **A merge is stored as a formula**, shaped like `SUM($A$1:$B$1)` and evaluated by
 nothing. It lives with the table rather than with the calculation engine because a
-merge belongs to a table, and it was the one thing in the engine that knew a model
-type.
+merge belongs to a table, and the engine knows no model type.
 
 Private. Part of the table feature's archive half.
-
-UPDATES
-2026-11-02  A table that has never held a merge gains its merge owner with the first,
-            for PYB-276.
-2026-09-22  Split out of the table writer and the structural edit for PYB-113.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/22"
 
 from .._generated import TSCEArchives_pb2 as tsce
 from .._generated import TSPMessages_pb2 as tsp

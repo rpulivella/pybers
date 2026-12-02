@@ -1,24 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A table's borders drawn at a position of a block, and the line each edge displays.
 
 The operations on a table that its store of strokes serves: drawing one block, a
 merge drawn whole, the line an edge shows, and a cell's borders as `pybers show`
 prints them. See findings-06-styles.md.
-
-UPDATES
-2026-11-20  `findComputedLine`, for PYB-291.
-2026-11-17  Split out of `borders` for PYB-266, keeping each module within its limit.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/17"
 
 from typing import TYPE_CHECKING
 

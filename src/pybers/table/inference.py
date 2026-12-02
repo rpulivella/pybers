@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A cell value read from text, its kind inferred or specified, and the text it reads from.
 
@@ -8,27 +9,7 @@ specified outright uses its own parser and refuses text that parser cannot read.
 
 `formatCellValue` writes the one text form each kind reads back from, so a value
 printed by the command line is written again as the same value and kind.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-10-29  The duration parser and formatter named for the units a person
-            types, for PYB-278.
-2026-10-24  A duration read from ISO 8601 as well, as the JSON form writes it, for
-            PYB-259.
-2026-10-22  Reads and prints a currency amount, `1234.5 EUR`, for PYB-220.
-2026-10-20  A date, a duration and a boolean read from text, and each value
-            written as the text it reads from, for PYB-144.
-2026-10-20  Written for PYB-217.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/20"
 
 import datetime
 import re

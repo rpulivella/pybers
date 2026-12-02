@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 One table's save: the entry point the document writer calls for every table.
 
@@ -12,43 +13,7 @@ whatever the model does not yet represent survives untouched.
 
 Private. The table feature offers `Table` and `Cell`, not the machinery that saves
 one.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-20  Each changed section box written before the cells that copy it, for
-            PYB-291.
-2026-11-17  The lines a table draws written as its table style, for PYB-266.
-2026-11-17  Borders are written from the table's own after every edit, for
-            PYB-266.
-2026-11-03  A table's header and footer counts, for PYB-223.
-2026-11-03  A cell whose new record would lose part of it is refused, for PYB-261.
-2026-11-02  A document holding no table needs no engine, and its first table creates
-            one, for PYB-261.
-2026-11-02  The model is written when a write created a tile, for PYB-276.
-2026-10-28  `formulasMark`, every formula of a table marked for
-            recalculation, for PYB-272.
-2026-10-01  A save describes each cell it wrote once the package is on disk, for
-            PYB-141.
-2026-09-29  A copied cell's borders are drawn after every edit, for PYB-136.
-2026-09-29  Filled cells are found and carried after any move, for PYB-118.
-2026-09-24  A moved merge keeps the records it carries, for PYB-18.
-2026-09-23  Cells moved as a block are found and carried, for PYB-18.
-2026-09-22  The entry point for one table's save, gathered from the document
-            writer for PYB-113. Records, refcounts, merges and the tile pass
-            moved to modules of their own.
-2026-09-22  Type identifiers are asked of the registry by class, for PYB-113.
-2026-09-22  Archives written through the save's index, for PYB-109.
-2026-09-08  Split out of the writer for #58, taking the merge formula with it.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/08"
 
 from dataclasses import dataclass, field
 from pathlib import Path

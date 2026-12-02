@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 One stored formula out of its archive and into the model, node for node.
 
@@ -14,25 +15,7 @@ error, which is why each is handled here and not left to a caller:
   of 21 in the documents, so reading the bits reports every such reference unlocked.
 - **A broken reference is coordinates pointing nowhere on purpose.** Read as
   ordinary numbers they name a cell far outside the table and raise nothing.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-10-13  A boolean literal, and a range axis reaching every line, for PYB-139.
-2026-09-18  A broken reference reads the lines it lost, for PYB-17.
-2026-09-11  The list node's one field is read, for #67.
-2026-09-10  A key the pool does not hold is refused rather than read as no
-            formula at all, for #65, because a save then removed it.
-2026-09-08  Split out of `pybers.document._read` for #45, unchanged.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/08"
 
 import struct
 from collections.abc import Sequence

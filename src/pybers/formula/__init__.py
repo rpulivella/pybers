@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Formulas: the nodes a file stores, the text a person types, and both directions.
 
@@ -16,22 +17,7 @@ a file.
 **A reference is a signed offset from the cell holding it**, which is why every
 conversion between nodes and text takes that cell, and why one stored archive
 serves every cell a formula was dragged into.
-
-UPDATES
-2026-09-23  FormulaReferenceRelocation re-exported, for PYB-18.
-2026-09-21  FormulaReferenceLoss re-exported, for PYB-17.
-2026-09-08  Made a package of its own for #58, gathering the model, the text and
-            both archive halves that were spread across three directories.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/08"
 
 from pybers.formula.formatting import formatFormula
 from pybers.formula.functions import (

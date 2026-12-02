@@ -1,24 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 One cell set by its reference, the change reported, and a preview changing nothing.
 
 Each test edits a copy of `20-formula-shapes`, whose `Table 2` is ten rows by five
 columns and named on one sheet only, so `Table 2::B2` needs no sheet.
-
-UPDATES
-2026-11-03  A write sets every cell its selector matches, and skips a formula
-            cell saying why, and a preview is a write left unsaved, for PYB-223.
-2026-10-20  Written for PYB-217.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/20"
 
 from decimal import Decimal
 from pathlib import Path
@@ -136,4 +123,3 @@ def testAssigningOverAFormulaIsRefusedAtOnce(working: Path) -> None:
     with pytest.raises(pybers.WriteError, match="holds a formula"):
         formulaCell.value = 1
     assert formulaCell.value == cached
-
