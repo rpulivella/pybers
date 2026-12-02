@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from google.protobuf.message import Message
 
-from conftest import documentDirectories, findDocumentPath
+from conftest import documentDirectories, findDocumentPath, readSharedPackage
 from pybers import (
     Color,
     ColorSpace,
@@ -55,7 +55,7 @@ def walkStrokes(message: Message) -> Iterator[tsd.StrokeArchive]:
 @cache
 def readDocumentStrokes(path: Path) -> tuple[tsd.StrokeArchive, ...]:
     """Return every stroke stored anywhere in a document."""
-    index = ArchiveIndex(readPackage(path))
+    index = ArchiveIndex(readSharedPackage(path))
     return tuple(
         stroke
         for identifier, archive in index.byIdentifier.items()

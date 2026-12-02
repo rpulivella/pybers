@@ -8,9 +8,15 @@ tile's own offsets is how a claim about what Numbers stored is separated from a
 claim about what pybers decoded. Both had two copies before this module existed.
 """
 
+import dataclasses
+import io
 import os
+import pickle
 import shutil
+from collections.abc import Callable, Generator
+from functools import cache
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -36,6 +42,7 @@ allDocuments: list[Path] = sorted(
     (*directory.glob("*.numbers") for directory in documentDirectories),
     key=lambda path: path.name,
 )
+documentSet: frozenset[Path] = frozenset(allDocuments)
 
 
 def findDocumentPath(stem: str) -> Path:
@@ -141,6 +148,115 @@ def readArchiveBodies(package: NumbersPackage) -> list[tuple[str, int, bytes]]:
         for iwaFile in package.iwaFiles
         for archive in iwaFile.archives
     ]
+
+
+# Each shared read, and a check that it is unchanged.
+sharedReads: dict[tuple[str, Path], tuple[object, Callable[[], bool]]] = {}
+# The shared reads the current test used.
+sharedReadsReached: set[tuple[str, Path]] = set()
+
+
+def readPackageState(package: NumbersPackage) -> tuple[object, ...]:
+    """Return what a package holds, for comparison."""
+    return (
+        tuple(
+            (each.name, each.modified, tuple(each.archives))
+            for each in package.iwaFiles
+        ),
+        tuple(package.otherMembers),
+        tuple(package.members),
+    )
+
+
+def reduceDocument(
+    document: pybers.Document,
+) -> tuple[Callable[..., object], tuple[object, ...], object]:
+    """Reduce a document for pickling, leaving out its package and reference cache."""
+    state = tuple(
+        getattr(document, each.name) for each in dataclasses.fields(document)
+        if each.name not in ("_package", "_references")
+    )
+    return (object.__new__, (pybers.Document,), state)
+
+
+def readDocumentState(document: pybers.Document) -> tuple[bytes, object]:
+    """Return a document's state, for comparison."""
+    buffer = io.BytesIO()
+    pickler = pickle.Pickler(buffer, protocol=pickle.HIGHEST_PROTOCOL)
+    pickler.dispatch_table = {pybers.Document: reduceDocument}
+    pickler.dump(document)
+    package = document._package
+    return buffer.getvalue(), package and readPackageState(package)
+
+
+def readShared[Read](
+    kind: str, path: Path, read: Callable[[], Read], state: Callable[[Read], object]
+) -> Read:
+    """Read a test document once per worker, and any other path every time."""
+    if path not in documentSet:
+        return read()
+    key = (kind, path)
+    if key not in sharedReads:
+        value = read()
+        before = state(value)
+        sharedReads[key] = (value, lambda: state(value) == before)
+    sharedReadsReached.add(key)
+    return cast(Read, sharedReads[key][0])
+
+
+def openSharedDocument(path: Path) -> pybers.Document:
+    """Open a test document once per worker."""
+    return readShared("document", path, lambda: pybers.open(path), readDocumentState)
+
+
+def readSharedPackage(path: Path) -> NumbersPackage:
+    """Read a test package once per worker."""
+    return readShared("package", path, lambda: readPackage(path), readPackageState)
+
+
+@cache
+def writeSharedForm(path: Path) -> str:
+    """Write a test document's JSON form once per worker."""
+    return pybers.formatJsonForm(openSharedDocument(path))
+
+
+def parseSharedForm(path: Path) -> pybers.Document:
+    """Parse a test document's JSON form once per worker."""
+    def parseForm() -> pybers.Document:
+        parsed = pybers.parseJsonForm(writeSharedForm(path))
+        assert isinstance(parsed, pybers.Document)
+        return parsed
+
+    return readShared("form", path, parseForm, readDocumentState)
+
+
+def findChangedSharedReads() -> list[tuple[str, Path]]:
+    """Return the shared reads the current test changed, and stop sharing them."""
+    changed = [key for key in sharedReadsReached if not sharedReads[key][1]()]
+    for key in changed:
+        del sharedReads[key]
+    sharedReadsReached.clear()
+    return changed
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_teardown(item: pytest.Item) -> Generator[None]:
+    """Fail a test that changed a shared read."""
+    try:
+        yield
+    finally:
+        if changed := findChangedSharedReads():
+            names = ", ".join(f"{kind} {path.name}" for kind, path in changed)
+            pytest.fail(f"{item.nodeid} changed the shared {names}. Open a copy.")
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Run all tests of a document on the same worker."""
+    for item in items:
+        callspec = getattr(item, "callspec", None)
+        path = callspec.params.get("path") if callspec else None
+        if isinstance(path, Path) and path in documentSet:
+            item.add_marker(pytest.mark.xdist_group(path.stem))
 
 
 def readRecordedRows(path: Path) -> dict[int, set[int]]:

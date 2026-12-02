@@ -13,10 +13,9 @@ import pytest
 from google.protobuf.message import Message
 
 import pybers
-from conftest import allDocuments, findDocumentPath
+from conftest import allDocuments, findDocumentPath, readSharedPackage
 from pybers import Color, ColorError, ColorSpace
 from pybers._generated import TSPMessages_pb2 as tsp
-from pybers._persistence import readPackage
 from pybers._persistence.types import ArchiveTypeError, parseArchive
 from pybers.color._archive import composeColor, readColor
 
@@ -38,7 +37,7 @@ def iterateColors(message: Message) -> Iterator[tsp.Color]:
 def listDocumentColors(path: Path) -> set[bytes]:
     """Return every distinct color a document holds, in the bytes Numbers stored."""
     found: set[bytes] = set()
-    for iwaFile in readPackage(path).iwaFiles:
+    for iwaFile in readSharedPackage(path).iwaFiles:
         for archive in iwaFile.archives:
             try:
                 message = parseArchive(archive)

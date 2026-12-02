@@ -19,7 +19,7 @@ import pytest
 from golden.builders import authoredFormulas, bracketedFormulas
 
 import pybers
-from conftest import allDocuments, findDocumentPath
+from conftest import allDocuments, findDocumentPath, openSharedDocument
 from pybers import (
     CellAddress,
     CellRange,
@@ -97,7 +97,7 @@ def collectDocumentFormulas() -> list[
     """Return every formula in every document, with what rendering one needs."""
     found: list[tuple[str, str, Formula, CellAddress, frozendict[str, str]]] = []
     for path in allDocuments:
-        document = pybers.open(path)
+        document = openSharedDocument(path)
         for sheet in document.sheets:
             names = sheet.tableIdentities
             for table in sheet.tables:
@@ -800,7 +800,7 @@ def testEveryRangeNumbersWroteCarriesStickyBits() -> None:
 def surveyStickyBits(path: Path) -> list[tsce.ASTNodeArrayArchive.ASTNodeArchive]:
     """Return the decoded archive of every range node one document stores."""
     found = []
-    for sheet in pybers.open(path).sheets:
+    for sheet in openSharedDocument(path).sheets:
         for table in sheet.tables:
             for cell in table.cells.values():
                 if cell.formula is None:

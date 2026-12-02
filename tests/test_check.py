@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import findDocumentPath, testsDirectory
+from conftest import findDocumentPath, readSharedPackage, testsDirectory
 from pybers._generated import TSPArchiveMessages_pb2 as archiveMessages
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence import (
@@ -155,7 +155,7 @@ def testTestedArchiveTypesAreEveryTypeTheTestDocumentsHold() -> None:
     held = {
         readArchiveTypeId(archive)
         for path in testsDirectory.rglob("*.numbers")
-        for iwaFile in readPackage(path).iwaFiles
+        for iwaFile in readSharedPackage(path).iwaFiles
         for archive in iwaFile.archives
         if archive.messages
     }

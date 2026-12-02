@@ -16,8 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import allDocuments
-from pybers._persistence import readPackage
+from conftest import allDocuments, readSharedPackage
 from pybers._persistence.cells import chooseOffsetUnit, decodeRow
 from pybers._persistence.decimal128 import (
     Decimal128,
@@ -35,7 +34,7 @@ def readEveryDecimal(path: Path) -> list[tuple[Decimal, bytes]]:
     from pybers._generated import TSTArchives_pb2 as tst
 
     found: list[tuple[Decimal, bytes]] = []
-    for iwaFile in readPackage(path).iwaFiles:
+    for iwaFile in readSharedPackage(path).iwaFiles:
         for archive in iwaFile.archives:
             for message in archive.messages:
                 if message.typeId != tileTypeId:

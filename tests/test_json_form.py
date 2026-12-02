@@ -8,14 +8,20 @@ import dataclasses
 import inspect
 import json
 from decimal import Decimal
-from functools import cache
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 import pybers
-from conftest import allDocuments, findDocumentPath
+from conftest import (
+    allDocuments,
+    findDocumentPath,
+    parseSharedForm,
+    readDocumentState,
+    readShared,
+    writeSharedForm,
+)
 from pybers.document._form import DocumentForm, SheetForm
 from pybers.interchange._tree import listFormFields
 from pybers.table._form import CellForm, TableForm
@@ -23,10 +29,14 @@ from pybers.table._form import CellForm, TableForm
 goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 
-@cache
-def writeForm(path: Path) -> str:
-    """Return a document's JSON form, written once per document for every test."""
-    return pybers.formatJsonForm(pybers.open(path))
+def readUnmixedDocument(path: Path) -> pybers.Document:
+    """Open a test document once per worker, without mixed merge sides."""
+    def readUnmixed() -> pybers.Document:
+        document = pybers.open(path)
+        removeMixedMergeSides(document)
+        return document
+
+    return readShared("unmixed", path, readUnmixed, readDocumentState)
 
 
 def readTree(text: str) -> Any:
@@ -41,14 +51,12 @@ def findTable(stem: str, sheet: str, table: str) -> pybers.Table:
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
 def testEveryDocumentReadsBackEqualFromItsJsonForm(path: Path) -> None:
-    document = pybers.open(path)
-    removeMixedMergeSides(document)
-    assert pybers.parseJsonForm(writeForm(path)) == document
+    assert parseSharedForm(path) == readUnmixedDocument(path)
 
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
 def testADocumentWritesTheSameBytesOnEveryRun(path: Path) -> None:
-    assert pybers.formatJsonForm(pybers.open(path)) == writeForm(path)
+    assert pybers.formatJsonForm(pybers.open(path)) == writeSharedForm(path)
 
 
 def removeMixedMergeSides(document: pybers.Document) -> None:
@@ -74,16 +82,13 @@ def removeMixedMergeSides(document: pybers.Document) -> None:
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
 def testWhatReadsBackWritesTheSameJsonForm(path: Path) -> None:
-    written = writeForm(path)
-    document = pybers.open(path)
-    removeMixedMergeSides(document)
-    assert pybers.formatJsonForm(pybers.parseJsonForm(written)) == (
-        pybers.formatJsonForm(document)
+    assert pybers.formatJsonForm(parseSharedForm(path)) == (
+        pybers.formatJsonForm(readUnmixedDocument(path))
     )
 
 
 def testTheFormOpensWithItsVersion() -> None:
-    text = writeForm(findDocumentPath("20-formula-shapes"))
+    text = writeSharedForm(findDocumentPath("20-formula-shapes"))
     assert text.startswith(f'{{\n  "jsonFormVersion": {pybers.jsonFormVersion},\n')
 
 

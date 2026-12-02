@@ -14,7 +14,12 @@ from typing import Any
 import pytest
 
 import pybers
-from conftest import allDocuments, findDocumentPath
+from conftest import (
+    allDocuments,
+    findDocumentPath,
+    openSharedDocument,
+    writeSharedForm,
+)
 from pybers.interchange._jsontext import writeJsonText
 from pybers.interchange._tree import JsonFormDefinitionError
 
@@ -76,8 +81,8 @@ def testANumberReadsBackWithItsDigitsSignAndExponent(number: str) -> None:
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
 def testEveryNumberInADocumentReadsBackExactly(path: Path) -> None:
-    document = pybers.open(path)
-    tree = readTree(pybers.formatJsonForm(document))
+    document = openSharedDocument(path)
+    tree = readTree(writeSharedForm(path))
     for sheet, sheetTree in zip(document.sheets, tree["document"]["sheets"],
                                 strict=True):
         for table, tableTree in zip(sheet.tables, sheetTree["tables"], strict=True):

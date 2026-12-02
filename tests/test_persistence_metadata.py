@@ -13,7 +13,12 @@ from pathlib import Path
 
 import pytest
 
-from conftest import allDocuments, findDocumentPath, readArchiveBodies
+from conftest import (
+    allDocuments,
+    findDocumentPath,
+    readArchiveBodies,
+    readSharedPackage,
+)
 from pybers._generated import TSPArchiveMessages_pb2 as tspArchive
 from pybers._persistence import readPackage, writePackage
 from pybers._persistence.container import ContainerError
@@ -45,7 +50,7 @@ def buildTileInfo(identifier: int, references: list[int]) -> tspArchive.ArchiveI
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
 def testEveryStrongExternalReferenceIsWhatTheArchivesReference(path: Path) -> None:
-    found = PackageRegistry(ArchiveIndex(readPackage(path)))
+    found = PackageRegistry(ArchiveIndex(readSharedPackage(path)))
 
     for identifier, component in found.components.items():
         stored = {
@@ -58,7 +63,7 @@ def testEveryStrongExternalReferenceIsWhatTheArchivesReference(path: Path) -> No
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
 def testEveryArchiveOutsideTheRegistryBelongsToAComponent(path: Path) -> None:
-    package = readPackage(path)
+    package = readSharedPackage(path)
     found = PackageRegistry(ArchiveIndex(package))
 
     unplaced = [

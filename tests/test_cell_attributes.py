@@ -23,7 +23,12 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import allDocuments, findDocumentPath
+from conftest import (
+    allDocuments,
+    findDocumentPath,
+    openSharedDocument,
+    readSharedPackage,
+)
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence import readPackage
 from pybers._persistence.cells import (
@@ -70,7 +75,7 @@ def readFormulaTables(path: Path) -> list[tuple[str, dict[int, int], list[CellRe
     Keyed by archive rather than by name, because `20-formula-shapes` carries a
     `Table 1` on each of two sheets and merging them hides which is which.
     """
-    index = ArchiveIndex(readPackage(path))
+    index = ArchiveIndex(readSharedPackage(path))
     tables: list[tuple[str, dict[int, int], list[CellRecord]]] = []
     for identifier in index.byIdentifier:
         archive = index.archive(identifier)
@@ -231,7 +236,7 @@ def testEveryReferenceInEveryDocumentResolvesOnTheGrid() -> None:
     """
     checked = 0
     for path in allDocuments:
-        for _, _, cell in pybers.open(path).cellsIterate():
+        for _, _, cell in openSharedDocument(path).cellsIterate():
             if cell.formula is None:
                 continue
             host = cell.address

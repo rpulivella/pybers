@@ -46,7 +46,10 @@ publicVerbs: frozenset[str] = frozenset(
 # `main` and a pytest hook are looked up by name, and a fixture's name is the value a
 # test receives.
 exemptNames: frozenset[str] = frozenset(
-    {"main", "pytest_addoption", "pytest_xdist_auto_num_workers"}
+    {
+        "main", "pytest_addoption", "pytest_collection_modifyitems",
+        "pytest_runtest_teardown", "pytest_xdist_auto_num_workers",
+    }
 )
 
 

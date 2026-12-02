@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import allDocuments
+from conftest import allDocuments, openSharedDocument
 from pybers.addressing import (
     CellAddress,
     CellRange,
@@ -89,7 +89,7 @@ def test_theBase26BoundaryIsWhereItIsClaimedToBe() -> None:
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
 def test_everyAddressInEveryDocumentSurvivesTheRoundTrip(path: Path) -> None:
     """Every cell in every document re-parses to the address it came from."""
-    document = pybers.open(path)
+    document = openSharedDocument(path)
     for sheet in document.sheets:
         for table in sheet.tables:
             for cell in table.cells.values():

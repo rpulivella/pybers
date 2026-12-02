@@ -18,7 +18,12 @@ from test_formula_nodes import readFormulaCellRegister
 from test_writer import readRecordAt
 
 import pybers
-from conftest import allDocuments, copyDocument, findDocumentPath
+from conftest import (
+    allDocuments,
+    copyDocument,
+    findDocumentPath,
+    readSharedPackage,
+)
 from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence import CellRecord, decodeRecord, readPackage, writePackage
@@ -54,7 +59,7 @@ starRatingFormatType: int = 267
 
 def readTableModels(path: Path) -> list[tuple[ArchiveIndex, tst.TableModelArchive]]:
     """Return every table model in a package, with the index that resolves it."""
-    index = ArchiveIndex(readPackage(path))
+    index = ArchiveIndex(readSharedPackage(path))
     return [
         (index, index.resolve(
             index.resolve(drawable, tst.TableInfoArchive).tableModel,
