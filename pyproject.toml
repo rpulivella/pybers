@@ -24,7 +24,7 @@ dependencies = [
     # a version nobody exercises.
     "protobuf>=7.36.2",
     # Reads a font file's faces on any system, the version the suite runs against.
-    "fonttools>=4.68.0",
+    "fonttools>=4.69.1",
 ]
 
 # PEP 639 SPDX expression rather than a "License ::" classifier, which that PEP
@@ -58,7 +58,7 @@ dev = [
     "mdformat-gfm>=1.0.0",
     "markdown-it-py>=4.3.0",
     # A measurement reads which fonts a PDF Numbers exported embeds, never its text.
-    "pypdf>=7.1.1",
+    "pypdf>=7.2.0",
     "mdit-py-plugins>=0.7.0",
     "ruff>=0.17.6",
     "mypy>=2.4.1",
