@@ -13,17 +13,17 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import findDocumentPath
+from conftest import (
+    allDocuments,
+    findDocumentPath,
+    openSharedDocument,
+    writeSharedForm,
+)
 from pybers.absence import UNDETERMINED
 from pybers.interchange import formatJsonForm, parseJsonForm
 from pybers.style.cells import findOverrides
 from pybers.table._form import CellForm, buildCellForm
 from pybers.table._records import refuseUncreatableCell
-
-testsRoot: Path = Path(__file__).resolve().parent
-numbersDocuments: list[Path] = sorted(
-    [*(testsRoot / folder).glob("*.numbers") for folder in ("fixtures", "measurements")]
-)
 
 
 def saveCreated(tmp_path: Path) -> Path:
@@ -107,12 +107,12 @@ def findCellLoss(
     return None
 
 
-@pytest.mark.parametrize("path", numbersDocuments, ids=lambda path: path.stem)
+@pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
 def testEveryDocumentSavedThroughItsJsonFormKeepsEveryCellOrIsRefused(
     path: Path, tmp_path: Path
 ) -> None:
-    source = pybers.open(path)
-    document = parseJsonForm(formatJsonForm(source))
+    source = openSharedDocument(path)
+    document = parseJsonForm(writeSharedForm(path))
     assert isinstance(document, pybers.Document)
     saved = tmp_path / path.name
     try:

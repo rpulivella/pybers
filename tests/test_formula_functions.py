@@ -15,7 +15,12 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import allDocuments, findDocumentPath, readDataListBytes
+from conftest import (
+    allDocuments,
+    findDocumentPath,
+    openSharedDocument,
+    readDataListBytes,
+)
 from pybers import Formula, FormulaFunctionCall, FormulaNode
 from pybers.formula.functions import (
     ArgumentCountError,
@@ -314,7 +319,7 @@ def testNoValidFormulaInAnyDocumentContradictsTheTable() -> None:
     """
     offenders: list[str] = []
     for path in allDocuments:
-        document = pybers.open(path)
+        document = openSharedDocument(path)
         for sheet in document.sheets:
             for table in sheet.tables:
                 for cell in table.cells.values():

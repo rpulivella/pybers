@@ -26,7 +26,12 @@ import pytest
 from golden.builders import createdRowFormulas
 
 import pybers
-from conftest import allDocuments, copyDocument, findDocumentPath
+from conftest import (
+    allDocuments,
+    copyDocument,
+    findDocumentPath,
+    readSharedPackage,
+)
 from pybers._engine import readTableOwnerIds
 from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSCEArchives_pb2 as tsce
@@ -587,7 +592,7 @@ def test_everyTableResolvesToACalculationEngineOwnerId(path: Path) -> None:
     this is what says so: 74 tables across the documents, every one resolving. A future
     document that broke the assumption would fail here rather than in someone's save.
     """
-    index = ArchiveIndex(readPackage(path))
+    index = ArchiveIndex(readSharedPackage(path))
     engineArchive = next(
         (
             archive for archive in index.byIdentifier.values()

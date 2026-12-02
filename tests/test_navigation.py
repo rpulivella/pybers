@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import allDocuments, findDocumentPath
+from conftest import allDocuments, findDocumentPath, openSharedDocument
 from pybers.document import Document, SelectionError, Sheet
 from pybers.table import Cell, Table
 
@@ -254,7 +254,7 @@ def test_aDocumentWithNoTablesYieldsNothing() -> None:
 )
 def test_everyDocumentYieldsEveryCellItStores(path: Path) -> None:
     """Totality: across the documents every stored cell is yielded exactly once."""
-    document = pybers.open(path)
+    document = openSharedDocument(path)
     stored = sum(
         len(table.cells) for sheet in document.sheets for table in sheet.tables
     )

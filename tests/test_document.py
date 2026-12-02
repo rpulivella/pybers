@@ -19,7 +19,7 @@ import pytest
 
 import conftest
 import pybers
-from conftest import allDocuments, findDocumentPath
+from conftest import allDocuments, findDocumentPath, openSharedDocument
 from pybers.addressing import (
     CellAddress,
     CellReference,
@@ -69,7 +69,7 @@ def test_aDocumentInBothDirectoriesFails(
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
 def test_everyDocumentOpensWithoutRaising(path: Path) -> None:
-    document = pybers.open(path)
+    document = openSharedDocument(path)
     assert document.sheets, f"{path.name} produced no sheets"
 
 
@@ -257,7 +257,7 @@ def test_aCoveredCellIsNotAddressableAndLeavesNoRecord() -> None:
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
 def test_everyCellOfEveryTableReads(path: Path) -> None:
-    document = pybers.open(path)
+    document = openSharedDocument(path)
     for sheet in document.sheets:
         for table in sheet.tables:
             for reference, cell in table.cells.items():

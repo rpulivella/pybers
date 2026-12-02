@@ -822,6 +822,18 @@ weight and slant, and a server can still write a name it lacks for a reader who 
 
 ---
 
+## Coverage is measured through `sys.monitoring`, decided 2 December 2026
+
+PYB-326 ran the suite once under each of coverage.py's two cores on 2 December 2026. The
+C tracer and the `sys.monitoring` core, `sysmon`, reported the same total of 95.3 percent,
+and the same 460 uncovered lines and 395 missing branches in every file. The C tracer
+took 1,803 CPU seconds and `sysmon` took 762.
+
+**`pyproject.toml` sets `core = "sysmon"`** rather than relying on coverage.py's default,
+so a change of default cannot slow the suite unnoticed.
+
+---
+
 ## Deliberately not here
 
 **The protobuf-extraction and named-styles rationale was deleted, not moved**, on

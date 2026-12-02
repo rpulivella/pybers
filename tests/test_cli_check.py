@@ -17,7 +17,7 @@ import pytest
 from click.testing import CliRunner
 
 import pybers
-from conftest import findDocumentPath, renderPlain
+from conftest import findDocumentPath, openSharedDocument, renderPlain
 from pybers._persistence import readPackage, writePackage
 from pybers.cli import main
 from pybers.cli._app import app
@@ -42,7 +42,7 @@ reportLabels: tuple[str, ...] = (
 
 def listDocumentWords(path: Path) -> set[str]:
     """Return every sheet name, table name and text value a document holds."""
-    document = pybers.open(path)
+    document = openSharedDocument(path)
     words = {sheet.name for sheet in document.sheets}
     for sheet in document.sheets:
         for table in sheet.tables:

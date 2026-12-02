@@ -88,12 +88,15 @@ testpaths = ["tests"]
 # The root, so a test imports the tooling as `tools.workflow`, the name a command runs by.
 pythonpath = ["."]
 # The worker count is `pytest_xdist_auto_num_workers` in tests/conftest.py.
-addopts = "-n auto"
+# `loadgroup` runs all tests of a document on one worker, so it reads the document once.
+addopts = "-n auto --dist loadgroup"
 
 [tool.coverage.run]
 branch = true
 source = ["src/pybers"]
 omit = ["src/pybers/_generated/*"]
+# Measured against the C tracer in docs/decisions.md.
+core = "sysmon"
 # Inside a directory every tool already ignores, so a run leaves nothing behind.
 data_file = ".pytest_cache/coverage"
 
