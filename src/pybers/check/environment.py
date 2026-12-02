@@ -21,6 +21,8 @@ __date__ = "2026/10/07"
 import platform
 from importlib import metadata
 
+import pybers
+
 from ..absence import UNDETERMINED
 from .report import CheckEnvironment
 
@@ -28,7 +30,7 @@ from .report import CheckEnvironment
 def findPybersVersion() -> str | UNDETERMINED:
     """Return the installed pybers version, UNDETERMINED when it runs uninstalled."""
     try:
-        return metadata.version("pybers")
+        return pybers.__version__
     except metadata.PackageNotFoundError:
         return UNDETERMINED
 

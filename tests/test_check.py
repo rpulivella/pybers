@@ -25,6 +25,8 @@ __date__ = "2026/10/07"
 import platform
 import plistlib
 import struct
+import subprocess
+import sys
 from collections.abc import Callable
 from dataclasses import replace
 from importlib import metadata
@@ -146,6 +148,22 @@ def testTheEnvironmentReportsWhatPybersRunsOn() -> None:
     assert found.pythonVersion == platform.python_version()
     assert found.protobufVersion == metadata.version("protobuf")
     assert found.operatingSystem == platform.platform()
+
+
+def testAnUninstalledPybersReportsItsVersionAsUndetermined() -> None:
+    uninstalled = (
+        "from importlib import metadata\n"
+        "installed = metadata.version\n"
+        "def refuse(name):\n"
+        "    if name == 'pybers': raise metadata.PackageNotFoundError(name)\n"
+        "    return installed(name)\n"
+        "metadata.version = refuse\n"
+        "import pybers\n"
+        "print(pybers.checkDocument(__import__('sys').argv[1]).environment.pybersVersion)\n"
+    )
+    ran = subprocess.run([sys.executable, "-c", uninstalled, str(baselinePath)],
+                         capture_output=True, text=True, check=True)
+    assert ran.stdout.strip() == str(pybers.UNDETERMINED)
 
 
 def testTestedArchiveTypesAreEveryTypeTheTestDocumentsHold() -> None:

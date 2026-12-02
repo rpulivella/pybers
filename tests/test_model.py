@@ -11,6 +11,7 @@ UPDATES
 
 import importlib
 import pkgutil
+import tomllib
 from decimal import Decimal
 from pathlib import Path
 from types import ModuleType
@@ -18,6 +19,7 @@ from types import ModuleType
 import pytest
 
 import pybers
+from conftest import testsDirectory
 
 
 def walkPackage(name: str) -> list[ModuleType]:
@@ -31,10 +33,11 @@ def walkPackage(name: str) -> list[ModuleType]:
     return found
 
 
-def testPackageExposesVersion() -> None:
-    """The package's __version__ matches pyproject.toml, so releases cannot
-    drift apart."""
-    assert pybers.__version__ == "0.1.0"
+def testPackageVersionIsTheOnePyprojectStates() -> None:
+    """The package's __version__ is read from its metadata, so pyproject.toml states it
+    once."""
+    pyproject = tomllib.loads((testsDirectory.parent / "pyproject.toml").read_text())
+    assert pybers.__version__ == pyproject["project"]["version"]
 
 
 def testCellCreatesAndReusesCells() -> None:

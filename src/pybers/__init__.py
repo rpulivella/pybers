@@ -65,11 +65,11 @@ UPDATES
 __author__ = "Richard P Ulivella"
 __copyright__ = "Copyright 2026 Richard P Ulivella"
 __license__ = "Apache-2.0"
-__version__ = "0.1.0"
 __email__ = "pybers@richardulivella.com"
 __status__ = "Development"
 __date__ = "2026/08/12"
 
+lazy from pybers._version import version as __version__
 lazy from pybers.absence import MIXED, UNCHANGED, UNDETERMINED, WITHHELD
 lazy from pybers.addressing import (
     CellAddress,
@@ -299,6 +299,7 @@ lazy from pybers.typeface import (
 )
 
 __all__ = [
+    "__version__",
     "MIXED",
     "UNCHANGED",
     "UNDETERMINED",
