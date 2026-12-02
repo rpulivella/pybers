@@ -1,24 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The posting half of the merge-readiness report, which `merge-readiness.py report` runs.
 
 It runs on the default branch's code in its own workflow, holding the one write this
 automation makes, and reads the stored results the pull request's job wrote as data
-only. Kept apart from `lib/readiness.py`, which never reaches this half.
-
-UPDATES
-2026-10-14  Moved to `tools/local/`, since no other repository uses it, for PYB-204.
-2026-10-13  Moved here from `merge-readiness.py`, for PYB-204.
+only. Kept apart from `readiness.py`, which never reaches this half.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/03"
 
 from datetime import datetime
 from typing import Any

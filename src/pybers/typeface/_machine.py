@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The font files the machine running pybers offers, found as its system finds them.
 
@@ -9,20 +10,7 @@ downloads on demand. CoreText is reached through `ctypes`, so no dependency is a
 Elsewhere the files are those in the system's own font folders.
 
 Private. Part of the font feature's read half.
-
-UPDATES
-2026-11-24  Moved to the typeface feature, for PYB-318.
-2026-11-24  Written for PYB-315.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/24"
 
 import ctypes
 import os

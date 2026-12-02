@@ -1,32 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-The pull request client: reading, writing and merging pull requests, their checks and
-runs, and a body checked against the template.
+The pull request client: read, write and merge pull requests, checks and runs.
+
+A body is checked against the template.
 
 Shared by `pr.py` and the readiness check.
-
-UPDATES
-2026-11-07  `confirmCheckRunAppears`, and no negative duration, for PYB-264.
-2026-11-05  A check run carries how long it took, for PYB-277.
-2026-10-23  `closePullRequest`, closing one without merging, for PYB-156.
-2026-10-14  A summary carries its author, and `readApprovers` and
-            `confirmMergeApproved` gate a merge on approval, for PYB-156.
-2026-10-14  `findTicketPullRequest`, a ticket's open pull request by its branch,
-            for PYB-211.
-2026-10-14  The pull request client moved here from `pr.py`, which keeps its
-            commands, for PYB-204.
-2026-10-14  Moved here from `pr.py`, so the readiness code imports a library rather
-            than a command, for PYB-204.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/14"
 
 import argparse
 import re

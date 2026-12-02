@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Every error this library raises, rooted so that one `except` clause can be right.
 
@@ -17,29 +18,10 @@ Only the two general ones live here, with the composers every message is built
 by, one per shape `docs/message-design.md` defines. An error belonging to a feature
 lives with that feature, because moving it here would put half of `formula` in a
 file named for exceptions, and `pybers` re-exports them all so a caller sees one list.
-
-UPDATES
-2026-11-23  `composeRefusal`, `composeTextRefusal`, `composeReadRefusal` and
-            `composeFault`, one composer per shape of message, for PYB-307.
-2026-11-17  `composeChoiceRefusal`, a refused choice and the closest one, for
-            PYB-266.
-2026-09-08  Written for #58, after finding that `ContainerError` escapes
-            `pybers.open` on a file that is not a zip and was not exported,
-            leaving `except Exception` as the only correct clause.
 """
-from __future__ import annotations
 
 import difflib
 from collections.abc import Sequence
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/08"
-
 
 nothingWritten: str = "Nothing was written"
 nothingRead: str = "Nothing was read"

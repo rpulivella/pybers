@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """A table's declared grid as rows, each a sequence of the cells in it.
 
 Views rather than lists, because `Table.cell` creates a cell on first access and
@@ -7,21 +8,7 @@ so these hold row and column numbers and create a cell only when one is reached.
 
 A position a merge swallowed is not in its row, which is `Table.isAddressable`
 answering, so indexing a row counts the cells in it rather than its columns.
-
-UPDATES
-2026-11-23  A part is selected or specified, never named, for PYB-307.
-2026-11-19  `TableRow.addresses`, a property, for PYB-301.
-2026-09-14  Written for PYB-62.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/14"
 
 from collections.abc import Iterator, Sequence
 from typing import TYPE_CHECKING, overload, override

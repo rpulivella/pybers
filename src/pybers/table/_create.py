@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Create the archives of a table the model gained, in the pybers reset, and register them.
 
@@ -9,30 +10,7 @@ save, the other ten owners, the summary model, the category order and the hidden
 states among them. Found one group at a time, 2026-11-02, findings-10-creation.md.
 
 Its styles are the reset in docs/decisions.md, created by `_reset`.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-20  `formatIdentityText` takes format's verb, for PYB-309.
-2026-11-02  Composed field by field to the least Numbers needs, rather than copied
-            from a template, for PYB-276.
-2026-09-22  The reset's styles moved to `_reset`, for PYB-113.
-2026-09-22  A random UUID comes from the index module, shared with sheet creation, for
-            PYB-113.
-2026-09-22  The UID map is written by `_lines`, as a structural edit writes it, for
-            PYB-113.
-2026-09-22  Type identifiers are asked of the registry by class, for PYB-113.
-2026-09-22  Created on the save's one index, for PYB-109.
-2026-09-14  Written for PYB-63.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/14"
 
 import uuid
 from dataclasses import dataclass

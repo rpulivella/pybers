@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A selector, the frozen form of the text every caller selects with, and its parser.
 
@@ -11,28 +12,7 @@ also follows a component to remove names from it. Commas group several selectors
 A backslash makes the next character literal, so a sheet named `Q3, draft` is
 written `Q3\\, draft`. A colon begins a condition only when a condition's name
 follows it, which is why `B2:D9` stays a range.
-
-UPDATES
-2026-12-01  `@paragraph-style::NAME` and `@character-style::NAME` select named
-            styles, and `@font::NAME` a font a document's styles state, for PYB-268.
-2026-11-24  A value an attribute cannot read is refused saying what it takes, for
-            PYB-318.
-2026-11-24  Read against a `SelectorScheme`, a document's unless given, and an
-            attribute compares, quotes its value and takes the `s` flag, for PYB-315.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-18  A name's escapes are read through `addressing.text`, the one reference
-            grammar, for PYB-267.
-2026-11-03  Written for PYB-223.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/03"
 
 import re
 from dataclasses import dataclass, field

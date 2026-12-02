@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Reading a `.numbers` file into the object model, asserted against document contents.
 
@@ -8,22 +9,7 @@ filename. That is what makes an assertion evidence rather than a restatement of
 whatever the decoder happened to produce. A wrong offset in this format yields a
 plausible wrong number rather than an exception, so a test that compares the reader
 against itself proves nothing.
-
-UPDATES
-2026-10-20  A date reads as naive wall-clock time, for PYB-144.
-2026-09-16  A document found in neither directory, or in both, fails for
-            PYB-90 rather than skipping.
-2026-08-31  Written for #1.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/08/31"
 
 import datetime
 from decimal import Decimal

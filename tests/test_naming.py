@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Every module-level function name opens with a verb, checked across the repository.
 
@@ -8,37 +9,7 @@ is checkable, and only against a list: a noun that doubles as a verb, `formatCla
 once, passes it, which is why a new verb joins `leadingVerbs` deliberately. A verb a
 public function opens with comes from the public API instead, and `docs/vocabulary.md`
 defines what it means, so each verb is written down in one place.
-
-UPDATES
-2026-11-20  `leadingVerbs` holds only the verbs no public function opens with, each
-            public one read from `pybers.__all__`, for PYB-309.
-2026-11-18  `escape` is a verb, as `CSS.escape` names it, for PYB-267.
-2026-11-05  `pytest_xdist_auto_num_workers`, a hook xdist finds by name, is exempt, for
-            PYB-277.
-2026-11-03  `match` is a verb, for PYB-223.
-2026-11-02  `compose` is a verb, for PYB-276.
-2026-10-22  `pytest_addoption`, a hook pytest finds by name, is exempt, for PYB-255.
-2026-10-14  `record` and `sort` are verbs, for PYB-211.
-2026-10-14  Checks `tools/` too, which the move from `scripts/` brought into reach,
-            for PYB-204.
-2026-10-05  `restart` added to the verbs, for PYB-153.
-2026-09-29  `claim`, `fill` and `recount` added to the verbs, for PYB-118.
-2026-09-25  `convert` added to the verbs, for PYB-134.
-2026-09-23  `clamp` and `relocate` added to the verbs, for PYB-18.
-2026-09-17  `wait` added for PYB-76, which waits for GitHub to close a ticket.
-2026-09-17  `reopen` added for PYB-76, which reopens a ticket a merge closed.
-2026-09-17  `hold` added for PYB-94, which holds the display awake through a run.
-2026-09-17  Written for PYB-98.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/17"
 
 import ast
 import inspect
@@ -122,4 +93,3 @@ def testAVerblessNameIsReportedWithItsFileAndLine(tmp_path: Path) -> None:
 
 def testNoPublicVerbIsAlsoListedForInternalNames() -> None:
     assert leadingVerbs & publicVerbs == frozenset()
-

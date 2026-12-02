@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The two consoles every command prints through, and the theme that names their styles.
 
@@ -6,26 +7,7 @@ The two consoles every command prints through, and the theme that names their st
 and refusals on stderr, so a piped or pasted result never holds a spinner frame.
 Lines are soft-wrapped, so a pasted report keeps each fact on one line, and a tree
 draws two-column guides rather than Rich's four. See `docs/cli-design.md`.
-
-UPDATES
-2026-11-26  A long line wraps at a space in a terminal and never when piped, for
-            PYB-268.
-2026-11-24  `showProgress`, a spinner for a step and a bar for a known total, for
-            PYB-319.
-2026-11-23  The logo's styles, for PYB-304.
-2026-11-03  The badge styles, for PYB-223.
-2026-10-11  The theme's styles are a frozendict, for PYB-189.
-2026-10-07  Written for PYB-169.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/07"
 
 from collections.abc import Generator
 from contextlib import contextmanager

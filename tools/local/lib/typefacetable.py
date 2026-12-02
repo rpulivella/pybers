@@ -1,24 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-The typeface catalog's rows: read from the fonts macOS installs, written as a module,
-and read back from the one committed.
+The typeface catalog's rows, read from macOS, written as a module and read back.
 
 The fonts are read by `pybers.typeface._files`, the reader pybers uses everywhere, so
 the catalog and a machine's own fonts never disagree about the same file.
-
-UPDATES
-2026-12-01  Each row holds macOS's bold trait for its font, for PYB-268.
-2026-11-24  Written for PYB-315.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/24"
 
 import importlib.util
 import json
@@ -28,6 +15,7 @@ from pathlib import Path
 
 from pybers.typeface._files import readFileFonts
 from pybers.typeface.fonts import TypefaceSource, fontSuffixes
+from tools.local.lib.licenseheader import composeLicenseHeader
 
 # What macOS installs, which is every Mac's whatever Font Book has turned off.
 systemFonts: Path = Path("/System/Library/Fonts")
@@ -100,10 +88,10 @@ def readSystemRows() -> tuple[list[FontRow], list[str]]:
     return ordered, disagreeing
 
 
-def formatModule(rows: list[FontRow], macOS: str) -> str:
+def formatModule(rows: list[FontRow], macOS: str, destination: Path) -> str:
     """Return the module holding the catalog."""
     lines = [
-        "#!/usr/bin/env python3",
+        composeLicenseHeader(destination).rstrip("\n"),
         '"""\\',
         "Every font macOS installs, by typeface. Machine output, do not edit.",
         "",

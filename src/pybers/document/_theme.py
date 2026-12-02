@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Compose a created document's theme and stylesheet: a preset of each kind a person adds.
 
@@ -12,32 +13,7 @@ looks up by key is composed, so Numbers adds and rewrites no style on opening on
 Measured 2026-11-03 and 2026-11-16 in findings-10-creation.md.
 
 Private. The document feature's archive half, reached by document creation.
-
-UPDATES
-2026-12-01  `Default` states the font, size, color, line spacing and indents
-            `pybers-base` states, for PYB-268.
-2026-11-30  The character preset is `None`, and `Link` is keyed but unlisted, as
-            in Numbers' own themes, for PYB-268.
-2026-11-26  `readCreatedStyles` introduced, for PYB-268.
-2026-11-17  The table preset's table style states the model's reset, for PYB-266.
-2026-11-16  Composes every style Numbers looks up by key, the chart's text of its own,
-            and the presets and flags Numbers adds on opening, for PYB-292.
-2026-11-13  The cell style states the whole box a created table shows, as each
-            root cell style Numbers writes does, for PYB-265.
-2026-11-06  The palette and the sheet's fill are `Color` values in sRGB, as Numbers
-            stores them, for PYB-264.
-2026-11-03  Root styles state what Numbers always states, for PYB-261.
-2026-11-02  Written for PYB-261.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/02"
 
 import uuid
 from collections.abc import Iterator, Mapping

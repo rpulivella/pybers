@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 pybers golden confirmation tool
 
@@ -32,39 +34,8 @@ so the log is purged with the ticket's folder that holds the run it explains.
 
 Runs on the repository's venv, which holds rich and pybers, and needs the Xcode
 command line tools for `helper-build`.
-
-UPDATES
-2026-10-23  `--preview` names what was `--dry-run`, as the command-line design does,
-            for PYB-156.
-2026-10-22  A golden's expected values are generated from it on every run, for
-            PYB-255.
-2026-10-21  A measurement's deadline grows with its steps, for PYB-219.
-2026-10-14  Moved here from `scripts/golden-confirm.py`, and run as a module,
-            for PYB-204.
-2026-10-13  The repository root, a branch's ticket number and the help formatter
-            come from `lib/shared.py`, for PYB-204.
-2026-10-13  Quotes each reported value as a code span, and spaces the operators of
-            a reported formula, both from `golden_confirm_lib`, for PYB-201.
-2026-10-13  Imports pybers before any command runs, for PYB-201.
-2026-10-13  Every command it shows runs on the repository's venv, for PYB-201.
-2026-10-13  A recipe step can type a value or formula into a cell, and a
-            measurement may start from a golden, so Numbers can save what pybers
-            wrote, for PYB-139.
-2026-09-29  `measure` makes a measurement in Numbers from the recipe beside it, for
-            PYB-118.
-2026-09-22  Checks a table's size and merges and an empty cell, for PYB-111.
-2026-09-21  A check a person makes is QA's rather than a human's, for PYB-17.
-2026-09-17  Written for PYB-94.
 """
-from __future__ import annotations
 
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/17"
 __usage__ = ".venv/bin/python3 -m tools.local.golden_confirm <command> [options]"
 
 import argparse

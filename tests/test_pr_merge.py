@@ -1,24 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 What a merge deletes, decided by where the head branch lives rather than its name.
 
 A fork's branch can carry the name of one of this repository's branches, so a
 merge that deleted by name alone could cost this repository a branch it never
 merged. GitHub is stood in for at the API boundary, and the deletes recorded.
-
-UPDATES
-2026-10-13  Pull request summaries and check runs are dataclasses, for PYB-204.
-2026-10-04  Written for PYB-152.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/04"
 
 import importlib
 from pathlib import Path
@@ -221,4 +209,3 @@ def testAWriterCannotMergeTheirOwnUnapprovedPullRequest(
     )
 
     assert code == pr.errorExitCode
-

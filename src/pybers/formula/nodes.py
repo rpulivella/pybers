@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A formula as the tree the file actually stores, rather than as text.
 
@@ -32,36 +33,7 @@ single-cell reference therefore finds nothing and reports everything unlocked.
 row of `None` means the whole column rather than row zero. The same rule
 `pybers.addressing.ranges` already follows. A range's tract stores the unbounded axis
 as a sentinel line, read here as `None`.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-18  `FormulaFunctionCall.fromName` takes the `from` form, for PYB-301.
-2026-10-29  `mapFormulaNodes`, the one walk a rewrite makes, for PYB-278.
-2026-10-24  A node's raw bytes kept in the JSON form, for PYB-259.
-2026-10-13  A boolean literal and a range reaching every row or column, for PYB-139.
-2026-09-18  A broken reference states the rows and columns it lost, for PYB-17.
-2026-09-11  Apple's list node is a bracket the author typed, for #67. It
-            enclosed one value in all 4364 instances measured.
-2026-09-08  A reference and a range follow a target that moved, for #13. A
-            locked axis stays where it is, which is what locking means.
-2026-09-08  The operator node types, the thunking functions, and content
-            for the nodes `LET` and `LAMBDA` are stored as, for #45.
-2026-09-04  Function calls name themselves and know their argument counts,
-            for #44. The index stays the stored form, so authoring by name
-            and by index write one archive.
-2026-09-03  Written for #41. Node types, the key slot and the sticky-bits rule
-            were all measured against the documents rather than read off the schema,
-            which permits far more than Numbers writes.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/03"
 
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field

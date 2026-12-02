@@ -1,26 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Each check judged by its real run, never by a skipped draft run beside it.
 
 A promoted pull request keeps its skipped draft run on the same commit as the real
 run, and both can start in the same second. GitHub is stood in for at the API
 boundary, with the runs PR #174 carried on 7057e55.
-
-UPDATES
-2026-11-07  `ready` confirms a real run follows a promotion, for PYB-264.
-2026-11-05  How long a check took, for PYB-277.
-2026-10-13  Pull request summaries and check runs are dataclasses, for PYB-204.
-2026-10-06  Written for PYB-175.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/06"
 
 import importlib
 from pathlib import Path

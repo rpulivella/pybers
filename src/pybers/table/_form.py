@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A table and its cells as the JSON form holds them, and the form built back into both.
 
@@ -10,27 +11,7 @@ text suffices carries `WITHHELD` there. The reader rebuilds a cell among the sam
 table names it was written with, so the cell's own names decide.
 
 Private. The JSON form's half of the table feature, beside `_read` and `_write`.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-20  A cell carries `cellStyleComputed`, read-only, for PYB-291.
-2026-11-17  A cell's borders and a table's style, for PYB-266.
-2026-11-12  A cell's own cell style, one its save writes, for PYB-265.
-2026-11-11  A cell's format is one the save writes, an empty cell's included, for
-            PYB-145.
-2026-11-03  A table's headers, for PYB-223.
-2026-10-27  The order `pybers show` prints, now that it is built, for PYB-260.
-2026-10-24  Written for PYB-259.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/24"
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field

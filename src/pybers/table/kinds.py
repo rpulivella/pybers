@@ -1,38 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """What a cell's record says beyond its value: the kind it stores, and its format.
 
 The kind follows the stored value type, never the Data Format menu, so a date is a
 date whatever format shows it, and a percentage is a number. Currency is the one
 format with a type of its own, because the currency code is information a number
 cannot carry. See findings-01-values.md.
-
-UPDATES
-2026-11-12  A record's own cell style, for PYB-265.
-2026-11-10  `kindFormatFamilies`, the families each kind of value is shown with, for
-            PYB-145.
-2026-11-09  A presentation's format is a `CellFormat`, its Automatic wrapping the one
-            Numbers chose, replacing `formatChosen`, and the family enum moved to
-            the format feature, for PYB-145.
-2026-10-24  `kindValueTypes`, the type each kind's value holds, for PYB-259.
-2026-10-22  `CellPresentation`, a cell's format and its control, replacing the
-            description, whose kind is the cell's own, for PYB-255.
-2026-10-22  A `CurrencyAmount` is the currency kind, for PYB-220.
-2026-10-20  The boolean family, Numbers' Automatic format for TRUE and FALSE, for
-            PYB-144.
-2026-10-12  A format the save will choose is UNDETERMINED, not None, for PYB-190.
-2026-10-07  An unknown kind keeps the record's own type, for PYB-169.
-2026-10-01  Written for PYB-141, replacing `Cell.errored`, its chosen-format flag
-            and its rich-text marker.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/01"
 
 import datetime
 from dataclasses import dataclass

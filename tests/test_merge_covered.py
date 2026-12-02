@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A merge whose covered positions carry records, which only an import produces.
 
@@ -12,20 +13,7 @@ had no cell to put them in, and refused to open at all.
 `22c-merge-overpaints` is the control: four gestures in Numbers itself, none of
 which produces a covered record. Both measured 2026-09-07; see
 docs/findings/findings-03-structure.md.
-
-UPDATES
-2026-10-22  The golden's comparison moved to the golden builders, for PYB-255.
-2026-09-07  Written for #49.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/07"
 
 from pathlib import Path
 

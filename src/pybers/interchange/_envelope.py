@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The top of the JSON form: its version, and which part or color it holds.
 
@@ -8,39 +9,7 @@ null for a table on none, and every part carries the directory of its document's
 tables, against which its formulas' text is read.
 
 Private. Part of the JSON form's mechanism.
-
-UPDATES
-2026-12-01  Version 15, a font's dependents as a form of its own, for PYB-268.
-2026-12-01  Version 14, a named paragraph or character style's own form, for
-            PYB-268.
-2026-11-26  Version 13: a document holds its named styles after its sheets, and a
-            check holds one entry per named style, for PYB-268.
-2026-11-24  Version 12, the typefaces' `skipped`, each font file a `PartSkip`, for
-            PYB-319.
-2026-11-20  Version 9: Automatic's format is `computed`, and a cell carries its
-            computed style, for PYB-291.
-2026-11-18  Version 8: a reference escapes each name it writes, for PYB-267.
-2026-11-17  Version 7, a cell's borders, for PYB-266.
-2026-11-12  Version 6, a cell carrying `cellStyle`, for PYB-265.
-2026-11-09  Version 5, a format a member of its family, Automatic holding the one
-            it chose in place of `formatChosen`, for PYB-145.
-2026-11-24  Version 11, the form of typefaces, its fonts' `typeface` naming the
-            design, for PYB-318.
-2026-11-24  Version 10, the form of fonts, for PYB-315.
-2026-11-06  Version 4, a color carrying its fields, for PYB-264.
-2026-11-03  Version 3, a table carrying its headers, for PYB-223.
-2026-10-28  Version 2, a document carrying its locale identifier, for PYB-272.
-2026-10-24  Written for PYB-259.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/24"
 
 from dataclasses import dataclass, field
 from typing import Final

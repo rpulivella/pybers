@@ -1,23 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The table of each region's formatting symbols, rendered as the module pybers imports.
 
 Fields follow `TSK.FormattingSymbolsArchive`'s own order, so the module reads as the
 archive does and a diff after a new extraction lands on the field macOS changed.
-
-UPDATES
-2026-11-20  `formatModule` writes the source Python reads back, for PYB-309.
-2026-10-28  Written for PYB-272.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/28"
 
 import importlib.util
 from collections.abc import Mapping
@@ -26,6 +14,7 @@ from pathlib import Path
 
 from pybers._generated import TSKArchives_pb2 as tsk
 from tools.local.lib.icudata import Field, IcuVersions
+from tools.local.lib.licenseheader import composeLicenseHeader
 
 # The archive's fields in the order it declares them.
 fieldOrder: tuple[str, ...] = tuple(
@@ -52,12 +41,14 @@ def renderField(value: Field) -> str:
                            else repr(each) for each in value) + ",)"
 
 
-def formatModule(table: LocaleTable, versions: IcuVersions, macOS: str) -> str:
+def formatModule(
+    table: LocaleTable, versions: IcuVersions, macOS: str, destination: Path
+) -> str:
     """Return the module holding every region's formatting symbols."""
     lines = [
-        "#!/usr/bin/env python3",
+        composeLicenseHeader(destination).rstrip("\n"),
         '"""\\',
-        "Each region's formatting symbols, by locale identifier. Machine output, do",
+        "Each region's formatting symbols, by locale identifier. Machine output, do "
         "not edit.",
         "",
         f"Written by tools/local/locales_extract.py from macOS {macOS}, ICU",

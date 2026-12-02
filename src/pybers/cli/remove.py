@@ -1,25 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 `pybers remove`: remove each named style a selector matches, or a cell property.
 
 Each cell changed prints as `pybers show` prints it, each part skipped prints why on
 stderr, and the document is saved only when something changed and the call was not a
 preview.
-
-UPDATES
-2026-12-01  Named styles removed, `--replacement` taking their users, for
-            PYB-268.
-2026-12-01  Written for PYB-268, from `set --cell-style-remove`.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/12/01"
 
 from pathlib import Path
 

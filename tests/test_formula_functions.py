@@ -1,26 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Names for function indices, checked against documents whose formulas are known.
 
 The four pairs asserted here come from documents that carry the formulas in their
 own cells, so `SUM` is 168 because a document written in Numbers says so, not
 because the extractor and this suite agree with each other.
-
-UPDATES
-2026-10-13  Imports `tools/functiontable.py` rather than the extractor, for
-            PYB-204.
-2026-10-12  The 18 functions Numbers 15.4 added, for PYB-139.
-2026-09-04  Written for #44.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/04"
 
 import dataclasses
 import shutil

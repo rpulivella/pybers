@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 What a check of a document found, holding nothing the document contains unless asked.
 
@@ -7,27 +8,7 @@ field of `Check` is a version, a type identifier, a count, a size, or a location
 pybers's own source. Every sheet and table name is WITHHELD unless a caller asks
 for names, which are never meant for posting. A font is named, since its name is the
 font's and not the document's.
-
-UPDATES
-2026-11-26  `CheckStyle` introduced, one per named style, for PYB-268.
-2026-11-24  Every font the document uses, and whether pybers knows it, for PYB-315.
-2026-11-23  Only a sheet or a table has a name, for PYB-307.
-2026-11-03  Every check carries the sheets and tables, each table its unrecognized
-            cells, names withheld unless asked for, replacing `CheckNames`, for
-            PYB-223.
-2026-10-12  A missing part states why it is missing, for PYB-190.
-2026-10-11  Both type tables are frozendict, so a Check cannot change, for PYB-189.
-2026-10-07  Written for PYB-169.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/07"
 
 from dataclasses import dataclass, field
 

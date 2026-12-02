@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The Snappy encoder, checked against the decoder that has to read what it writes.
 
@@ -12,20 +13,7 @@ frames of all 46 documents, which is around 20 MB of real protobuf, and demands 
 decoder return each one exactly. Synthetic inputs cover the shapes real data does not
 reach: empty, shorter than a match, a single repeated byte, and lengths sitting on each
 tag boundary.
-
-UPDATES
-2026-09-01  Written for #2, alongside the encoder.
-2026-09-01  Varints moved to test_varint.py with the code they cover.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/01"
 
 import random
 import zipfile

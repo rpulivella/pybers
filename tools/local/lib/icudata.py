@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A region's formatting symbols, read from macOS's own ICU as Numbers reads them.
 
@@ -12,19 +13,7 @@ A currency's symbol is listed only where the region's differs from its ISO code,
 Numbers lists them, which is why `en_AU` holds five and `de_DE` twenty-six.
 
 Reads the libraries through `ctypes` and runs nothing else. macOS only.
-
-UPDATES
-2026-10-28  Written for PYB-272.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/28"
 
 import ctypes
 from dataclasses import dataclass

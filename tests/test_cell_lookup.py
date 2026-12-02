@@ -1,27 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A sheet, a table and a cell reached by the typed lookups through the one resolver.
 
 `20-formula-shapes` names two tables `Table 1`, one on each sheet, and one table
 `Table 2`, so it holds a table name that is unique and one that is shared.
-
-UPDATES
-2026-11-18  A typed lookup reads reference text, so each table a refusal offers is
-            reached by its text, for PYB-267.
-2026-11-03  The typed lookups, `document.cell` and `sheet.cell` removed, for
-            PYB-223.
-2026-10-27  Each listed table name quoted, for PYB-260.
-2026-10-20  Written for PYB-217.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/20"
 
 import pytest
 

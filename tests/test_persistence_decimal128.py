@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The decimal128 type: its limits, its 16-byte form, and what it refuses.
 
@@ -7,19 +8,7 @@ because a codec can agree with itself while both halves are wrong. Every one of 
 6,091 decimal128 values in the documents re-encodes to the exact bytes Numbers
 wrote, and the decoder is pinned against buffers assembled from the layout rather
 than produced by the encoder.
-
-UPDATES
-2026-09-01  Written for #2, when the codec became a type of its own.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/01"
 
 import decimal
 from decimal import Decimal

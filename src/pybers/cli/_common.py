@@ -1,33 +1,14 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-What every command shares: the root options, where a write goes, how a pybers
-error reaches a person, and what a selector completes to.
+What every command shares.
+
+The root options, where a write goes, how a pybers error reaches a person, and what a
+selector completes to.
 
 The root callback stores `CommandSettings` on Click's context object, which is
 how Click hands a group's options down to its commands.
-
-UPDATES
-2026-12-01  Completion offers named styles, each name once, for PYB-268.
-2026-11-24  A write's outcome composed by `composeOutcome` in `_report`, for
-            PYB-319.
-2026-11-23  Click rather than Typer, and a selector completes to the sheets and
-            tables of the document typed before it, for PYB-304.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-            `composeUsageRefusal` builds a command line's own refusal.
-2026-11-17  A report's value is a phrase, `previewing only`, for PYB-266.
-2026-10-28  Where a write goes, its two options and its report, shared by `set`
-            and `locale`, FILE itself unless `-o` names a new one, for PYB-272.
-2026-10-07  Written for PYB-169.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/07"
 
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager

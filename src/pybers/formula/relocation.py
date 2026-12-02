@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """The rule a caller specifies for what every reference keeps when cells change address.
 
 **Numbers performs both rules**, measured 2026-09-23 in `60-move-*`. Dragging a
@@ -10,24 +11,7 @@ relocating cells takes one from its caller.
 cut and paste makes: `SUM(A1:A12)` pasted six rows lower in a table of twelve rows
 was stored as `SUM(E7:E12)`, not `SUM(E7:E18)`. A single reference past the edge is
 kept, and shows an error.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-10-29  Relocating and clamping walk the nodes through `mapFormulaNodes`,
-            for PYB-278.
-2026-09-29  A formula keeps its named cells from a new host with no block moved,
-            which is how a fill copies one, for PYB-118.
-2026-09-23  Written for PYB-18.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/23"
 
 from dataclasses import dataclass
 from enum import StrEnum

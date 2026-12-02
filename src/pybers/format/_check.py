@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Whether a cell can take a format or a control, judged before any cell changes.
 
@@ -7,20 +8,7 @@ through a format it uses, as findings-11-formats.md measures. What fits and what
 can write are told apart, so a caller can fall back to Automatic for the first.
 
 Private. The format feature's checks on a write, which `Document.cellSet` makes.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-10  Written for PYB-145, from the checks `pybers.table.cell` held.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/10"
 
 from typing import TYPE_CHECKING
 

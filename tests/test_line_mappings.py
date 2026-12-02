@@ -1,23 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A line map counted from zero and one counted from one are types mypy keeps apart.
 
 Both answer where a line lands after an edit, and one passed where the other belongs
 lands every formula, merge or tile a line away with nothing raised, so the stored
 map's methods carry names of their own and mypy refuses the swap.
-
-UPDATES
-2026-11-18  Written for PYB-267.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/18"
 
 import re
 from pathlib import Path

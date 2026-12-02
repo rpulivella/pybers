@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The one resolver: what a selector matches in a document, a sheet or a table.
 
@@ -12,29 +13,7 @@ simple form is fast enough. The typed lookups, `document.sheet`, `document.table
 A table name matches without regard to case and a sheet name with it. Numbers will
 not create two table names differing only in case on one sheet, and enforces nothing
 about sheet names, so folding them would invent a collision the file does not have.
-
-UPDATES
-2026-12-01  A group matches a document's fonts, by PostScript name, for PYB-268.
-2026-12-01  A group matches named styles, which an action on cells skips, for
-            PYB-268.
-2026-11-24  A skipped part is a `PartSkip`, for PYB-319.
-2026-11-24  Placing components, comparing names and meeting conditions moved to
-            `resolver`, which the typefaces' resolver shares, for PYB-315.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-18  A typed lookup parses a reference rather than one literal name, and a
-            refusal quotes reference text verbatim, for PYB-267.
-2026-11-17  `findBlockTarget`, the one block a border is drawn on, for PYB-266.
-2026-11-03  Written for PYB-223.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/03"
 
 import difflib
 from collections.abc import Callable, Sequence

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 pybers merge-readiness report
 
@@ -22,33 +24,8 @@ Usage:
 
 Runs on the repository's venv, though the posting workflow installs rich alone, and
 needs a GitHub token for `check` and `report`, resolved by tools/workflow/lib/github.py.
-
-UPDATES
-2026-11-16  Reads the declared packages from the shared dependencies module, for
-            PYB-295.
-2026-10-23  `--preview` names what was `--dry-run`, as the command-line design does,
-            for PYB-156.
-2026-10-14  Moved to `tools/local/`, since no other repository uses it, for PYB-204.
-2026-10-14  Moved here from `scripts/merge-readiness.py`, and run as a module,
-            for PYB-204.
-2026-10-13  The posting half moved to `lib/readiness_posting.py`, so its tests
-            import a library rather than this command, for PYB-204.
-2026-10-06  Removed `dispatch`, which sent an event no workflow listens for, for
-            PYB-155.
-2026-10-03  The posting half renders the comment from stored results, aims it at
-            the pull request its run checked, and replaces only its own earlier
-            comment, for PYB-151.
-2026-09-17  Written for PYB-76.
 """
-from __future__ import annotations
 
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/17"
 __usage__ = ".venv/bin/python3 -m tools.local.merge_readiness <command> [options]"
 
 import argparse

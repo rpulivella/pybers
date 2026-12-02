@@ -1,27 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A range checked against a table's declared grid, before any cell is touched.
 
 Its own module so that copying, filling and moving import it at the top: the table
 needs these too, and reaching them through `cells` made each a cycle.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-03  `findCellsMiss`, the one rule for whether a table holds a cell or a
-            range, for PYB-223.
-2026-10-27  A whole row or column is checked on its bounded axis, and a range
-            naming another table refused, for PYB-260.
-2026-10-14  Moved here from `cells.py`, for PYB-193.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/14"
 
 from typing import TYPE_CHECKING
 

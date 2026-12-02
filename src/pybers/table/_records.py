@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 One cell record written: its value patched, its kind changed, or a new one shaped.
 
@@ -12,36 +13,7 @@ wrong formatting and raises nothing on the way.
 a value typed into a fresh cell takes it, and drops the control the old value had.
 
 Private. Part of the table feature's archive half.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-12  A borrowed shape drops the sibling's cell style, for PYB-265.
-2026-11-03  A cell whose new record would lose part of it is refused, for PYB-261.
-2026-10-29  A format keyed through the format pool, and a template found
-            through `StoredTiles`, for PYB-278.
-2026-10-22  The chosen bit set or cleared is the one for the slot a record shows,
-            and a retyped record keeps none, for PYB-255.
-2026-10-22  A `CurrencyAmount` writes as currency, and a new code keeps the other
-            settings of its format, for PYB-220.
-2026-10-20  Any value is written over any value, each kind's record shape held in
-            one table, for PYB-144. A new cell's shape is a sibling's style alone.
-2026-10-11  Fixed tables are frozendict, for PYB-189.
-2026-10-09  A refused write states what the cell holds in words, for PYB-168.
-2026-10-01  The format slots moved to `_persistence.cells`, and a cell's chosen
-            format is read from its description, for PYB-141.
-2026-09-30  A date is written over a date and a duration over a duration, for
-            PYB-137.
-2026-09-22  Split out of the table writer for PYB-113.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/22"
 
 import datetime
 import struct

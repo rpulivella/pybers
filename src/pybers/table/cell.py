@@ -1,48 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """One cell: where it sits, what it holds, and how it is pointed at from anywhere.
 
 A cell's value is a `CellValue`, never a `float`, because Numbers stores numbers as
 decimal128. A cell knows the table holding it, so reading or writing its formula as
 text, and pointing at it from anywhere, needs nothing passed in.
-
-UPDATES
-2026-11-24  A skipped part is a `PartSkip`, for PYB-319.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-17  `borders`, each side's stroke and its neighbor's, and a copy no
-            longer says whether borders go with it, for PYB-266.
-2026-11-12  `cellStyle`, what the cell's own style states about its box, for
-            PYB-265.
-2026-11-09  An edit records the format its save writes, Automatic included, rather
-            than a chosen flag, for PYB-145.
-2026-11-03  `CellChanges` and `CellSkip`, what a write to every matched cell did, for
-            PYB-223.
-2026-10-29  `reference` builds its own reference, for PYB-278.
-2026-10-24  The unread `style` scaffold removed, for PYB-259.
-2026-10-24  `valueCached`, whether a formula's value is the cached one, for PYB-259.
-2026-10-22  A reference beyond its table's grid shows as `#REF!`, and a table on
-            the formula's own sheet is named bare, as Numbers shows both, for PYB-255.
-2026-10-22  `kind` and `presentation` replace `description`, and a control the
-            value it holds cannot show is dropped with its format, for PYB-255.
-2026-10-22  A cell holds a `CurrencyAmount`, and a number written into a currency
-            cell keeps its currency, for PYB-220.
-2026-10-20  A value of any kind is written into any cell, a `date` as midnight and an
-            aware `datetime` in the document's zone, for PYB-144.
-2026-10-20  A printed cell shows `value`, never the private field behind it,
-            for PYB-225.
-2026-10-20  Setting `value` makes an `int` exact and refuses a `float` or a value
-            over a formula, and reports the change to `cellSet`, for PYB-217.
-2026-10-20  Moved here from `cells`, which keeps `Table`, for PYB-217. The history of
-            this code before the move is in that module's UPDATES.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/20"
 
 import datetime
 from dataclasses import dataclass, field, fields, replace

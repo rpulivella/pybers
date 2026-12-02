@@ -1,22 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Every command prints through the shared components, never styling text itself.
 
 A command module that builds Rich text or names a style would print a part its own
 way, so the layout, the spacing and the color of everything shown would drift apart.
-
-UPDATES
-2026-11-24  Written for PYB-315.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/24"
 
 import ast
 from pathlib import Path

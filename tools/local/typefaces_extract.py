@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 pybers font catalog
 
@@ -20,21 +22,8 @@ Usage:
     .venv/bin/python3 -m tools.local.typefaces_extract --write --preview
 
 macOS only.
-
-UPDATES
-2026-12-01  Records macOS's bold trait for each font, and reports each static font
-            whose bold bit disagrees, for PYB-268.
-2026-11-24  Written for PYB-315.
 """
-from __future__ import annotations
 
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/24"
 __usage__ = ".venv/bin/python3 -m tools.local.typefaces_extract [options]"
 
 import argparse
@@ -105,7 +94,7 @@ def main() -> int:
         )
         return 0
 
-    source = formatModule(rows, macOS)
+    source = formatModule(rows, macOS, generatedPath)
     if arguments.preview:
         console.print("\n[bold]Would write[/]")
         console.print(source, markup=False, highlight=False)

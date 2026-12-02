@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Creating an archive, a member and a component, and registering all three.
 
@@ -6,19 +7,7 @@ The sweep pins the rule the registry is built on against every file Numbers wrot
 a component's strong external references are exactly what its archives reference in
 other components. A registry that derived them any other way would agree with itself
 and disagree with Numbers, which no round trip through pybers alone could show.
-
-UPDATES
-2026-09-14  Written for PYB-63.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/14"
 
 from pathlib import Path
 

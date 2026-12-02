@@ -1,23 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The parts relying on a named style or a font, as `document.dependentsFind` returns them.
 
 A dependent falls back rather than breaks when what it relies on goes, as a removed
 style's dependents take its replacement. One formatter writes each as a person reads
 it, so a refusal and `pybers show` name a dependent alike.
-
-UPDATES
-2026-12-01  Written for PYB-268.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/12/01"
 
 from collections.abc import Sequence
 from dataclasses import dataclass

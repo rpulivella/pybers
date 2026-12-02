@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Turn a `.numbers` package into the object model: the read half of the binding.
 
@@ -26,37 +27,7 @@ to a caller:
 - **Strings are pooled.** A text cell holds a key into the table's STRING data
   list, not the text, so a decode that stops at the record returns an integer
   that looks like a perfectly good number.
-
-UPDATES
-2026-11-26  The named paragraph and character styles, for PYB-268.
-2026-11-24  `open` reports each member and each table it reads, for PYB-319.
-2026-11-17  The theme's table style, which a table added starts from, for PYB-266.
-2026-11-02  A package pybers created becomes a document too, for PYB-261.
-2026-10-27  The document's locale identifier is read, for PYB-272.
-2026-10-24  The sheets and tables linked by `Document._ownersLink`, for PYB-259.
-2026-10-22  The locale's currency symbols and placement are read, for PYB-220.
-2026-08-31  Written for #1: document, sheets, tables and cell values.
-2026-09-01  The package read here travels with the document, for #2.
-2026-09-03  Formulas, for #41. The key slot and the sticky-bits rule were
-            measured against the documents, not read off the schema.
-2026-09-08  Formulas, the engine and the index moved to modules of their own
-            for #45, and a table carries the identity by which formulas select it.
-2026-09-14  A sheet carries the identifier of the archive it was read from,
-            for PYB-63.
-2026-09-22  Type identifiers are asked of the registry by class, for PYB-113.
-2026-10-07  A package already read becomes a document through `readDocument`,
-            for PYB-169.
-2026-10-20  `open` takes the time zone an aware date is written in, for PYB-144.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/08/31"
 
 import itertools
 from collections.abc import Callable

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A cell's style read from `TST.CellStyleArchive`, one frozen object per archive.
 
@@ -11,23 +12,7 @@ Private. The archive half of the style feature.
 Named paragraph and character styles are read here too: the document's stylesheet
 holds them, and the theme's preset lists decide which Numbers lists in its style
 menus (findings-06-styles.md).
-
-UPDATES
-2026-11-26  Text style properties, and a document's named styles, read for
-            PYB-268.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-17  A stroke read from `TSD.StrokeArchive`, for PYB-266.
-2026-11-12  Written for PYB-265.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/12"
 
 import json
 from collections.abc import Callable

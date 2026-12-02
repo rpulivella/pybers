@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A plain tree written as JSON text, and JSON text read back into one.
 
@@ -9,20 +10,7 @@ every finite value, and reads every number back as a `Decimal`. Keys keep the or
 the tree gives them, so one document always writes the same bytes.
 
 Private. Part of the JSON form's mechanism, and the only JSON text pybers writes.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-10-24  Written for PYB-259.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/24"
 
 import json
 from decimal import Decimal

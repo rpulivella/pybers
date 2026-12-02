@@ -1,81 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """A table's grid, the cells in it, and the merges across it.
 
 Addressing lives in `pybers.addressing`. Nothing
 here takes a bare row and column pair: a cell is selected by an address, or by `row=`
 and `col=` spelled out, so the two axes cannot be passed in the wrong order.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-20  `cellStyleComputed`, the box a cell displays, beside `cellFillComputed` and
-            `cellBorderComputed`, each named as CSS computes a value, for PYB-291.
-2026-11-18  `mergeFind`, `isAddressable`, a private `_rangeSingle` and a table's
-            sections follow the vocabulary, for PYB-301.
-2026-11-18  `cellFillComputed`, the fill a cell displays, its banded row's included,
-            for PYB-267.
-2026-11-17  `tableStyle`, the lines a table draws, and `tableStyleSet`, for
-            PYB-266.
-2026-11-17  The table's borders, kept by row and column identity, for PYB-266.
-2026-11-12  Each section's inherited cell style, for PYB-265.
-2026-11-03  A table's header and footer headers, read and set, `select`, and
-            `range` removed in its favor, for PYB-223.
-2026-10-29  A cell builds its own reference, for PYB-278.
-2026-10-27  `reference`, how to point at the table, and a range naming another
-            table refused, for PYB-260.
-2026-10-20  `Cell` moved to `cell`, keeping this module within its limit, for
-            PYB-217.
-2026-10-20  A cell sits at a `CellAddress`, and `cell.reference` selects it from
-            anywhere; a table finds its sheet, for PYB-217.
-2026-10-14  `cells` is a read-only view of the table's own store, for PYB-193.
-2026-10-14  A range is checked against the grid in `bounds`, for PYB-193.
-2026-10-12  A changed kind describes its format as UNDETERMINED, for PYB-190.
-2026-10-11  Table names are returned as a frozendict, for PYB-189.
-2026-10-01  A cell describes the kind its record stores and the format it shows
-            with, replacing `errored` and `formatChosen` (PYB-141).
-2026-09-30  A cell keeps the rich text its record held, so a fill can tell it, for
-            PYB-137.
-2026-09-29  `MergeRange` moved to `merges`, keeping this module within its limit.
-2026-09-29  A block of cells is copied to a new anchor, and a copied cell says
-            whether its borders go with it (PYB-136).
-2026-09-29  A block fills a range under the rules its caller names, replacing
-            `formulaFill`, and a filled cell refers to the cell it copies (PYB-118).
-2026-09-23  A block of cells moves to a new anchor, and a cell remembers where
-            its record sits so a save can tell (PYB-18).
-2026-09-22  A range reaching outside the grid is refused in one place (PYB-113).
-2026-09-18  Rows and columns are added and removed, and each line carries the
-            identity Numbers keys hidden state by (PYB-17).
-2026-09-16  A cell holds text Numbers will not interpret, and says whether its
-            format was chosen rather than decided (PYB-83).
-2026-09-15  A fresh table identity is a version 4 UUID in file byte order (PYB-86).
-2026-09-14  A table walks its declared grid, a cell is reached by row and column,
-            and a cell says which merge it anchors (PYB-62). A merge drops the
-            locking markers it was written with, which had discarded its anchor.
-2026-09-08  A cell reads and writes its formula as text, and knows the table
-            and the document it sits in so neither has to be passed (#45).
-2026-09-02  Merging and unmerging a block of cells (#16). A merge discards
-            the cells it covers, which is measured rather than chosen.
-2026-09-01  Addressing moved out to the reference types (#9). `cellAt(row, col)`
-            and the loose reference helpers are gone, and `MergeRange` now carries
-            a `CellRange` rather than repeating the span arithmetic itself. A table
-            also holds its declared row and column count, and two kinds of address
-            name nothing and raise: one beyond that grid, and one swallowed by a
-            merge.
-2026-08-17  Typed Cell.value, and pinned numbers to Decimal rather than float.
-            Numbers stores them as IEEE-754 decimal128, measured in the documents,
-            so a float would introduce binary rounding error into documents that
-            never had any.
-2026-08-12  Initial scaffold.
 """
-
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/02"
 
 import uuid
 from collections.abc import Iterator, Mapping

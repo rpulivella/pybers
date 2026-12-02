@@ -1,24 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 What a selector selects from: its positions, its conditions, and how it compares names.
 
 One parser and one resolver read every selector, a document's or the typefaces', and a
 `SelectorScheme` is all that differs between them, as a CSS selector reads the same
 whatever document it is given.
-
-UPDATES
-2026-11-24  An attribute's `takes` says what its values are, for PYB-318.
-2026-11-24  Written for PYB-315, from the attribute table `conditions` held.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/24"
 
 from collections.abc import Callable
 from dataclasses import dataclass

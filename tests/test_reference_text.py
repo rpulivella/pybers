@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Every reference reads back from the text it prints, and only the grammar writes it.
 
@@ -7,19 +8,7 @@ refused the `Sheet 1::Table 1` its own refusal offered. Each reference type here
 round-trips through its own `parse` and through the resolver over names holding every
 special character, and the source is scanned for any other module writing reference
 text itself.
-
-UPDATES
-2026-11-18  Written for PYB-267.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/18"
 
 import ast
 from collections.abc import Callable

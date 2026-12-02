@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A table wider than 255 columns, which stores its row offsets differently.
 
@@ -12,21 +13,7 @@ rather than an exception.
 `45-columns-over-255` is 300 columns by 7 rows, every cell stating its own
 address, with four cells cleared from the last row so an empty slot in the wide
 form is covered too.
-
-UPDATES
-2026-11-02  A formula past column 255 is registered in its column's tile, for PYB-276.
-2026-10-22  The golden's comparison moved to the golden builders, for PYB-255.
-2026-09-06  Written for #48.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/06"
 
 import shutil
 from pathlib import Path

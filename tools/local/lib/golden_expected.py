@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 What a golden should show in Numbers, generated from its JSON form on every run.
 
@@ -10,26 +11,7 @@ What the JSON form loses therefore fails the check rather than passing unseen. N
 is the independent reader, so a check compares the two. A measurement labels each
 value in row 1 with text in row 2, and such a label is shown beside the cell it
 describes.
-
-UPDATES
-2026-11-16  The horizontal alignment every cell's paragraph style states, read from
-            the archive since pybers does not model it yet, for PYB-292.
-2026-11-13  The fill a cell's own style states, for PYB-265.
-2026-11-09  A format is the cell's `CellFormat`, Automatic specifying the one it chose,
-            for PYB-145.
-2026-10-24  Generated from the golden's JSON form, its machine form that form
-            itself, and every value and control written by its rules, for PYB-259.
-2026-10-22  Written for PYB-255.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/22"
 
 import json
 from dataclasses import dataclass

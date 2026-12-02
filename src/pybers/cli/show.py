@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 `pybers show`: a whole document, or every part a selector matches, in full.
 
@@ -8,46 +9,7 @@ table narrowed to it, as `formatJsonForm` writes one, and a cell the fields of i
 form, in that form's order and under its names, folded onto three lines. A selector's
 JSON is always an array of those forms, which `parseJsonForm` reads back.
 `tests/test_cli_show.py` fails when the form gains a field this command does not print.
-
-UPDATES
-2026-12-01  A named style prints its dependents, and `@font` shows each font with
-            its dependents, for PYB-268.
-2026-12-01  A named style prints by its reference, and a selector shows the
-            named styles it matches, for PYB-268.
-2026-11-26  A document prints its named styles, each font as the fewest
-            declarations that identify it, for PYB-268.
-2026-11-26  A folder of font files as FILE shows its fonts, for PYB-268.
-2026-11-24  Progress shows on stderr while a document or the typefaces are read,
-            and each font file skipped is composed, for PYB-319.
-2026-11-24  `typefaces` as FILE shows the typefaces pybers knows, for PYB-318.
-2026-11-24  `fonts` or a font file as FILE shows fonts, one per line, for PYB-315.
-2026-11-23  Declared for Click, SELECTOR completing to sheets and tables, for
-            PYB-304.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-20  A cell prints its computed box beside its own, for PYB-291.
-2026-11-17  A table's lines, as CSS declarations under its own line, for PYB-266.
-2026-11-17  A cell's borders, after its cell style, for PYB-266.
-2026-11-12  A cell's own cell style prints as its text form, for PYB-265.
-2026-11-10  A control prints as its text form, as a format does, for PYB-145.
-2026-11-10  A format prints as its text form, `(automatic)` after one Automatic chose,
-            for PYB-145.
-2026-11-09  A format prints its family and settings, Automatic the format it chose,
-            replacing the chosen flag, for PYB-145.
-2026-11-03  What a selector matches, read by the one resolver, each match as it
-            prints alone, a document in full as its JSON is, and a table's
-            headers, for PYB-223.
-2026-10-28  A document's outline opens with its locale, for PYB-272.
-2026-10-27  Written for PYB-260.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/27"
 
 import functools
 from collections.abc import Mapping, Sequence

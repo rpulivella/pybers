@@ -1,22 +1,8 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The JSON form of a document and its parts: what it holds, and that it reads back.
-
-UPDATES
-2026-11-17  A read-back form drops a merge side whose strokes differ, for PYB-266.
-2026-10-28  A document's `localeIdentifier` is in its form, for PYB-272.
-2026-10-27  A table's `reference` is where it sits, not what it holds, for PYB-260.
-2026-10-24  Written for PYB-259.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/24"
 
 import dataclasses
 import inspect

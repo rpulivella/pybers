@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Merging and unmerging a block of cells, at the model level.
 
@@ -10,19 +11,7 @@ inventing behavior the format does not have.
 
 The write half, putting a merge back into the file so Numbers opens it, lives
 in `test_writer.py` beside the rest of the write path.
-
-UPDATES
-2026-09-02  Written for #16.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/02"
 
 from decimal import Decimal
 

@@ -1,31 +1,16 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Base-128 varints, the length prefix two unrelated layers of this format both use.
 
 A raw Snappy block opens with one stating its uncompressed length, and an IWA
 archive stream prefixes every `ArchiveInfo` with one. The two have nothing else in
-common, which is exactly why this lives in its own module: it belonged to neither,
-and it sat in the Snappy codec only because that was the first layer to need it.
-A varint that ran past the end of an archive stream reported a Snappy error, which
-named the wrong subsystem in the one message someone would be reading to find out
-what went wrong.
+common, so this module belongs to neither, and a varint running past the end of an
+archive stream raises `VarintError` rather than naming the Snappy codec.
 
 The encoding is protobuf's own, seven bits of payload per byte with the top bit
 marking continuation, little-endian.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-09-01  Split out of pybers._persistence.compression, for #2.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/01"
 
 from ..errors import PybersError, composeRefusal
 

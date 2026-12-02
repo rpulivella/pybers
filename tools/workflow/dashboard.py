@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Keep the session dashboard, `workarea/dashboard.md`, in step with the repository.
 
@@ -13,24 +15,8 @@ Usage:
     .venv/bin/python3 -m tools.workflow.dashboard focus PYB-156
     .venv/bin/python3 -m tools.workflow.dashboard focus none
     .venv/bin/python3 -m tools.workflow.dashboard merged PYB-193 210
-
-UPDATES
-2026-11-23  The help takes the ticket key from `formatTicketRef`, for PYB-307.
-2026-11-05  `merged` reads every form the pull request tools print.
-2026-10-23  `--preview` names what was `--dry-run`, as the command-line design does,
-            for PYB-156.
-2026-10-15  The only writer of the dashboard, run explicitly, for PYB-156.
-2026-10-14  Written for PYB-211.
 """
-from __future__ import annotations
 
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/14"
 __usage__ = ".venv/bin/python3 -m tools.workflow.dashboard <command> [options]"
 
 import argparse

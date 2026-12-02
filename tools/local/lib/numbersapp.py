@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Locate the Numbers install on this machine, and read its identity.
 
@@ -11,22 +12,8 @@ developed against is `/Applications/Numbers Creator Studio.app`, carrying bundle
 identifier `com.apple.Numbers` and executable `Numbers`. A locator that trusted
 `/Applications/Numbers.app` would report Numbers absent on the one machine that
 has it, which is why the search falls back to inspecting bundle contents.
-
-UPDATES
-2026-10-14  One description of the install for both extractors, for PYB-204.
-2026-10-13  Moved here from `tools/lib/numbersapp.py`, for PYB-204.
-2026-09-04  Written for #44, moved out of protos-extract.py, which was the only
-            caller until the function-index extractor needed the same search.
 """
-from __future__ import annotations
 
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/04"
 __usage__ = "imported, never run: a module in lib/ holds no command"
 
 import plistlib

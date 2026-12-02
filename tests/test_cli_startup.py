@@ -1,21 +1,8 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 What the command line loads before it does any work, checked in a fresh interpreter.
-
-UPDATES
-2026-10-20  The cell model, the value parser and the time zone load no protobuf,
-            for PYB-144.
-2026-10-09  Written for PYB-181.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/09"
 
 import subprocess
 import sys

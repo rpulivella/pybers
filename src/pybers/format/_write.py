@@ -1,23 +1,10 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The format entry a cell record names, as the writer builds it.
 
 Private. Part of the format feature's archive half.
-
-UPDATES
-2026-11-10  An Automatic duration records the units its value holds, not minutes
-            alone, as Numbers does.
-2026-11-10  Written for PYB-145, from the format entries in `pybers.table._records`.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/10"
 
 import datetime
 from typing import TYPE_CHECKING

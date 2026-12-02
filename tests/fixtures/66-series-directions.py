@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-Write the two CSVs that `66-series-vertical-base` and `66-series-horizontal-base` are
-imported from, so a series can be dragged up, down, left and right by hand.
+Write the two CSVs the `66-series-*-base` measurements are imported from.
+
+`66-series-vertical-base` and `66-series-horizontal-base` come from them, so a series
+can be dragged up, down, left and right by hand.
 
 Each case sits in the middle of an empty table with room on every side. The vertical
 one has a case per column, its seeds in rows 10 and 11 (row 12 too for the case with
@@ -9,19 +13,8 @@ three), and the horizontal one is the same turned on its side, seeds in columns 
 and K, its cases from row 2.
 A single-cell case is dragged from its first seed alone. The label says what each case
 tests and is never a seed.
-
-UPDATES
-2026-09-30  Written for PYB-137.
 """
-from __future__ import annotations
 
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/30"
 __usage__ = (
     "python3 tests/fixtures/66-series-directions.py, then open each CSV in Numbers "
     "and Save As its .numbers"

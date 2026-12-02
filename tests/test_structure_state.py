@@ -1,24 +1,10 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Borders, bands, spills and merges carried through a structural edit.
 
 Each against one edit Numbers made to `57-structure-refusals-base`.
-
-UPDATES
-2026-11-17  Borders compared side by side, for PYB-266.
-2026-10-22  The golden's comparison moved to the golden builders, for PYB-255.
-2026-09-29  A line added beside one with no border, for PYB-118.
-2026-09-21  Split out of `test_structure` for PYB-17.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/21"
 
 from collections.abc import Callable
 from pathlib import Path

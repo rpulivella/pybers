@@ -1,26 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-Adding a sheet to a document: where it lands, what it is written as, and what it leaves
-alone.
+Adding a sheet to a document: where it lands, how it is written, what it leaves alone.
 
 `20-formula-shapes` is the source because a formula on its first sheet reads a table on
 its second, so a sheet inserted between them is exactly what would break a reference
 resolved by position. The golden was made from it the same way.
-
-UPDATES
-2026-11-02  A created sheet leaves its guides for Numbers to rebuild, for PYB-276.
-2026-10-22  The golden's sheets are added by its builder, for PYB-255.
-2026-09-14  Written for PYB-63.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/14"
 
 from pathlib import Path
 

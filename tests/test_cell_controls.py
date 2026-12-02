@@ -1,23 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A cell's control, read from its spec beside the format that shows its value.
 
 `81-control-formats` labels each control's kind, range and the format under it, and
 `11-value-types-noformats` holds one of each control over its plain value.
-
-UPDATES
-2026-10-24  A family names each member by its discriminator, for PYB-259.
-2026-10-22  Written for PYB-255.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/22"
 
 from dataclasses import dataclass
 from decimal import Decimal

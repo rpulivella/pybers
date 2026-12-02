@@ -1,20 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-Setting a board Status reads it back, because GitHub answers a mutation without errors
-even when the board ends up holding something else.
+Setting a board Status reads it back.
 
-UPDATES
-2026-10-26  Written.
+GitHub answers a mutation without errors even when the board ends up holding something
+else.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/26"
 
 from typing import Any
 

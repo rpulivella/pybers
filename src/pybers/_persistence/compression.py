@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Snappy raw-block codec for IWA payloads.
 
@@ -24,24 +25,7 @@ difference is large: measured across the 2,811 frames of the documents on
 The encoder is not required to reproduce Apple's byte-for-byte output and does not
 try to. Snappy has many valid encodings of the same input, the format carries no
 canonical form, and the unchanged round trip never reaches this code.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-08-16  Written. Validated against all 213 frames of empty-1/2/3.numbers:
-            every frame decoded to exactly its declared uncompressed length.
-2026-09-01  Added the encoder for #2, so a rewritten frame can be stored.
-2026-09-01  Varints moved to pybers._persistence.varint, which the IWA archive
-            stream needs as much as this codec does.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/08/16"
 
 from ..errors import PybersError, composeRefusal
 from .varint import readVarint, writeVarint

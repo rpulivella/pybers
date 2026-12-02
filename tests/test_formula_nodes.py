@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Formulas read as the tree the file stores, asserted against measurements 18 to 21.
 
@@ -15,22 +16,7 @@ references, established by reproducing every declared refcount in all nine table
 that declare formulas. `ASTStickyBits` never accompanies a single-cell
 reference, 0 of 21 in the documents, so anchoring for one is read from the coordinate
 and nowhere else.
-
-UPDATES
-2026-10-26  A comment no longer names the removed `Style` type, for PYB-259.
-2026-10-22  The goldens' comparisons moved to the golden builders, for PYB-255.
-2026-09-03  Written for #41.
-2026-09-29  The fill tests moved to `test_fill.py` with `cellsFill`, for PYB-118.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/03"
 
 import dataclasses
 import shutil

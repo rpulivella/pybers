@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A formula cell that also carries a style, a format, a highlight and a comment.
 
@@ -13,19 +14,7 @@ alone and `Decorated` gives each formula cell a fill, an explicit alignment and
 its own text style, with conditional highlighting on one and a comment on
 another. Against the reader as it stood, six of the eight formulas in
 `Decorated` were lost and a seventh read as a different formula.
-
-UPDATES
-2026-09-10  Written for #65, which #66 turned out to share a cause with.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/10"
 
 import collections
 import shutil

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 What a selector's conditions read, each name mapped once to the field it reads.
 
@@ -6,25 +7,7 @@ A condition selects by what pybers models, never by what a cell holds. An attrib
 `[kind=number]`, reads one field of a cell, and a pseudo-class, `:empty` or
 `:nth-row(2n)`, reads its state or its place in its table. A position with no record
 is read as an empty cell, so `:empty` reaches the cells a sparse table never stored.
-
-UPDATES
-2026-12-01  `namedStyleScheme` and `fontScheme`, what a named style and a font are
-            selected by, for PYB-268.
-2026-11-24  `documentScheme`, what a document's selector selects from, for PYB-315.
-2026-11-19  `:header` and `:footer` read a cell's sections, for PYB-301.
-2026-11-09  `format=` matches the family a cell is shown with, the one Automatic
-            chose included, for PYB-145.
-2026-11-03  Written for PYB-223.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/03"
 
 import functools
 import re

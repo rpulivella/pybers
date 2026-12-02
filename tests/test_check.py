@@ -1,30 +1,17 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 `pybers.checkDocument`, the facts a bug report needs, reached without a command line.
 
 Each unfamiliar document is made by retyping one archive or one cell record of a
 real fixture, so a test names exactly what pybers has not met.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-03  Every check carries the sheets and tables, names withheld unless
-            asked for, for PYB-223.
-2026-10-12  Missing parts are asserted by the sentinel stating why, for PYB-190.
-2026-10-07  Written for PYB-169.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/07"
 
 import platform
 import plistlib
 import struct
+import subprocess
+import sys
 from collections.abc import Callable
 from dataclasses import replace
 from importlib import metadata
@@ -146,6 +133,22 @@ def testTheEnvironmentReportsWhatPybersRunsOn() -> None:
     assert found.pythonVersion == platform.python_version()
     assert found.protobufVersion == metadata.version("protobuf")
     assert found.operatingSystem == platform.platform()
+
+
+def testAnUninstalledPybersReportsItsVersionAsUndetermined() -> None:
+    uninstalled = (
+        "from importlib import metadata\n"
+        "installed = metadata.version\n"
+        "def refuse(name):\n"
+        "    if name == 'pybers': raise metadata.PackageNotFoundError(name)\n"
+        "    return installed(name)\n"
+        "metadata.version = refuse\n"
+        "import pybers\n"
+        "print(pybers.checkDocument(__import__('sys').argv[1]).environment.pybersVersion)\n"
+    )
+    ran = subprocess.run([sys.executable, "-c", uninstalled, str(baselinePath)],
+                         capture_output=True, text=True, check=True)
+    assert ran.stdout.strip() == str(pybers.UNDETERMINED)
 
 
 def testTestedArchiveTypesAreEveryTypeTheTestDocumentsHold() -> None:

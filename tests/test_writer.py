@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Writing a document back out, asserted archive by archive against what was read.
 
@@ -15,26 +16,7 @@ message can differ from the bytes it came from while carrying identical fields.
 Those are parsed and compared as messages. A type absent from the registry cannot
 be parsed at all, so a byte difference on one is reported as a difference rather
 than assumed to be a harmless re-encoding.
-
-UPDATES
-2026-10-22  The goldens' writes and comparisons moved to the golden builders, for
-            PYB-255.
-2026-10-20  The refusals of a value of another kind went with them, for PYB-144.
-2026-10-09  A refused write states what the cell holds in words, for PYB-168.
-2026-09-14  Text, pooling and a cell that changes type, for #61.
-2026-09-14  A formula written into a row with no storage, for #78.
-2026-09-01  Written for #2, AC 1: the unchanged round trip.
-2026-09-01  Numeric edits, for #2 AC 2, 3, 4 and 6.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/01"
 
 import shutil
 from decimal import Decimal
@@ -1183,4 +1165,3 @@ def test_aPlainNumericEditLeavesTheFormatListAlone(tmp_path: Path) -> None:
     document.save()
 
     assert readFormatEntries(working, None) == before
-

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A created sheet and table hold only what Numbers needs, each field as Numbers writes it.
 
@@ -7,19 +8,7 @@ table in `48-table-inserted` and an inserted sheet in `49-sheet-inserted`. A fie
 pybers holds carries Numbers' value, apart from identities, placement and the pybers
 reset, and a field it leaves out is one the ladder in findings-10-creation.md found
 Numbers rebuilds or does without.
-
-UPDATES
-2026-11-02  Written for PYB-276.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/02"
 
 import re
 from pathlib import Path

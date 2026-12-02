@@ -1,23 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 `pybers rename`: give the one part a selector matches a new name.
 
 A named style keeps everything but its name, its place in Numbers' menu included.
 The style prints as `pybers show` prints it, and the document is saved only when the
 name changed and the call was not a preview.
-
-UPDATES
-2026-12-01  Written for PYB-268.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/12/01"
 
 from pathlib import Path
 

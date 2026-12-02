@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A cell's borders, and the table's store of every stroke drawn on a cell's side.
 
@@ -6,23 +7,7 @@ Numbers keeps four strokes per cell and no position, so the store holds one stro
 per side of a cell, keyed by the identities of its row and column, which move with
 their lines. Of two facing strokes that disagree, Numbers draws the one with the
 higher `order`. See findings-06-styles.md and findings-03-structure.md.
-
-UPDATES
-2026-11-23  A part is selected or specified, never named, for PYB-307.
-2026-11-20  `edgeComputedFind`, for PYB-291.
-2026-11-17  Written for PYB-266, taking over the rules `_strokes` applied to the
-            archive at save time. Drawing and reading on a table is in
-            `bordersdraw`.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/17"
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field

@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Formula registration: which cells hold a formula, told to the engine twice.
 
@@ -7,23 +8,7 @@ from either is never evaluated. Updating only the first shows the formula in the
 formula bar beside the cell's old value, which is the most misleading state
 available, because the cell looks correct to anyone who clicks it. Measured for
 PYB-42, and recorded in findings-02-formulas.md.
-
-UPDATES
-2026-11-02  A cell is registered in the tile its 128-row by 32-column block names,
-            created when missing, for PYB-276.
-2026-11-02  A created tile is composed from its body, for PYB-276.
-2026-09-22  Split out of the engine module for PYB-113, the tile's type identifier
-            asked of the registry.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/22"
 
 from collections.abc import Mapping
 

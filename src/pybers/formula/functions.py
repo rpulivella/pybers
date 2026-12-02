@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The functions a formula can call, each with its index, name and argument counts.
 
@@ -34,23 +35,7 @@ all of them; only an offered one may be written by name.
 Measured against `tests/measurements/46-formula-rare-functions`, where Numbers
 answers "isn't a valid function name" for each reserved one and where a
 `MAKEARRAY` spill fills three cells with `SPILL`.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-10-11  The function tables are frozendict, not read-only views, for PYB-189.
-2026-09-04  Argument counts added for #44, and the source moved to the
-            Objective-C metadata, which names 22 functions the authoring
-            methods never reached.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/04"
 
 from dataclasses import dataclass
 from enum import StrEnum

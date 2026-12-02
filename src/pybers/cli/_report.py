@@ -1,32 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The lines and parts every command prints with, so the same fact always reads alike.
 
 A line is `label: value`, and a count's noun agrees with it in number.
 See `docs/cli-design.md`.
-
-UPDATES
-2026-11-26  A part's line and a tree node take an optional badge after the name,
-            for PYB-268.
-2026-11-24  `composeOutcome` and `formatSkip`, the outcome of a write and a part it
-            skipped, for PYB-319.
-2026-11-24  A part's line, a line of fields and the blank line between parts, moved
-            from `show`, so every command prints a part alike, for PYB-315.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-03  `formatBadge`, a word set apart by its meaning, for PYB-223.
-2026-11-03  The sheet tree moved to `check`, its one caller, for PYB-223.
-2026-10-27  Written for PYB-260, out of `check`, which `show` shares.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/27"
-
 
 from collections.abc import Iterable, Sequence
 from enum import StrEnum

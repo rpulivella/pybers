@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Where each stored row and column of a table lands after a structural edit.
 
@@ -7,24 +8,7 @@ held which identity, and the model says where each identity is now, so
 comparing the two gives the whole mapping from stored lines to new ones.
 
 Private. Part of the table feature's archive half.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-18  A stored map's methods name their counting, so mypy refuses one where a
-            map counted from one belongs, for PYB-267.
-2026-09-22  The UID map is written here, by creation and by a structural edit alike, for
-            PYB-113.
-2026-09-21  Split out of `_structure` for PYB-17.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/21"
 
 from collections.abc import Sequence
 from dataclasses import dataclass

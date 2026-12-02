@@ -1,22 +1,10 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Restarting a pull request's canceled or failed workflow runs, and nothing else.
 
 GitHub is stood in for at the API boundary, and the restarts recorded.
-
-UPDATES
-2026-10-13  Pull request summaries and check runs are dataclasses, for PYB-204.
-2026-10-05  Written for PYB-153, after a runner outage canceled both checks on PR #167.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/05"
 
 import importlib
 from pathlib import Path

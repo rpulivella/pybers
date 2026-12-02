@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The one renderer every help screen goes through, the root command's and each command's.
 
@@ -6,20 +7,7 @@ Click writes plain help and no argument help at all, so a command is a `PybersCo
 and each argument a `PybersArgument`, and the help reads the same whatever it belongs
 to. A usage line is Click's own, a required argument bare and an optional one in
 brackets, as POSIX writes them. See `docs/cli-design.md`.
-
-UPDATES
-2026-11-24  A span quoted in backticks shows as code without them, for PYB-315.
-2026-11-23  Written for PYB-304.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/23"
 
 import io
 import re

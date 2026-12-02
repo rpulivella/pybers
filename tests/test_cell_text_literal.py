@@ -1,25 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Text Numbers will not interpret: a cell whose Data Format was chosen as Text.
 
 Asserted on the record bytes as well as through the model, because byte 6's `0x80`
 is the whole mechanism and a model that agreed with itself would prove nothing about
 what Numbers reads. See findings-01-values.md.
-
-UPDATES
-2026-10-22  The golden's writes and its comparison moved to the golden builders,
-            for PYB-255.
-2026-09-16  Written for PYB-83.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/16"
 
 from decimal import Decimal
 from pathlib import Path

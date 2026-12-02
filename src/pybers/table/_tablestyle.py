@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A table's lines read from its table style, and written as a variation of its root.
 
@@ -12,23 +13,7 @@ Which stroke each gridline and separator draws with is read from its field's nam
 since Numbers offers no control for one, and a golden confirms it.
 
 Private. Part of the table feature's archive half.
-
-UPDATES
-2026-11-20  A table style carries the box each section shows, read from a table
-            or a theme's preset, for PYB-291.
-2026-11-18  A table's banded rows, read through its style's parents and written as
-            a variation stating what differs from the root, for PYB-267.
-2026-11-17  Written for PYB-266.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/17"
 
 from collections.abc import Mapping
 

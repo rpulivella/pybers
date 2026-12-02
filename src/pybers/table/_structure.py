@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A table's rows and columns added or removed, carried into every archive indexed by one.
 
@@ -11,31 +12,7 @@ calculation engine is re-registered by the table save in `_write`, which knows w
 every formula reads.
 
 Private. The table feature offers `Table.rowAdd` and its siblings.
-
-UPDATES
-2026-11-17  Borders are written from the table's own, after every edit, for
-            PYB-266.
-2026-11-03  Header and footer counts are the model's, moved by the edit and
-            written by the table's save, for PYB-223.
-2026-11-02  A table with no stroke sidecar or layout cache, as a created one is,
-            gains neither from a structural edit, for PYB-276.
-2026-10-29  One `countLineRecords`, mapped or not, for PYB-278.
-2026-09-22  The merge store moves in `_merges`, for PYB-113.
-2026-09-22  Nothing is imported from table creation: the UID map is written by `_lines`,
-            for PYB-113.
-2026-09-22  Archives written through the save's index, for PYB-109.
-2026-09-21  Line maps and borders moved to `_lines` and `_strokes`.
-2026-09-18  Written for PYB-17.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/18"
 
 from collections import Counter
 

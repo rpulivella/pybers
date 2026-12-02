@@ -1,25 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A document's language and region, as the measurements of `95-region-base` record them.
 
 Each `95` measurement is the base with only Language & Region changed in Numbers, and
 `72b-date-time-zones-region` is the earlier English (Italy) document.
-
-UPDATES
-2026-11-03  A preview is a change left unsaved, so `localeSet` takes none, for
-            PYB-223.
-2026-10-28  A region changed, written as Numbers writes it, for PYB-272.
-2026-10-27  Written for PYB-272.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/27"
 
 from pathlib import Path
 

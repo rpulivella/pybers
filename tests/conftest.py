@@ -1,40 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Helpers shared by the tests that read a package rather than the model.
 
 Comparing archive bodies is how the base contract is checked, and reading a
 tile's own offsets is how a claim about what Numbers stored is separated from a
 claim about what pybers decoded. Both had two copies before this module existed.
-
-UPDATES
-2026-11-18  `readOverrides`, the fields a table's style variation states, for
-            PYB-267.
-2026-11-09  `findShownFamily` and `checkFormatChosen`, a read cell's format, for
-            PYB-145.
-2026-11-05  The worker count the parallel suite runs with, for PYB-277.
-2026-11-03  `readRangeValues`, the values a range covers, and `listShownFields`,
-            the fields a command folds onto its lines, for PYB-223.
-2026-10-29  `readPlainText`, a command's output without color or wrapping, for
-            PYB-272.
-2026-10-27  `renderPlain`, a command's output without color, for PYB-260.
-2026-10-22  `--golden-write`, which writes each golden from its builder, for PYB-255.
-2026-10-09  Nested sequences flattened by comprehension unpacking, for PYB-181.
-2026-09-16  `allDocuments` and `findDocumentPath` gathered here for PYB-90, so a
-            test finds a document without knowing whether it is an origin.
-2026-09-08  `dataListBytes` gathered here for #13, so that two golden
-            tests compare pooled lists through one reader.
-2026-09-07  Written for #54, holding what test_merge_covered and
-            test_wide_columns had each defined for themselves.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/07"
 
 import os
 import shutil

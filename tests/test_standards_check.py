@@ -1,30 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The prose gate reads a Markdown line in full, whatever code span it holds.
 
 A code span at the start of a line, blanked to spaces, once made the line read as an
 indented code block, so the whole sentence escaped every check.
-
-UPDATES
-2026-11-23  A preposition whose object is a code span is not stranded, for
-            PYB-307.
-2026-10-26  A split verb warns on a time adverb alone.
-2026-10-21  Every phrase the writing rules added, and a sentence opening on a
-            conjunction or a preamble, each on one line and across a wrap, for
-            PYB-249.
-2026-10-13  Imports `lib/standards.py` rather than loading the command, for
-            PYB-204.
-2026-10-06  Written for PYB-178.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/06"
 
 from pathlib import Path
 

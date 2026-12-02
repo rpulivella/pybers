@@ -1,27 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """A1-style addressing: one cell, a rectangle, a list of rectangles.
 
 The round trips here are the point. This format's characteristic failure is a
 plausible wrong answer rather than an exception, and an off-by-one in the base-26
 conversion or a dropped locking marker both produce a real address that selects the
 wrong cell. Parsing what each type emits and comparing is what catches that.
-
-UPDATES
-2026-11-03  A table selects its cells, `range` removed, for PYB-223.
-2026-10-27  A range names its table as a reference does, and a table refuses
-            a range naming another, for PYB-260.
-2026-09-13  The far end of both axes, found reviewing #67.
-2026-09-01  Written for #9.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/01"
 
 import inspect
 from pathlib import Path

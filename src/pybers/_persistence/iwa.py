@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 IWA files: compressed frames wrapping a stream of length-prefixed archives.
 
@@ -24,26 +25,7 @@ A member that was genuinely edited takes the other path and is rebuilt from its
 archives. Those two paths are chosen by `IWAFile.modified`, which every change
 to a member sets, so an edit cannot reach `originalBytes` and be written back as
 though it had never happened.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-09-22  A replaced archive is returned, for the index to hold, for PYB-109.
-2026-09-21  An archive nothing points at any more is removed, for PYB-17.
-2026-09-14  An archive can be created and added to a member, for PYB-63.
-2026-08-16  Written. Verified against empty-1/2/3.numbers: every archive stream
-            ends exactly on the final byte of its payload.
-2026-09-01  Added the write path for #2: archive stream, framing, and the
-            modified flag that decides between rewriting and replaying.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/08/16"
 
 from dataclasses import dataclass, field, replace
 

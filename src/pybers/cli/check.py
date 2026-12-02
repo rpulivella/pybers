@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 `pybers check FILE`: whether pybers can read a document, what it runs on, and its tree.
 
@@ -7,32 +8,7 @@ the document, not even its file name: its sheets and tables show as their kind a
 size. `--names` adds the document's own names for the person holding it. Exit status 0
 means pybers opened the document, and 1 means it could not, or that the file could not
 be checked.
-
-UPDATES
-2026-11-26  Named styles are counted by kind, and listed by name with `--names`,
-            for PYB-268.
-2026-11-24  Progress shows as a spinner or a bar, for PYB-319.
-2026-11-23  Declared for Click, for PYB-304.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-03  Every check shows the sheets and tables as one tree, each unrecognized
-            cell badged under its table, `--names` naming them, for PYB-223.
-2026-10-27  Report lines and the sheet outline shared with `show`, a size of one
-            row reading `1 row`, for PYB-260.
-2026-10-12  `--output-format json` prints the same facts, and an uninstalled pybers
-            reads unknown, for PYB-187.
-2026-10-12  A part a check could not determine reads unknown, for PYB-190.
-2026-10-11  Type counts arrive as frozendict, for PYB-189.
-2026-10-07  Written for PYB-169.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/07"
 
 from pathlib import Path
 

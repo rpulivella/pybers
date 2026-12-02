@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A line: its width in points, its color, its pattern, cap, join and miter limit.
 
@@ -6,20 +7,7 @@ One value serves a cell's border, a table's gridline and outline, and later a sh
 border and a text outline, since Numbers stores each as the same `TSD.StrokeArchive`.
 A dash is a list of lengths in multiples of the width, as `43-stroke-dashes` and
 `100b-lines` measured. See findings-04-text.md and findings-06-styles.md.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-17  Written for PYB-266.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/17"
 
 import math
 from abc import ABC

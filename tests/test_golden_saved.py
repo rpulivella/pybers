@@ -1,22 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Each cell Numbers changed when it saved a golden, named by what it changed.
 
 A copy edited by pybers stands in for the copy Numbers saves, since what the check
 compares is two files, whoever wrote the second.
-
-UPDATES
-2026-11-10  Written for PYB-145.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/10"
 
 import datetime
 import shutil

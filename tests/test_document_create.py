@@ -1,28 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-A document created from nothing holds only what Numbers needs, and reads back as one
-empty sheet.
+A document created from nothing holds only what Numbers needs, and reads as one sheet.
 
 The floor is the one findings-10-creation.md measured for PYB-261: one preset of each
 kind a person adds, into which Numbers 15.4 inserted a table, text box, shape, line,
 chart, image and SVG on 2 November 2026, and one sheet in the pybers reset.
-
-UPDATES
-2026-11-16  A created theme keys every style Numbers adds on opening one, and its
-            chart text is its own, for PYB-292.
-2026-11-06  Created grays and the sheet's fill are sRGB, for PYB-264.
-2026-11-03  `pybers show` prints a created document in full, for PYB-223.
-2026-11-02  Written for PYB-261.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/02"
 
 import uuid
 from collections import Counter

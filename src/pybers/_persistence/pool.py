@@ -1,7 +1,7 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-One of a table's reference-counted lists, and the one place an entry is keyed,
-claimed and released.
+One of a table's reference-counted lists, where an entry is keyed, claimed and released.
 
 A format, a style, a pooled string, a formula, a control and a rich-text payload
 each sit in a `TST.TableDataList` whose entries carry a refcount of the records
@@ -11,20 +11,7 @@ others must not rewrite all seven, the same aliasing hazard the frozen model clo
 on the read side.
 
 Private. Used by the table and formula features' archive halves.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-10-29  Written for PYB-278, from the string, formula, format and style pools.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/29"
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field

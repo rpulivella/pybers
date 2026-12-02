@@ -1,26 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A table's header rows, header columns and footer rows: read, set, moved and saved.
 
 `40-table-bands` maxes every band of `Table 1`, five of each on 19 rows by 11
 columns. `20-formula-shapes` holds `Table 2`, ten rows by five columns with one
 stored cell at `A1`, and no header or footer.
-
-UPDATES
-2026-11-19  Every section a cell lies in, for PYB-301.
-2026-11-05  At least one row and one column stay outside the headers, as the
-            maintainer confirmed in Numbers, for PYB-223.
-2026-11-03  Written for PYB-223.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/03"
 
 from pathlib import Path
 

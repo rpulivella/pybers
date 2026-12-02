@@ -1,24 +1,8 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A cell value read from text: inferred from the text, or read as the kind named.
-
-UPDATES
-2026-10-22  A currency amount reads and prints, for PYB-220.
-2026-10-20  A boolean, a date and a duration read from text, and each value written
-            as the text it reads back from, for PYB-144.
-2026-10-20  A kind no parser reads is one Numbers stores but text cannot name, for
-            PYB-144.
-2026-10-20  Written for PYB-217.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/20"
 
 import datetime
 from decimal import Decimal

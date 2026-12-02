@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 pybers JSON form schema
 
@@ -6,20 +8,7 @@ Generate the JSON Schema of pybers' JSON form from the model and write it to
 src/pybers/interchange/schema.json, reporting whether it changed. A changed schema
 is a new version of the form, so `jsonFormVersion` moves with it, as
 `docs/decisions.md` records. `test_json_form_schema` fails until this has run.
-
-UPDATES
-2026-12-01  `--help` prints the tool's use and writes nothing, for PYB-268.
-2026-10-24  Written for PYB-259.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/10/24"
 
 import argparse
 

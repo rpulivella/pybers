@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """A sheet holds tables, and a document is a list of sheets.
 
 `Document` is the only handle a caller ever holds. It is what `pybers.open` returns,
@@ -19,77 +20,7 @@ learn by being wrong:
   carries a `Table 1` on each of two sheets, which is why `Document.table` refuses a
   name two sheets share. Sheet names carry no such enforcement at all, so a duplicate
   is handled rather than assumed away.
-
-UPDATES
-2026-11-30  `paragraphStyleRemove` and `characterStyleRemove`, for PYB-268.
-2026-11-30  Update and Rename for both kinds of named style, for PYB-268.
-2026-12-01  A bold flag guessed from a font's weight takes the one the document
-            already states beside that font, for PYB-268.
-2026-12-01  `dependentsFind`, every part relying on a named style or a font, which
-            a removal's refusal reads, for PYB-268.
-2026-12-01  A style name several styles carry is refused, for PYB-268.
-2026-12-01  `paragraphStyleAdd` takes its source style as `source`, for PYB-268.
-2026-11-30  `paragraphStyleAdd` and `characterStyleAdd`, for PYB-268.
-2026-11-26  `styles` holds the named paragraph and character styles, for PYB-268.
-2026-11-24  `save` takes `onProgress`, and a skipped cell is a `PartSkip`, for
-            PYB-319.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-19  `cellStyleUpdate` and `cellStylePropertyRemove` change part of a cell's
-            style, sharing `cellSet`'s write, for PYB-290.
-2026-11-19  `cellSet` writes through `_cellsWrite`, which composes each cell's style,
-            for PYB-290.
-2026-11-18  `tableFind` takes find's verb, for PYB-301.
-2026-11-18  A refusal lists names as reference text, quoted verbatim, for PYB-267.
-2026-11-17  `cellBordersSet`, borders drawn at a position of one block, for
-            PYB-266.
-2026-11-12  `cellSet` sets a cell style, its whole box, for PYB-265.
-2026-11-10  `cellSet` sets a value, a format or both, a part not given left as it
-            was, for PYB-145.
-2026-11-03  `select` on a document and a sheet, and every lookup by name a typed
-            call into the one resolver, replacing `partSelect`, `Document.cell`
-            and `Sheet.cell`, and `cellSet` writing every cell a selector
-            matches, for PYB-223.
-2026-10-28  `localeSet`, a change of language and region, for PYB-272.
-2026-10-27  `localeIdentifier`, the language and region a document shows its
-            values in, for PYB-272.
-2026-10-27  `partSelect`, the sheet, table, range or cell a selector selects, and
-            every refusal listing names quoting each, for PYB-260.
-2026-10-24  The unread `graphicalObjects` scaffold removed, and the table naming
-            rule a function the JSON form shares, and `_ownersLink` the one
-            linking the reader and the JSON form share, for PYB-259.
-2026-10-22  `Sheet.tableIdentities`, the names a formula on one sheet uses,
-            replacing `Document.tableIdentities`, for PYB-255.
-2026-10-22  A document reads its locale's currency symbols and placement, for
-            PYB-220.
-2026-10-20  A document carries the time zone an aware `datetime` is written in, for
-            PYB-144.
-2026-10-20  `cellSet` writes one cell by its reference, growing the table when asked
-            and reporting the change, for PYB-217.
-2026-10-20  A document and a sheet each reach a cell by a reference naming its
-            table, walking down the owners, for PYB-217.
-2026-10-11  Table identities are returned as a frozendict, for PYB-189.
-2026-09-14  A sheet or a table is added, and each knows the archive it was read
-            from, for PYB-63.
-2026-09-08  Every reference in the document walked in one call, and a table
-            reached by the identity a formula names it by, for #13.
-2026-09-08  Moved into `pybers.document` for #58, out of `pybers.model`.
-2026-09-08  The identity each table is named by in a formula, for #45.
-2026-09-02  Save states what happens to a dependent formula, for #25.
-2026-09-02  The whole-document cell iteration, for #14.
-2026-09-02  Reaching a sheet or a table by name or by position, for #14.
-2026-09-01  Document carries the package it was read from, and gained save, for #2.
-2026-08-12  Initial scaffold.
 """
-
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/02"
 
 import datetime
 from collections import Counter

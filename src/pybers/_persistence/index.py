@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Every archive in a package, addressable by the identifier a reference carries.
 
@@ -13,31 +14,7 @@ root, and read a pooled data list, and neither owns those.
 **A reference carries an identifier and nothing else.** There is no hint of which
 member of which file holds the target, so resolving one means having the whole
 package indexed up front, which is why the index is built eagerly and in full.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-02  A UUID's four words assigned here, for PYB-276.
-2026-10-28  `findRootIdentifier`, so a save can write the root, for PYB-272.
-2026-09-22  A random UUID is generated here, where both creators find it, for PYB-113.
-2026-09-22  Type identifiers are asked of the registry by class, for PYB-113.
-2026-09-22  Every write, addition and removal within one save passes through the
-            index, which hands out one parsed message per archive, for PYB-109.
-2026-09-22  The origin offset and the type identifiers moved to the modules that
-            own them, for PYB-109.
-2026-09-18  A UUID's value read and assigned here, for PYB-17.
-2026-09-08  Moved into the persistence layer for #58. It was `pybers.archives`,
-            which put the word back at the top level after PYB-2 had retired it.
-2026-09-08  Split out of `pybers.document._read` for #45, unchanged.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/08"
 
 import uuid
 

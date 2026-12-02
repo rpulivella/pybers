@@ -1,22 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A stroke read from every document pybers holds, composed back, and refused when invalid.
 
 Measured against `100b-lines` for the cell border presets and `38-text-outline-shadow`
 for the brush strokes, which the text-outline menu offers and the cell menu does not.
-
-UPDATES
-2026-11-17  Written for PYB-266.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/17"
 
 from collections.abc import Iterator
 from decimal import Decimal

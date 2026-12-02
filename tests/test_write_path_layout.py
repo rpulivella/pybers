@@ -1,24 +1,12 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Every concern of the write path sits in one module of its own, checked from source.
 
 A module growing past its limit, or a writer reaching past the one entry point it
 is given, reads correctly and saves correctly, so no behavioral test notices. These
 read the source instead.
-
-UPDATES
-2026-10-09  Nested sequences flattened by comprehension unpacking, for PYB-181.
-2026-09-22  Written for PYB-113.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/22"
 
 import ast
 from pathlib import Path

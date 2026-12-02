@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The standards checks, which `standards_check` and the preflight both run.
 
@@ -46,89 +47,7 @@ src/pybers/protos/ is the schema dump it came from. Neither is authored here and
 neither may be hand-edited, so a finding in either is noise by construction.
 
 Runs on the repository's venv, which holds rich.
-
-UPDATES
-2026-11-23  A preposition whose object is a code span is not stranded, for
-            PYB-307.
-2026-10-26  The split-verb check warns on a time adverb alone.
-2026-10-26  The exemption for `standards-check.py`, which no longer exists, removed.
-2026-10-21  Comments come from the tokenizer, so a `#` inside a string is not
-            read as one, for PYB-249.
-2026-10-21  Fails the phrases the writing rules added, and a sentence opening
-            on a conjunction or a preamble, for PYB-249.
-2026-10-13  Moved here from `scripts/standards-check.py`, for PYB-204.
-2026-10-13  Typed strictly, since mypy reaches this file now that its name
-            imports, for PYB-204.
-2026-10-13  The checks moved here from `standards-check.py`, which keeps only its
-            command line, so a test and the preflight import them, for PYB-204.
-2026-10-06  A line opening with a code span is checked, for PYB-178.
-2026-09-28  The body snapshot is skipped, for PYB-134.
-2026-09-14  `.github` and `tools` are in the default scope.
-2026-09-01  Fixed a hole in the banned-phrase check that had been open since the
-            list was written: every separator was a literal space, so a phrase a
-            line wrap fell inside matched nothing at all. This repository wraps
-            prose near 88 columns, which makes that roughly a coin flip on every
-            occurrence rather than a rare case. Found by the gate passing a body
-            containing "worth stating plainly" wrapped after "worth", and proved
-            by the same phrase failing on one line and passing across two. All
-            separators now match any whitespace run, and a new entry must follow
-            suit. notJustRe already did, which is why it was never affected. No
-            existing file was hiding one, so the fix closed the hole with no
-            cleanup behind it.
-2026-08-31  Added checkHardBreak. A markdown line ending in two or more spaces
-            renders as a forced <br>, so it silently changes how a paragraph
-            reflows, and the cause is invisible in the source. This repository
-            hard-wraps its prose for line-based diffs, which makes the hazard
-            routine rather than exotic: every paragraph line is a candidate.
-            Runs against the RAW text rather than a prose view, because blanking
-            a code fence replaces it with spaces and every blanked line would
-            otherwise report as a finding. A LOCAL check with no upstream, so
-            expect it to diverge.
-2026-08-27  Added extractConsoleProse, a SECOND view of a Python file.
-            extractPythonProse blanks string literals wholesale, which is right
-            for docstrings and comments and hid a whole category of prose:
-            console output is read by a person and is subject to the same
-            rules. Measured rather than theorized, scripts/ticket.py carried
-            thirty em dashes and the gate saw eighteen, the other twelve being
-            console strings.
-
-            Only literals passed to a printing call are taken, because a path, a
-            URL, an API field name and a regex are all string literals and none
-            of them is prose. The two views are OVERLAID rather than
-            concatenated: both are the source with other regions blanked, so
-            they are the same length and merge character by character.
-            Concatenating doubled the file and made every line number from the
-            second view wrong by the length of the first.
-2026-08-27  Removed a Python house-style half that had no business here. The
-            first version of this file also checked camelCase, module headers,
-            pathlib, f-strings and error handling. All of that is code linting,
-            it duplicates ruff and mypy, and it made a writing gate answer
-            for matters unrelated to writing. What survived is the one
-            docstring rule that is genuinely about prose: no Args/Returns
-            sections. NOTE, because removing this leaves a real gap: ruff and
-            mypy are configured in pyproject.toml as exclude stanzas ONLY, with
-            no rule selection, and neither is installed. Nothing lints this code
-            today. That is a ticket, not a reason to widen this script.
-2026-08-27  First version, porting the prose checks from that upstream.
-
-            TWO DIVERGENCES from upstream, both deliberate:
-              - EM DASHES FAIL, and the ceiling is zero. The global writing
-                rules ban them outright, calling for a comma, parentheses or a
-                new sentence. Upstream allows two per file as a density warning.
-                The rule here is absolute, so the check is too.
-              - The banned-phrase list is this developer's GLOBAL list rather
-                than the site's positioning bans. The site polices claims the
-                site makes; nothing here makes them.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/08/27"
 
 import argparse
 import ast

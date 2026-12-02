@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Pull Request Preflight Check
 
@@ -25,27 +27,8 @@ before a commit and fails here twice over: a preflight runs when the tree is
 clean, so it would examine nothing and pass, and a clone of a single branch has
 no base for a diff. Needing neither is why this runs unchanged in CI on a
 default shallow checkout.
-
-UPDATES
-2026-11-05  The pytest gate measures coverage, and every gate reports its seconds, for
-            PYB-277.
-2026-10-14  Moved here from `scripts/pr-preflight-check.py`, and run as a module,
-            for PYB-204.
-2026-10-13  Imports every gate's tool and the standards checks at the top, and
-            takes the repository root from `lib/shared.py`, for PYB-204.
-2026-09-02  Written for #3. Repository-wide from the start; an early
-            branch-scoped draft needed a git base that a shallow CI
-            checkout does not carry.
 """
-from __future__ import annotations
 
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/02"
 __usage__ = ".venv/bin/python3 -m tools.workflow.preflight [--gate NAME ...]"
 
 import argparse

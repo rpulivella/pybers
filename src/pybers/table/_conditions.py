@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 Conditional highlighting carried through rows and columns added or removed.
 
@@ -21,26 +22,7 @@ coordinates of the formula node it indexes.
 
 Private. Reached from the structural pass in `_structure` and the tile pass in
 `_edits`.
-
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-10-29  Rule counts walk the rows through `StoredTiles`, for PYB-278.
-2026-09-24  A rule is rebuilt from the conditions its cell holds after a move,
-            for PYB-18.
-2026-09-22  The tile pass that reaches this is named `_edits`, for PYB-113.
-2026-09-22  Archives written through the save's index, for PYB-109.
-2026-09-21  Rules mapped by the formula machinery rather than a copy of it.
-2026-09-21  Written for PYB-17.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/21"
 
 from collections import Counter
 from collections.abc import Sequence

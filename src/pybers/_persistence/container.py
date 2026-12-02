@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 The `.numbers` document container: a zip of IWA members and supporting files.
 
@@ -18,26 +19,7 @@ down. There, an unknown value raises, because handling it would mean shipping an
 untestable decoder. Here, the variation costs one field to carry and nothing to
 support, and a reader that carries it survives a file this developer has not
 seen yet. Record what varies; refuse what cannot be verified.
-
-UPDATES
-2026-11-24  Reading and writing a package report each member, for PYB-319.
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-02  A member's zip header composed as Numbers writes one, for PYB-261.
-2026-10-07  A directory, an unreadable file and a zip holding no IWA member are
-            refused by name, for PYB-169.
-2026-09-14  A package can gain an IWA member, and be restored after a failed
-            save, for PYB-63.
-2026-08-16  Written. Round-trips empty-1/2/3.numbers byte for byte.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/08/16"
 
 import zipfile
 from dataclasses import dataclass, field, replace

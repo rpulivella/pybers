@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 pybers ticket tool
 
@@ -28,74 +30,8 @@ Usage:
     .venv/bin/python3 -m tools.workflow.ticket list --status Todo
 
 Runs on the repository's venv.
-
-UPDATES
-2026-10-23  `--preview` names what was `--dry-run`, as the command-line design does,
-            for PYB-156.
-2026-10-15  `start` no longer touches the session dashboard, for PYB-156.
-2026-10-14  `start` puts the ticket in focus on the dashboard, for PYB-211.
-2026-10-14  Moved here from `scripts/ticket.py`, and run as a module, for PYB-204.
-2026-10-13  The GitHub client moved to `lib/github.py` and the comment commands to
-            `lib/github_commands.py`, leaving this file its own commands, for
-            PYB-204.
-2026-10-13  `lib/github_body.py` is a lazy import at the top rather than an import in
-            each function that formats a body, for PYB-204.
-2026-10-13  Posting a comment takes the reference it names, so `pr.py` shares
-            every comment command rather than copying them, for PYB-204.
-2026-09-25  Bodies are formatted by `github_body` on the way out and marked for editing
-            on the way back, replacing the unwrapper, for PYB-134.
-2026-09-24  A comment and a wholly italic line keep their own lines, found on
-            PR #133, where both were joined onto the line below.
-2026-09-14  A bold label keeps its own line, and a title carrying square
-            brackets prints as filed rather than being eaten by rich.
-2026-08-27  Set projectNumber to the real board (3), and corrected the 404 story, which
-            had been carried in from an early revision of the upstream notes and was
-            wrong. A later revision corrected it and the upstream tooling carries that
-            correction; this repo did not. An expired or revoked token is 401, not 404.
-            What answers 404 on a private repository is a VALID token lacking `repo`
-            scope, or a wrong owner/name, so the old wording sent a reader hunting a
-            dead credential when the fault was a scope or a typo. requestJson now adds a
-            404 hint stating the two real causes. Also fixed an indentation bug in
-            `edit --dry-run`: the body preview sat OUTSIDE its `if body is not None`
-            guard, so `edit --title X --dry-run` printed a bare `None`. Introduced
-            here while applying the markup fix; the predecessor never had it.
-2026-08-17  Fixed two credential bugs. readTokenFromSecretsFile returned the first line
-            matching GITHUB_TOKEN *or* GH_TOKEN, so a stale GH_TOKEN above the real one
-            silently decided the identity; GITHUB_TOKEN now wins by name, and two
-            different values refuse rather than picking. resolveToken tested the
-            environment variable for truth before stripping it, so a whitespace-only
-            value sent `Authorization: Bearer `, it now strips first and raises on
-            set-but-empty rather than falling through to another source.
-2026-08-17  `edit` now reads the ticket back and compares body, title and label against
-            what was sent. `edit` replaces the WHOLE body and GitHub has no conflict
-            detection, so a revision drafted against a copy exported minutes earlier
-            silently discarded whatever changed in the meantime. This cannot prevent a
-            lost update; it makes one visible immediately, and it is what makes
-            deleting the local draft safe.
-2026-08-16  Added GitHubHttpError so requestJson carries the HTTP status as a number.
-            pr.py's unpushed-branch guard was recovering it by searching the message
-            for "404", which reported an expired token as an unpushed branch: a
-            private repository answers 404, not 403, to a credential that cannot see
-            it. A RuntimeError subclass, so every existing handler keeps working.
-2026-08-13  Split `export-as-source` out of `show`. Displaying and round-tripping are
-            separate actions: `show` renders through rich and may reformat freely,
-            `export-as-source` emits bytes and must never transform any. Named for what
-            each returns, not for the verb, because both of them read. /ticket-edit was
-            reading the rendered view and writing part of it back, silently reflowing
-            bodies.
-2026-08-13  Removed the system-keyring fallback from resolveToken. `gh` can hold several
-            accounts at once, so the keyring was a silent path to the wrong identity. A
-            missing token now fails loudly.
-2026-08-12  Adapted from the author's existing tooling. projectNumber is a placeholder
-            until the pybers GitHub repo and Project board exist.
 """
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/08/12"
+
 __usage__ = ".venv/bin/python3 -m tools.workflow.ticket <command> [options]"
 
 import argparse

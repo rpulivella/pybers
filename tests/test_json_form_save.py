@@ -1,22 +1,11 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
-A document read from its JSON form saves as a created document holding what the form
-describes, or is refused, stating what pybers cannot create.
+A document read from its JSON form saves as a created document, or is refused.
 
-UPDATES
-2026-11-23  Every message composed by its shape's composer, for PYB-307.
-2026-11-12  A cell's style is kept through its JSON form and a save, for PYB-265.
-2026-11-03  Written for PYB-261.
+The created document holds what the form describes, and a refusal states what pybers
+cannot create.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/11/03"
 
 from decimal import Decimal
 from pathlib import Path

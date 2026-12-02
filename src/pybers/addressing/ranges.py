@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """A rectangle of cells, and a list of rectangles addressed at once.
 
 Split from `pybers.addressing.reference` because only a range has to represent the
@@ -11,31 +12,7 @@ absence.
 rows 1 through 1048576 would compare equal to a bounded range that happens to span
 the same cells, and the two mean different things: one follows the table as it
 grows and the other does not.
-
-UPDATES
-2026-12-01  A selection may match a named style, for PYB-268.
-2026-11-20  `formatEndpoint` writes the text a range parses back, for PYB-309.
-2026-11-19  `resolve` fills a range's unbounded axes, as `slice.indices` does, for
-            PYB-301.
-2026-11-18  A range prints its table through `addressing.text`, for PYB-267.
-2026-11-03  `SelectionMatch`, one thing a selector matches, for PYB-223.
-2026-10-27  A range names its table when its context needs one, as a reference
-            does, for PYB-260.
-2026-10-19  `CellRangeLike`, what a call accepts for a range, for PYB-217.
-2026-10-13  A range in the file marks an unbounded axis with a sentinel, for PYB-139.
-2026-09-13  A range endpoint past the last row is refused, for #67.
-2026-09-08  Moved into `pybers.addressing` for #58, unchanged.
-2026-09-01  Written for #9.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/01"
 
 import re
 from collections.abc import Iterator

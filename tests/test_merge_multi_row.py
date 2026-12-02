@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
 """\
 A merge that spans more than one row, which no document held until now.
 
@@ -10,19 +11,7 @@ twenty-seven vertical merges in a single table.
 address, carrying a two-row merge at `A2:A3`, a two-by-two at `C2:D3` and a
 three-row at `F2:F4`. Each was made over cells that already held their labels,
 so the fixture also records what Numbers does with the content it swallows.
-
-UPDATES
-2026-09-07  Written for #54.
 """
-from __future__ import annotations
-
-__author__ = "Richard P Ulivella"
-__copyright__ = "Copyright 2026 Richard P Ulivella"
-__license__ = "Apache-2.0"
-__version__ = "0.1.0"
-__email__ = "pybers@richardulivella.com"
-__status__ = "Development"
-__date__ = "2026/09/07"
 
 from pathlib import Path
 
