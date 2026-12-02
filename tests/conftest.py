@@ -299,7 +299,7 @@ def readRecordedColumns(path: Path, row: int) -> set[int]:
 def pytest_xdist_auto_num_workers(config: pytest.Config) -> int:
     """Use every core on CI, and leave one free elsewhere."""
     cores = os.process_cpu_count() or 1
-    return cores if os.environ.get("CI") == "true" else max(2, cores - 1)
+    return max(2, cores if os.environ.get("CI") == "true" else cores - 1)
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

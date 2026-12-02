@@ -28,6 +28,18 @@ from tools.local.lib.readiness import coverageNoticeTitle
 def testWorkersLeaveOneCoreFreeAndNeverFallBelowTwo(
     monkeypatch: pytest.MonkeyPatch, cores: int | None, workers: int,
 ) -> None:
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.setattr("os.process_cpu_count", lambda: cores)
+    assert pytest_xdist_auto_num_workers(SimpleNamespace()) == workers  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("cores", "workers"), [(4, 4), (2, 2), (1, 2), (None, 2)],
+)
+def testWorkersOnCiUseEveryCoreAndNeverFallBelowTwo(
+    monkeypatch: pytest.MonkeyPatch, cores: int | None, workers: int,
+) -> None:
+    monkeypatch.setenv("CI", "true")
     monkeypatch.setattr("os.process_cpu_count", lambda: cores)
     assert pytest_xdist_auto_num_workers(SimpleNamespace()) == workers  # type: ignore[arg-type]
 
