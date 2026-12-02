@@ -41,6 +41,7 @@ from .._persistence.metadata import PackageRegistry
 from ..addressing.reference import originOffset
 from ..errors import WriteError, composeFault, nothingWritten
 from ..formula._dependencies import resolveFormulaDependencies
+from ..style.typography import ParagraphStyleApplied
 from ._borders import writeTableBorders
 from ._cellstyles import writeSectionCellStyles
 from ._create import createTables
@@ -121,9 +122,10 @@ class TableSave:
 
     def storageUpdate(self, source: Path) -> None:
         """Describe every saved cell by its record, once the package is on disk."""
+        read: dict[int, ParagraphStyleApplied] = {}
         for table, reference in self.saved:
             tableInfo = self.index.resolve(reference, tst.TableInfoArchive)
-            updateCellStorage(self.index, tableInfo, table, source)
+            updateCellStorage(self.index, tableInfo, table, source, read)
 
     def tableWrite(self, table: Table, reference: tsp.Reference) -> None:
         """Write one table back into its archives and tell the engine what moved."""

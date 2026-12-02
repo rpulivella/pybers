@@ -19,6 +19,7 @@ from pybers.currency import CurrencyAmount
 from pybers.format.controls import CellControl
 from pybers.format.formats import CellFormat, CellFormatFamily
 from pybers.style.cells import CellStyle
+from pybers.style.typography import ParagraphStyleApplied
 
 if TYPE_CHECKING:
     from pybers.table.cell import CellValue
@@ -64,6 +65,7 @@ class CellStorage:
     presentation: CellPresentation
     unrecognizedTypeCode: int | None = None
     cellStyle: CellStyle | None = None
+    paragraphStyle: ParagraphStyleApplied | None = None
 
 
 emptyStorage: CellStorage = CellStorage(CellKind.EMPTY, CellPresentation(None))

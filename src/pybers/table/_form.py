@@ -28,6 +28,7 @@ from pybers.interchange._leaves import JsonFormError, composeFormRefusal
 from pybers.interchange._tree import jsonFormReadOnly
 from pybers.style.cells import CellStyle
 from pybers.style.strokes import Stroke
+from pybers.style.typography import ParagraphStyleApplied
 from pybers.table.borders import (
     BorderEdge,
     CellBorders,
@@ -66,6 +67,7 @@ class CellForm:
     cellStyleComputed: CellStyle | None = field(
         default=None, metadata={jsonFormReadOnly: True}
     )
+    paragraphStyle: ParagraphStyleApplied | None = None
     borders: CellBorders = CellBorders()
     unrecognizedTypeCode: int | None = None
     formula: Formula | WITHHELD | None = WITHHELD
@@ -120,6 +122,7 @@ def buildCellForm(cell: Cell) -> CellForm:
         cellStyleComputed=(
             None if cell.table is None else cell.table.cellStyleComputed(cell.address)
         ),
+        paragraphStyle=cell.paragraphStyle,
         borders=cell.borders,
         unrecognizedTypeCode=cell.unrecognizedTypeCode, formula=formula,
     )
@@ -208,7 +211,8 @@ def addCell(table: Table, form: CellForm, path: str) -> None:
             path, f"does not read: {str(exc).removesuffix('.')}"
         ) from exc
     cell._stored = CellStorage(
-        form.kind, form.presentation, form.unrecognizedTypeCode, form.cellStyle
+        form.kind, form.presentation, form.unrecognizedTypeCode, form.cellStyle,
+        form.paragraphStyle,
     )
     cell._value = form.value
     cell._storedValue = form.value
@@ -217,6 +221,8 @@ def addCell(table: Table, form: CellForm, path: str) -> None:
     cell._formatAsked = stated if isinstance(stated, CellFormatBase) else None
     if form.cellStyle is not None:
         cell._cellStyleAsked = form.cellStyle
+    if form.paragraphStyle is not None:
+        cell._paragraphStyleAsked = form.paragraphStyle
 
 
 def assignFormulas(table: Table, form: TableForm, path: str) -> None:

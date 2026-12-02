@@ -66,6 +66,17 @@ def formatCellStyle(cellStyle: pybers.CellStyle | None) -> str:
     return shown or "none"
 
 
+def formatParagraphStyle(applied: pybers.ParagraphStyleApplied | None) -> str:
+    """Return a cell's paragraph style as `pybers set --paragraph-style` reads it."""
+    if applied is None:
+        return "none"
+    # Read only for a font, since reading the typefaces takes a moment.
+    font = applied.variation is not None and applied.variation.font is not None
+    return pybers.formatParagraphStyleApplied(
+        applied, readShownTypefaces() if font else None
+    )
+
+
 def formatFormat(cellFormat: pybers.CellFormat | pybers.UNDETERMINED | None) -> str:
     """Return a format as its text form, which `pybers set --cell-format` reads."""
     return "none" if cellFormat is None else pybers.formatCellFormat(cellFormat)
@@ -94,6 +105,9 @@ def formatCell(cell: pybers.Cell, indent: int = 0) -> Group:
         ),
         formatFields(inner, ("Cell style", formatCellStyle(cell.cellStyle))),
         formatFields(inner, ("Cell style computed", formatCellStyle(computed))),
+        formatFields(
+            inner, ("Paragraph style", formatParagraphStyle(cell.paragraphStyle))
+        ),
         formatFields(inner, ("Borders", pybers.formatCellBorders(cell) or "none")),
         formatFields(
             inner,

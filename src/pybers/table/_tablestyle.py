@@ -28,11 +28,17 @@ from pybers._persistence.metadata import PackageRegistry
 from pybers.absence import MIXED
 from pybers.color._archive import composeColor
 from pybers.color.colors import Color
-from pybers.style._read import readFill, readStroke
+from pybers.style._read import readAppliedParagraphStyle, readFill, readStroke
 from pybers.style._write import addStyles, composeStroke
 from pybers.style.cells import CellStyle
+from pybers.style.typography import ParagraphStyleApplied
 from pybers.table._cellstyles import readSectionCellStyles
-from pybers.table.tablestyle import TableBand, TableLine, TableStyle, blankTableStyle
+from pybers.table.tablestyle import (
+    TableBand,
+    TableLine,
+    TableStyle,
+    blankTableStyle,
+)
 
 # Each line's visibility, None where no control hides it, and the stroke fields it
 # draws with, the outline one per band.
@@ -66,6 +72,28 @@ lineFields: frozendict[str, tuple[str | None, tuple[str, ...]]] = frozendict({
         "table_body_vertical_border_stroke",
     )),
 })
+
+
+# The model slot holding each section's paragraph style, by its `TableStyle` field.
+sectionTextSlots: frozendict[str, str] = frozendict({
+    "bodyParagraphStyle": "body_text_style",
+    "headerRowsParagraphStyle": "header_row_text_style",
+    "headerColumnsParagraphStyle": "header_column_text_style",
+    "footerRowsParagraphStyle": "footer_row_text_style",
+})
+
+
+def readSectionParagraphStyles(
+    index: ArchiveIndex, holder: tst.TableModelArchive | tst.TableStyleNetworkArchive,
+    read: dict[int, ParagraphStyleApplied],
+) -> dict[str, ParagraphStyleApplied]:
+    """Return the paragraph style each section's cells follow, by `TableStyle` field."""
+    return {
+        field: readAppliedParagraphStyle(
+            index, int(getattr(holder, slot).identifier), read
+        )
+        for field, slot in sectionTextSlots.items()
+    }
 
 
 def readStyleChain(
@@ -118,9 +146,9 @@ def readTableBand(chain: list[tst.TableStyleArchive]) -> TableBand:
 
 def composeReadTableStyle(
     chain: list[tst.TableStyleArchive], boxes: Mapping[str, CellStyle],
-    title: bool, outlineTitle: bool,
+    texts: Mapping[str, ParagraphStyleApplied], title: bool, outlineTitle: bool,
 ) -> TableStyle:
-    """Return a table style from its resolved chain and the box each section shows."""
+    """Return a table style from its resolved chain and what each section shows."""
     return TableStyle(
         **{field: readTableLine(chain, field) for field in lineFields},
         tableTitle=title,
@@ -130,13 +158,22 @@ def composeReadTableStyle(
         headerRowsCellStyle=boxes["headerRowsCellStyle"],
         headerColumnsCellStyle=boxes["headerColumnsCellStyle"],
         footerRowsCellStyle=boxes["footerRowsCellStyle"],
+        bodyParagraphStyle=texts["bodyParagraphStyle"],
+        headerRowsParagraphStyle=texts["headerRowsParagraphStyle"],
+        headerColumnsParagraphStyle=texts["headerColumnsParagraphStyle"],
+        footerRowsParagraphStyle=texts["footerRowsParagraphStyle"],
     )
 
 
-def readTableStyle(index: ArchiveIndex, model: tst.TableModelArchive) -> TableStyle:
-    """Return a table's lines, band and section boxes, each resolved through parents."""
+def readTableStyle(
+    index: ArchiveIndex, model: tst.TableModelArchive,
+    read: dict[int, ParagraphStyleApplied] | None = None,
+) -> TableStyle:
+    """Return a table's lines, band and section styles, each resolved through parents.
+    """
     return composeReadTableStyle(
         readStyleChain(index, model.table_style), readSectionCellStyles(index, model),
+        readSectionParagraphStyles(index, model, {} if read is None else read),
         model.table_name_enabled, model.table_name_border_enabled,
     )
 
@@ -204,7 +241,8 @@ def readThemeTableStyle(
     """Return the table style a theme's table preset gives a table it creates."""
     return composeReadTableStyle(
         readStyleChain(index, network.table_style),
-        readSectionCellStyles(index, network), False, False,
+        readSectionCellStyles(index, network),
+        readSectionParagraphStyles(index, network, {}), False, False,
     )
 
 

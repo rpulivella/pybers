@@ -32,6 +32,7 @@ from pybers.formula.nodes import Formula
 from pybers.formula.parse import parseFormula
 from pybers.status import PartSkip
 from pybers.style.cells import CellStyle, findOverrides
+from pybers.style.typography import ParagraphStyleApplied
 from pybers.table.borders import CellBorders
 from pybers.table.kinds import (
     CellKind,
@@ -188,6 +189,8 @@ class CellChange:
     controlAfter: CellControl | None
     cellStyleBefore: CellStyle | None = None
     cellStyleAfter: CellStyle | None = None
+    paragraphStyleBefore: ParagraphStyleApplied | None = None
+    paragraphStyleAfter: ParagraphStyleApplied | None = None
     bordersBefore: CellBorders = CellBorders()
     bordersAfter: CellBorders = CellBorders()
     rowsAdded: int = 0
@@ -202,6 +205,7 @@ class CellChange:
             or self.formatBefore != self.formatAfter
             or self.controlBefore != self.controlAfter
             or self.cellStyleBefore != self.cellStyleAfter
+            or self.paragraphStyleBefore != self.paragraphStyleAfter
             or self.bordersBefore != self.bordersAfter
             or not isSameValue(self.valueBefore, self.valueAfter)
         )
@@ -244,6 +248,10 @@ class Cell:
     )
     # The cell style an edit asked the next save to write, None to remove the box's.
     _cellStyleAsked: CellStyle | None | UNCHANGED = field(
+        default=UNCHANGED, repr=False, compare=False, kw_only=True
+    )
+    # The paragraph style an edit asked the next save to write, None to remove it.
+    _paragraphStyleAsked: ParagraphStyleApplied | None | UNCHANGED = field(
         default=UNCHANGED, repr=False, compare=False, kw_only=True
     )
     # The value that record holds, so an edit since is told from it.
@@ -411,8 +419,11 @@ class Cell:
         """Report whether a save must store a record for this cell, for a style too."""
         return (
             self.formula is not None or self.value is not None
-            or self._formatAsked is not None or self._cellStyleAsked is not None
-            and self._cellStyleAsked is not UNCHANGED
+            or self._formatAsked is not None
+            or any(
+                asked is not None and asked is not UNCHANGED
+                for asked in (self._cellStyleAsked, self._paragraphStyleAsked)
+            )
         )
 
     def _formatChosenCheck(self) -> bool:
@@ -480,6 +491,22 @@ class Cell:
         wanted = findOverrides(cellStyle, inherited)
         if wanted != findOverrides(self.cellStyle, inherited):
             self._cellStyleAsked = wanted
+
+    @property
+    def paragraphStyle(self) -> ParagraphStyleApplied | None:
+        """Return the named paragraph style this cell follows and its variation.
+
+        None where the cell follows its section's, as Numbers stores a cell whose
+        horizontal alignment is left to Automatic.
+        """
+        if self._paragraphStyleAsked is not UNCHANGED:
+            return self._paragraphStyleAsked
+        return self._stored.paragraphStyle
+
+    def _paragraphStyleRequest(self, applied: ParagraphStyleApplied | None) -> None:
+        """Ask the next save to give this cell a paragraph style, unless it has it."""
+        if applied != self.paragraphStyle:
+            self._paragraphStyleAsked = applied
 
     @property
     def borders(self) -> CellBorders:

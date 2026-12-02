@@ -70,7 +70,11 @@ def testADocumentShowsItsLocaleThenEachSheetInFullThenItsNamedStyles() -> None:
         "  Table: Sheet 1::Table 1  12 rows × 8 columns  26 cells",
     ]
     assert "▌Named styles" in result.stdout.splitlines()
-    assert len(findLines(result, "Paragraph style")) == len(styles.paragraphStyles)
+    named = [
+        each for each in findLines(result, "Paragraph style")
+        if each.startswith("Paragraph style: @paragraph-style::")
+    ]
+    assert len(named) == len(styles.paragraphStyles)
     assert len(findLines(result, "Character style")) == len(styles.characterStyles)
     assert findLines(result, "Sheet") == [
         "Sheet: Sheet 1  2 tables", "Sheet: Sheet 2  1 table",
@@ -91,6 +95,7 @@ def testACellFoldsItsFieldsOntoLinesUnderIt() -> None:
         "  Cell style: none",
         "  Cell style computed: background: none; padding: 4pt; vertical-align: top; "
         "text-wrap: wrap",
+        "  Paragraph style: none",
         "  Borders: none",
         "  Unrecognized type code: none",
     ]

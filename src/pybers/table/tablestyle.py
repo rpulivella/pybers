@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A table's style: its lines, its band, and the box each section's cells inherit.
+A table's style: its lines, its band, and each section's box and paragraph style.
 
 Each section shows or hides one line drawn with one stroke, as the table's style
 states them, and the outline also outlines the table's title. A cell's border
 prevails over all of them at its edge. Banded rows paint every second body row
-beneath any fill a cell states. See findings-06-styles.md.
+beneath any fill a cell states. See findings-06-styles.md. Each section's cells
+follow its paragraph style unless they state their own (findings-03-structure.md).
 """
 
 from collections.abc import Mapping
@@ -39,6 +40,13 @@ from pybers.style.strokes import (
     StrokeJoin,
     StrokePresets,
     StrokeSolid,
+)
+from pybers.style.typography import (
+    ParagraphStyle,
+    ParagraphStyleApplied,
+    TextStyleError,
+    findAppliedNamed,
+    resolveParagraphStyle,
 )
 from pybers.table.headers import TableHeaders, TableSection, formatHeaderName
 
@@ -85,7 +93,8 @@ class TableBand:
 
 @dataclass(frozen=True, slots=True)
 class TableStyle:
-    """A table's lines, its band, and the box each section's cells inherit."""
+    """A table's lines, its band, and the box and paragraph style each section's take.
+    """
 
     bodyHorizontalGridlines: TableLine
     bodyVerticalGridlines: TableLine
@@ -106,7 +115,21 @@ class TableStyle:
     headerRowsCellStyle: CellStyle
     headerColumnsCellStyle: CellStyle
     footerRowsCellStyle: CellStyle
+    bodyParagraphStyle: ParagraphStyleApplied
+    headerRowsParagraphStyle: ParagraphStyleApplied
+    headerColumnsParagraphStyle: ParagraphStyleApplied
+    footerRowsParagraphStyle: ParagraphStyleApplied
 
+
+# The field holding each section's paragraph style, the one its cells follow.
+sectionParagraphStyleFields: frozendict[TableSection, str] = frozendict({
+    TableSection.BODY: "bodyParagraphStyle",
+    TableSection.HEADER_ROW: "headerRowsParagraphStyle",
+    TableSection.HEADER_COLUMN: "headerColumnsParagraphStyle",
+    TableSection.FOOTER_ROW: "footerRowsParagraphStyle",
+})
+# The named paragraph style every section of a table pybers adds follows.
+resetParagraphStyleName: str = "pybers-base"
 
 # The field holding each section's box, the one its cells inherit.
 sectionCellStyleFields: frozendict[TableSection, str] = frozendict({
@@ -127,7 +150,7 @@ class TableStyleChange:
 
     @property
     def changed(self) -> bool:
-        """Report whether any line, flag, band or section box differs."""
+        """Report whether any line, flag, band or section style differs."""
         return self.before != self.after
 
 
@@ -151,6 +174,9 @@ def buildTableStyle(
                 TableStyleError, name, "a table style field", names, nothingWritten
             )
         if name == "bandedRows" or name in sectionCellStyleFields.values():
+            continue
+        if name in sectionParagraphStyleFields.values():
+            refuseSectionParagraphStyle(name, value)
             continue
         if name in flagNames.values():
             if not isinstance(value, bool):
@@ -178,6 +204,17 @@ def buildTableStyle(
             "Give them a stroke", nothingWritten,
         ))
     return built
+
+
+def refuseSectionParagraphStyle(name: str, value: object) -> None:
+    """Refuse a section paragraph style that is not a named style and its variation."""
+    if not isinstance(value, ParagraphStyleApplied) or not isinstance(
+        value.name, str
+    ) or not isinstance(value.variation, ParagraphStyle | None):
+        raise TableStyleError(composeRefusal(
+            f"The {name} {value!r}", "is not a ParagraphStyleApplied of a name and "
+            "an optional ParagraphStyle", notDone=nothingWritten,
+        ))
 
 
 def refuseSectionBoxes(built: TableStyle, held: TableStyle) -> None:
@@ -247,6 +284,28 @@ def findComputedCellStyle(table: Table, where: CellAddress) -> CellStyle:
     own = None if cell is None else cell.cellStyle
     resolved = inherited if own is None else updateCellStyles(own, inherited)
     return replace(resolved, background=findComputedFill(table, where))
+
+
+def findComputedParagraphStyle(table: Table, where: CellAddress) -> ParagraphStyle:
+    """Return the paragraph style a cell's text shows, its variation over a named one.
+
+    A cell stating none follows its section's, and a merge shows what its anchor
+    shows. The named style comes from the table's document, so a table outside one
+    is refused.
+    """
+    merge = table.mergeFind(where)
+    where = where if merge is None else merge.anchor
+    cell = table.cells.get(where)
+    applied = None if cell is None else cell.paragraphStyle
+    if applied is None:
+        applied = table._paragraphStyleInherited(where)
+    if table.document is None:
+        raise TextStyleError(composeRefusal(
+            f"The table {table.name!r}", "belongs to no document, so the named "
+            "paragraph styles its cells follow are unknown",
+        ))
+    named = findAppliedNamed(table.document.styles, applied).properties
+    return resolveParagraphStyle(named, applied.variation)
 
 
 def findComputedFill(table: Table, where: CellAddress) -> Fill:
@@ -353,16 +412,26 @@ blankTableStyle: TableStyle = TableStyle(
     headerRowsCellStyle=replace(numbersCellStyle, background=headerRowsGray),
     headerColumnsCellStyle=replace(numbersCellStyle, background=headerColumnsGray),
     footerRowsCellStyle=numbersCellStyle,
+    bodyParagraphStyle=ParagraphStyleApplied("Table Style 2"),
+    headerRowsParagraphStyle=ParagraphStyleApplied("Table Style 1"),
+    headerColumnsParagraphStyle=ParagraphStyleApplied("Table Style 1"),
+    footerRowsParagraphStyle=ParagraphStyleApplied("Table Style 1"),
 )
 
 
 def applyTableReset(theme: TableStyle) -> TableStyle:
     """Return a theme's table style with the reset: no body gridlines, outline or wrap.
 
-    As `52-table-reset-styled` encodes it, keeping the theme's own strokes.
+    As `52-table-reset-styled` encodes it, keeping the theme's own strokes, and every
+    section's text in `pybers-base`.
     """
+    base = ParagraphStyleApplied(resetParagraphStyleName)
     return replace(
         theme,
+        bodyParagraphStyle=base,
+        headerRowsParagraphStyle=base,
+        headerColumnsParagraphStyle=base,
+        footerRowsParagraphStyle=base,
         bodyCellStyle=createdCellStyle,
         headerRowsCellStyle=createdCellStyle,
         headerColumnsCellStyle=createdCellStyle,
@@ -390,7 +459,9 @@ flagNames: frozendict[str, str] = frozendict({
 __all__ = [
     "TableBand", "TableLine", "TableStyle", "TableStyleChange", "TableStyleError",
     "alwaysShown", "applyTableReset", "bandGray", "blankTableStyle", "buildTableStyle",
-    "composeBandRefusal", "findComputedCellStyle", "findComputedFill", "findTableLine",
-    "flagNames", "gridlineStroke", "resetTableStyle", "sectionCellStyleFields",
+    "composeBandRefusal", "findComputedCellStyle", "findComputedFill",
+    "findComputedParagraphStyle", "findTableLine",
+    "flagNames", "gridlineStroke", "resetParagraphStyleName", "resetTableStyle",
+    "sectionCellStyleFields", "sectionParagraphStyleFields",
     "separatorStroke", "tableStrokePresets",
 ]

@@ -11,8 +11,13 @@ which reads the same on every machine. A style with no font prints `font-weight`
 `font-slant` as the flags asking for the typeface's own Bold or italic. A property
 pybers does not model appears only in the JSON form. Parsing requires the typeface to
 be among the typefaces given, so the parsed font is exactly the one requested.
+
+A paragraph style a cell follows prints as its named style's name, then the
+declarations its variation states: `Heading; font-weight: bold`. A name holding `;`,
+`:` or a quote is quoted as JSON quotes it, and `none` is no style of the cell's own.
 """
 
+import json
 from collections.abc import Sequence
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
@@ -24,6 +29,7 @@ from pybers.style.text import parseLength
 from pybers.style.typography import (
     CharacterStyle,
     ParagraphStyle,
+    ParagraphStyleApplied,
     TextAlign,
     TextLineHeight,
     TextLineHeightMode,
@@ -331,6 +337,58 @@ def parseParagraphStyle(
     )
 
 
+# The characters that make a style's name ambiguous among declarations.
+nameQuotedCharacters: frozenset[str] = frozenset(';:"\\')
+
+
+def formatParagraphStyleApplied(
+    applied: ParagraphStyleApplied, typefaces: Typefaces | None = None
+) -> str:
+    """Return a cell's paragraph style as `Heading; font-weight: bold`."""
+    name = applied.name
+    if not name or name == "none" or name != name.strip() or (
+        nameQuotedCharacters & set(name)
+    ):
+        name = json.dumps(name, ensure_ascii=False)
+    stated = [] if applied.variation is None else formatTextStyle(
+        applied.variation, typefaces
+    )
+    return "; ".join([name, *stated])
+
+
+def parseParagraphStyleApplied(
+    text: str, typefaces: Typefaces | None = None
+) -> ParagraphStyleApplied | ParagraphStyle | None:
+    """Return the paragraph style text specifies for a cell, None for `none`.
+
+    `Heading` and `Heading; font-weight: bold` follow a named style, and declarations
+    alone, `font-weight: bold`, are a variation over the cell's section's style.
+    """
+    head, declarations = splitDeclarations(text)
+    if text.strip() == "none":
+        return None
+    if ":" in head and not head.startswith('"'):
+        return parseParagraphStyle(text, typefaces)
+    name = head
+    if head.startswith('"'):
+        try:
+            name = json.loads(head)
+        except json.JSONDecodeError as exc:
+            raise TextStyleError(composeRefusal(
+                f"The style name {head}", "is not one quoted string",
+                'Write it as "Name", a quote inside escaped as \\"',
+            )) from exc
+    if not isinstance(name, str) or not name:
+        raise TextStyleError(composeRefusal(
+            "The paragraph style", "names no style", "Give a style's name first",
+        ))
+    stated = "; ".join(f"{key}: {value}" for key, value in declarations)
+    return ParagraphStyleApplied(
+        name, parseParagraphStyle(stated, typefaces) if stated else None
+    )
+
+
 __all__ = [
-    "TextStyleError", "formatTextStyle", "parseCharacterStyle", "parseParagraphStyle",
+    "TextStyleError", "formatParagraphStyleApplied", "formatTextStyle",
+    "parseCharacterStyle", "parseParagraphStyle", "parseParagraphStyleApplied",
 ]

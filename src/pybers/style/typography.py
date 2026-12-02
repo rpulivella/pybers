@@ -5,6 +5,8 @@ The properties of a text style, and a document's named paragraph and character s
 
 `ParagraphStyle` and `CharacterStyle` hold what a style states, as `CellStyle` does for
 a cell's box, and a property is None when the style leaves it to the text beneath.
+`ParagraphStyleApplied` is what a cell or a table section follows: a named paragraph
+style and the variation over it, as a CSS class and an inline style.
 Numbers stores a paragraph style's character properties on the same archive as its
 paragraph properties, so `ParagraphStyle` holds both, and the two classes share one base
 so their character properties cannot diverge. A stored property pybers does not model
@@ -15,6 +17,7 @@ appears in the JSON form (findings-04-text.md).
 from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from enum import StrEnum
+from typing import Any
 
 from pybers.color.colors import Color
 from pybers.errors import PybersError, composeRefusal
@@ -248,6 +251,41 @@ class ParagraphStyleNamed:
 
 
 @dataclass(frozen=True, slots=True)
+class ParagraphStyleApplied:
+    """The named paragraph style a part follows, and the variation set on it alone.
+
+    `variation` states only what overrides the named style, None where nothing
+    does. `_identifier` is the named style's archive, which tells apart styles
+    sharing a name.
+    """
+
+    name: str
+    variation: ParagraphStyle | None = None
+    _identifier: int | None = field(default=None, repr=False, compare=False)
+
+
+class ParagraphStyleProperty(StrEnum):
+    """One property a paragraph style states, by the name its text form gives it."""
+
+    FONT = "font"
+    FONT_WEIGHT = "font-weight"
+    FONT_SLANT = "font-slant"
+    FONT_SIZE = "font-size"
+    TEXT_COLOR = "text-color"
+    TEXT_ALIGN = "text-align"
+    LINE_HEIGHT = "line-height"
+    INDENT_FIRST_LINE = "indent-first-line"
+    INDENT_LEFT = "indent-left"
+    INDENT_RIGHT = "indent-right"
+
+    @property
+    def fieldName(self) -> str:
+        """Return the `ParagraphStyle` field holding this property, `fontSize`."""
+        head, *rest = self.value.split("-")
+        return head + "".join(each.title() for each in rest)
+
+
+@dataclass(frozen=True, slots=True)
 class CharacterStyleNamed:
     """A named character style, and whether Numbers lists it in its style menu.
 
@@ -283,6 +321,55 @@ def updateTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
             base.archiveParagraphFields | stated.archiveParagraphFields
         )
     return replace(base, **changes)
+
+
+def resolveParagraphStyle(
+    named: ParagraphStyle, variation: ParagraphStyle | None
+) -> ParagraphStyle:
+    """Return what a paragraph shows: each property its variation states, else named.
+
+    Unlike an update, a font the variation states keeps the flags it inherits, since
+    an inherited flag overrules the font in Numbers too (findings-04-text.md).
+    """
+    if variation is None:
+        return named
+    changes: dict[str, Any] = {
+        each.name: getattr(variation, each.name) for each in fields(variation)
+        if each.init and not each.name.startswith("archive")
+        and getattr(variation, each.name) is not None
+    }
+    changes["archiveFields"] = named.archiveFields | variation.archiveFields
+    changes["archiveParagraphFields"] = (
+        named.archiveParagraphFields | variation.archiveParagraphFields
+    )
+    return replace(named, **changes)
+
+
+def findTextOverrides(
+    variation: ParagraphStyle | None, named: ParagraphStyle
+) -> ParagraphStyle | None:
+    """Return what a variation states beyond its named style, None when nothing.
+
+    The one place a property equal to the named style's is dropped, so setting what
+    a cell already shows writes nothing.
+    """
+    if variation is None:
+        return None
+    changes: dict[str, Any] = {
+        each.name: None for each in fields(variation)
+        if each.init and not each.name.startswith("archive")
+        and getattr(variation, each.name) == getattr(named, each.name)
+    }
+    changes["archiveFields"] = frozendict({
+        name: text for name, text in variation.archiveFields.items()
+        if named.archiveFields.get(name) != text
+    })
+    changes["archiveParagraphFields"] = frozendict({
+        name: text for name, text in variation.archiveParagraphFields.items()
+        if named.archiveParagraphFields.get(name) != text
+    })
+    overrides = replace(variation, **changes)
+    return None if overrides == ParagraphStyle() else overrides
 
 
 def countStatedProperties(style: TextStyleBase) -> int:
@@ -333,11 +420,33 @@ class DocumentStyles:
     characterStyles: tuple[CharacterStyleNamed, ...] = ()
 
 
+def findAppliedNamed(
+    styles: DocumentStyles, applied: ParagraphStyleApplied
+) -> ParagraphStyleNamed:
+    """Return the named style an applied paragraph style follows, refusing none held.
+
+    Its archive decides where one is known, since two styles may share a name.
+    """
+    held = styles.paragraphStyles
+    found = [each for each in held if each._identifier == applied._identifier] if (
+        applied._identifier is not None
+    ) else []
+    found = found or [each for each in held if each.name == applied.name]
+    if len(found) == 1:
+        return found[0]
+    raise TextStyleError(composeRefusal(
+        f"The paragraph style {applied.name!r}",
+        "is not a named style this document holds" if not found
+        else f"is carried by {len(found)} named styles, so it specifies none of them",
+    ))
+
+
 __all__ = [
     "CharacterStyle", "CharacterStyleChange", "CharacterStyleNamed", "DocumentStyles",
-    "ParagraphStyle", "ParagraphStyleChange",
-    "ParagraphStyleNamed", "TextAlign", "TextLineHeight", "TextLineHeightMode",
-    "TextStyleBase", "TextStyleError", "TypefaceWeight", "boldWeight",
-    "countStatedProperties", "findFontFlags",
-    "updateTextStyle",
+    "ParagraphStyle", "ParagraphStyleApplied", "ParagraphStyleChange",
+    "ParagraphStyleNamed", "ParagraphStyleProperty", "TextAlign", "TextLineHeight",
+    "TextLineHeightMode", "TextStyleBase", "TextStyleError", "TypefaceWeight",
+    "boldWeight", "countStatedProperties", "findAppliedNamed", "findFontFlags",
+    "findTextOverrides",
+    "resolveParagraphStyle", "updateTextStyle",
 ]

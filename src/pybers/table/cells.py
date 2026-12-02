@@ -33,6 +33,7 @@ from pybers.geometry import Position
 from pybers.style.cells import CellStyle
 from pybers.style.fills import Fill
 from pybers.style.strokes import Stroke
+from pybers.style.typography import ParagraphStyle, ParagraphStyleApplied
 from pybers.table.borders import (
     CellBorders,
     CellBorderSide,
@@ -60,8 +61,10 @@ from pybers.table.tablestyle import (
     buildTableStyle,
     findComputedCellStyle,
     findComputedFill,
+    findComputedParagraphStyle,
     resetTableStyle,
     sectionCellStyleFields,
+    sectionParagraphStyleFields,
 )
 
 if TYPE_CHECKING:
@@ -161,6 +164,14 @@ class Table:
         style: CellStyle = getattr(self._tableStyle, sectionCellStyleFields[section])
         return style
 
+    def _paragraphStyleInherited(self, address: CellAddress) -> ParagraphStyleApplied:
+        """Return the paragraph style a cell at `address` follows from its section."""
+        section = self._headers.sectionFind(address, self.rowCount)
+        applied: ParagraphStyleApplied = getattr(
+            self._tableStyle, sectionParagraphStyleFields[section]
+        )
+        return applied
+
     @property
     def tableStyle(self) -> TableStyle:
         """Return the lines this table draws: gridlines, separators and outline."""
@@ -169,7 +180,7 @@ class Table:
     def tableStyleSet(
         self,
         tableStyle: TableStyle | None = None,
-        **parts: TableLine | TableBand | CellStyle | bool,
+        **parts: TableLine | TableBand | CellStyle | ParagraphStyleApplied | bool,
     ) -> TableStyleChange:
         """Set this table's style, wholly or a part by name, and report the change.
 
@@ -509,6 +520,10 @@ class Table:
     def cellStyleComputed(self, address: CellReferenceLike) -> CellStyle:
         """Return the box a cell displays, every property resolved as CSS computes."""
         return findComputedCellStyle(self, self._addressResolve(address))
+
+    def cellParagraphStyleComputed(self, address: CellReferenceLike) -> ParagraphStyle:
+        """Return the paragraph style a cell's text shows, every property resolved."""
+        return findComputedParagraphStyle(self, self._addressResolve(address))
 
     def mergeFind(self, address: CellReferenceLike) -> MergeRange | None:
         """Return the merge occupying this cell, or None when none does.

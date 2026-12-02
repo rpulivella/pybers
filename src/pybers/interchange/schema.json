@@ -311,6 +311,16 @@
           "$ref": "#/$defs/CellStyle",
           "readOnly": true
         },
+        "paragraphStyle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ParagraphStyleApplied"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "borders": {
           "$ref": "#/$defs/CellBorders"
         },
@@ -821,7 +831,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 15
+          "const": 16
         },
         "sheetName": {
           "anyOf": [
@@ -1108,7 +1118,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 15
+          "const": 16
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1174,7 +1184,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 15
+          "const": 16
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1264,7 +1274,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 15
+          "const": 16
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1361,7 +1371,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 15
+          "const": 16
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -1829,13 +1839,36 @@
       "required": [],
       "additionalProperties": false
     },
+    "ParagraphStyleApplied": {
+      "type": "object",
+      "description": "The named paragraph style a part follows, and the variation set on it alone.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "variation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ParagraphStyle"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
     "ParagraphStyleJsonForm": {
       "type": "object",
       "description": "One named paragraph style, as a selector of named styles matches one.",
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 15
+          "const": 16
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -1957,7 +1990,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 15
+          "const": 16
         },
         "sheetName": {
           "anyOf": [
@@ -2020,7 +2053,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 15
+          "const": 16
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -2376,7 +2409,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 15
+          "const": 16
         },
         "sheetName": {
           "anyOf": [
@@ -2455,7 +2488,7 @@
     },
     "TableStyle": {
       "type": "object",
-      "description": "A table's lines, its band, and the box each section's cells inherit.",
+      "description": "A table's lines, its band, and the box and paragraph style each section's take.",
       "properties": {
         "bodyHorizontalGridlines": {
           "$ref": "#/$defs/TableLine"
@@ -2513,6 +2546,18 @@
         },
         "footerRowsCellStyle": {
           "$ref": "#/$defs/CellStyle"
+        },
+        "bodyParagraphStyle": {
+          "$ref": "#/$defs/ParagraphStyleApplied"
+        },
+        "headerRowsParagraphStyle": {
+          "$ref": "#/$defs/ParagraphStyleApplied"
+        },
+        "headerColumnsParagraphStyle": {
+          "$ref": "#/$defs/ParagraphStyleApplied"
+        },
+        "footerRowsParagraphStyle": {
+          "$ref": "#/$defs/ParagraphStyleApplied"
         }
       },
       "required": [
@@ -2534,7 +2579,11 @@
         "bodyCellStyle",
         "headerRowsCellStyle",
         "headerColumnsCellStyle",
-        "footerRowsCellStyle"
+        "footerRowsCellStyle",
+        "bodyParagraphStyle",
+        "headerRowsParagraphStyle",
+        "headerColumnsParagraphStyle",
+        "footerRowsParagraphStyle"
       ],
       "additionalProperties": false
     },
@@ -2667,7 +2716,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 15
+          "const": 16
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"
