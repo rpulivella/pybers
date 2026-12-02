@@ -189,8 +189,11 @@ called. A name is approved by the maintainer before a ticket relies on it.
 - Never shell out when a Python library can do the work.
 - **Ticket prefix `PYB`.** `PYB-34` in prose, `PR #38` for pull requests, both parts
   always. Commit subjects keep the bare `[34]`; `Closes #34` keeps its `#`.
-- Module header on every file: `#!/usr/bin/env python3`, docstring, then `__author__`
-  through `__date__`. **No `# -*- coding: utf-8 -*-`**, dropped 2026-09-02, `UP009`.
+- **Every Python file opens with its license**: `# SPDX-License-Identifier: Apache-2.0`,
+  then `# Copyright <year> Richard P Ulivella`, the year it was first written, then its
+  docstring. A shebang opens only a file run directly. No module metadata such as
+  `__author__` or `__date__`, no `from __future__ import annotations`, and no
+  `# -*- coding: utf-8 -*-`. `tests/test_file_headers.py` enforces it.
 
 ## Command-line output
 
@@ -215,7 +218,9 @@ functions over explanation.
   A docstring is the wrong container for a survey across the documents.
 - **Comments are one line, and say why.** Never narrate code, restate a name, describe
   the current patch, leave removal breadcrumbs, or comment out code.
-- Module docstrings carry a dated `UPDATES` block. No contractions anywhere.
+- **A module docstring opens with one line stating what the module is**, followed only
+  by what is true now. Git history and `CHANGELOG.md` record what changed. No
+  contractions anywhere.
 - Remove dead code, unused state and temporary diagnostics before finishing.
 - **An untrue statement is rewritten to the current fact**, in a doc, a finding or a
   comment, never left under a "Superseded" note. Only an addressed item, an AC or a
