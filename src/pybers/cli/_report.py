@@ -153,6 +153,19 @@ class Gutter:
                 yield Segment.line()
 
 
+def formatDependentsListed(
+    dependents: Sequence[pybers.PartDependentShown], indent: int = 0
+) -> Group:
+    """Return `Dependents:` over each dependent, a reference or, in words, a note."""
+    return Group(formatHeading("Dependents", indent), *(
+        Text(
+            " " * (indent + childIndent) + each.text,
+            "reference" if each.pastesBack else "note",
+        )
+        for each in dependents
+    ))
+
+
 def formatListed(label: str, items: Iterable[str], indent: int = 0) -> Group:
     """Return a heading, then each item a value on its own line beneath it."""
     return Group(
@@ -209,7 +222,7 @@ def formatCount(count: int, noun: str) -> str:
 
 __all__ = [
     "BadgeLevel", "Gutter", "SectionHeading", "childIndent", "composeOutcome",
-    "fieldGap", "formatBadge", "formatBadgedNode",
+    "fieldGap", "formatBadge", "formatBadgedNode", "formatDependentsListed",
     "formatCount", "formatCountShown", "formatFields", "formatHeading",
     "formatLine", "formatListed", "formatNote", "formatParts", "formatRefusal",
     "formatSection", "formatSegments", "formatSkip",

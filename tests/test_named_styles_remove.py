@@ -159,7 +159,7 @@ def testPybersBaseUsedByATableIsRefusedNamingIt(tmp_path: Path) -> None:
     document.sheet().tableAdd("Prices", rows=2, cols=2)
     document.save(tmp_path / "created.numbers")
     reopened = pybers.open(tmp_path / "created.numbers")
-    with pytest.raises(pybers.WriteError, match="the table Sheet 1::Prices"):
+    with pytest.raises(pybers.WriteError, match=", Sheet 1::Prices and "):
         reopened.paragraphStyleRemove("pybers-base")
 
 

@@ -37,6 +37,7 @@ from pybers.cli._report import (
     formatBadge,
     formatCount,
     formatCountShown,
+    formatDependentsListed,
     formatFields,
     formatLine,
     formatListed,
@@ -184,9 +185,7 @@ def formatDependents(dependents: Sequence[pybers.PartDependent]) -> RenderableTy
     """Return a part's dependents under `Dependents:`, one per line, or none."""
     if not dependents:
         return formatFields(childIndent, ("Dependents", "none"))
-    return formatListed(
-        "Dependents", pybers.formatPartDependents(dependents), childIndent
-    )
+    return formatDependentsListed(pybers.formatPartDependents(dependents), childIndent)
 
 
 def findDependentsShown(
