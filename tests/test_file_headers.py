@@ -28,6 +28,8 @@ citedPathPattern = re.compile(
     r"|findings-[\w-]+\.md)\b"
 )
 mainGuardPattern = re.compile(r"^if __name__ == [\"']__main__[\"']:", re.M)
+# A tool writes under the git-ignored workarea, so a clone holds none of those paths.
+writtenPrefix = "workarea/"
 licensed = f"{licenseLine}\n# Copyright 2026 Richard P Ulivella\n"
 
 
@@ -91,7 +93,7 @@ def findHeaderFaults(path: Path, text: str) -> list[str]:
         faults.extend(
             f"cites {cited}, which does not exist"
             for cited in citedPathPattern.findall(str(docstring.value))
-            if not isCitedPathFound(path, cited)
+            if not cited.startswith(writtenPrefix) and not isCitedPathFound(path, cited)
         )
     for node in module.body:
         if isinstance(node, ast.Assign | ast.AnnAssign):
@@ -139,6 +141,11 @@ def testAKeptHeaderHasNoFault() -> None:
     text = (f"{shebangLine}\n{licensed}"
             '"""\\\nOne.\n\nSee docs/findings/findings-06-styles.md.\n"""\n'
             'if __name__ == "__main__":\n    pass\n')
+    assert findHeaderFaults(repositoryRoot / "tools" / "example.py", text) == []
+
+
+def testAPathAToolWritesIsNotACitation() -> None:
+    text = licensed + '"""Write `workarea/nothing-here.md`."""\n'
     assert findHeaderFaults(repositoryRoot / "tools" / "example.py", text) == []
 
 
