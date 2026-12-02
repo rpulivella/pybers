@@ -133,7 +133,20 @@ A command shows a formula as the library returns it, stored and never recalculat
 
 ## Report lines
 
-- **Every command prints through the components in `pybers.cli._report`**, a part's line, a line of fields, a heading over a list, a tree and its nodes, a badge, a report line and a refusal, so everything shown has one layout, spacing and color. A command states what it shows and how much it asks of the reader, a `BadgeLevel`, and never builds Rich text or names a style, which `tests/test_cli_components.py` holds.
+- **Every command prints through the components in `pybers.cli._report`**, so everything shown has one layout, spacing and color. A command states what it shows and how much it asks of the reader, a `BadgeLevel`, and never builds Rich text or names a style, which `tests/test_cli_components.py` holds. Each component draws only through the styles below, so changing a style's look is one change.
+
+  | Component | Built by | Styles |
+  | --------- | -------- | ------ |
+  | The help screen | `writeHelp` in `pybers.cli._help` | `heading`, `literal`, `placeholder`, `note` |
+  | A section | `formatSection` | `heading`, `value` |
+  | A part's line | `formatSegments` | `heading`, `reference`, `value` |
+  | A line of fields | `formatLine`, `formatFields` | `label`, `value`, or its level's style |
+  | A heading over a list | `formatHeading`, `formatListed` | `label`, `value` |
+  | A part's dependents | `formatDependentsListed` | `label`, `reference`, `note` |
+  | A tree and its nodes | `formatTree`, `formatTreeNode`, `formatBadgedNode` | `label`, `value`, `reference`, `note` |
+  | A badge | `formatBadge` | `badge.info`, `badge.success`, `badge.warning`, `badge.failure` |
+  | A report line | `composeOutcome`, `formatSkip`, `formatNote` | `label`, `value`, `note` |
+  | A refusal | `formatRefusal` | `failure` |
 - **Everything a command reports sits one column in**, a result on stdout and a `Written:` or `Skipped:` line on stderr alike, through `Gutter` in `pybers.cli._report`. That gutter column holds only the half block `▌` opening a section of a document, such as its sheets or the fonts it uses, with the section's title in bold directly after it, so sections scan down the left edge with no blank lines added and each title aligns with the lines it heads. A part is never a section. Many terminals draw `▌`, a block element, themselves to fill one cell, as they draw the tree's box-drawing guides, where `■` comes from a font that can draw it two columns wide and push the title out of line. A refusal is a message rather than a report, and starts at column 0.
 
   ```
