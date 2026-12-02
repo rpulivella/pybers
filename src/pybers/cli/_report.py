@@ -3,8 +3,8 @@
 """\
 The lines and parts every command prints with, so the same fact always reads alike.
 
-A line is `label: value`, and a count's noun agrees with it in number.
-See `docs/cli-design.md`.
+A line is `label: value`, and a count's noun agrees with it in number. Each
+component draws through the theme's styles alone. See `docs/cli-design.md`.
 """
 
 from collections.abc import Iterable, Sequence
@@ -58,8 +58,7 @@ def formatSegments(
 
     An empty segment is omitted, so a zero count or an empty list prints nothing.
     """
-    # A part's own label is full weight, as the tree in `check` draws one.
-    shown = Text.assemble(" " * indent, (f"{label}: ", "value"), (name, "identifier"))
+    shown = Text.assemble(" " * indent, (f"{label}: ", "heading"), (name, "reference"))
     if badge is not None:
         shown.append(" ").append_text(badge)
     for segment in segments:
@@ -93,9 +92,9 @@ def formatParts(parts: Sequence[RenderableType]) -> Group:
     return Group(*parts[:1], *listChildren(parts[1:]))
 
 
-def formatDetail(text: str, indent: int = 0) -> Text:
+def formatNote(text: str, indent: int = 0) -> Text:
     """Return a secondary line, a traceback frame or what a write did not do."""
-    return Text(" " * indent + text, "detail")
+    return Text(" " * indent + text, "note")
 
 
 def formatHeading(label: str, indent: int = 0) -> Text:
@@ -130,7 +129,7 @@ def formatTreeNode(
 
 def formatBadgedNode(name: str, badge: Text, note: str) -> Text:
     """Return a tree's node set apart by a badge, `B7  UNRECOGNIZED  cell type 4`."""
-    return Text.assemble((name, "identifier"), " ", badge, (f" {note}", "detail"))
+    return Text.assemble((name, "reference"), " ", badge, (f" {note}", "note"))
 
 
 def formatRefusal(command: str, reason: str) -> Text:
@@ -141,9 +140,9 @@ def formatRefusal(command: str, reason: str) -> Text:
 def composeOutcome(changed: bool, target: Path | None, unchanged: str) -> Text:
     """Return whether a write wrote, and where, or the phrase saying why it did not."""
     if not changed:
-        return formatDetail(f"Nothing written: {unchanged}")
+        return formatNote(f"Nothing written: {unchanged}")
     if target is None:
-        return formatDetail("Nothing written: previewing only")
+        return formatNote("Nothing written: previewing only")
     return formatLine("Written", str(target))
 
 
@@ -158,11 +157,11 @@ def formatCount(count: int, noun: str) -> str:
 
 
 __all__ = [
-    "BadgeLevel", "childIndent", "composeOutcome", "fieldGap", "formatBadge",
-    "formatBadgedNode",
-    "formatCount", "formatCountShown", "formatDetail", "formatFields", "formatHeading",
-    "formatLine", "formatListed", "formatParts", "formatRefusal", "formatSegments",
-    "formatSkip",
+    "BadgeLevel", "childIndent", "composeOutcome",
+    "fieldGap", "formatBadge", "formatBadgedNode",
+    "formatCount", "formatCountShown", "formatFields", "formatHeading",
+    "formatLine", "formatListed", "formatNote", "formatParts", "formatRefusal",
+    "formatSegments", "formatSkip",
     "formatTree", "formatTreeNode",
     "formatYesNo", "listChildren", "segmentGap",
 ]

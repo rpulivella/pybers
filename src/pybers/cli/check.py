@@ -27,9 +27,9 @@ from pybers.cli._report import (
     formatBadge,
     formatBadgedNode,
     formatCount,
-    formatDetail,
     formatHeading,
     formatLine,
+    formatNote,
     formatTree,
     formatTreeNode,
 )
@@ -71,7 +71,7 @@ def formatReadable(failure: pybers.CheckFailure | None) -> list[Text]:
     if failure.message is not pybers.WITHHELD:
         reason = f"{reason}: {failure.message}"
     return [formatLine("Readable", f"no, {reason}", BadgeLevel.FAILURE)] + [
-        formatDetail(f"at {frame}", childIndent) for frame in failure.frames
+        formatNote(f"at {frame}", childIndent) for frame in failure.frames
     ]
 
 

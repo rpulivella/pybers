@@ -176,20 +176,22 @@ A command shows a formula as the library returns it, stored and never recalculat
 - **Text from a document or an exception is escaped** with `rich.markup.escape`, or printed with `markup=False, highlight=False`, because Rich silently swallows a bracketed word such as a table named `[draft]`.
 - **No borders.** A table is `Table(box=None)` and a section is a label, never a panel.
 
-## Color
+## Styles
 
-Named styles in one Rich `Theme`, so a command specifies a meaning and never a color.
+Named styles in one Rich `Theme`, each named for the role its text plays and never for how it looks, so a command specifies a meaning and never a color. Each role is one style.
 
 | Style | Rich style | Meaning | Example |
 | ----- | ---------- | ------- | ------- |
-| `label` | `dim` | The label before a value | `Readable:` |
-| `value` | `bold` | A value, a version, a sheet or table name | `15.3.1` |
+| `heading` | `bold` | `Usage:`, a help section's title, a document section's title and a part's own label, never underlined | `Options` |
+| `literal` | `bold cyan` | Text typed exactly as shown: a command's path, an option's name, a choice, and a span help quotes in backticks | `--output-format` |
+| `placeholder` | `italic yellow` | Text a person replaces with their own | `FILE` |
+| `label` | `dim` | The name of a field, a grid's header included | `Readable:` |
+| `value` | `bold` | Data | `15.3.1` |
+| `reference` | `cyan` | The address of a part of a document in a command's output | `Sheet 1::Table 2::B7` |
+| `note` | `italic` | Secondary text that stays readable, never dimmed | `[default: text]` |
 | `success` | `green` | A good outcome | `yes` |
 | `failure` | `red` | A refusal, an error, a failed read | `no, ReadError: …` |
 | `warning` | `yellow` | Something to look at, such as a nonzero count of untested types | `3008 (x2)` |
-| `detail` | `dim` | Secondary lines under a value | `  at document/_read.py:103` |
-| `identifier` | `bold cyan` | A type identifier, a cell address | `B7` |
-| `code` | `cyan` | Text a person types, which help quotes in backticks and shows without them | `Budget::Q3` |
 | `badge.info` | `bold black on cyan` | A badge for a fact worth noticing | |
 | `badge.success` | `bold black on green` | A badge for a good outcome | |
 | `badge.warning` | `bold black on yellow` | A badge for something to look at | ` UNRECOGNIZED ` |
@@ -201,7 +203,7 @@ Named styles in one Rich `Theme`, so a command specifies a meaning and never a c
 
 **A badge sets one word apart** that the reader must not miss, such as a cell pybers does not recognize. Every command writes one through `formatBadge(word, BadgeLevel.WARNING)` in `pybers.cli._report`, which writes the word upper case and padded, so it stands out in a pasted report too, and styles it by its level: info, success, warning or failure.
 
-Bold rather than bright white, which nearly vanishes on a light terminal.
+Bold rather than bright white, which nearly vanishes on a light terminal. A `placeholder` and a `literal` differ without color too, italic beside bold, and a placeholder is upper case, so `FILE` and `typefaces` never look alike. [clap](https://docs.rs/clap/), Rust's argument parser, is the model.
 
 ## Spinners and progress
 
@@ -232,7 +234,8 @@ Bold rather than bright white, which nearly vanishes on a light terminal.
 - **Every usage line follows the [POSIX utility argument syntax](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap12.html)**: a required argument bare and in capitals, `FILE`, an optional one in single brackets, `[SELECTOR]`, and `...` after one that repeats. Braces are never used, since a man page reads `{a|b}` as a choice, and no argument is wrapped twice. An option's alternatives are written `text|json`. `pybers set --help` opens with `Usage: pybers set [OPTIONS] FILE [SELECTOR] [VALUE]`.
 - **The root command's help opens with the logo**, a selected cell between gridlines holding the Python prompt and a caret, beside the name, which `formatLogo` in `pybers.cli._logo` returns for any front end to print. The ring and prompt take the terminal's own color, so the logo reads on a light or a dark background, and only the caret keeps the logo's orange. No command's own help repeats it.
 - **One renderer draws every help screen**, the root command's and each command's, in `pybers.cli._help`, with Rich and the theme's styles. A help screen is its usage line, its description indented two columns, then the sections `Arguments`, `Options` and `Commands`, each its title over its rows with no border, the rows indented two columns. A command is a `PybersCommand` and each argument a `PybersArgument`, which carries the help Click gives only to an option.
-- **Help quotes text a person types in backticks, as Markdown does**, `` `Budget::Q3` ``. In color the renderer shows it in the `code` style without them, and where Click strips the color the backticks stay, so a pasted help still marks it.
+- **Help quotes text a person types in backticks, as Markdown does**, `` `Budget::Q3` ``. In color the renderer shows it in the `literal` style without them, and where Click strips the color the backticks stay, so a pasted help still marks it.
+- **A usage line sets the command's path as a `literal` and each piece after it as a `placeholder`**: `pybers show` and then `[OPTIONS] FILE [SELECTOR]`. An argument's name is a `placeholder`, an option's name and its choices `text|json` are each a `literal`, a value an option takes such as `STYLE` is a `placeholder`, and `[default: text]` is a `note`.
 - **A command's help is its docstring**, and each argument's and option's help is its `help=`, both worded by the rules of [the message design](message-design.md). An option shown with its default or environment variable ends with `[default: text]` or `[env var: PYBERS_DEBUG]`.
 - **A usage error is Click's own**: the usage line, `Try 'pybers set --help' for help.`, then `Error:` and the message, with exit status 2.
 
