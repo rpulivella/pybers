@@ -55,8 +55,8 @@ def isRunnable(path: Path, text: str) -> bool:
     return path.name == "__main__.py" or mainGuardPattern.search(text) is not None
 
 
-def resolveCitedPath(path: Path, cited: str) -> bool:
-    """Return whether a cited path exists from the root, the package or the file."""
+def isCitedPathFound(path: Path, cited: str) -> bool:
+    """Return whether a cited path is found from the root, the package or the file."""
     bases = (repositoryRoot, repositoryRoot / "src", repositoryRoot / "src" / "pybers",
              path.parent, repositoryRoot / "docs" / "findings")
     return any((base / cited).exists() for base in bases)
@@ -75,8 +75,8 @@ def findHeaderFaults(path: Path, text: str) -> list[str]:
     start = 1 if lines[0].startswith("#!") else 0
     if lines[start:start + 1] != [licenseLine]:
         faults.append("does not open with the SPDX license line")
-    copyright = lines[start + 1] if len(lines) > start + 1 else ""
-    if not copyrightPattern.fullmatch(copyright):
+    copyrightLine = lines[start + 1] if len(lines) > start + 1 else ""
+    if not copyrightPattern.fullmatch(copyrightLine):
         faults.append("does not state its copyright year on the second line")
     module = ast.parse(text)
     docstring = findDocstring(module)
@@ -91,7 +91,7 @@ def findHeaderFaults(path: Path, text: str) -> list[str]:
         faults.extend(
             f"cites {cited}, which does not exist"
             for cited in citedPathPattern.findall(str(docstring.value))
-            if not resolveCitedPath(path, cited)
+            if not isCitedPathFound(path, cited)
         )
     for node in module.body:
         if isinstance(node, ast.Assign | ast.AnnAssign):

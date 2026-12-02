@@ -3,7 +3,8 @@
 """\
 The installed pybers version, read from the package's metadata.
 
-`pyproject.toml` states the version once, and installing pybers records it there.
+`pyproject.toml` states the version once, and installing pybers records it in the
+package's metadata.
 """
 
 from importlib import metadata
