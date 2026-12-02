@@ -6,6 +6,7 @@ Maintained by `/changelog-add`, one verbatim ticket-title bullet per line under 
 
 ## Unreleased
 
+- [PYB-326] Cut the test suite's run time without dropping a check
 - [PYB-324] Streamline every file header to a license and a docstring
 - [PYB-268] Manage a document's named paragraph and character styles
 - [PYB-319] Report progress and outcomes as status messages
