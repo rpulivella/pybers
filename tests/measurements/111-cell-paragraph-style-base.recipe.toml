@@ -1,0 +1,106 @@
+# How Numbers makes 111-cell-paragraph-style-base: nine labeled columns, each holding Lorem ipsum and awaiting the paragraph styling its label specifies, made by hand. Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 111-cell-paragraph-style-base`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "tableExtend"
+range = "J2"
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "Lorem ipsum"
+
+[[step]]
+action = "labelSet"
+range = "A2"
+value = "input as Lorem ipsum"
+
+[[step]]
+action = "valueSet"
+range = "B1"
+value = "Lorem ipsum"
+
+[[step]]
+action = "labelSet"
+range = "B2"
+value = "input as Lorem ipsum, Paragraph Style Heading"
+
+[[step]]
+action = "valueSet"
+range = "C1"
+value = "Lorem ipsum"
+
+[[step]]
+action = "labelSet"
+range = "C2"
+value = "input as Lorem ipsum, Bold"
+
+[[step]]
+action = "valueSet"
+range = "D1"
+value = "Lorem ipsum"
+
+[[step]]
+action = "labelSet"
+range = "D2"
+value = "input as Lorem ipsum, Bold, then Paragraph Style Heading"
+
+[[step]]
+action = "valueSet"
+range = "E1"
+value = "Lorem ipsum"
+
+[[step]]
+action = "labelSet"
+range = "E2"
+value = "input as Lorem ipsum, Text Color red, then Paragraph Style Heading"
+
+[[step]]
+action = "valueSet"
+range = "F1"
+value = "Lorem ipsum"
+
+[[step]]
+action = "labelSet"
+range = "F2"
+value = "input as Lorem ipsum, Alignment Right, then Paragraph Style Heading"
+
+[[step]]
+action = "valueSet"
+range = "G1"
+value = "Lorem ipsum"
+
+[[step]]
+action = "labelSet"
+range = "G2"
+value = "input as Lorem ipsum, Paragraph Style Body, then Bold"
+
+[[step]]
+action = "valueSet"
+range = "H1"
+value = "Lorem ipsum"
+
+[[step]]
+action = "labelSet"
+range = "H2"
+value = "input as Lorem ipsum, Paragraph Style Body, then Bold, then Paragraph Style Heading"
+
+[[step]]
+action = "valueSet"
+range = "I1"
+value = "Lorem ipsum"
+
+[[step]]
+action = "labelSet"
+range = "I2"
+value = "input as Lorem ipsum, Paragraph Style Body, then Bold, then Paragraph Style Body again"
+
+[[step]]
+action = "labelSet"
+range = "J2"
+value = "empty"
