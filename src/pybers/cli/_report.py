@@ -121,7 +121,7 @@ def formatSection(title: str, value: str | None = None) -> SectionHeading:
 
 
 class Gutter:
-    """What a command reports, one column in, each section's marker in that column.
+    """A command's report indented one column, a column only section markers use.
 
     Groups are walked so a section heading nested in one still reaches the edge.
     """
@@ -156,7 +156,7 @@ class Gutter:
 def formatDependentsListed(
     dependents: Sequence[pybers.PartDependentShown], indent: int = 0
 ) -> Group:
-    """Return `Dependents:` over each dependent, a reference or, in words, a note."""
+    """Return `Dependents:` over each dependent, styled as a reference or as a note."""
     return Group(formatHeading("Dependents", indent), *(
         Text(
             " " * (indent + childIndent) + each.text,

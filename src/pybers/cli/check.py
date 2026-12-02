@@ -119,7 +119,7 @@ def formatStyleCount(styles: tuple[pybers.CheckStyle, ...]) -> str:
 def formatStyles(
     label: str, styles: tuple[pybers.CheckStyle, ...] | pybers.UNDETERMINED,
 ) -> list[RenderableType]:
-    """Return one kind of named style's section, its count, then each name asked for."""
+    """Return a section counting one kind of named style, naming each when asked."""
     if styles is pybers.UNDETERMINED:
         return [formatSection(label, "unknown")]
     return [formatSection(label, formatStyleCount(styles)), *(
@@ -133,7 +133,7 @@ def formatStyles(
 def formatFonts(
     fonts: tuple[pybers.CheckFont, ...] | pybers.UNDETERMINED,
 ) -> list[RenderableType]:
-    """Return the fonts section, each font a node, as each sheet is one."""
+    """Return the fonts section, one tree node per font."""
     if fonts is pybers.UNDETERMINED:
         return [formatSection("Fonts", "unknown")]
     if not fonts:
