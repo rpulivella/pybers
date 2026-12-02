@@ -8,22 +8,62 @@ the schema describes the text rather than the Decimals pybers reads it into.
 """
 
 import json
+from collections.abc import Iterator
 from functools import cache
 from pathlib import Path
+from typing import cast
 
 import jsonschema
 import pytest
 
 import pybers
-from conftest import allDocuments, findDocumentPath
+from conftest import allDocuments, findDocumentPath, writeSharedForm
 from pybers.interchange._jsontext import writeJsonText
 from pybers.interchange._schema import buildJsonFormSchema, schemaPath
+
+# Keywords that make validity depend on context, which the memo cannot handle.
+contextKeywords: frozenset[str] = frozenset({
+    "$dynamicRef", "$dynamicAnchor", "$recursiveRef", "$id",
+    "unevaluatedProperties", "unevaluatedItems",
+})
+
+
+def listSchemaKeywords(node: object) -> set[str]:
+    """Return every key in a schema."""
+    if isinstance(node, dict):
+        return set(node).union(*map(listSchemaKeywords, node.values()))
+    if isinstance(node, list):
+        return set().union(*map(listSchemaKeywords, node))
+    return set()
 
 
 @cache
 def buildValidator() -> jsonschema.Draft202012Validator:
-    """Return a validator for the committed schema, built once."""
-    return jsonschema.Draft202012Validator(json.loads(schemaPath.read_text()))
+    """Return a validator that skips parts it has already found valid."""
+    plainRef = jsonschema.Draft202012Validator.VALIDATORS["$ref"]
+    validParts: set[tuple[str, str]] = set()
+
+    def validateRef(
+        validator: jsonschema.Draft202012Validator, ref: str, instance: object,
+        schema: dict[str, object],
+    ) -> Iterator[jsonschema.ValidationError]:
+        key = (ref, json.dumps(instance, sort_keys=True))
+        if key not in validParts:
+            errors = list(plainRef(validator, ref, instance, schema))
+            if not errors:
+                validParts.add(key)
+            yield from errors
+
+    remembering = jsonschema.validators.extend(  # type: ignore[no-untyped-call]
+        jsonschema.Draft202012Validator, {"$ref": validateRef}
+    )
+    return cast(jsonschema.Draft202012Validator,
+                remembering(json.loads(schemaPath.read_text())))
+
+
+def testTheSchemaHoldsNoKeywordThatDependsOnContext() -> None:
+    schema = json.loads(schemaPath.read_text())
+    assert not listSchemaKeywords(schema) & contextKeywords
 
 
 def findSchemaError(text: str) -> str | None:
@@ -54,7 +94,7 @@ def testTheSchemaPinsTheFormsVersion() -> None:
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
 def testEveryDocumentObeysTheSchema(path: Path) -> None:
-    assert findSchemaError(pybers.formatJsonForm(pybers.open(path))) is None
+    assert findSchemaError(writeSharedForm(path)) is None
 
 
 def testEveryPartObeysTheSchema() -> None:
