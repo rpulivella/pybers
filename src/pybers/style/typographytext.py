@@ -17,7 +17,7 @@ declarations its variation states: `Heading; font-weight: bold`. A name holding 
 `:` or a quote is quoted as JSON quotes it, and `none` is no style of the cell's own.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
@@ -231,17 +231,24 @@ def parseWeight(text: str) -> int:
     return int(text)
 
 
-def findChoosingTypefaces(name: str, typefaces: Typefaces | None) -> Typefaces:
-    """Return the typefaces to choose a font from, refusing when none were given."""
+# The typefaces a parse chooses a font among, or what reads them when one is named.
+type ParsingTypefaces = Typefaces | Callable[[], Typefaces] | None
+
+
+def findChoosingTypefaces(name: str, typefaces: ParsingTypefaces) -> Typefaces:
+    """Return the typefaces to choose a font from, refusing when none were given.
+
+    The one place a parse needs typefaces, so text naming no font never reads them.
+    """
     if typefaces is None:
         raise TextStyleError(composeRefusal(
             f"The property {name}", "needs typefaces to choose a font from, and "
             "none were given", "Pass the typefaces, such as pybers.openTypefaces()",
         ))
-    return typefaces
+    return typefaces() if callable(typefaces) else typefaces
 
 
-def parseFont(stated: dict[str, str], typefaces: Typefaces | None) -> dict[str, Any]:
+def parseFont(stated: dict[str, str], typefaces: ParsingTypefaces) -> dict[str, Any]:
     """Return the font and flags the font declarations state, as keyword arguments.
 
     Without `font-family` or `font`, `font-weight` and `font-slant` set the bold and
@@ -295,7 +302,7 @@ def parseFont(stated: dict[str, str], typefaces: Typefaces | None) -> dict[str, 
 
 
 def parseCharacterFields(
-    stated: dict[str, str], typefaces: Typefaces | None
+    stated: dict[str, str], typefaces: ParsingTypefaces
 ) -> dict[str, Any]:
     """Return the character properties the declarations state, as keyword arguments."""
     size, color = stated.get("font-size"), stated.get("text-color")
@@ -307,7 +314,7 @@ def parseCharacterFields(
 
 
 def parseCharacterStyle(
-    text: str, typefaces: Typefaces | None = None
+    text: str, typefaces: ParsingTypefaces = None
 ) -> CharacterStyle:
     """Return the character style CSS text states, its font chosen from `typefaces`."""
     stated = readDeclarations(text, characterProperties, "character style")
@@ -315,7 +322,7 @@ def parseCharacterStyle(
 
 
 def parseParagraphStyle(
-    text: str, typefaces: Typefaces | None = None
+    text: str, typefaces: ParsingTypefaces = None
 ) -> ParagraphStyle:
     """Return the paragraph style CSS text states, its font chosen from `typefaces`."""
     stated = readDeclarations(
@@ -356,7 +363,7 @@ def formatParagraphStyleApplied(
 
 
 def parseParagraphStyleApplied(
-    text: str, typefaces: Typefaces | None = None
+    text: str, typefaces: ParsingTypefaces = None
 ) -> ParagraphStyleApplied | ParagraphStyle | None:
     """Return the paragraph style text specifies for a cell, None for `none`.
 

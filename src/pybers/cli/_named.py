@@ -9,7 +9,8 @@ does not change.
 Private. Part of the command line.
 """
 
-from collections.abc import Sequence
+import functools
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import click
@@ -73,16 +74,19 @@ def findAmbiguousSkip(
     )
 
 
-def openParsingTypefaces(path: Path | None) -> pybers.Typefaces:
-    """Return the typefaces a style's text chooses its font among."""
+def openParsingTypefaces(path: Path | None) -> Callable[[], pybers.Typefaces]:
+    """Return what reads the typefaces a style's text chooses its font among, once.
+
+    Read only when the text names a font, so a style naming none reads no catalog.
+    """
     if path is None:
-        return readShownTypefaces()
-    return pybers.openTypefaces(path)
+        return readShownTypefaces
+    return functools.cache(lambda: pybers.openTypefaces(path))
 
 
 def updateNamedStyle(
     document: pybers.Document, reference: pybers.NamedStyleReference, text: str,
-    typefaces: pybers.Typefaces,
+    typefaces: Callable[[], pybers.Typefaces],
 ) -> pybers.ParagraphStyleChange | pybers.CharacterStyleChange:
     """Change the properties a style's text states on one named style."""
     if reference.kind is pybers.NamedStyleKind.PARAGRAPH:
