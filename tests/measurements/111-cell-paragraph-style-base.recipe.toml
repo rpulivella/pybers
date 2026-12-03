@@ -58,7 +58,7 @@ value = "Lorem ipsum"
 [[step]]
 action = "labelSet"
 range = "E2"
-value = "input as Lorem ipsum, Text Color red, then Paragraph Style Heading"
+value = "input as Lorem ipsum, text color #FF0000 set through AppleScript, then Paragraph Style Heading"
 
 [[step]]
 action = "valueSet"
