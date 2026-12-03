@@ -17,6 +17,7 @@ declarations its variation states: `Heading; font-weight: bold`. A name holding 
 `:` or a quote is quoted as JSON quotes it, and `none` is no style of the cell's own.
 """
 
+import re
 from collections.abc import Callable, Sequence
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
@@ -26,7 +27,11 @@ from pybers.errors import composeChoiceRefusal, composeRefusal
 from pybers.format.text import formatQuoted, parseQuoted, splitDeclarations
 from pybers.style.text import parseLength
 from pybers.style.typography import (
+    INITIAL,
     CharacterStyle,
+    FontVariantAat,
+    FontVariantEntry,
+    FontVariantValue,
     ParagraphStyle,
     ParagraphStyleApplied,
     TextAlign,
@@ -36,6 +41,7 @@ from pybers.style.typography import (
     TextStyleError,
     TypefaceWeight,
     boldWeight,
+    fontVariantLonghandNames,
 )
 from pybers.typeface._files import TypefaceError
 from pybers.typeface.fonts import TypefaceFont, TypefaceSlant
@@ -142,6 +148,75 @@ def parseLineHeight(text: str) -> TextLineHeight:
     return TextLineHeight(TextLineHeightMode.LINES, lines)
 
 
+def formatFontVariant(fontVariant: tuple[FontVariantEntry, ...] | INITIAL) -> str:
+    """Return features as the `font-variant` shorthand, `normal` for none stated."""
+    if fontVariant is INITIAL:
+        return "normal"
+    return " ".join(str(each) for each in fontVariant)
+
+
+# One `font-variant` word: a keyword, `styleset(4)`, or a pair such as `aat(99 0)`.
+fontVariantWord: re.Pattern[str] = re.compile(r"aat\([^)]*\)|styleset\([^)]*\)|\S+")
+
+
+def parseFontVariantWords(
+    name: str, text: str
+) -> tuple[FontVariantEntry, ...] | INITIAL:
+    """Return the values one `font-variant` declaration states, `normal` as none."""
+    words = fontVariantWord.findall(text)
+    if words == ["normal"] and name != "font-variant":
+        raise TextStyleError(composeRefusal(
+            f"The {name} normal", "clears a longhand, which is a removal rather "
+            "than a value", f"Remove the property {name} instead, or state "
+            "font-variant: normal for no features at all",
+        ))
+    if words == ["normal"]:
+        return INITIAL
+    entries: list[FontVariantEntry] = []
+    for word in words:
+        if word.startswith("aat(") and name == "font-variant":
+            entries.append(FontVariantAat.parse(word))
+            continue
+        value = parseKeyword(name, word, FontVariantValue)
+        if name != "font-variant" and value.longhand != name:
+            raise TextStyleError(composeRefusal(
+                f"The value {value}", f"belongs to {value.longhand}, not {name}",
+                f"State it in {value.longhand} or font-variant",
+            ))
+        entries.append(value)
+    if not entries:
+        raise TextStyleError(composeRefusal(
+            f"The property {name}", "states no value", "Give a value, or normal",
+        ))
+    return tuple(entries)
+
+
+def parseFontVariant(
+    stated: dict[str, str],
+) -> tuple[FontVariantEntry, ...] | INITIAL | None:
+    """Return the features the shorthand and its longhands state, in their order.
+
+    A longhand replaces what the shorthand states for it, as in CSS. `normal`, the
+    font's own default, is `INITIAL`, which only the shorthand states.
+    """
+    named = [name for name in stated if name.startswith("font-variant")]
+    if not named:
+        return None
+    entries: list[FontVariantEntry] = []
+    for name in named:
+        parsed = parseFontVariantWords(name, stated[name])
+        if parsed is INITIAL:
+            entries = []
+            continue
+        if name != "font-variant":
+            entries = [
+                each for each in entries
+                if not isinstance(each, FontVariantValue) or each.longhand != name
+            ]
+        entries.extend(parsed)
+    return tuple(entries) if entries else INITIAL
+
+
 def formatTextStyle(
     style: TextStyleBase, typefaces: Typefaces | None = None
 ) -> list[str]:
@@ -155,6 +230,8 @@ def formatTextStyle(
         declarations.append(f"font-size: {formatPoints(style.fontSize)}")
     if style.textColor is not None:
         declarations.append(f"text-color: {style.textColor}")
+    if style.fontVariant is not None:
+        declarations.append(f"font-variant: {formatFontVariant(style.fontVariant)}")
     if isinstance(style, ParagraphStyle):
         if style.textAlign is not None:
             declarations.append(f"text-align: {style.textAlign}")
@@ -172,6 +249,7 @@ def formatTextStyle(
 
 characterProperties: tuple[str, ...] = (
     "font", "font-family", "font-weight", "font-slant", "font-size", "text-color",
+    "font-variant", *fontVariantLonghandNames,
 )
 paragraphProperties: tuple[str, ...] = (
     "text-align", "line-height", "indent-first-line", "indent-left", "indent-right",
@@ -208,7 +286,7 @@ def readDeclarations(text: str, allowed: Sequence[str], kind: str) -> dict[str, 
     return stated
 
 
-def parseKeyword[Keyword: (TypefaceWeight, TypefaceSlant, TextAlign)](
+def parseKeyword[Keyword: (TypefaceWeight, TypefaceSlant, TextAlign, FontVariantValue)](
     name: str, text: str, keywords: type[Keyword]
 ) -> Keyword:
     """Return the keyword a property's value specifies, refusing one it does not take.
@@ -312,6 +390,7 @@ def parseCharacterFields(
         **parseFont(stated, typefaces),
         "fontSize": None if size is None else parseLength(size, "font-size"),
         "textColor": None if color is None else Color.parse(color),
+        "fontVariant": parseFontVariant(stated),
     }
 
 
