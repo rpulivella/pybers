@@ -58,6 +58,7 @@ controlsByType: frozendict[CellControlType, type[CellControlBase]] = frozendict(
 })
 camelBoundary: re.Pattern[str] = re.compile(r"(?<!^)(?=[A-Z])")
 quotedItems: re.Pattern[str] = re.compile(r'\s*"((?:[^"\\]|\\.)*)"\s*(?:,|$)')
+quotedText: re.Pattern[str] = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
 
 class CellFormatError(PybersError, ValueError):
@@ -104,6 +105,29 @@ def refuseSetting[ErrorType: PybersError](
 def formatSettingName(field: str) -> str:
     """Return a setting's field as the text form writes it, `fraction-digits`."""
     return camelBoundary.sub("-", field).lower()
+
+
+def parseSettingName(text: str) -> str:
+    """Return the field a text form's setting name specifies, `fractionDigits`."""
+    head, *rest = text.split("-")
+    return head + "".join(each.title() for each in rest)
+
+
+def formatQuoted(text: str) -> str:
+    """Return text quoted as every text form quotes it, `"` and `\\` escaped."""
+    escaped = text.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
+def parseQuoted(text: str) -> str | None:
+    """Return the text one quoted string holds, or None where it is not one."""
+    found = quotedText.fullmatch(text.strip())
+    return None if found is None else parseEscapedText(found[1])
+
+
+def parseEscapedText(text: str) -> str:
+    """Return a quoted string's contents with each escape removed."""
+    return re.sub(r"\\(.)", r"\1", text)
 
 
 def formatCellFormat(cellFormat: CellFormat | UNDETERMINED) -> str:
@@ -160,8 +184,7 @@ def formatControlSetting(setting: object) -> str:
     if isinstance(setting, bool):
         return "yes" if setting else "no"
     if isinstance(setting, tuple):
-        escaped = (item.replace("\\", "\\\\").replace('"', '\\"') for item in setting)
-        return ", ".join(f'"{item}"' for item in escaped)
+        return ", ".join(formatQuoted(item) for item in setting)
     return str(setting)
 
 
@@ -189,7 +212,7 @@ def parseControlSetting(where: str, declared: object, text: str) -> object:
     if typing.get_origin(declared) is tuple:
         items = quotedItems.findall(text)
         if "".join(quotedItems.split(text)[::2]).strip() == "" and items:
-            return tuple(re.sub(r"\\(.)", r"\1", item) for item in items)
+            return tuple(parseEscapedText(item) for item in items)
         raise CellControlError(composeRefusal(
             repr(text), f"is not a list of quoted items, and {where} takes one",
             'Write it as `"Low", "High"`',
@@ -236,5 +259,6 @@ def parseCellControl(text: str) -> CellControl | None:
 
 __all__ = [
     "CellControlError", "CellFormatError", "formatCellControl", "formatCellFormat",
-    "parseCellControl", "parseCellFormat",
+    "formatQuoted", "parseCellControl", "parseCellFormat", "parseQuoted",
+    "parseSettingName",
 ]

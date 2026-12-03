@@ -14,6 +14,7 @@ from enum import StrEnum
 
 from pybers.color.colors import Color
 from pybers.errors import composeRefusal
+from pybers.format.text import parseSettingName
 from pybers.style.fills import Fill, FillGradient, FillImage, FillNone
 
 # One length per side, in CSS order: top, right, bottom, left.
@@ -46,8 +47,7 @@ class CellStyleProperty(StrEnum):
     @property
     def fieldName(self) -> str:
         """Return the `CellStyle` field holding this property, `verticalAlign`."""
-        head, *rest = self.value.split("-")
-        return head + "".join(each.title() for each in rest)
+        return parseSettingName(self.value)
 
 
 @dataclass(frozen=True, slots=True, init=False)
