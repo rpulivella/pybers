@@ -37,6 +37,7 @@ A document is a tree of mutable owners, and everything a caller holds as a value
 | `TableStyleChange` | What setting a table's lines did: the lines it drew before and after | Frozen |
 | `DocumentStyles` | A document's named paragraph and character styles, `document.styles` | Frozen |
 | `ParagraphStyleNamed`, `CharacterStyleNamed` | A named style: its name, the properties it states, and whether Numbers lists it in its style menu | Frozen |
+| `ParagraphStyleApplied` | The named paragraph style a cell or a table section follows and the variation set on it alone, `cell.paragraphStyle` | Frozen |
 | `ParagraphStyle`, `CharacterStyle` | The properties a paragraph or character style states, None where the text beneath decides. A paragraph style also holds every character property, and a property pybers does not model is kept by its archive field name | Frozen |
 | `Typefaces` | The fonts pybers knows, or the fonts of a font file or folder, selected as a document's parts are, with each font file it skipped | Frozen |
 | `TypefaceFont` | One font: its typeface, its name, its PostScript name, its weight, its `TypefaceSlant` and its `TypefaceSource`, the catalog, this machine or a font file | Frozen |

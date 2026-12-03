@@ -606,7 +606,7 @@ for font in document.select("@font"):
 
 ### A cell's paragraph style
 
-`cell.paragraphStyle` is the named paragraph style a cell's text follows and the variation set on that cell alone, a `ParagraphStyleApplied`, or None where the cell follows its section's style. `document.cellSet` applies a named style by its name, a `ParagraphStyle` overrides the section's style, and a `ParagraphStyleApplied` gives both. Applying a named style replaces the cell's overrides, as Numbers does. `document.cellParagraphStyleUpdate` overrides only the properties it states, and `document.cellParagraphStylePropertyRemove` clears one. `table.cellParagraphStyleComputed` returns every property a cell's text shows, its overrides over its named style:
+`cell.paragraphStyle` is the named paragraph style a cell's text follows and the variation set on that cell alone, a `ParagraphStyleApplied`, or None where the cell follows its section's style. `document.cellSet` applies a named style by its name, a `ParagraphStyle` overrides the section's style, and a `ParagraphStyleApplied` gives both. Applying a named style replaces the cell's overrides, as Numbers does. `document.cellParagraphStyleUpdate` overrides only the properties it states, and `document.cellParagraphStylePropertyRemove` clears one. `table.cellParagraphStyleComputed` returns every property a cell's text shows, its overrides over its named style, and `pybers.parseParagraphStyleApplied` and `pybers.formatParagraphStyleApplied` read and write the text form `pybers show` prints:
 
 ```python
 from pybers import ParagraphStyle, ParagraphStyleApplied, ParagraphStyleProperty, TextAlign, TypefaceWeight
