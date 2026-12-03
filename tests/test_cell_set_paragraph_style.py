@@ -13,7 +13,7 @@ from test_cell_set_style import saveAndReopen
 from test_writer import listArchiveDifferences, readRecordAt
 
 import pybers
-from conftest import copyDocument
+from conftest import copyDocument, findDocumentPath
 from pybers import (
     CellFormatNumber,
     CellStyle,
@@ -399,3 +399,16 @@ def testTheDependentsOfAStyleIncludeCellsSetThisSession(tmp_path: Path) -> None:
         pybers.NamedStyleReference(pybers.NamedStyleKind.PARAGRAPH, "Lorem")
     )
     assert [str(each.reference) for each in dependents] == ["Sheet 1::T::B2"]
+
+
+def testANamedStyleAppliedClearsTheCellsOverridesAsNumbersDoes(
+    tmp_path: Path,
+) -> None:
+    measured = pybers.open(
+        findDocumentPath("111b-cell-paragraph-style-applied")
+    ).table()
+    assert measured.cell("D1").paragraphStyle == ParagraphStyleApplied("Heading")
+    document, path = createTable(tmp_path)
+    document.cellSet(cells, paragraphStyle=ParagraphStyleApplied("Lorem", boldCentered))
+    document.cellSet(cells, paragraphStyle="Lorem")
+    assert readStyles(saveAndReopen(document, path)) == {ParagraphStyleApplied("Lorem")}
