@@ -176,6 +176,8 @@ characterProperties: tuple[str, ...] = (
 paragraphProperties: tuple[str, ...] = (
     "text-align", "line-height", "indent-first-line", "indent-left", "indent-right",
 )
+# Every property a paragraph style's text states, as its declarations name them.
+textProperties: tuple[str, ...] = (*characterProperties, *paragraphProperties)
 # CSS's weight keywords, which identify a font only once a typeface is given.
 keywordWeights: frozendict[str, int] = frozendict({"normal": 400, "bold": 700})
 
@@ -325,9 +327,7 @@ def parseParagraphStyle(
     text: str, typefaces: ParsingTypefaces = None
 ) -> ParagraphStyle:
     """Return the paragraph style CSS text states, its font chosen from `typefaces`."""
-    stated = readDeclarations(
-        text, (*characterProperties, *paragraphProperties), "paragraph style"
-    )
+    stated = readDeclarations(text, textProperties, "paragraph style")
     align, lineHeight = stated.get("text-align"), stated.get("line-height")
 
     def parseIndent(name: str) -> Decimal | None:
@@ -394,6 +394,7 @@ def parseParagraphStyleApplied(
 
 
 __all__ = [
-    "TextStyleError", "formatParagraphStyleApplied", "formatTextStyle",
+    "ParsingTypefaces", "TextStyleError", "formatParagraphStyleApplied",
+    "formatTextStyle", "textProperties",
     "parseCharacterStyle", "parseParagraphStyle", "parseParagraphStyleApplied",
 ]

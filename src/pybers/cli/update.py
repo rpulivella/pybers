@@ -66,9 +66,10 @@ from pybers.cli.show import ShownPart
         "header-rows-separator, header-columns-separator and "
         "footer-rows-separator; table-title and table-outline-title, yes "
         "or no; banded-rows, a color or none, with banded-rows-background "
-        "its color alone; and the -background, -padding, -vertical-align and "
+        "its color alone; the -background, -padding, -vertical-align and "
         "-text-wrap of body, header-rows, header-columns and footer-rows, the "
-        "box their cells inherit."
+        "box their cells inherit; and each one's -paragraph-style, the named "
+        "style its text follows, with any override such as body-text-align."
     ),
 )
 @click.option(
@@ -136,7 +137,10 @@ def runUpdate(
                 case pybers.TableReference() if tableStyle is not None:
                     table = document.table(match)
                     if table.tableStyleSet(
-                        pybers.parseTableStyle(tableStyle, table.tableStyle)
+                        pybers.parseTableStyle(
+                            tableStyle, table.tableStyle,
+                            openParsingTypefaces(typefacesPath),
+                        )
                     ).changed:
                         shown.append(table)
                 case pybers.NamedStyleReference(kind=kind) if styleTexts[kind]:
