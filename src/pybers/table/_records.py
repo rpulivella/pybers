@@ -43,6 +43,7 @@ from .._persistence.cells import (
     findSlotValue,
     listReferenceSlots,
     numberFormatSlot,
+    paragraphStyleSlot,
     patchSlotValue,
     referenceWidth,
     slotOrder,
@@ -404,12 +405,15 @@ def borrowShape(record: CellRecord) -> bytes:
     2026-09-14. Every format slot and the displayed kind go too, since a new cell
     takes the Automatic format of its own kind, and so does byte 6's `0x80`, a
     format a person chose. A borrowed shape is not a borrowed decision, and neither
-    is the sibling's cell style, its fill among it.
+    is the sibling's cell style, its fill among it, nor its paragraph style.
     """
     raw = record.raw
     raw = bytes(raw[:6]) + bytes([raw[6] & ~chosenFormatBit]) + bytes(raw[7:])
     return removeSlots(
-        raw, {controlSlot, displayedKindSlot, cellStyleSlot, *countedFormatSlots}
+        raw, {
+            controlSlot, displayedKindSlot, cellStyleSlot, paragraphStyleSlot,
+            *countedFormatSlots,
+        },
     )
 
 
