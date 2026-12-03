@@ -28,6 +28,7 @@ from typing import Any, TypeAliasType, Union
 from pybers._family import findFamilyDiscriminator
 from pybers.errors import PybersError, composeFault
 from pybers.interchange._leaves import (
+    JsonFormError,
     Tree,
     composeFormRefusal,
     findLeafRule,
@@ -334,6 +335,13 @@ def checkTreeFits(tree: Tree, member: object) -> bool:
     """Report whether a union member could be read from a tree of this JSON kind."""
     if isinstance(member, sentinel) or member is type(None):
         return False
+    rule = findLeafRule(member)
+    if rule is not None:
+        try:
+            rule.decode(tree, "")
+        except JsonFormError:
+            return False
+        return True
     origin = typing.get_origin(member)
     if origin in (tuple, list):
         return isinstance(tree, list)
@@ -342,7 +350,8 @@ def checkTreeFits(tree: Tree, member: object) -> bool:
     if not isinstance(member, type):
         return False
     if issubclass(member, Enum):
-        return tree in {each.value for each in member}
+        values = {each.value for each in member}
+        return not isinstance(tree, list | dict) and tree in values
     if member is bool:
         return isinstance(tree, bool)
     if member in (int, Decimal):

@@ -153,6 +153,7 @@ lazy from pybers.selection import (
 )
 lazy from pybers.status import PartSkip, ProgressStep
 lazy from pybers.style import (
+    INITIAL,
     CellStyle,
     CellStyleError,
     CellStylePaddingSides,
@@ -169,6 +170,8 @@ lazy from pybers.style import (
     FillNone,
     FillType,
     FontDependents,
+    FontVariantAat,
+    FontVariantValue,
     ParagraphStyle,
     ParagraphStyleApplied,
     ParagraphStyleChange,
@@ -313,6 +316,9 @@ __all__ = [
     "TextAlign",
     "TextLineHeight",
     "TextLineHeightMode",
+    "FontVariantAat",
+    "FontVariantValue",
+    "INITIAL",
     "TextStyleBase",
     "TypefaceWeight",
     "TextStyleError",

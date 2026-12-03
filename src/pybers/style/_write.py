@@ -47,6 +47,7 @@ from pybers.color._archive import composeColor
 from pybers.color.colors import Color
 from pybers.errors import WriteError, composeRefusal, nothingWritten
 from pybers.style._read import (
+    fontVariantPairs,
     lineHeightModes,
     listStyleEntries,
     readAppliedParagraphStyle,
@@ -71,9 +72,11 @@ from pybers.style.strokes import (
     strokeDashSlots,
 )
 from pybers.style.typography import (
+    INITIAL,
     CharacterStyle,
     CharacterStyleNamed,
     DocumentStyles,
+    FontVariantValue,
     ParagraphStyle,
     ParagraphStyleApplied,
     ParagraphStyleNamed,
@@ -548,6 +551,33 @@ def applyTextStyle(
     if style.textColor is not None:
         archive.font_color.CopyFrom(composeColor(style.textColor))
         archive.tsd_fill.color.CopyFrom(composeColor(style.textColor))
+    applyFontVariant(style, archive)
+
+
+def applyFontVariant(
+    style: TextStyleBase, archive: tswp.CharacterStylePropertiesArchive
+) -> None:
+    """Write a style's features as the pairs Numbers stores, or none stated as none.
+
+    A value and `font_features_null` contradict each other (findings-04-text.md), so
+    writing one clears the other.
+    """
+    if style.fontVariant is None:
+        return
+    archive.ClearField("font_features")
+    if style.fontVariant is INITIAL:
+        archive.font_features_null = True
+        return
+    archive.ClearField("font_features_null")
+    for entry in style.fontVariant:
+        pairs = (
+            fontVariantPairs[entry] if isinstance(entry, FontVariantValue)
+            else ((entry.featureType, entry.featureSelector),)
+        )
+        for featureType, featureSelector in pairs:
+            archive.font_features.add(
+                feature_type=featureType, feature_selector=featureSelector
+            )
 
 
 def composeParagraphStyleArchive(

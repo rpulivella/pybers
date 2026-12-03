@@ -56,9 +56,13 @@ from pybers.style.strokes import (
     StrokeSolid,
 )
 from pybers.style.typography import (
+    INITIAL,
     CharacterStyle,
     CharacterStyleNamed,
     DocumentStyles,
+    FontVariantAat,
+    FontVariantEntry,
+    FontVariantValue,
     ParagraphStyle,
     ParagraphStyleApplied,
     ParagraphStyleNamed,
@@ -281,6 +285,45 @@ textAligns: tuple[TextAlign, ...] = (
 )
 characterFieldsNamed: frozenset[str] = frozenset({
     "font_name", "bold", "italic", "font_size", "font_color",
+    "font_features", "font_features_null",
+})
+type FontVariantPair = tuple[int, int]
+# The pairs Numbers stores for each value, in the order it stores them. Each pair is the
+# selector SFNTLayoutTypes.h (macOS 27.2 SDK) names at the line given, and those
+# 05-opentype, 07-text-superscript and 32-named-styles hold are measured there too.
+fontVariantPairs: frozendict[
+    FontVariantValue, tuple[FontVariantPair, ...]
+] = frozendict({
+    FontVariantValue.OLDSTYLE_NUMS: ((21, 0),),  # line 365, 05-opentype
+    FontVariantValue.LINING_NUMS: ((21, 1),),  # line 366, 05-opentype
+    FontVariantValue.TABULAR_NUMS: ((6, 0),),  # line 176, 32-named-styles
+    FontVariantValue.PROPORTIONAL_NUMS: ((6, 1),),  # line 177, 05-opentype
+    FontVariantValue.STACKED_FRACTIONS: ((11, 1),),  # line 231
+    FontVariantValue.DIAGONAL_FRACTIONS: ((11, 2),),  # line 232
+    FontVariantValue.SUPER: ((10, 1),),  # line 218, 07-text-superscript
+    FontVariantValue.SUB: ((10, 2),),  # line 219, 07-text-superscript
+    FontVariantValue.ORDINAL: ((10, 3),),  # line 220, 07-text-superscript
+    FontVariantValue.SLASHED_ZERO: ((14, 4),),  # line 255, 05-opentype
+    FontVariantValue.SMALL_CAPS: ((37, 1),),  # line 612
+    FontVariantValue.PETITE_CAPS: ((37, 2),),  # line 613
+    FontVariantValue.ALL_SMALL_CAPS: ((38, 1), (37, 1)),  # lines 623 and 612
+    FontVariantValue.ALL_PETITE_CAPS: ((38, 2), (37, 2)),  # lines 624 and 613
+    FontVariantValue.COMMON_LIGATURES: ((1, 2),),  # line 103
+    FontVariantValue.NO_COMMON_LIGATURES: ((1, 3),),  # line 104, 05-opentype
+    FontVariantValue.DISCRETIONARY_LIGATURES: ((1, 4),),  # line 105, 05-opentype
+    FontVariantValue.NO_DISCRETIONARY_LIGATURES: ((1, 5),),  # line 106
+    FontVariantValue.HISTORICAL_LIGATURES: ((1, 20),),  # line 121
+    FontVariantValue.NO_HISTORICAL_LIGATURES: ((1, 21),),  # line 122
+    FontVariantValue.CONTEXTUAL: ((36, 0),),  # line 597
+    FontVariantValue.NO_CONTEXTUAL: ((36, 1),),  # line 598
+    FontVariantValue.SWASH: ((36, 2),),  # line 599
+    # OpenType hist: type 40 is absent from the header, and 05-opentype measures it.
+    FontVariantValue.HISTORICAL_FORMS: ((40, 0),),
+    # Stylistic set n is selector 2n, lines 549 to 587; set 3 measured in 05-opentype.
+    **{
+        FontVariantValue(f"styleset({number})"): ((35, 2 * number),)
+        for number in range(1, 21)
+    },
 })
 # The archive class of each style kind a reference can point to, by type.
 type TextStyleClass = (
@@ -345,6 +388,85 @@ def readOptionalDecimal(stated: bool, value: float) -> Decimal | None:
     return findShortestDecimal(value) if stated else None
 
 
+# Each value by the one pair it stores, and those storing two pairs by the pair kept.
+fontVariantByPair: frozendict[FontVariantPair, FontVariantValue] = frozendict({
+    pairs[0]: value for value, pairs in fontVariantPairs.items() if len(pairs) == 1
+})
+fontVariantPairedValues: tuple[
+    tuple[FontVariantValue, FontVariantPair, FontVariantPair], ...
+] = tuple(
+    (value, *pairs) for value, pairs in fontVariantPairs.items() if len(pairs) == 2
+)
+
+
+def readFontVariant(
+    archive: tswp.CharacterStylePropertiesArchive,
+) -> tuple[FontVariantEntry, ...] | INITIAL | None:
+    """Return the features a style states, in stored order, a pair a value where named.
+
+    Two pairs storing one value, such as `all-small-caps`, read as it at the first
+    one's place, in either order. A pair naming no value, or contradicting a value
+    stored before it, reads as a `FontVariantAat`, so nothing stored is lost.
+    """
+    if archive.font_features_null:
+        return INITIAL
+    if not archive.font_features:
+        return None
+    stored = [
+        (each.feature_type, each.feature_selector) for each in archive.font_features
+    ]
+    joined: dict[int, FontVariantValue] = {}
+    for paired, first, second in fontVariantPairedValues:
+        if first in stored and second in stored:
+            places = (stored.index(first), stored.index(second))
+            joined[min(places)] = paired
+            joined[max(places)] = paired
+    entries: list[FontVariantEntry] = []
+    groups: set[str] = set()
+    for place, pair in enumerate(stored):
+        value = joined.get(place, fontVariantByPair.get(pair))
+        if value is not None and value in entries and place in joined:
+            continue
+        if value is None or value.group in groups:
+            entries.append(FontVariantAat(*pair))
+            continue
+        groups.add(value.group)
+        entries.append(value)
+    return tuple(entries)
+
+
+# What Numbers draws for each Ligatures setting that overrules the pairs (112b).
+character = tswp.CharacterStylePropertiesArchive
+ligaturesDrawn: frozendict[int, FontVariantValue] = frozendict({
+    character.kRequiredLigatures: FontVariantValue.NO_COMMON_LIGATURES,
+    character.kAllLigatures: FontVariantValue.DISCRETIONARY_LIGATURES,
+})
+ligaturesGroups: frozenset[str] = frozenset({
+    "common-ligatures", "discretionary-ligatures",
+})
+
+
+def readDrawnLigatures(
+    archive: tswp.CharacterStylePropertiesArchive,
+    fontVariant: tuple[FontVariantEntry, ...] | INITIAL | None,
+) -> tuple[FontVariantEntry, ...] | INITIAL | None:
+    """Return the features with their ligatures as Numbers draws them.
+
+    Use None and Use All overrule any ligature pair (112b), so a pair contradicting
+    the setting is replaced by the value the setting draws.
+    """
+    drawn = ligaturesDrawn.get(int(archive.ligatures)) if archive.HasField(
+        "ligatures"
+    ) else None
+    if drawn is None:
+        return fontVariant
+    kept = tuple(
+        each for each in (fontVariant if isinstance(fontVariant, tuple) else ())
+        if not isinstance(each, FontVariantValue) or each.group not in ligaturesGroups
+    )
+    return (*kept, drawn)
+
+
 def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
     archive: tswp.CharacterStylePropertiesArchive, findName: StyleNameFinder,
     styleClass: type[StyleT],
@@ -372,6 +494,7 @@ def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
         ),
         fontSize=readOptionalDecimal(stated("font_size"), archive.font_size),
         textColor=textColor,
+        fontVariant=readDrawnLigatures(archive, readFontVariant(archive)),
         archiveFields=listArchiveFields(archive, named, findName),
     )
 

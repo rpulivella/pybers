@@ -26,6 +26,7 @@ from typing import Any
 from pybers.addressing.ranges import CellRange
 from pybers.addressing.reference import CellAddress, CellReference
 from pybers.errors import PybersError, composeRefusal
+from pybers.style.typography import FontVariantAat
 
 # What the JSON text holds once read: numbers arrive as Decimal, never float.
 type Tree = None | bool | str | int | Decimal | list[Tree] | dict[str, Tree]
@@ -161,21 +162,23 @@ def parseBytes(tree: Tree, path: str) -> bytes:
         raise composeFormRefusal(path, f"is not base64 text ({exc})") from exc
 
 
-def buildAddressRule(
-    addressType: type[CellAddress] | type[CellReference] | type[CellRange], example: str
+def buildParsedRule(
+    leafType: type[CellAddress] | type[CellReference] | type[CellRange]
+    | type[FontVariantAat], what: str, example: str,
 ) -> LeafRule:
-    """Return the rule for an address type: its own text, read by its own `parse`."""
-    def decode(tree: Tree, path: str) -> CellAddress | CellReference | CellRange:
-        text = readString(tree, path, f"an address such as {example}")
+    """Return the rule for a type written as its own text, read by its own `parse`."""
+    def decode(
+        tree: Tree, path: str
+    ) -> CellAddress | CellReference | CellRange | FontVariantAat:
+        text = readString(tree, path, f"{what} such as {example}")
         try:
-            return addressType.parse(text)
+            return leafType.parse(text)
         except PybersError as exc:
             raise composeFormRefusal(
-                path, f"holds {text!r}, which is not an address",
-                f"Write it as {example}",
+                path, f"holds {text!r}, which is not {what}", f"Write it as {example}",
             ) from exc
 
-    return LeafRule(addressType, str, decode, {"type": "string", "examples": [example]})
+    return LeafRule(leafType, str, decode, {"type": "string", "examples": [example]})
 
 
 leafRules: tuple[LeafRule, ...] = (
@@ -194,9 +197,10 @@ leafRules: tuple[LeafRule, ...] = (
         bytes, lambda value: base64.b64encode(value).decode("ascii"), parseBytes,
         {"type": "string", "contentEncoding": "base64"},
     ),
-    buildAddressRule(CellAddress, "B3"),
-    buildAddressRule(CellReference, "Sheet 1::Table 1::$B$3"),
-    buildAddressRule(CellRange, "B3:D9"),
+    buildParsedRule(CellAddress, "an address", "B3"),
+    buildParsedRule(CellReference, "an address", "Sheet 1::Table 1::$B$3"),
+    buildParsedRule(CellRange, "an address", "B3:D9"),
+    buildParsedRule(FontVariantAat, "a feature pair", "aat(99 0)"),
     LeafRule(
         PurePath, str, lambda tree, path: PurePath(readString(tree, path, "a path")),
         {"type": "string"},

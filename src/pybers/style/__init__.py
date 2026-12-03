@@ -41,10 +41,13 @@ from pybers.style.text import (
     parseLength,
 )
 from pybers.style.typography import (
+    INITIAL,
     CharacterStyle,
     CharacterStyleChange,
     CharacterStyleNamed,
     DocumentStyles,
+    FontVariantAat,
+    FontVariantValue,
     ParagraphStyle,
     ParagraphStyleApplied,
     ParagraphStyleChange,
@@ -77,6 +80,9 @@ __all__ = [
     "ParagraphStyle", "ParagraphStyleApplied", "ParagraphStyleChange",
     "ParagraphStyleNamed", "ParagraphStyleProperty", "TextAlign", "TextLineHeight",
     "TextLineHeightMode",
+    "FontVariantAat",
+    "FontVariantValue",
+    "INITIAL",
     "TextStyleBase", "TypefaceWeight",
     "TextStyleError", "formatParagraphStyleApplied", "formatTextStyle",
     "parseCharacterStyle", "parseParagraphStyle", "parseParagraphStyleApplied",

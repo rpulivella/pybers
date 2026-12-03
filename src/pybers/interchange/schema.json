@@ -835,7 +835,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 16
+          "const": 17
         },
         "sheetName": {
           "anyOf": [
@@ -1106,6 +1106,32 @@
             }
           ]
         },
+        "fontVariant": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/FontVariantValue"
+                  },
+                  {
+                    "type": "string",
+                    "examples": [
+                      "aat(99 0)"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "const": "INITIAL"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "archiveFields": {
           "type": "object",
           "additionalProperties": {
@@ -1122,7 +1148,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 16
+          "const": 17
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1188,7 +1214,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 16
+          "const": 17
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1278,7 +1304,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 16
+          "const": 17
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1375,7 +1401,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 16
+          "const": 17
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -1399,6 +1425,54 @@
         "postScriptName"
       ],
       "additionalProperties": false
+    },
+    "FontVariantValue": {
+      "enum": [
+        "lining-nums",
+        "oldstyle-nums",
+        "proportional-nums",
+        "tabular-nums",
+        "diagonal-fractions",
+        "stacked-fractions",
+        "ordinal",
+        "slashed-zero",
+        "small-caps",
+        "all-small-caps",
+        "petite-caps",
+        "all-petite-caps",
+        "super",
+        "sub",
+        "common-ligatures",
+        "no-common-ligatures",
+        "discretionary-ligatures",
+        "no-discretionary-ligatures",
+        "historical-ligatures",
+        "no-historical-ligatures",
+        "contextual",
+        "no-contextual",
+        "swash",
+        "historical-forms",
+        "styleset(1)",
+        "styleset(2)",
+        "styleset(3)",
+        "styleset(4)",
+        "styleset(5)",
+        "styleset(6)",
+        "styleset(7)",
+        "styleset(8)",
+        "styleset(9)",
+        "styleset(10)",
+        "styleset(11)",
+        "styleset(12)",
+        "styleset(13)",
+        "styleset(14)",
+        "styleset(15)",
+        "styleset(16)",
+        "styleset(17)",
+        "styleset(18)",
+        "styleset(19)",
+        "styleset(20)"
+      ]
     },
     "Formula": {
       "type": "object",
@@ -1777,6 +1851,32 @@
             }
           ]
         },
+        "fontVariant": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/FontVariantValue"
+                  },
+                  {
+                    "type": "string",
+                    "examples": [
+                      "aat(99 0)"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "const": "INITIAL"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "archiveFields": {
           "type": "object",
           "additionalProperties": {
@@ -1872,7 +1972,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 16
+          "const": 17
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -1994,7 +2094,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 16
+          "const": 17
         },
         "sheetName": {
           "anyOf": [
@@ -2057,7 +2157,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 16
+          "const": 17
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -2413,7 +2513,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 16
+          "const": 17
         },
         "sheetName": {
           "anyOf": [
@@ -2720,7 +2820,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 16
+          "const": 17
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

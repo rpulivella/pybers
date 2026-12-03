@@ -18,7 +18,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any
+from typing import Any, override
 
 from pybers.color.colors import Color
 from pybers.errors import (
@@ -68,6 +68,210 @@ class TextLineHeight:
 
     mode: TextLineHeightMode
     amount: Decimal
+
+
+# Unannotated, because mypy accepts a sentinel as a type only in this exact form.
+# A property stated as none, overriding what lies beneath with its starting value.
+INITIAL = sentinel("INITIAL")
+
+
+class FontVariantValue(StrEnum):
+    """One OpenType feature Numbers can store, by the CSS `font-variant-*` keyword."""
+
+    LINING_NUMS = "lining-nums"
+    OLDSTYLE_NUMS = "oldstyle-nums"
+    PROPORTIONAL_NUMS = "proportional-nums"
+    TABULAR_NUMS = "tabular-nums"
+    DIAGONAL_FRACTIONS = "diagonal-fractions"
+    STACKED_FRACTIONS = "stacked-fractions"
+    ORDINAL = "ordinal"
+    SLASHED_ZERO = "slashed-zero"
+    SMALL_CAPS = "small-caps"
+    ALL_SMALL_CAPS = "all-small-caps"
+    PETITE_CAPS = "petite-caps"
+    ALL_PETITE_CAPS = "all-petite-caps"
+    SUPER = "super"
+    SUB = "sub"
+    COMMON_LIGATURES = "common-ligatures"
+    NO_COMMON_LIGATURES = "no-common-ligatures"
+    DISCRETIONARY_LIGATURES = "discretionary-ligatures"
+    NO_DISCRETIONARY_LIGATURES = "no-discretionary-ligatures"
+    HISTORICAL_LIGATURES = "historical-ligatures"
+    NO_HISTORICAL_LIGATURES = "no-historical-ligatures"
+    CONTEXTUAL = "contextual"
+    NO_CONTEXTUAL = "no-contextual"
+    SWASH = "swash"
+    HISTORICAL_FORMS = "historical-forms"
+    STYLESET_1 = "styleset(1)"
+    STYLESET_2 = "styleset(2)"
+    STYLESET_3 = "styleset(3)"
+    STYLESET_4 = "styleset(4)"
+    STYLESET_5 = "styleset(5)"
+    STYLESET_6 = "styleset(6)"
+    STYLESET_7 = "styleset(7)"
+    STYLESET_8 = "styleset(8)"
+    STYLESET_9 = "styleset(9)"
+    STYLESET_10 = "styleset(10)"
+    STYLESET_11 = "styleset(11)"
+    STYLESET_12 = "styleset(12)"
+    STYLESET_13 = "styleset(13)"
+    STYLESET_14 = "styleset(14)"
+    STYLESET_15 = "styleset(15)"
+    STYLESET_16 = "styleset(16)"
+    STYLESET_17 = "styleset(17)"
+    STYLESET_18 = "styleset(18)"
+    STYLESET_19 = "styleset(19)"
+    STYLESET_20 = "styleset(20)"
+
+    @property
+    def longhand(self) -> str:
+        """Return the CSS longhand this value belongs to, `font-variant-numeric`."""
+        return fontVariantLonghands[self]
+
+    @property
+    def group(self) -> str:
+        """Return the choice this value excludes the rest of, `figure-case`."""
+        return fontVariantGroups.get(self, self.value)
+
+
+# Each value's longhand, the five CSS `font-variant-*` properties Numbers can store.
+fontVariantLonghands: frozendict[FontVariantValue, str] = frozendict({
+    **{each: "font-variant-numeric" for each in (
+        FontVariantValue.LINING_NUMS, FontVariantValue.OLDSTYLE_NUMS,
+        FontVariantValue.PROPORTIONAL_NUMS, FontVariantValue.TABULAR_NUMS,
+        FontVariantValue.DIAGONAL_FRACTIONS, FontVariantValue.STACKED_FRACTIONS,
+        FontVariantValue.ORDINAL, FontVariantValue.SLASHED_ZERO,
+    )},
+    **{each: "font-variant-caps" for each in (
+        FontVariantValue.SMALL_CAPS, FontVariantValue.ALL_SMALL_CAPS,
+        FontVariantValue.PETITE_CAPS, FontVariantValue.ALL_PETITE_CAPS,
+    )},
+    FontVariantValue.SUPER: "font-variant-position",
+    FontVariantValue.SUB: "font-variant-position",
+    **{each: "font-variant-ligatures" for each in (
+        FontVariantValue.COMMON_LIGATURES, FontVariantValue.NO_COMMON_LIGATURES,
+        FontVariantValue.DISCRETIONARY_LIGATURES,
+        FontVariantValue.NO_DISCRETIONARY_LIGATURES,
+        FontVariantValue.HISTORICAL_LIGATURES, FontVariantValue.NO_HISTORICAL_LIGATURES,
+        FontVariantValue.CONTEXTUAL, FontVariantValue.NO_CONTEXTUAL,
+    )},
+    FontVariantValue.SWASH: "font-variant-alternates",
+    FontVariantValue.HISTORICAL_FORMS: "font-variant-alternates",
+    **{each: "font-variant-alternates" for each in FontVariantValue
+       if each.value.startswith("styleset(")},
+})
+fontVariantLonghandNames: tuple[str, ...] = tuple(dict.fromkeys(
+    fontVariantLonghands.values()
+))
+# Values only one of which a text can show, as CSS's grammar and Numbers' storage agree.
+# Ordinals share Numbers' vertical position with super and sub, which CSS does not.
+fontVariantGroups: frozendict[FontVariantValue, str] = frozendict({
+    FontVariantValue.LINING_NUMS: "figure-case",
+    FontVariantValue.OLDSTYLE_NUMS: "figure-case",
+    FontVariantValue.PROPORTIONAL_NUMS: "figure-spacing",
+    FontVariantValue.TABULAR_NUMS: "figure-spacing",
+    FontVariantValue.DIAGONAL_FRACTIONS: "fractions",
+    FontVariantValue.STACKED_FRACTIONS: "fractions",
+    FontVariantValue.ORDINAL: "position", FontVariantValue.SUPER: "position",
+    FontVariantValue.SUB: "position",
+    FontVariantValue.SMALL_CAPS: "caps", FontVariantValue.ALL_SMALL_CAPS: "caps",
+    FontVariantValue.PETITE_CAPS: "caps", FontVariantValue.ALL_PETITE_CAPS: "caps",
+    FontVariantValue.COMMON_LIGATURES: "common-ligatures",
+    FontVariantValue.NO_COMMON_LIGATURES: "common-ligatures",
+    FontVariantValue.DISCRETIONARY_LIGATURES: "discretionary-ligatures",
+    FontVariantValue.NO_DISCRETIONARY_LIGATURES: "discretionary-ligatures",
+    FontVariantValue.HISTORICAL_LIGATURES: "historical-ligatures",
+    FontVariantValue.NO_HISTORICAL_LIGATURES: "historical-ligatures",
+    FontVariantValue.CONTEXTUAL: "contextual",
+    FontVariantValue.NO_CONTEXTUAL: "contextual",
+})
+
+
+@dataclass(frozen=True, slots=True)
+class FontVariantAat:
+    """A stored feature pair no `FontVariantValue` names, kept so it survives a save.
+
+    Its text form is `aat(99 0)`, its Apple Advanced Typography type and selector.
+    """
+
+    featureType: int
+    featureSelector: int
+
+    @override
+    def __str__(self) -> str:
+        """Return the pair as `aat(99 0)`, the text `parse` reads back."""
+        return f"aat({self.featureType} {self.featureSelector})"
+
+    @classmethod
+    def parse(cls, text: str) -> FontVariantAat:
+        """Return the pair `aat(99 0)` specifies, refusing any other text."""
+        body = text.strip().removeprefix("aat(").removesuffix(")")
+        numbers = body.split()
+        if (
+            not text.strip().startswith("aat(") or not text.strip().endswith(")")
+            or len(numbers) != 2 or not all(each.isdigit() for each in numbers)
+        ):
+            raise TextStyleError(composeRefusal(
+                f"The feature {text!r}", "is not a pair of whole numbers",
+                "Write it as aat(TYPE SELECTOR), such as aat(99 0)",
+            ))
+        return cls(int(numbers[0]), int(numbers[1]))
+
+
+type FontVariantEntry = FontVariantValue | FontVariantAat
+
+
+def checkFontVariant(entries: tuple[FontVariantEntry, ...]) -> None:
+    """Refuse two values of one choice, such as `oldstyle-nums` beside `lining-nums`.
+
+    The one place a contradiction is decided. A stored pair pybers reads but cannot
+    name is a `FontVariantAat`, so a document Numbers made is never refused here.
+    """
+    seen: dict[str, FontVariantValue] = {}
+    for each in entries:
+        if not isinstance(each, FontVariantValue):
+            continue
+        earlier = seen.get(each.group)
+        if earlier is not None:
+            raise TextStyleError(composeRefusal(
+                f"The font-variant values {earlier} and {each}",
+                "choose the same feature differently", "Keep one of them",
+            ))
+        seen[each.group] = each
+
+
+# Numbers draws ligatures by its Ligatures setting, whatever the pairs say (112b), so
+# each ligature value keeps that setting in step, as its protobuf text.
+ligaturesSettings: frozendict[FontVariantValue, str] = frozendict({
+    FontVariantValue.NO_COMMON_LIGATURES: "ligatures: kRequiredLigatures",
+    FontVariantValue.COMMON_LIGATURES: "ligatures: kStandardLigatures",
+    FontVariantValue.NO_DISCRETIONARY_LIGATURES: "ligatures: kStandardLigatures",
+    FontVariantValue.DISCRETIONARY_LIGATURES: "ligatures: kAllLigatures",
+})
+
+
+def findLigaturesSetting(entries: tuple[FontVariantEntry, ...]) -> str | None:
+    """Return the Ligatures setting that draws what the values ask for, if any.
+
+    Refuses rare ligatures without common ones, which no setting draws (112b).
+    """
+    stated = [each for each in entries if each in ligaturesSettings]
+    rareAlone = {
+        FontVariantValue.NO_COMMON_LIGATURES, FontVariantValue.DISCRETIONARY_LIGATURES,
+    }
+    if rareAlone <= set(stated):
+        raise TextStyleError(composeRefusal(
+            "The font-variant values no-common-ligatures and discretionary-ligatures",
+            "ask for rare ligatures without common ones, which Numbers cannot draw",
+            "Keep one of them",
+        ))
+    for each in (
+        FontVariantValue.DISCRETIONARY_LIGATURES, FontVariantValue.NO_COMMON_LIGATURES,
+        FontVariantValue.COMMON_LIGATURES, FontVariantValue.NO_DISCRETIONARY_LIGATURES,
+    ):
+        if each in stated:
+            return ligaturesSettings[each]
+    return None
 
 
 # Bold where macOS's verdict is unrecorded: right for 637 of 663 static catalog fonts.
@@ -151,16 +355,29 @@ class TextStyleBase:
     fontSlant: TypefaceSlant | None = None
     fontSize: Decimal | None = None
     textColor: Color | None = None
+    fontVariant: tuple[FontVariantEntry, ...] | INITIAL | None = None
     archiveFields: frozendict[str, str] = field(default_factory=frozendict)
     _boldGuessed: bool = field(default=False, init=False, repr=False, compare=False)
 
     def _characterAssign(
         self, font: TextStyleFont | None, fontWeight: TypefaceWeight | None,
         fontSlant: TypefaceSlant | None, fontSize: Decimal | int | None,
-        textColor: Color | None, archiveFields: frozendict[str, str],
+        textColor: Color | None,
+        fontVariant: Sequence[FontVariantEntry] | INITIAL | None,
+        archiveFields: frozendict[str, str],
     ) -> None:
         """Set the character properties, holding a font by name and an int as Decimal.
+
+        No features is `INITIAL`, since Numbers stores an empty list as none stated.
         """
+        if fontVariant is not None and fontVariant is not INITIAL:
+            fontVariant = tuple(fontVariant)
+            checkFontVariant(fontVariant)
+            setting = findLigaturesSetting(fontVariant)
+            if setting is not None:
+                archiveFields = archiveFields | {"ligatures": setting}
+            if not fontVariant:
+                fontVariant = INITIAL
         name, weight, slant = findFontFlags(font, fontWeight, fontSlant)
         archiveFields = dropStatedNullFields(
             archiveFields, {"font": name, "textColor": textColor}, characterNullFields
@@ -173,6 +390,7 @@ class TextStyleBase:
         for each, value in (
             ("font", name), ("fontWeight", weight), ("fontSlant", slant),
             ("fontSize", fontSize), ("textColor", textColor),
+            ("fontVariant", fontVariant),
             ("archiveFields", archiveFields), ("_boldGuessed", guessed),
         ):
             object.__setattr__(self, each, value)
@@ -188,11 +406,13 @@ class CharacterStyle(TextStyleBase):
         fontWeight: TypefaceWeight | None = None,
         fontSlant: TypefaceSlant | None = None,
         fontSize: Decimal | int | None = None, textColor: Color | None = None,
+        fontVariant: Sequence[FontVariantEntry] | INITIAL | None = None,
         archiveFields: frozendict[str, str] = frozendict(),
     ) -> None:
         """Set a run's character properties; None leaves a property unstated."""
         self._characterAssign(
-            font, fontWeight, fontSlant, fontSize, textColor, archiveFields
+            font, fontWeight, fontSlant, fontSize, textColor, fontVariant,
+            archiveFields,
         )
 
 
@@ -216,6 +436,7 @@ class ParagraphStyle(TextStyleBase):
         fontWeight: TypefaceWeight | None = None,
         fontSlant: TypefaceSlant | None = None,
         fontSize: Decimal | int | None = None, textColor: Color | None = None,
+        fontVariant: Sequence[FontVariantEntry] | INITIAL | None = None,
         archiveFields: frozendict[str, str] = frozendict(),
         textAlign: TextAlign | None = None,
         lineHeight: TextLineHeight | None = None,
@@ -226,7 +447,8 @@ class ParagraphStyle(TextStyleBase):
     ) -> None:
         """Set a paragraph's properties; None leaves a property unstated."""
         self._characterAssign(
-            font, fontWeight, fontSlant, fontSize, textColor, archiveFields
+            font, fontWeight, fontSlant, fontSize, textColor, fontVariant,
+            archiveFields,
         )
         object.__setattr__(self, "textAlign", textAlign)
         object.__setattr__(self, "lineHeight", lineHeight)
@@ -285,11 +507,57 @@ class ParagraphStyleProperty(StrEnum):
     INDENT_FIRST_LINE = "indent-first-line"
     INDENT_LEFT = "indent-left"
     INDENT_RIGHT = "indent-right"
+    FONT_VARIANT = "font-variant"
+    FONT_VARIANT_NUMERIC = "font-variant-numeric"
+    FONT_VARIANT_CAPS = "font-variant-caps"
+    FONT_VARIANT_POSITION = "font-variant-position"
+    FONT_VARIANT_LIGATURES = "font-variant-ligatures"
+    FONT_VARIANT_ALTERNATES = "font-variant-alternates"
 
     @property
     def fieldName(self) -> str:
         """Return the `ParagraphStyle` field holding this property, `fontSize`."""
+        if self.value.startswith("font-variant"):
+            return "fontVariant"
         return parseSettingName(self.value)
+
+
+def removeTextStyleProperty(
+    style: ParagraphStyle, styleProperty: ParagraphStyleProperty
+) -> ParagraphStyle:
+    """Return a style with one property cleared, a longhand clearing only its values.
+
+    The one place a property is removed, so the text beneath shows through for it.
+    """
+    longhand = styleProperty.value
+    if longhand == "font-variant" or not isinstance(style.fontVariant, tuple):
+        cleared: dict[str, Any] = {styleProperty.fieldName: None}
+        return replace(style, **cleared)
+    kept = tuple(
+        each for each in style.fontVariant
+        if not isinstance(each, FontVariantValue) or each.longhand != longhand
+    )
+    return replace(style, fontVariant=kept or None)
+
+
+def updateFontVariant(
+    base: tuple[FontVariantEntry, ...] | INITIAL | None,
+    stated: tuple[FontVariantEntry, ...],
+) -> tuple[FontVariantEntry, ...]:
+    """Return `base` with each choice `stated` makes replaced, and the rest kept.
+
+    A choice is the one feature a value excludes the rest of, so `lining-nums`
+    replaces `oldstyle-nums` and keeps `proportional-nums`, as Numbers stores each
+    choice apart. A pair stated as `aat(…)` replaces the pairs of its type.
+    """
+    groups = {each.group for each in stated if isinstance(each, FontVariantValue)}
+    types = {each.featureType for each in stated if isinstance(each, FontVariantAat)}
+    kept = tuple(
+        each for each in (base if isinstance(base, tuple) else ())
+        if (each.group not in groups if isinstance(each, FontVariantValue)
+            else each.featureType not in types)
+    )
+    return (*kept, *stated)
 
 
 @dataclass(frozen=True, slots=True)
@@ -325,12 +593,15 @@ def updateTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
 
     Archive fields merge the same way, field by field. A font `stated` names takes
     its own flags, unless `flagsInherited`, where it keeps those `base` states, as a
-    variation's font does in Numbers (findings-04-text.md).
+    variation's font does in Numbers (findings-04-text.md). Features merge choice by
+    choice, except in a variation, whose stored list Numbers restates whole.
     """
     changes: dict[str, Any] = {
         name: getattr(stated, name) for name in listPropertyNames(stated)
         if getattr(stated, name) is not None
     }
+    if isinstance(stated.fontVariant, tuple) and not flagsInherited:
+        changes["fontVariant"] = updateFontVariant(base.fontVariant, stated.fontVariant)
     if stated.font is not None and not flagsInherited:
         # A new font's flags replace the old font's, which would contradict it.
         changes["fontWeight"] = stated.fontWeight
@@ -478,12 +749,13 @@ def findAppliedNamed(
 
 
 __all__ = [
-    "CharacterStyle", "CharacterStyleChange", "CharacterStyleNamed", "DocumentStyles",
+    "INITIAL", "CharacterStyle", "CharacterStyleChange", "CharacterStyleNamed",
+    "DocumentStyles", "FontVariantAat", "FontVariantEntry", "FontVariantValue",
     "ParagraphStyle", "ParagraphStyleApplied", "ParagraphStyleChange",
     "ParagraphStyleNamed", "ParagraphStyleProperty", "TextAlign", "TextLineHeight",
     "TextLineHeightMode", "TextStyleBase", "TextStyleError", "TypefaceWeight",
-    "boldWeight", "checkAppliedFollows", "countStatedProperties",
+    "boldWeight", "checkAppliedFollows", "checkFontVariant", "countStatedProperties",
     "findAppliedNamed", "findStyleNamed", "findFontFlags",
-    "findTextOverrides",
+    "findTextOverrides", "removeTextStyleProperty", "updateFontVariant",
     "resolveParagraphStyle", "updateTextStyle",
 ]
