@@ -17,7 +17,7 @@ Read and write Apple Numbers documents from Python, with the aim that an edit ma
 
 `pybers check FILE` says whether pybers can read a document, what it is running on, the tree of its sheets and tables, each shown by its kind and size, and each font the document uses with where pybers knows it, in a form safe to paste into a public bug report. `--names` shows the name of each sheet and table and the address of each unrecognized cell, for the person holding the document.
 
-`pybers set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--border POSITION] [--locale LOCALE]` replaces the value, the format, the control, the cell style and the borders of every cell a [selector](#selectors) matches, each part optional and a part not given left as it was. `pybers update` changes only the properties it is given and keeps the rest, and `pybers remove` clears one. It skips a cell a formula backs, and reads the value as a number, a currency amount, a boolean, a date, a duration or text unless `--as` specifies the kind. It prints each cell it wrote as `pybers show` prints it, and each it skipped on stderr with the reason. It changes FILE itself, `-o NEW` writes the change to a new document instead, and `--preview` shows the change without writing it:
+`pybers set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--paragraph-style STYLE] [--border POSITION] [--locale LOCALE]` replaces the value, the format, the control, the cell style, the paragraph style and the borders of every cell a [selector](#selectors) matches, each part optional and a part not given left as it was. `pybers update` changes only the properties it is given and keeps the rest, and `pybers remove` clears one. It skips a cell a formula backs, and reads the value as a number, a currency amount, a boolean, a date, a duration or text unless `--as` specifies the kind. It prints each cell it wrote as `pybers show` prints it, and each it skipped on stderr with the reason. It changes FILE itself, `-o NEW` writes the change to a new document instead, and `--preview` shows the change without writing it:
 
 ```bash
 pybers set budget.numbers "Summary::Costs::B4" 1250.00
@@ -29,7 +29,7 @@ pybers set budget.numbers "Summary::Costs::F4" 1:30 --as duration
 pybers set budget.numbers "Summary::Q*::B2" 0 --preview   # B2 of every quarter
 ```
 
-`--cell-format` takes a format as `pybers show` prints one: its family, then each setting as a CSS declaration, `automatic` leaving the choice to Numbers. A value of the cell's kind keeps its format, and a value of another kind takes that kind's Automatic format, as typing does in Numbers. A format that cannot show a cell's value is refused, specifying both, unless `--conflict automatic` gives that cell the Automatic format and says why on stderr. `--cell-control none` removes a control:
+`--cell-format` takes a format as `pybers show` prints one: its family, then each setting as a CSS declaration, `automatic` leaving the choice to Numbers. A value of the cell's kind keeps its format, and a value of another kind takes that kind's Automatic format, as typing does in Numbers. A format that cannot show a cell's value leaves the cell as it is, and pybers names both, unless `--conflict automatic` gives that cell the Automatic format and says why on stderr. `--cell-control none` removes a control:
 
 ```bash
 pybers set budget.numbers "Summary::Costs::B4" --cell-format number      # chosen, not Automatic
@@ -47,13 +47,22 @@ pybers set budget.numbers "Summary::Costs::A1" --cell-style "vertical-align: mid
 pybers set budget.numbers "Summary::Costs::B2:B9" --cell-style none
 ```
 
-A background is a color in any form [Colors](#colors) lists, or `none` for no fill even where the table gives the cell one. A gradient or image background is read and kept but not yet written, and padding is one length for every side, since Numbers offers one. Either is refused by name before anything is written.
+A background is a color in any form [Colors](#colors) lists, or `none` for no fill even where the table gives the cell one. A gradient or image background is read and kept but not yet written, and padding is one length for every side, since Numbers offers one. For either, pybers names what it cannot write and writes nothing.
 
 `pybers update --cell-style` changes only the properties it states and keeps every other property each cell states, and `pybers remove --cell-style-property` clears one property, so the cell shows what its table gives it there. Each reports `Nothing written` when every cell already holds what it was given:
 
 ```bash
 pybers update budget.numbers "Summary::Costs::B2:B9" --cell-style "padding: 12pt"
 pybers remove budget.numbers "Summary::Costs::B2" --cell-style-property background
+```
+
+`--paragraph-style` takes the paragraph style a cell's text follows, as `pybers show` prints it: a named style's name, then any declarations overriding it, such as `Heading; font-weight: bold`. Declarations alone override the style of the cell's section, and `none` removes the cell's own style so it follows its section again. A name holding `;`, `:` or a quotation mark is written in quotes. Applying a named style replaces whatever the cell overrode, as Numbers does, and pybers leaves a cell holding rich text as it is and says why, since its paragraphs are styled through its text. `pybers update --paragraph-style` overrides only the properties it states and keeps the rest, the same option that updates a named style when the selector matches one, and `pybers remove --paragraph-style-property` clears one override, so the cell shows what its named style states:
+
+```bash
+pybers set report.numbers "Summary::Costs::A1" --paragraph-style Heading
+pybers set report.numbers "Summary::Costs::A2:A9" --paragraph-style "Body; text-align: right"
+pybers update report.numbers "Summary::Costs::A2:A9" --paragraph-style "font-weight: bold"
+pybers remove report.numbers "Summary::Costs::A2:A9" --paragraph-style-property text-align
 ```
 
 `--border` draws borders on one block of cells, at a position named for the part of the block it draws: `all`, `outer`, `outer-top`, `outer-right`, `outer-bottom`, `outer-left`, `between`, `between-rows` or `between-columns`. `--border-style` is `solid`, `dashed` or `dotted`, `--border-width` a length such as `1pt` and `--border-color` a color, and a style given alone draws 0.35pt black, as Numbers does. `hidden` draws nothing and hides the table's line there, as Numbers' No Border does, and `none` removes the borders so the table's own lines show. A merged cell is bordered whole:
@@ -88,7 +97,7 @@ pybers show budget.numbers "Summary::Costs::B1" | grep "Cell style"
 #   Cell style computed: background: #ffd60aff; padding: 4pt; vertical-align: middle; text-wrap: wrap
 ```
 
-A named paragraph or character style is selected as `@paragraph-style::NAME` or `@character-style::NAME`, and the same verbs act on it. `--paragraph-style` and `--character-style` take a style's declarations as `pybers show` prints them, a font chosen among the typefaces pybers knows or, with `--typefaces PATH`, among a font file's. `pybers add` creates one, a paragraph style copying each property it leaves unstated from `--source`. `pybers update` changes the properties given on every style a selector matches, `pybers rename` gives one style a new name and keeps its place in Numbers' menu, and `pybers remove` removes each style matched, refusing one in use until `--replacement` names the style its users take, as Numbers asks:
+A named paragraph or character style is selected as `@paragraph-style::NAME` or `@character-style::NAME`, and the same verbs act on it. `--paragraph-style` and `--character-style` take a style's declarations as `pybers show` prints them, a font chosen among the typefaces pybers knows or, with `--typefaces PATH`, among a font file's. `pybers add` creates one, a paragraph style copying each property it leaves unstated from `--source`. `pybers update` changes the properties given on every style a selector matches, `pybers rename` gives one style a new name and keeps its place in Numbers' menu, and `pybers remove` removes each style matched, keeping one in use until `--replacement` names the style its users take, as Numbers asks:
 
 ```bash
 pybers show report.numbers "@paragraph-style"                       # every paragraph style
@@ -106,7 +115,7 @@ pybers show report.numbers "@font"                         # every font, each wi
 pybers show report.numbers "@font::AvenirNext-DemiBold"    # one font
 ```
 
-A format applies to every cell a range holds, an empty one included, as Numbers keeps it for whatever is typed in later. A formula takes its format whatever its result, and Numbers shows it whenever the result is of the format's kind. pybers sets each family the Data Format menu offers as its own ticket adds it, so for now a format is Automatic or the family Automatic picks for the value, and a control can be removed but not yet given. Anything else is refused by name before anything is written.
+A format applies to every cell a range holds, an empty one included, as Numbers keeps it for whatever is typed in later. A formula takes its format whatever its result, and Numbers shows it whenever the result is of the format's kind. pybers sets each family the Data Format menu offers as its own ticket adds it, so for now a format is Automatic or the family Automatic picks for the value, and a control can be removed but not yet given. For anything else, pybers names what it cannot set and writes nothing.
 
 A date is stored as wall-clock time, as Numbers stores it. One given with an offset, such as `2026-10-20T16:00Z`, is written as the time it was in the zone pybers is running in, or in the zone `--time-zone America/New_York` specifies.
 
@@ -508,7 +517,7 @@ print(costs.cellFillComputed("B3"))  # #f2f2f7ff where B3 falls on a banded row
 costs.tableStyleSet(bandedRows=TableBand(False, Color.parse("#f2f2f7ff")))  # off, color kept
 ```
 
-A whole document read from its JSON form saves as a created document holding what the form describes. A cell holding something pybers cannot yet create, rich text, a control or a format such as a percentage, is refused by name before anything is written.
+A whole document read from its JSON form saves as a created document holding what the form describes. For a cell holding something pybers cannot yet create, rich text, a control or a format such as a percentage, pybers names it and writes nothing.
 
 ### Named styles
 
@@ -530,13 +539,33 @@ document.paragraphStyleRemove("Old Body", replacement="Body")
 document.save()
 ```
 
-A created paragraph style copies each property it leaves None from `source`, and Numbers lists it in its paragraph menu. A style in use is removed only with a `replacement`, which every part using it then takes. A name several styles carry, such as the six `Table Title 1` styles a Numbers theme holds, is refused, since it specifies none of them. `pybers.parseParagraphStyle` and `pybers.parseCharacterStyle` read the declarations `pybers show` prints, and `pybers.formatTextStyle` writes them. `document.dependentsFind` returns every part relying on a named style or a font, each a typed `PartDependent`:
+A created paragraph style copies each property it leaves None from `source`, and Numbers lists it in its paragraph menu. A style in use is removed only with a `replacement`, which every part using it then takes. A name several styles carry, such as the six `Table Title 1` styles a Numbers theme holds, specifies none of them, so pybers says so rather than guessing. `pybers.parseParagraphStyle` and `pybers.parseCharacterStyle` read the declarations `pybers show` prints, and `pybers.formatTextStyle` writes them. `document.dependentsFind` returns every part relying on a named style or a font, each a typed `PartDependent`:
 
 ```python
 for font in document.select("@font"):
     shown = pybers.formatPartDependents(document.dependentsFind(font))
     print(font, [each.text for each in shown])
 ```
+
+### A cell's paragraph style
+
+`cell.paragraphStyle` is the named paragraph style a cell's text follows and the variation set on that cell alone, a `ParagraphStyleApplied`, or None where the cell follows its section's style. `document.cellSet` applies a named style by its name, a `ParagraphStyle` overrides the section's style, and a `ParagraphStyleApplied` gives both. Applying a named style replaces the cell's overrides, as Numbers does. `document.cellParagraphStyleUpdate` overrides only the properties it states, and `document.cellParagraphStylePropertyRemove` clears one. `table.cellParagraphStyleComputed` returns every property a cell's text shows, its overrides over its named style:
+
+```python
+from pybers import ParagraphStyle, ParagraphStyleApplied, ParagraphStyleProperty, TextAlign, TypefaceWeight
+
+document.cellSet("Summary::Costs::A1", paragraphStyle="Heading")
+document.cellSet(
+    "Summary::Costs::A2:A9",
+    paragraphStyle=ParagraphStyleApplied("Body", ParagraphStyle(textAlign=TextAlign.RIGHT)),
+)
+document.cellParagraphStyleUpdate("Summary::Costs::A2:A9", ParagraphStyle(fontWeight=TypefaceWeight.BOLD))
+document.cellParagraphStylePropertyRemove("Summary::Costs::A2:A9", ParagraphStyleProperty.TEXT_ALIGN)
+print(document.table("Costs").cellParagraphStyleComputed("A2").fontSize)
+document.save()
+```
+
+Cells formatted alike share one stored variation, as in Numbers, and a variation several cells share is never edited in place. A cell follows a named style by its archive, so renaming the style keeps the cell on it, and removing it with a replacement moves the cell to the replacement, its overrides kept. `table.tableStyle` holds the paragraph style each section's cells follow, `bodyParagraphStyle` among them, and `tableStyleSet` changes it.
 
 ### Colors
 
@@ -551,7 +580,7 @@ A `Color` specifies its space and always includes an alpha (opacity). pybers doe
 | `black` token | `pybers.Color.black` | `black` |
 | `white` token | `pybers.Color.white` | `white` |
 
-`pybers.Color.parse(text)` reads each form and `str(color)` prints it. Text leaving out its alpha is refused, specifying the form that carries it, and so is a model Numbers does not store, such as HSL or OKLCH. Components run from 0.0 to 1.0. Numbers stores every color as RGB, so a gray is three equal sRGB components, and `device-gray(0.5 / 1)` prints back as `color(srgb 0.5 0.5 0.5 / 1)`, which is what pybers stores. A document pybers creates holds RGB alone, and pybers reads and prints a CMYK color but creates none. `pybers.formatJsonForm(color)` writes a color's fields, and `pybers.parseJsonForm` reads them back equal.
+`pybers.Color.parse(text)` reads each form and `str(color)` prints it. pybers reads neither text leaving out its alpha nor a model Numbers does not store, such as HSL or OKLCH, and names the form to write instead. Components run from 0.0 to 1.0. Numbers stores every color as RGB, so a gray is three equal sRGB components, and `device-gray(0.5 / 1)` prints back as `color(srgb 0.5 0.5 0.5 / 1)`, which is what pybers stores. A document pybers creates holds RGB alone, and pybers reads and prints a CMYK color but creates none. `pybers.formatJsonForm(color)` writes a color's fields, and `pybers.parseJsonForm` reads them back equal.
 
 ### Typefaces
 
@@ -567,7 +596,7 @@ brand = pybers.openTypefaces("BrandSans.otf")
 brand.font("Brand Sans", weight=600, slant=pybers.TypefaceSlant.ITALIC)
 ```
 
-`typefaces.font` refuses a weight or a slant the typeface lacks and lists the fonts it has, because Numbers would silently draw a different font. When several fonts share one weight and slant, it refuses and lists each, so the caller chooses one by PostScript name. An unknown PostScript name returns `None` rather than raising, because a style stores only the name, so a server without the font can still write a style for a reader who has it.
+`typefaces.font` answers a weight or a slant the typeface lacks by listing the fonts it has, because Numbers would silently draw a different font. When several fonts share one weight and slant, it lists each, so the caller chooses one by PostScript name. An unknown PostScript name returns `None` rather than raising, because a style stores only the name, so a server without the font can still write a style for a reader who has it.
 
 ### Selectors
 
@@ -598,7 +627,7 @@ print(document.sheet("Summary").select("Costs::B2:B6"))  # a tuple holding one C
 print(len(costs.select(":header")), "header cells")
 ```
 
-An exact name matching nothing is refused, listing what the document holds, while a pattern or a condition matching nothing returns nothing. The full rules are in [`docs/library-design.md`](docs/library-design.md), under Addresses.
+An exact name matching nothing lists what the document holds instead, while a pattern or a condition matching nothing returns nothing. The full rules are in [`docs/library-design.md`](docs/library-design.md), under Addresses.
 
 A table's `cells` maps each address to its cell and is read-only: a cell changes through the table, as `costs.cell("B4")` does above, so no edit can leave a table holding something that is not one of its cells.
 
@@ -624,6 +653,7 @@ A cell takes a value of any kind, whatever it held, and reads it back as the sam
 - Writing a document or any part of one as JSON, and reading it back exactly
 - Stating a color exactly as Numbers stores it, with its color space and alpha, in CSS syntax or as its fields
 - Reading, creating, updating, renaming and removing named paragraph and character styles, through `import pybers` or at the command line
+- Applying a named paragraph style to a cell or a table section, and overriding, updating and clearing its properties there, through `import pybers` or at the command line
 - Finding a typeface's font by weight and slant, in the catalog of fonts macOS installs, among this machine's fonts or in a font file, and listing the fonts a document uses
 
 ### Planned
@@ -632,7 +662,7 @@ A cell takes a value of any kind, whatever it held, and reads it back as the sam
 - A terminal interface for browsing a document read-only ([PYB-171](https://github.com/rpulivella/pybers/issues/171))
 - Setting every family the Data Format menu offers, with each of its settings, and giving a cell a control ([PYB-231](https://github.com/rpulivella/pybers/issues/231) to [PYB-247](https://github.com/rpulivella/pybers/issues/247))
 - Named cell styles ([PYB-128](https://github.com/rpulivella/pybers/issues/128))
-- Rich text: a cell's paragraph style, styled runs inside a cell, OpenType features, tracking and leading ([PYB-269](https://github.com/rpulivella/pybers/issues/269), [PYB-270](https://github.com/rpulivella/pybers/issues/270), [PYB-129](https://github.com/rpulivella/pybers/issues/129), [PYB-131](https://github.com/rpulivella/pybers/issues/131))
+- Rich text: styled paragraphs and runs inside a cell, OpenType features, tracking and leading ([PYB-270](https://github.com/rpulivella/pybers/issues/270), [PYB-129](https://github.com/rpulivella/pybers/issues/129), [PYB-131](https://github.com/rpulivella/pybers/issues/131))
 - Text boxes and the other objects floating on a sheet ([PYB-271](https://github.com/rpulivella/pybers/issues/271))
 - Placing anything on a sheet by a named anchor, at the sizes Numbers draws ([PYB-87](https://github.com/rpulivella/pybers/issues/87))
 - Calculating formula values, so a document read without opening Numbers shows what Numbers would ([PYB-196](https://github.com/rpulivella/pybers/issues/196), [PYB-197](https://github.com/rpulivella/pybers/issues/197), [PYB-198](https://github.com/rpulivella/pybers/issues/198))
