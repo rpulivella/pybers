@@ -77,6 +77,19 @@ def formatParagraphStyle(applied: pybers.ParagraphStyleApplied | None) -> str:
     )
 
 
+def formatComputedText(cell: pybers.Cell) -> str:
+    """Return the properties a cell's text shows, its font by PostScript name.
+
+    By name, since every named style states a font and reading the typefaces to
+    print a family would slow every cell shown.
+    """
+    table = cell.table
+    if table is None or table.document is None:
+        return "none"
+    computed = table.cellParagraphStyleComputed(cell.address)
+    return "; ".join(pybers.formatTextStyle(computed)) or "none"
+
+
 def formatFormat(cellFormat: pybers.CellFormat | pybers.UNDETERMINED | None) -> str:
     """Return a format as its text form, which `pybers set --cell-format` reads."""
     return "none" if cellFormat is None else pybers.formatCellFormat(cellFormat)
@@ -108,6 +121,7 @@ def formatCell(cell: pybers.Cell, indent: int = 0) -> Group:
         formatFields(
             inner, ("Paragraph style", formatParagraphStyle(cell.paragraphStyle))
         ),
+        formatFields(inner, ("Paragraph style computed", formatComputedText(cell))),
         formatFields(inner, ("Borders", pybers.formatCellBorders(cell) or "none")),
         formatFields(
             inner,

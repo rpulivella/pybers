@@ -321,6 +321,10 @@
             }
           ]
         },
+        "paragraphStyleComputed": {
+          "$ref": "#/$defs/ParagraphStyle",
+          "readOnly": true
+        },
         "borders": {
           "$ref": "#/$defs/CellBorders"
         },

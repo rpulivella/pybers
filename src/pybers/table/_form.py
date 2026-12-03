@@ -14,7 +14,7 @@ Private. The JSON form's half of the table feature, beside `_read` and `_write`.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import ClassVar
 
 from pybers.absence import WITHHELD
@@ -28,7 +28,7 @@ from pybers.interchange._leaves import JsonFormError, composeFormRefusal
 from pybers.interchange._tree import jsonFormReadOnly
 from pybers.style.cells import CellStyle
 from pybers.style.strokes import Stroke
-from pybers.style.typography import ParagraphStyleApplied
+from pybers.style.typography import ParagraphStyle, ParagraphStyleApplied
 from pybers.table.borders import (
     BorderEdge,
     CellBorders,
@@ -68,6 +68,10 @@ class CellForm:
         default=None, metadata={jsonFormReadOnly: True}
     )
     paragraphStyle: ParagraphStyleApplied | None = None
+    # Its modeled properties alone: a named root's archive fields add 2.6 KB a cell.
+    paragraphStyleComputed: ParagraphStyle | None = field(
+        default=None, metadata={jsonFormReadOnly: True}
+    )
     borders: CellBorders = CellBorders()
     unrecognizedTypeCode: int | None = None
     formula: Formula | WITHHELD | None = WITHHELD
@@ -123,8 +127,20 @@ def buildCellForm(cell: Cell) -> CellForm:
             None if cell.table is None else cell.table.cellStyleComputed(cell.address)
         ),
         paragraphStyle=cell.paragraphStyle,
+        paragraphStyleComputed=findModeledParagraphStyle(cell),
         borders=cell.borders,
         unrecognizedTypeCode=cell.unrecognizedTypeCode, formula=formula,
+    )
+
+
+def findModeledParagraphStyle(cell: Cell) -> ParagraphStyle | None:
+    """Return the modeled properties a cell's text shows, None outside a document."""
+    table = cell.table
+    if table is None or table.document is None:
+        return None
+    computed = table.cellParagraphStyleComputed(cell.address)
+    return replace(
+        computed, archiveFields=frozendict(), archiveParagraphFields=frozendict()
     )
 
 

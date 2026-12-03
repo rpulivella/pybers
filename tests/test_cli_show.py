@@ -96,6 +96,9 @@ def testACellFoldsItsFieldsOntoLinesUnderIt() -> None:
         "  Cell style computed: background: none; padding: 4pt; vertical-align: top; "
         "text-wrap: wrap",
         "  Paragraph style: none",
+        "  Paragraph style computed: font: HelveticaNeue; font-weight: normal; "
+        "font-slant: normal; font-size: 10pt; text-color: #000000ff; text-align: auto; "
+        "indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt",
         "  Borders: none",
         "  Unrecognized type code: none",
     ]
