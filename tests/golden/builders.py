@@ -133,8 +133,10 @@ class GoldenTableCase:
     apply: Callable[[pybers.Document, pybers.Table], None]
 
 
-# Points between case tables, room for a title and a row Numbers grows as it wraps.
+# Points between case tables, room for a row Numbers grows as it wraps.
 tableCasePitch: float = 240.0
+# Points from a case table's left edge to its label, past its three 72pt columns.
+tableCaseLabelOffset: float = 252.0
 # What each section of a case table holds, so its box shows on text of its own.
 sectionTexts: tuple[tuple[str, str], ...] = (
     ("A1", "corner"), ("B1", "header"), ("C1", "header"),
@@ -147,23 +149,32 @@ sectionTexts: tuple[tuple[str, str], ...] = (
 def buildTableCases(
     document: pybers.Document, cases: tuple[GoldenTableCase, ...]
 ) -> None:
-    """Lay out one table per case, each section labeled, its label as its title.
+    """Lay out one table per case, each section labeled, its label in a table beside.
 
     The one layout every golden declared as table cases shares: four rows by three
     columns, one header row, one header column and one footer row, so every section
-    shows, and the label outside the table, which no change to it restyles. Each sits
-    a fixed pitch below the last, since Numbers grows a row that wraps.
+    shows. The label sits in its own table, three columns merged so it wraps, since
+    a case restyles every section of its own table. It stands in for a text box until
+    pybers writes one (PYB-271). Each case sits a fixed pitch below the last, since
+    Numbers grows a row that wraps.
     """
     for at, case in enumerate(cases):
+        top = at * tableCasePitch
         table = document.sheet().tableAdd(
-            case.label, rows=4, cols=3,
-            position=pybers.Position(0.0, at * tableCasePitch),
+            case.label, rows=4, cols=3, position=pybers.Position(0.0, top)
         )
         table.headersSet(headerRows=1, headerColumns=1, footerRows=1)
         for address, text in sectionTexts:
             table.cell(address).value = text
         case.apply(document, table)
-        table.tableStyleSet(tableTitle=True)
+        label = document.sheet().tableAdd(
+            f"{case.label} label", rows=1, cols=3,
+            position=pybers.Position(tableCaseLabelOffset, top),
+        )
+        label.mergeAdd("A1:C1")
+        writeLabel(
+            document, f"::{pybers.escapeSelectorName(label.name)}::A1", case.label
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -1370,6 +1381,156 @@ def removeNamedStyles(document: pybers.Document) -> None:
     document.characterStyleRemove("Unused Char")
 
 
+# The named style the paragraph goldens apply: 20pt blue, copied from `pybers-base`.
+loremStyle: pybers.ParagraphStyle = pybers.ParagraphStyle(
+    fontSize=20, textColor=pybers.Color.parse("#0a84ffff")
+)
+# Short enough that its alignment shows within a column, even at 20pt.
+loremText: str = "Lorem"
+
+
+def addLoremStyle(document: pybers.Document) -> None:
+    """Create the named style `Lorem` every paragraph golden's cells may follow."""
+    document.paragraphStyleAdd("Lorem", loremStyle, source="pybers-base")
+
+
+def composeParagraphCase(
+    shown: str, given: pybers.ParagraphStyleApplied | None = None
+) -> GoldenCase:
+    """Return a case setting a cell's paragraph style, labeled by its text form.
+
+    `given` is the style when its text form would choose a font among typefaces.
+    """
+    paragraphStyle = given or pybers.parseParagraphStyleApplied(shown)
+
+    def apply(document: pybers.Document, reference: str) -> None:
+        document.cellSet(reference, loremText, paragraphStyle=paragraphStyle)
+
+    return GoldenCase(f"set by pybers to {shown}", apply)
+
+
+def setThenRemoveParagraphStyle(document: pybers.Document, reference: str) -> None:
+    """Set a cell's paragraph style to `Lorem`, then remove it."""
+    document.cellSet(reference, loremText, paragraphStyle="Lorem")
+    document.cellSet(reference, paragraphStyle=None)
+
+
+# Each way to set a cell's paragraph style, one per column.
+paragraphSetCases: tuple[GoldenCase, ...] = (
+    *(
+        composeParagraphCase(text) for text in (
+            "Lorem", "Lorem; text-align: center", "text-align: right",
+            "font-weight: bold; text-color: #ff3b30ff", "Default",
+        )
+    ),
+    composeParagraphCase(
+        "Lorem; font: AvenirNext-DemiBold",
+        pybers.ParagraphStyleApplied(
+            "Lorem", pybers.ParagraphStyle(font="AvenirNext-DemiBold")
+        ),
+    ),
+    GoldenCase("set by pybers to Lorem, then to none", setThenRemoveParagraphStyle),
+)
+
+
+def setCellParagraphStyles(document: pybers.Document) -> None:
+    """Give one cell per case its paragraph style, its text form labeled beneath."""
+    addLoremStyle(document)
+    buildCaseTable(document, "Paragraphs", paragraphSetCases)
+
+
+# The paragraph style every cell of the update golden starts from.
+paragraphBase: str = "Lorem; text-align: center"
+
+
+def composeParagraphUpdateCase(
+    change: pybers.ParagraphStyle | pybers.ParagraphStyleProperty, how: str
+) -> GoldenCase:
+    """Return a case setting a cell to the base, then changing or clearing part."""
+
+    def apply(document: pybers.Document, reference: str) -> None:
+        document.cellSet(
+            reference, loremText,
+            paragraphStyle=pybers.parseParagraphStyleApplied(paragraphBase),
+        )
+        if isinstance(change, pybers.ParagraphStyle):
+            document.cellParagraphStyleUpdate(reference, change)
+        else:
+            document.cellParagraphStylePropertyRemove(reference, change)
+
+    return GoldenCase(f"set by pybers to {paragraphBase}, then {how}", apply)
+
+
+def updateSectionText(document: pybers.Document, reference: str) -> None:
+    """Make a cell with no paragraph style of its own bold, over its section's."""
+    document.cellSet(reference, loremText)
+    document.cellParagraphStyleUpdate(
+        reference, pybers.ParagraphStyle(fontWeight=pybers.TypefaceWeight.BOLD)
+    )
+
+
+# Each change to the base, one per column, then a cell of no style of its own.
+paragraphUpdateCases: tuple[GoldenCase, ...] = (
+    composeParagraphUpdateCase(
+        pybers.parseParagraphStyle("font-weight: bold"),
+        "updated with font-weight: bold",
+    ),
+    composeParagraphUpdateCase(
+        pybers.parseParagraphStyle("font-size: 14pt"), "updated with font-size: 14pt"
+    ),
+    composeParagraphUpdateCase(
+        pybers.parseParagraphStyle("text-align: right"),
+        "updated with text-align: right",
+    ),
+    composeParagraphUpdateCase(
+        pybers.ParagraphStyleProperty.TEXT_ALIGN, "text-align removed"
+    ),
+    GoldenCase(
+        "holding no paragraph style, then updated by pybers with font-weight: bold",
+        updateSectionText,
+    ),
+)
+
+
+def updateCellParagraphStyles(document: pybers.Document) -> None:
+    """Set every case's cell to the base, then change or clear one property per case."""
+    addLoremStyle(document)
+    buildCaseTable(document, "Updated", paragraphUpdateCases)
+
+
+def setBodyParagraphStyle(document: pybers.Document, table: pybers.Table) -> None:
+    """Make a table's body follow `Lorem`."""
+    table.tableStyleSet(bodyParagraphStyle=pybers.ParagraphStyleApplied("Lorem"))
+
+
+def setHeaderParagraphStyle(document: pybers.Document, table: pybers.Table) -> None:
+    """Make a table's header rows follow `Lorem`, centered."""
+    table.tableStyleSet(headerRowsParagraphStyle=pybers.ParagraphStyleApplied(
+        "Lorem", pybers.ParagraphStyle(textAlign=pybers.TextAlign.CENTER)
+    ))
+
+
+def writeNoSectionStyle(document: pybers.Document, table: pybers.Table) -> None:
+    """Leave a table's sections as created."""
+
+
+# Each section's paragraph style set, one table each, then a table left as created.
+sectionParagraphCases: tuple[GoldenTableCase, ...] = (
+    GoldenTableCase("body set by pybers to Lorem", setBodyParagraphStyle),
+    GoldenTableCase(
+        "header rows set by pybers to Lorem; text-align: center",
+        setHeaderParagraphStyle,
+    ),
+    GoldenTableCase("every section left as created", writeNoSectionStyle),
+)
+
+
+def setSectionParagraphStyles(document: pybers.Document) -> None:
+    """Give one table per case its sections' paragraph styles, its label its title."""
+    addLoremStyle(document)
+    buildTableCases(document, sectionParagraphCases)
+
+
 createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-blank-by-pybers", None, writeNothing),
     GoldenBuilder("00-created-sheets-added-by-pybers", None, addSheets),
@@ -1413,6 +1574,12 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   addMissingFontStyle, labeled=True),
     GoldenBuilder("00-created-style-postscript-alone-by-pybers", None,
                   addPostScriptAloneStyle, labeled=True),
+    GoldenBuilder("00-created-cell-paragraph-styles-set-by-pybers", None,
+                  setCellParagraphStyles, labeled=True),
+    GoldenBuilder("00-created-cell-paragraph-styles-updated-by-pybers", None,
+                  updateCellParagraphStyles, labeled=True),
+    GoldenBuilder("00-created-section-paragraph-styles-set-by-pybers", None,
+                  setSectionParagraphStyles),
 )
 
 # No golden joins this tuple, since one added from a measurement states its own reason.
