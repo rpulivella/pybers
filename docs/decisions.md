@@ -834,6 +834,43 @@ so a change of default cannot slow the suite unnoticed.
 
 ---
 
+## A cell follows a named paragraph style by its archive, decided 3 December 2026
+
+PYB-269 applies PYB-268's named paragraph styles to cells, and settles how a cell holds one.
+
+**A cell's paragraph style is a named style and the variation set on it alone.**
+`ParagraphStyleApplied` holds both, as a CSS class and an inline style, and a cell with
+none of its own reads `None` and follows its section's. Every cell in every document the
+tests hold is one of these, a variation never sitting on another variation. Each section's
+paragraph style lives in `TableStyle` beside its box, for the reason a table's style holds
+each section's box above.
+
+**The archive decides which named style a cell follows, and the name is for reading.** A
+cell keeps the archive its style was read from, so renaming the style keeps the cell on it
+and two styles sharing a name stay apart. A rename or a removal with a replacement moves
+every cell and section in the model that follows the style, this session's edits included,
+and `dependentsFind` lists those as well as the archives' users.
+
+**Applying a named style is a set, since Numbers clears a cell's overrides when a person
+applies one.** `111b-cell-paragraph-style-applied` measured it for a character property,
+a color and a paragraph property, and for applying the style a cell already follows.
+Overriding part of a style is an update and clearing one property a removal, as decided
+18 November.
+
+**Only a caller's variation has its font flags resolved.** A flag a run inherits overrules
+the font a style names (findings-04-text.md), so a variation a caller gives that names a
+font states both flags, from the document's evidence or the typefaces pybers knows, and
+keeps them even where the named style states the same. A variation Numbers wrote is saved
+back with exactly the flags it stated, since a flag filled in from pybers' guess could
+change which font Numbers draws.
+
+**Named styles are written before the tables only when a cell needs one no archive holds
+yet.** A cell names its style by archive, so a style created in the same session must
+exist first. Every other save writes them after the tables, as before, so documents
+already confirmed in Numbers keep their identifiers.
+
+---
+
 ## Deliberately not here
 
 **The protobuf-extraction and named-styles rationale was deleted, not moved**, on
