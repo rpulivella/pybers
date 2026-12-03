@@ -121,23 +121,29 @@ class TableStyle:
     footerRowsParagraphStyle: ParagraphStyleApplied
 
 
-# The field holding each section's paragraph style, the one its cells follow.
-sectionParagraphStyleFields: frozendict[TableSection, str] = frozendict({
-    TableSection.BODY: "bodyParagraphStyle",
-    TableSection.HEADER_ROW: "headerRowsParagraphStyle",
-    TableSection.HEADER_COLUMN: "headerColumnsParagraphStyle",
-    TableSection.FOOTER_ROW: "footerRowsParagraphStyle",
+@dataclass(frozen=True, slots=True)
+class TableSectionFields:
+    """The `TableStyle` fields a section's cells inherit: its box and its text."""
+
+    cellStyle: str
+    paragraphStyle: str
+
+
+# Each section's fields, the one table every section lookup reads.
+sectionFields: frozendict[TableSection, TableSectionFields] = frozendict({
+    TableSection.BODY: TableSectionFields("bodyCellStyle", "bodyParagraphStyle"),
+    TableSection.HEADER_ROW: TableSectionFields(
+        "headerRowsCellStyle", "headerRowsParagraphStyle"
+    ),
+    TableSection.HEADER_COLUMN: TableSectionFields(
+        "headerColumnsCellStyle", "headerColumnsParagraphStyle"
+    ),
+    TableSection.FOOTER_ROW: TableSectionFields(
+        "footerRowsCellStyle", "footerRowsParagraphStyle"
+    ),
 })
 # The named paragraph style every section of a table pybers adds follows.
 resetParagraphStyleName: str = "pybers-base"
-
-# The field holding each section's box, the one its cells inherit.
-sectionCellStyleFields: frozendict[TableSection, str] = frozendict({
-    TableSection.BODY: "bodyCellStyle",
-    TableSection.HEADER_ROW: "headerRowsCellStyle",
-    TableSection.HEADER_COLUMN: "headerColumnsCellStyle",
-    TableSection.FOOTER_ROW: "footerRowsCellStyle",
-})
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,9 +179,11 @@ def buildTableStyle(
             raise composeChoiceRefusal(
                 TableStyleError, name, "a table style field", names, nothingWritten
             )
-        if name == "bandedRows" or name in sectionCellStyleFields.values():
+        if name == "bandedRows" or name in [
+            each.cellStyle for each in sectionFields.values()
+        ]:
             continue
-        if name in sectionParagraphStyleFields.values():
+        if name in [each.paragraphStyle for each in sectionFields.values()]:
             refuseSectionParagraphStyle(name, value)
             continue
         if name in flagNames.values():
@@ -223,7 +231,7 @@ def refuseSectionBoxes(built: TableStyle, held: TableStyle) -> None:
     A box the table already holds is carried as it is, a fill pybers only reads
     included.
     """
-    for field in sectionCellStyleFields.values():
+    for field in (each.cellStyle for each in sectionFields.values()):
         box = getattr(built, field)
         if box == getattr(held, field):
             continue
@@ -271,14 +279,19 @@ def composeBandRefusal(fill: Fill, notDone: str | None = None) -> str:
     )
 
 
+def findShownAddress(table: Table, where: CellAddress) -> CellAddress:
+    """Return the cell whose style a position shows: itself, or its merge's anchor."""
+    merge = table.mergeFind(where)
+    return where if merge is None else merge.anchor
+
+
 def findComputedCellStyle(table: Table, where: CellAddress) -> CellStyle:
     """Return the box a cell displays, its own style over its section's.
 
     The fill is the one `findComputedFill` decides, so a band shows, and a merge shows
     what its anchor shows.
     """
-    merge = table.mergeFind(where)
-    where = where if merge is None else merge.anchor
+    where = findShownAddress(table, where)
     cell = table.cells.get(where)
     inherited = table._cellStyleInherited(where)
     own = None if cell is None else cell.cellStyle
@@ -293,8 +306,7 @@ def findComputedParagraphStyle(table: Table, where: CellAddress) -> ParagraphSty
     shows. The named style comes from the table's document, so a table outside one
     is refused.
     """
-    merge = table.mergeFind(where)
-    where = where if merge is None else merge.anchor
+    where = findShownAddress(table, where)
     cell = table.cells.get(where)
     applied = None if cell is None else cell.paragraphStyle
     if applied is None:
@@ -317,8 +329,7 @@ def findComputedFill(table: Table, where: CellAddress) -> Fill:
     Else the section's fill shows. A merge shows what its anchor shows, across every
     row it spans, as `104b-bands-merged-on` shows.
     """
-    merge = table.mergeFind(where)
-    where = where if merge is None else merge.anchor
+    where = findShownAddress(table, where)
     cell = table.cells.get(where)
     stated = None if cell is None else cell.cellStyle
     own = None if stated is None else stated.background
@@ -462,6 +473,6 @@ __all__ = [
     "composeBandRefusal", "findComputedCellStyle", "findComputedFill",
     "findComputedParagraphStyle", "findTableLine",
     "flagNames", "gridlineStroke", "resetParagraphStyleName", "resetTableStyle",
-    "sectionCellStyleFields", "sectionParagraphStyleFields",
+    "sectionFields", "TableSectionFields",
     "separatorStroke", "tableStrokePresets",
 ]

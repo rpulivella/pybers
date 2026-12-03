@@ -55,7 +55,7 @@ from ._relocation import (
     findCellMoves,
 )
 from ._structure import applyGridStructure, listModelFormulas
-from ._tablestyle import writeTableStyle
+from ._tablestyle import writeSectionParagraphStyles, writeTableStyle
 from .cells import Table
 
 if TYPE_CHECKING:
@@ -167,6 +167,9 @@ class TableSave:
         )
         # Before the cells, which copy their section's style into their own.
         writeSectionCellStyles(index, self.registry, modelIdentifier, model, table)
+        writeSectionParagraphStyles(
+            index, self.registry, modelIdentifier, model, table.tableStyle
+        )
         edits = applyTableEdits(
             index, table, model, swallowed, maps, self.registry, plan, moves, copies
         )

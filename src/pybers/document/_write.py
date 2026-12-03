@@ -37,10 +37,9 @@ from ..errors import WriteError, composeRefusal, nothingWritten
 from ..status import ProgressListener, composeProgressCount, dropProgress
 from ..style._read import readDocumentStyles
 from ..style._write import writeNamedStyles
-from ..style.typography import DocumentStyles, ParagraphStyleApplied
+from ..style.typography import DocumentStyles
 from ..table._write import TableSave, openTableSave
 from ..table.cells import Table
-from ..table.tablestyle import sectionParagraphStyleFields
 from ._create import composeModelPackage, createSheets
 from ._locale import writeLocale
 from .sheets import Document, Sheet
@@ -49,19 +48,10 @@ from .sheets import Document, Sheet
 def checkNewStyleApplied(document: Document, index: ArchiveIndex) -> bool:
     """Report whether a cell or a section asks for a style no archive holds yet."""
     held = {each.name for each in readDocumentStyles(index).paragraphStyles}
-    for sheet in document.sheets:
-        for table in sheet.tables:
-            sections = [
-                getattr(table.tableStyle, field)
-                for field in sectionParagraphStyleFields.values()
-            ]
-            asked = [
-                cell._paragraphStyleAsked for cell in table.cells.values()
-                if isinstance(cell._paragraphStyleAsked, ParagraphStyleApplied)
-            ]
-            if any(each.name not in held for each in [*sections, *asked]):
-                return True
-    return False
+    return any(
+        applied.name not in held
+        for _, _, applied in document._paragraphStylesIterate()
+    )
 
 
 def applyDocumentEdits(

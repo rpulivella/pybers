@@ -14,13 +14,21 @@ is kept as protobuf text under its archive field name, so it survives a round tr
 appears in the JSON form (findings-04-text.md).
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
 from pybers.color.colors import Color
-from pybers.errors import PybersError, composeRefusal
+from pybers.errors import (
+    PybersError,
+    WriteError,
+    composeChoiceRefusal,
+    composeRefusal,
+    nothingWritten,
+)
+from pybers.format.text import parseSettingName
 from pybers.typeface.fonts import TypefaceFont, TypefaceSlant
 
 
@@ -281,8 +289,7 @@ class ParagraphStyleProperty(StrEnum):
     @property
     def fieldName(self) -> str:
         """Return the `ParagraphStyle` field holding this property, `fontSize`."""
-        head, *rest = self.value.split("-")
-        return head + "".join(each.title() for each in rest)
+        return parseSettingName(self.value)
 
 
 @dataclass(frozen=True, slots=True)
@@ -299,19 +306,32 @@ class CharacterStyleNamed:
     _overrideCount: int = field(default=0, repr=False, compare=False)
 
 
+def listPropertyNames(style: TextStyleBase) -> list[str]:
+    """Return the fields of a style holding one modeled property each, `fontSize`.
+
+    The one list every walk over a style's properties reads, so its archive fields
+    and its private state are never mistaken for a property.
+    """
+    return [
+        each.name for each in fields(style)
+        if each.init and not each.name.startswith("archive")
+    ]
+
+
 def updateTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
-    base: StyleT, stated: StyleT
+    base: StyleT, stated: StyleT, *, flagsInherited: bool = False
 ) -> StyleT:
     """Return `base` with each property `stated` sets replaced, and the rest kept.
 
-    Archive fields merge the same way, field by field.
+    Archive fields merge the same way, field by field. A font `stated` names takes
+    its own flags, unless `flagsInherited`, where it keeps those `base` states, as a
+    variation's font does in Numbers (findings-04-text.md).
     """
-    changes = {
-        each.name: getattr(stated, each.name) for each in fields(stated)
-        if getattr(stated, each.name) is not None
-        and not each.name.startswith("archive") and each.init
+    changes: dict[str, Any] = {
+        name: getattr(stated, name) for name in listPropertyNames(stated)
+        if getattr(stated, name) is not None
     }
-    if stated.font is not None:
+    if stated.font is not None and not flagsInherited:
         # A new font's flags replace the old font's, which would contradict it.
         changes["fontWeight"] = stated.fontWeight
         changes["fontSlant"] = stated.fontSlant
@@ -326,23 +346,10 @@ def updateTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
 def resolveParagraphStyle(
     named: ParagraphStyle, variation: ParagraphStyle | None
 ) -> ParagraphStyle:
-    """Return what a paragraph shows: each property its variation states, else named.
-
-    Unlike an update, a font the variation states keeps the flags it inherits, since
-    an inherited flag overrules the font in Numbers too (findings-04-text.md).
-    """
+    """Return what a paragraph shows: each property its variation states, else named."""
     if variation is None:
         return named
-    changes: dict[str, Any] = {
-        each.name: getattr(variation, each.name) for each in fields(variation)
-        if each.init and not each.name.startswith("archive")
-        and getattr(variation, each.name) is not None
-    }
-    changes["archiveFields"] = named.archiveFields | variation.archiveFields
-    changes["archiveParagraphFields"] = (
-        named.archiveParagraphFields | variation.archiveParagraphFields
-    )
-    return replace(named, **changes)
+    return updateTextStyle(named, variation, flagsInherited=True)
 
 
 def findTextOverrides(
@@ -351,14 +358,15 @@ def findTextOverrides(
     """Return what a variation states beyond its named style, None when nothing.
 
     The one place a property equal to the named style's is dropped, so setting what
-    a cell already shows writes nothing.
+    a cell already shows writes nothing. A font's flags are kept beside it, since a
+    flag later inherited would overrule the font (findings-04-text.md).
     """
     if variation is None:
         return None
+    kept = {"fontWeight", "fontSlant"} if variation.font is not None else set()
     changes: dict[str, Any] = {
-        each.name: None for each in fields(variation)
-        if each.init and not each.name.startswith("archive")
-        and getattr(variation, each.name) == getattr(named, each.name)
+        name: None for name in listPropertyNames(variation)
+        if name not in kept and getattr(variation, name) == getattr(named, name)
     }
     changes["archiveFields"] = frozendict({
         name: text for name, text in variation.archiveFields.items()
@@ -378,10 +386,7 @@ def countStatedProperties(style: TextStyleBase) -> int:
     A field and its `_null` partner count as one property, as does a color stored in
     two fields (findings-06-styles.md).
     """
-    named = sum(
-        getattr(style, each.name) is not None for each in fields(style)
-        if not each.name.startswith("archive") and each.init
-    )
+    named = sum(getattr(style, name) is not None for name in listPropertyNames(style))
     archived = [*style.archiveFields, *getattr(style, "archiveParagraphFields", ())]
     return named + len({name.removesuffix("_null") for name in archived})
 
@@ -420,25 +425,56 @@ class DocumentStyles:
     characterStyles: tuple[CharacterStyleNamed, ...] = ()
 
 
+def checkAppliedFollows(
+    applied: ParagraphStyleApplied, named: ParagraphStyleNamed
+) -> bool:
+    """Report whether a part's paragraph style follows a named style.
+
+    The archive decides where both have one, since a rename changes only the name,
+    and the name decides for a style no save has written yet.
+    """
+    if applied._identifier is not None and named._identifier is not None:
+        return applied._identifier == named._identifier
+    return applied.name == named.name
+
+
+def findStyleNamed[NamedT: (ParagraphStyleNamed, CharacterStyleNamed)](
+    held: Sequence[NamedT], name: str, kind: str
+) -> tuple[int, NamedT]:
+    """Return a named style and its position in `held`, refusing a name none has.
+
+    A name several styles carry is refused too, since Numbers' themes hold six
+    unlisted `Table Title 1` styles and a name cannot say which (findings-06).
+    """
+    found = [
+        (position, each) for position, each in enumerate(held) if each.name == name
+    ]
+    if len(found) > 1:
+        raise WriteError(composeRefusal(
+            f"The name {name!r}", f"is carried by {len(found)} {kind} styles, so it "
+            "specifies none of them", notDone=nothingWritten,
+        ))
+    if found:
+        return found[0]
+    raise composeChoiceRefusal(
+        WriteError, name, f"a named {kind} style", list(dict.fromkeys(
+            each.name for each in held
+        )), nothingWritten,
+    )
+
+
 def findAppliedNamed(
     styles: DocumentStyles, applied: ParagraphStyleApplied
 ) -> ParagraphStyleNamed:
-    """Return the named style an applied paragraph style follows, refusing none held.
+    """Return the named style a part's paragraph style follows, refusing none held.
 
-    Its archive decides where one is known, since two styles may share a name.
+    Its archive decides where known, as `checkAppliedFollows` says, else its name.
     """
     held = styles.paragraphStyles
-    found = [each for each in held if each._identifier == applied._identifier] if (
-        applied._identifier is not None
-    ) else []
-    found = found or [each for each in held if each.name == applied.name]
+    found = [each for each in held if checkAppliedFollows(applied, each)]
     if len(found) == 1:
         return found[0]
-    raise TextStyleError(composeRefusal(
-        f"The paragraph style {applied.name!r}",
-        "is not a named style this document holds" if not found
-        else f"is carried by {len(found)} named styles, so it specifies none of them",
-    ))
+    return findStyleNamed(held, applied.name, "paragraph")[1]
 
 
 __all__ = [
@@ -446,7 +482,8 @@ __all__ = [
     "ParagraphStyle", "ParagraphStyleApplied", "ParagraphStyleChange",
     "ParagraphStyleNamed", "ParagraphStyleProperty", "TextAlign", "TextLineHeight",
     "TextLineHeightMode", "TextStyleBase", "TextStyleError", "TypefaceWeight",
-    "boldWeight", "countStatedProperties", "findAppliedNamed", "findFontFlags",
+    "boldWeight", "checkAppliedFollows", "countStatedProperties",
+    "findAppliedNamed", "findStyleNamed", "findFontFlags",
     "findTextOverrides",
     "resolveParagraphStyle", "updateTextStyle",
 ]

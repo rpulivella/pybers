@@ -42,7 +42,7 @@ from ..formula._write import (
     readFormulaPool,
 )
 from ..formula.nodes import Formula
-from ..style._write import readStylePool, writeStylePool
+from ..style._write import applyCellParagraphStyle, readStylePool, writeStylePool
 from ._cellstyles import readSectionVariations, writeAskedCellStyle
 from ._conditions import ConditionalPlan, writeConditionalCounts
 from ._lines import GridMaps
@@ -238,8 +238,12 @@ def applyTableEdits(
         )
 
     def styleFinish(raw: bytes, cell: Cell) -> bytes:
-        """Return a record specifying the cell style its cell wants, or as it was."""
-        return writeAskedCellStyle(index, stylePool, variations, table, raw, cell)
+        """Return a record specifying the styles its cell wants, or as it was."""
+        raw = writeAskedCellStyle(index, stylePool, variations, table, raw, cell)
+        asked = cell._paragraphStyleAsked
+        if asked is UNCHANGED:
+            return raw
+        return applyCellParagraphStyle(index, stylePool, raw, asked)
 
     def releaseRecord(record: CellRecord, reference: CellAddress) -> bool:
         """Release every list entry a removed record names, reporting a formula."""
@@ -406,6 +410,7 @@ def applyTableEdits(
                 asked = (
                     cell._formatAsked is not None or cell._controlAsked is not UNCHANGED
                     or cell._cellStyleAsked is not UNCHANGED
+                    or cell._paragraphStyleAsked is not UNCHANGED
                 )
                 if not (valueChanged or asked or chosenChanged) and edit == "none":
                     continue

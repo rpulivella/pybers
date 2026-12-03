@@ -17,14 +17,13 @@ declarations its variation states: `Heading; font-weight: bold`. A name holding 
 `:` or a quote is quoted as JSON quotes it, and `none` is no style of the cell's own.
 """
 
-import json
 from collections.abc import Sequence
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
 from pybers.color.colors import Color
 from pybers.errors import composeChoiceRefusal, composeRefusal
-from pybers.format.text import splitDeclarations
+from pybers.format.text import formatQuoted, parseQuoted, splitDeclarations
 from pybers.style.text import parseLength
 from pybers.style.typography import (
     CharacterStyle,
@@ -349,7 +348,7 @@ def formatParagraphStyleApplied(
     if not name or name == "none" or name != name.strip() or (
         nameQuotedCharacters & set(name)
     ):
-        name = json.dumps(name, ensure_ascii=False)
+        name = formatQuoted(name)
     stated = [] if applied.variation is None else formatTextStyle(
         applied.variation, typefaces
     )
@@ -369,16 +368,15 @@ def parseParagraphStyleApplied(
         return None
     if ":" in head and not head.startswith('"'):
         return parseParagraphStyle(text, typefaces)
-    name = head
+    name: str | None = head
     if head.startswith('"'):
-        try:
-            name = json.loads(head)
-        except json.JSONDecodeError as exc:
+        name = parseQuoted(head)
+        if name is None:
             raise TextStyleError(composeRefusal(
                 f"The style name {head}", "is not one quoted string",
                 'Write it as "Name", a quote inside escaped as \\"',
-            )) from exc
-    if not isinstance(name, str) or not name:
+            ))
+    if not name:
         raise TextStyleError(composeRefusal(
             "The paragraph style", "names no style", "Give a style's name first",
         ))

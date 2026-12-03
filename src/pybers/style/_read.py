@@ -40,6 +40,7 @@ from pybers.style.cells import (
     CellStyleTextWrap,
     CellStyleVerticalAlign,
     numbersCellStyle,
+    updateCellStyles,
 )
 from pybers.style.fills import Fill, FillGradient, FillImage, FillNone
 from pybers.style.strokes import (
@@ -192,41 +193,84 @@ def readCellStyle(archive: tst.CellStyleArchive) -> CellStyle:
     )
 
 
+type StyleArchive = (
+    tst.CellStyleArchive | tst.TableStyleArchive | tswp.ParagraphStyleArchive
+)
+
+
+def readStyleChain[ArchiveT: (
+    tst.CellStyleArchive, tst.TableStyleArchive, tswp.ParagraphStyleArchive
+)](
+    index: ArchiveIndex, identifier: int, archiveClass: type[ArchiveT]
+) -> list[tuple[int, ArchiveT]]:
+    """Return a style and each parent it inherits from, nearest first, by identifier.
+
+    The one walk up a style's parents, for every kind of style. A cycle ends it.
+    """
+    chain: list[tuple[int, ArchiveT]] = []
+    seen: set[int] = set()
+    while identifier and identifier not in seen:
+        seen.add(identifier)
+        archive = index.identifierResolve(identifier, archiveClass)
+        chain.append((identifier, archive))
+        identifier = int(archive.super.parent.identifier)
+    return chain
+
+
+def readVariationChain[ArchiveT: (
+    tst.CellStyleArchive, tst.TableStyleArchive, tswp.ParagraphStyleArchive
+)](
+    index: ArchiveIndex, identifier: int, archiveClass: type[ArchiveT]
+) -> tuple[list[ArchiveT], int, ArchiveT]:
+    """Return a style's variations, nearest first, then the first style none of them is.
+    """
+    chain = readStyleChain(index, identifier, archiveClass)
+    position = next(
+        (at for at, (_, archive) in enumerate(chain) if not archive.super.is_variation),
+        len(chain) - 1,
+    )
+    rootId, root = chain[position]
+    return [archive for _, archive in chain[:position]], rootId, root
+
+
 def readInheritedCellStyle(index: ArchiveIndex, identifier: int) -> CellStyle:
     """Return a style resolved through its parents, each property the nearest stated.
 
     A property no ancestor states is Numbers' own default, `numbersCellStyle`.
     """
-    chain: list[CellStyle] = []
-    seen: set[int] = set()
-    while identifier and identifier not in seen:
-        seen.add(identifier)
-        archive = index.identifierResolve(identifier, tst.CellStyleArchive)
-        chain.append(readCellStyle(archive))
-        identifier = int(archive.super.parent.identifier)
-    chain.append(numbersCellStyle)
-    return CellStyle(
-        background=next(each.background for each in chain if each.background),
-        padding=next(each.padding for each in chain if each.padding is not None),
-        verticalAlign=next(each.verticalAlign for each in chain if each.verticalAlign),
-        textWrap=next(each.textWrap for each in chain if each.textWrap),
+    chain = readStyleChain(index, identifier, tst.CellStyleArchive)
+    return updateCellStyles(
+        *(readCellStyle(archive) for _, archive in chain), numbersCellStyle
     )
+
+
+def listStyleEntries(
+    index: ArchiveIndex, dataStore: tst.DataStore,
+    archiveClass: type[tst.CellStyleArchive] | type[tswp.ParagraphStyleArchive],
+) -> list[tst.TableDataList.ListEntry]:
+    """Return the entries of a table's `styleTable` holding one kind of style.
+
+    Cell and paragraph styles share one key space, so only the archive type an
+    entry resolves to says which it is (findings-09-cell-records.md).
+    """
+    if not dataStore.HasField("styleTable"):
+        return []
+    typeId = findArchiveTypeId(archiveClass)
+    dataList = index.resolve(dataStore.styleTable, tst.TableDataList)
+    return [
+        entry for entry in dataList.entries if index.typeOf(entry.reference) == typeId
+    ]
 
 
 def readCellStyles(
     index: ArchiveIndex, dataStore: tst.DataStore
 ) -> dict[int, CellStyle]:
     """Return each cell style a table's `styleTable` holds, by the key records name."""
-    if not dataStore.HasField("styleTable"):
-        return {}
-    cellStyleType = findArchiveTypeId(tst.CellStyleArchive)
-    dataList = index.resolve(dataStore.styleTable, tst.TableDataList)
     return {
         int(entry.key): readCellStyle(
             index.resolve(entry.reference, tst.CellStyleArchive)
         )
-        for entry in dataList.entries
-        if index.typeOf(entry.reference) == cellStyleType
+        for entry in listStyleEntries(index, dataStore, tst.CellStyleArchive)
     }
 
 
@@ -416,20 +460,15 @@ def readAppliedParagraphStyle(
     if identifier in read:
         return read[identifier]
     findName = buildStyleNameFinder(index)
-    archive = index.identifierResolve(identifier, tswp.ParagraphStyleArchive)
-    stated: list[ParagraphStyle] = []
-    rootId, seen = identifier, {identifier}
-    while archive.super.is_variation and archive.super.HasField("parent"):
-        stated.append(readParagraphStyle(archive, findName))
-        rootId = int(archive.super.parent.identifier)
-        if rootId in seen:
-            break
-        seen.add(rootId)
-        archive = index.identifierResolve(rootId, tswp.ParagraphStyleArchive)
+    variations, rootId, root = readVariationChain(
+        index, identifier, tswp.ParagraphStyleArchive
+    )
     variation = None
-    for each in reversed(stated):
-        variation = resolveParagraphStyle(variation or ParagraphStyle(), each)
-    applied = ParagraphStyleApplied(archive.super.name, variation, rootId)
+    for each in reversed(variations):
+        variation = resolveParagraphStyle(
+            variation or ParagraphStyle(), readParagraphStyle(each, findName)
+        )
+    applied = ParagraphStyleApplied(root.super.name, variation, rootId)
     read[identifier] = applied
     return applied
 
@@ -439,16 +478,11 @@ def readCellParagraphStyles(
     read: dict[int, ParagraphStyleApplied],
 ) -> dict[int, ParagraphStyleApplied]:
     """Return each paragraph style a table's `styleTable` holds, by its record key."""
-    if not dataStore.HasField("styleTable"):
-        return {}
-    paragraphType = findArchiveTypeId(tswp.ParagraphStyleArchive)
-    dataList = index.resolve(dataStore.styleTable, tst.TableDataList)
     return {
         int(entry.key): readAppliedParagraphStyle(
             index, int(entry.reference.identifier), read
         )
-        for entry in dataList.entries
-        if index.typeOf(entry.reference) == paragraphType
+        for entry in listStyleEntries(index, dataStore, tswp.ParagraphStyleArchive)
     }
 
 
@@ -500,6 +534,7 @@ def readDocumentStyles(index: ArchiveIndex) -> DocumentStyles:
 
 __all__ = [
     "buildStyleNameFinder", "readAppliedParagraphStyle", "readCellParagraphStyles",
+    "listStyleEntries", "readStyleChain", "readVariationChain",
     "readCharacterStyle", "readDocumentStyles", "readParagraphStyle",
     "readCellStyle", "readCellStyles", "readFill", "readInheritedCellStyle",
     "readPadding", "readStroke", "readStrokePattern",

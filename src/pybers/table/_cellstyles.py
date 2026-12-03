@@ -22,9 +22,9 @@ from .._persistence.index import ArchiveIndex
 from .._persistence.metadata import PackageRegistry
 from .._persistence.pool import EntryPool
 from ..absence import UNCHANGED
-from ..style._read import readCellStyle, readInheritedCellStyle
+from ..style._read import readCellStyle, readInheritedCellStyle, readVariationChain
 from ..style._write import (
-    CellStyleKey,
+    StyleKey,
     addStyles,
     applyCellStyle,
     composeCellProperties,
@@ -32,7 +32,7 @@ from ..style._write import (
 )
 from ..style.cells import CellStyle, findOverrides, numbersCellStyle, updateCellStyles
 from .headers import TableSection
-from .tablestyle import sectionCellStyleFields
+from .tablestyle import sectionFields
 
 if TYPE_CHECKING:
     from .cell import Cell
@@ -41,13 +41,30 @@ if TYPE_CHECKING:
 type SectionStyleSlot = Literal[
     "body_cell_style", "header_row_style", "header_column_style", "footer_row_style"
 ]
+type SectionTextSlot = Literal[
+    "body_text_style", "header_row_text_style", "header_column_text_style",
+    "footer_row_text_style",
+]
 
-# The table model's cell style slot each section inherits from.
-sectionStyleSlots: frozendict[TableSection, SectionStyleSlot] = frozendict({
-    TableSection.BODY: "body_cell_style",
-    TableSection.HEADER_ROW: "header_row_style",
-    TableSection.HEADER_COLUMN: "header_column_style",
-    TableSection.FOOTER_ROW: "footer_row_style",
+
+@dataclass(frozen=True, slots=True)
+class SectionSlots:
+    """The slots a table's model and a theme's preset hold for one section."""
+
+    cellStyle: SectionStyleSlot
+    textStyle: SectionTextSlot
+
+
+# Each section's slots, the one table every section slot lookup reads.
+sectionSlots: frozendict[TableSection, SectionSlots] = frozendict({
+    TableSection.BODY: SectionSlots("body_cell_style", "body_text_style"),
+    TableSection.HEADER_ROW: SectionSlots("header_row_style", "header_row_text_style"),
+    TableSection.HEADER_COLUMN: SectionSlots(
+        "header_column_style", "header_column_text_style"
+    ),
+    TableSection.FOOTER_ROW: SectionSlots(
+        "footer_row_style", "footer_row_text_style"
+    ),
 })
 
 
@@ -60,11 +77,11 @@ def readSectionCellStyles(
     left empty shows Numbers' own box.
     """
     return {
-        sectionCellStyleFields[section]: (
-            readInheritedCellStyle(index, getattr(holder, slot).identifier)
-            if holder.HasField(slot) else numbersCellStyle
+        sectionFields[section].cellStyle: (
+            readInheritedCellStyle(index, getattr(holder, slots.cellStyle).identifier)
+            if holder.HasField(slots.cellStyle) else numbersCellStyle
         )
-        for section, slot in sectionStyleSlots.items()
+        for section, slots in sectionSlots.items()
     }
 
 
@@ -81,17 +98,16 @@ def readSectionVariations(
 ) -> frozendict[TableSection, SectionVariation]:
     """Return each section's first non-variation style and what its variations state."""
     found = {}
-    for section, slot in sectionStyleSlots.items():
+    for section, slots in sectionSlots.items():
+        slot = slots.cellStyle
         if not model.HasField(slot):
             continue
-        identifier = int(getattr(model, slot).identifier)
-        stated: list[CellStyle] = []
-        archive = index.identifierResolve(identifier, tst.CellStyleArchive)
-        while archive.super.is_variation:
-            stated.append(readCellStyle(archive))
-            identifier = int(archive.super.parent.identifier)
-            archive = index.identifierResolve(identifier, tst.CellStyleArchive)
-        found[section] = SectionVariation(identifier, updateCellStyles(*stated))
+        variations, rootId, _ = readVariationChain(
+            index, int(getattr(model, slot).identifier), tst.CellStyleArchive
+        )
+        found[section] = SectionVariation(
+            rootId, updateCellStyles(*(readCellStyle(each) for each in variations))
+        )
     return frozendict(found)
 
 
@@ -114,7 +130,7 @@ def readOwnCellStyles(
 
 
 def writeAskedCellStyle(
-    index: ArchiveIndex, pool: EntryPool[CellStyleKey],
+    index: ArchiveIndex, pool: EntryPool[StyleKey],
     variations: Mapping[TableSection, SectionVariation], table: Table, raw: bytes,
     cell: Cell,
 ) -> bytes:
@@ -141,8 +157,8 @@ def writeSectionCellStyles(
     held = readSectionCellStyles(index, model)
     variations = readSectionVariations(index, model)
     changed: set[TableSection] = set()
-    for section, slot in sectionStyleSlots.items():
-        field = sectionCellStyleFields[section]
+    for section, slots in sectionSlots.items():
+        slot, field = slots.cellStyle, sectionFields[section].cellStyle
         wanted: CellStyle = getattr(table.tableStyle, field)
         if held[field] == wanted or section not in variations:
             continue
@@ -179,6 +195,6 @@ def writeSectionCellStyles(
 
 __all__ = [
     "SectionVariation", "readOwnCellStyles", "writeSectionCellStyles",
-    "readSectionCellStyles", "readSectionVariations", "sectionStyleSlots",
+    "readSectionCellStyles", "readSectionVariations", "sectionSlots",
     "writeAskedCellStyle",
 ]
