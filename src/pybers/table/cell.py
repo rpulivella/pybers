@@ -223,6 +223,12 @@ class CellChanges:
         """Report whether any cell changed."""
         return any(each.changed for each in self.changes)
 
+    def __add__(self, other: CellChanges) -> CellChanges:
+        """Return two writes' changes and skips as one, in the order they were made."""
+        return CellChanges(
+            self.changes + other.changes, self.skipped + other.skipped
+        )
+
 
 @dataclass(slots=True)
 class Cell:

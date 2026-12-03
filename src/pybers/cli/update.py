@@ -74,7 +74,8 @@ from pybers.cli.show import ShownPart
 @click.option(
     "--paragraph-style", "paragraphStyle", metavar="STYLE",
     help="The declarations to change on each named paragraph style SELECTOR "
-    "matches, such as `font-size: 13pt`, every property not given kept.",
+    "matches, or on each cell's own paragraph style, such as `font-size: 13pt`, "
+    "every property not given kept.",
 )
 @click.option(
     "--character-style", "characterStyle", metavar="STYLE",
@@ -121,6 +122,13 @@ def runUpdate(
                     "box", pybers.nothingWritten,
                 ))
             changes = document.cellStyleUpdate(selector, stated, extend=extend)
+        if paragraphStyle is not None:
+            text = document.cellParagraphStyleUpdate(
+                selector, pybers.parseParagraphStyle(
+                    paragraphStyle, openParsingTypefaces(typefacesPath)
+                ), extend=extend,
+            )
+            changes += text
         shown: list[ShownPart] = []
         skipped: list[pybers.PartSkip] = []
         for match in matches:
@@ -143,7 +151,7 @@ def runUpdate(
                     if change.changed:
                         shown.append(change.after)
                 case pybers.CellReference() | pybers.CellRange() if (
-                    cellStyle is not None
+                    cellStyle is not None or paragraphStyle is not None
                 ):
                     pass
                 case _:
