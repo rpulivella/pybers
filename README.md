@@ -88,7 +88,7 @@ pybers update budget.numbers "Summary::Costs" --table-style "banded-rows: none"
 pybers show budget.numbers "Summary::Costs" | grep banded-rows   # banded-rows: hidden #f2f2f7ff
 ```
 
-A table's style also holds the box each section's cells take unless they state their own: `body`, `header-rows`, `header-columns` and `footer-rows`, each with `-background`, `-padding`, `-vertical-align` and `-text-wrap`, written as `--cell-style` writes them. A changed box is written for that table alone, so another table sharing its theme's style keeps its own, and `pybers show` prints each cell's own style beside the style it computes, every layer resolved:
+A table's style also holds the box each section's cells take unless they state their own: `body`, `header-rows`, `header-columns` and `footer-rows`, each with `-background`, `-padding`, `-vertical-align` and `-text-wrap`, written as `--cell-style` writes them. It holds the paragraph style each section's text follows too, `body-paragraph-style: Heading`, then each override as `body-text-align: center`, written as `--paragraph-style` writes them, and naming a style clears the section's overrides. A changed box is written for that table alone, so another table sharing its theme's style keeps its own, and `pybers show` prints each cell's own style beside the style it computes, every layer resolved:
 
 ```bash
 pybers update budget.numbers "Summary::Costs" --table-style "header-rows-background: #ffd60aff; header-rows-vertical-align: middle"
@@ -152,6 +152,11 @@ $ pybers show shapes.numbers "Sheet 1::Table 1::A11"
 Cell: Sheet 1::Table 1::A11
   Value: 55   Kind: number   Formula text: =SUM(A1:A10)   Value cached: yes
   Format: number (automatic)   Control: none
+  Cell style: none
+  Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
+  Paragraph style: none
+  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
+  Borders: none
   Unrecognized type code: none
 ```
 
@@ -164,6 +169,8 @@ Cell: Sheet 1::Table 1::A11
   Format: number (automatic)   Control: none
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
+  Paragraph style: none
+  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
   Borders: none
   Unrecognized type code: none
 
@@ -172,6 +179,8 @@ Cell: Sheet 1::Table 2::A1
   Format: number (automatic)   Control: none
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
+  Paragraph style: none
+  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
   Borders: none
   Unrecognized type code: none
 ```
@@ -226,6 +235,30 @@ $ pybers show shapes.numbers "Sheet 1::Table 1::A11" --output-format json
             "padding": 4,
             "verticalAlign": "top",
             "textWrap": "wrap"
+          },
+          "paragraphStyle": null,
+          "paragraphStyleComputed": {
+            "font": "HelveticaNeue",
+            "fontWeight": "normal",
+            "fontSlant": "normal",
+            "fontSize": 10,
+            "textColor": {
+              "colorSpace": "srgb",
+              "components": [
+                0,
+                0,
+                0
+              ],
+              "alpha": 1,
+              "headroom": 1
+            },
+            "archiveFields": {},
+            "textAlign": "auto",
+            "lineHeight": null,
+            "indentFirstLine": 0,
+            "indentLeft": 0,
+            "indentRight": 0,
+            "archiveParagraphFields": {}
           },
           "borders": {
             "top": null,
@@ -310,6 +343,30 @@ $ pybers show shapes.numbers "*::Table 2" --output-format json
             "padding": 4,
             "verticalAlign": "top",
             "textWrap": "wrap"
+          },
+          "paragraphStyle": null,
+          "paragraphStyleComputed": {
+            "font": "HelveticaNeue",
+            "fontWeight": "normal",
+            "fontSlant": "normal",
+            "fontSize": 10,
+            "textColor": {
+              "colorSpace": "srgb",
+              "components": [
+                0,
+                0,
+                0
+              ],
+              "alpha": 1,
+              "headroom": 1
+            },
+            "archiveFields": {},
+            "textAlign": "auto",
+            "lineHeight": null,
+            "indentFirstLine": 0,
+            "indentLeft": 0,
+            "indentRight": 0,
+            "archiveParagraphFields": {}
           },
           "borders": {
             "top": null,
