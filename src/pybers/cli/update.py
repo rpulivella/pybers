@@ -66,15 +66,17 @@ from pybers.cli.show import ShownPart
         "header-rows-separator, header-columns-separator and "
         "footer-rows-separator; table-title and table-outline-title, yes "
         "or no; banded-rows, a color or none, with banded-rows-background "
-        "its color alone; and the -background, -padding, -vertical-align and "
+        "its color alone; the -background, -padding, -vertical-align and "
         "-text-wrap of body, header-rows, header-columns and footer-rows, the "
-        "box their cells inherit."
+        "box their cells inherit; and each one's -paragraph-style, the named "
+        "style its text follows, with any override such as body-text-align."
     ),
 )
 @click.option(
     "--paragraph-style", "paragraphStyle", metavar="STYLE",
     help="The declarations to change on each named paragraph style SELECTOR "
-    "matches, such as `font-size: 13pt`, every property not given kept.",
+    "matches, or on each cell's own paragraph style, such as `font-size: 13pt`, "
+    "every property not given kept.",
 )
 @click.option(
     "--character-style", "characterStyle", metavar="STYLE",
@@ -121,6 +123,13 @@ def runUpdate(
                     "box", pybers.nothingWritten,
                 ))
             changes = document.cellStyleUpdate(selector, stated, extend=extend)
+        if paragraphStyle is not None:
+            text = document.cellParagraphStyleUpdate(
+                selector, pybers.parseParagraphStyle(
+                    paragraphStyle, openParsingTypefaces(typefacesPath)
+                ), extend=extend,
+            )
+            changes += text
         shown: list[ShownPart] = []
         skipped: list[pybers.PartSkip] = []
         for match in matches:
@@ -128,7 +137,10 @@ def runUpdate(
                 case pybers.TableReference() if tableStyle is not None:
                     table = document.table(match)
                     if table.tableStyleSet(
-                        pybers.parseTableStyle(tableStyle, table.tableStyle)
+                        pybers.parseTableStyle(
+                            tableStyle, table.tableStyle,
+                            openParsingTypefaces(typefacesPath),
+                        )
                     ).changed:
                         shown.append(table)
                 case pybers.NamedStyleReference(kind=kind) if styleTexts[kind]:
@@ -143,7 +155,7 @@ def runUpdate(
                     if change.changed:
                         shown.append(change.after)
                 case pybers.CellReference() | pybers.CellRange() if (
-                    cellStyle is not None
+                    cellStyle is not None or paragraphStyle is not None
                 ):
                     pass
                 case _:

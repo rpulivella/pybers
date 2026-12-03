@@ -39,12 +39,12 @@ A command is a verb, and an option of `set` is the part it sets. A verb with no 
 
 | Verb | Command line | Example |
 | ---- | ------------ | ------- |
-| Set | `pybers set`, one option for each part it replaces: `--cell-format`, `--cell-control`, `--cell-style` and `--border` | `pybers set budget.numbers Summary::Costs::B4 --cell-format number` |
+| Set | `pybers set`, one option for each part it replaces: `--cell-format`, `--cell-control`, `--cell-style`, `--paragraph-style` and `--border` | `pybers set budget.numbers Summary::Costs::B4 --cell-format number` |
 | Set, for a locale | `pybers set` given `--locale` and no `SELECTOR` | `pybers set budget.numbers --locale de_DE` |
 | Update | `pybers update`, one option for each part it changes: `--cell-style`, `--table-style`, `--paragraph-style` and `--character-style` | `pybers update budget.numbers Summary::Costs::B4 --cell-style 'padding: 12pt'` |
 | Add | `pybers add` | `pybers add report.numbers '@paragraph-style::Heading Fira' --paragraph-style 'font-weight: 600' --source pybers-base` |
 | Rename | `pybers rename` | `pybers rename report.numbers '@character-style::Book Title' 'Title Italic'` |
-| Remove | `pybers remove`, or one property of each part with `--cell-style-property` | `pybers remove budget.numbers Summary::Costs::B4 --cell-style-property background` |
+| Remove | `pybers remove`, or one property of each part with `--cell-style-property` or `--paragraph-style-property` | `pybers remove budget.numbers Summary::Costs::B4 --cell-style-property background` |
 | select | The `SELECTOR` argument of every command taking one | `pybers show budget.numbers Summary::Costs::B2:B9` |
 | show, for typefaces | `pybers show` given `typefaces` or a font file as its `FILE` | `pybers show typefaces 'Avenir Next::*Demi*'` |
 | parse | The text every option and `VALUE` argument reads | `--cell-style 'background: #ff0000ff'` |

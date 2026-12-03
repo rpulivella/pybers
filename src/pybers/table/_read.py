@@ -35,6 +35,7 @@ from .._persistence.cells import (
     conditionalSlot,
     currencyFormatSlot,
     findSlotValue,
+    paragraphStyleSlot,
 )
 from .._persistence.index import (
     ArchiveIndex,
@@ -55,8 +56,9 @@ from ..format._read import currencyFormatType, readRecordControl, readRecordForm
 from ..format.controls import CellControl
 from ..formula._read import readFormula, readFormulaTable, resolveFormula
 from ..formula.nodes import Formula
-from ..style._read import readCellStyles
+from ..style._read import readCellParagraphStyles, readCellStyles
 from ..style.cells import CellStyle
+from ..style.typography import ParagraphStyleApplied
 from ._borders import readTableBorders
 from ._cellstyles import readOwnCellStyles, readSectionVariations
 from ._tablestyle import readTableStyle
@@ -190,6 +192,7 @@ def readCellValue(
 def readRecordStorage(
     record: CellRecord, formatTypes: dict[int, int], controls: dict[int, CellControl],
     cellStyles: Mapping[int, CellStyle],
+    paragraphStyles: Mapping[int, ParagraphStyleApplied],
 ) -> CellStorage:
     """Return what a record stores beyond its value."""
     kind = storedKinds.get(record.typeByte, CellKind.UNKNOWN)
@@ -200,7 +203,9 @@ def readRecordStorage(
     unrecognized = record.typeByte if kind is CellKind.UNKNOWN else None
     styleKey = findSlotValue(record, cellStyleSlot)
     cellStyle = None if styleKey is None else cellStyles[styleKey]
-    return CellStorage(kind, presentation, unrecognized, cellStyle)
+    paragraphKey = findSlotValue(record, paragraphStyleSlot)
+    paragraphStyle = None if paragraphKey is None else paragraphStyles[paragraphKey]
+    return CellStorage(kind, presentation, unrecognized, cellStyle, paragraphStyle)
 
 
 def readMerges(model: tst.TableModelArchive) -> list[MergeRange]:
@@ -290,8 +295,14 @@ def readTable(
     tableInfo: tst.TableInfoArchive,
     source: Path | None,
     identifier: str = "",
+    paragraphStylesRead: dict[int, ParagraphStyleApplied] | None = None,
 ) -> Table:
-    """Build one `Table` from its `TST.TableInfoArchive`."""
+    """Build one `Table` from its `TST.TableInfoArchive`.
+
+    `paragraphStylesRead` is shared across a document's tables, so cells reaching one
+    paragraph style archive share one object.
+    """
+    read = {} if paragraphStylesRead is None else paragraphStylesRead
     model = index.resolve(tableInfo.tableModel, tst.TableModelArchive)
     dataStore = model.base_data_store
     strings = readStringTable(index, dataStore)
@@ -317,8 +328,9 @@ def readTable(
             model.number_of_footer_rows,
         ),
         _borders=readTableBorders(index, model, rowIdentities, columnIdentities),
-        _tableStyle=readTableStyle(index, model),
+        _tableStyle=readTableStyle(index, model, read),
     )
+    paragraphStyles = readCellParagraphStyles(index, dataStore, read)
     formatTypes = readFormatTypes(index, dataStore)
     currencyCodes = readCurrencyCodes(index, dataStore)
     controls = readControls(index, dataStore)
@@ -336,6 +348,7 @@ def readTable(
         setCellStorage(
             cell, record, value, formatTypes, controls,
             ownStyles[table.headers.sectionFind(reference, table.rowCount)],
+            paragraphStyles,
         )
         cell._value = value
         # Each cell is given its own Formula even where the archive is shared, so
@@ -379,16 +392,20 @@ def iterateCellRecords(
 def setCellStorage(
     cell: Cell, record: CellRecord, value: CellValue, formatTypes: dict[int, int],
     controls: dict[int, CellControl], cellStyles: Mapping[int, CellStyle],
+    paragraphStyles: Mapping[int, ParagraphStyleApplied],
 ) -> None:
     """Give a cell what its record stores and the value that record holds."""
-    cell._stored = readRecordStorage(record, formatTypes, controls, cellStyles)
+    cell._stored = readRecordStorage(
+        record, formatTypes, controls, cellStyles, paragraphStyles
+    )
     cell._storedValue = value
     cell._formatAsked, cell._controlAsked = None, UNCHANGED
-    cell._cellStyleAsked = UNCHANGED
+    cell._cellStyleAsked = cell._paragraphStyleAsked = UNCHANGED
 
 
 def updateCellStorage(
-    index: ArchiveIndex, tableInfo: tst.TableInfoArchive, table: Table, source: Path
+    index: ArchiveIndex, tableInfo: tst.TableInfoArchive, table: Table, source: Path,
+    paragraphStylesRead: dict[int, ParagraphStyleApplied],
 ) -> None:
     """Describe every cell of a saved table by the record the save left it.
 
@@ -404,6 +421,7 @@ def updateCellStorage(
     ownStyles = readOwnCellStyles(
         readCellStyles(index, dataStore), readSectionVariations(index, model)
     )
+    paragraphStyles = readCellParagraphStyles(index, dataStore, paragraphStylesRead)
     described: set[CellAddress] = set()
     for reference, record in iterateCellRecords(index, model, source):
         cell = table.cells.get(reference)
@@ -413,13 +431,14 @@ def updateCellStorage(
         setCellStorage(
             cell, record, value, formatTypes, controls,
             ownStyles[table.headers.sectionFind(reference, table.rowCount)],
+            paragraphStyles,
         )
         described.add(reference)
     for reference, cell in table.cells.items():
         if reference not in described:
             cell._stored, cell._storedValue = emptyStorage, None
             cell._formatAsked, cell._controlAsked = None, UNCHANGED
-            cell._cellStyleAsked = UNCHANGED
+            cell._cellStyleAsked = cell._paragraphStyleAsked = UNCHANGED
 
 
 def resolveValue(

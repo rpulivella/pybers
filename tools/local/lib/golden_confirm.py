@@ -464,6 +464,39 @@ def readMeasurementRecipe(name: str) -> MeasurementRecipe:
     )
 
 
+def findStyleMenuRows(
+    steps: list[dict[str, Any]], documents: list[Path]
+) -> list[dict[str, Any]]:
+    """Return the steps with each paragraph style named by its row in Numbers' menu.
+
+    Numbers draws each style's name in the style itself and exposes no text for it, so
+    the helper picks the row. The menu lists a document's listed paragraph styles in
+    their order (findings-06-styles.md), which pybers reads, so a named style that
+    the menu lacks is refused here rather than mispicked.
+    """
+    resolved = []
+    for step in steps:
+        if step.get("action") != "textControlSet" or step.get("setting") != (
+            "Paragraph Style"
+        ):
+            resolved.append(step)
+            continue
+        listed = [
+            each.name for each in
+            pybers.open(documents[step.get("document", 0)]).styles.paragraphStyles
+            if each.listed
+        ]
+        if step.get("value") not in listed:
+            raise GoldenConfirmError(
+                f"the paragraph style {step.get('value')!r} is not in the menu, which "
+                f"lists {', '.join(listed)}"
+            )
+        resolved.append(
+            step | {"row": listed.index(step["value"]) + 1, "rows": len(listed)}
+        )
+    return resolved
+
+
 def readTicketKey() -> str:
     """Return the ticket key the current branch names, such as PYB-94 (AC 18)."""
     with (repositoryRoot / "pyproject.toml").open("rb") as handle:

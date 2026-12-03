@@ -27,12 +27,17 @@ from pybers.addressing.reference import (
     toCellReferenceNamed,
 )
 from pybers.addressing.text import ReferenceError
-from pybers.errors import composeRefusal, nothingWritten
+from pybers.errors import WriteError, composeRefusal, nothingWritten
 from pybers.formula.relocation import FormulaReferenceRelocation
 from pybers.geometry import Position
 from pybers.style.cells import CellStyle
 from pybers.style.fills import Fill
 from pybers.style.strokes import Stroke
+from pybers.style.typography import (
+    ParagraphStyle,
+    ParagraphStyleApplied,
+    findAppliedNamed,
+)
 from pybers.table.borders import (
     CellBorders,
     CellBorderSide,
@@ -57,11 +62,13 @@ from pybers.table.tablestyle import (
     TableLine,
     TableStyle,
     TableStyleChange,
+    TableStyleError,
     buildTableStyle,
     findComputedCellStyle,
     findComputedFill,
+    findComputedParagraphStyle,
     resetTableStyle,
-    sectionCellStyleFields,
+    sectionFields,
 )
 
 if TYPE_CHECKING:
@@ -158,8 +165,16 @@ class Table:
     def _cellStyleInherited(self, address: CellAddress) -> CellStyle:
         """Return the cell style a cell at `address` inherits from its section."""
         section = self._headers.sectionFind(address, self.rowCount)
-        style: CellStyle = getattr(self._tableStyle, sectionCellStyleFields[section])
+        style: CellStyle = getattr(self._tableStyle, sectionFields[section].cellStyle)
         return style
+
+    def _paragraphStyleInherited(self, address: CellAddress) -> ParagraphStyleApplied:
+        """Return the paragraph style a cell at `address` follows from its section."""
+        section = self._headers.sectionFind(address, self.rowCount)
+        applied: ParagraphStyleApplied = getattr(
+            self._tableStyle, sectionFields[section].paragraphStyle
+        )
+        return applied
 
     @property
     def tableStyle(self) -> TableStyle:
@@ -169,7 +184,7 @@ class Table:
     def tableStyleSet(
         self,
         tableStyle: TableStyle | None = None,
-        **parts: TableLine | TableBand | CellStyle | bool,
+        **parts: TableLine | TableBand | CellStyle | ParagraphStyleApplied | bool,
     ) -> TableStyleChange:
         """Set this table's style, wholly or a part by name, and report the change.
 
@@ -180,6 +195,14 @@ class Table:
         after = buildTableStyle(
             before if tableStyle is None else tableStyle, parts, before
         )
+        for name in (each.paragraphStyle for each in sectionFields.values()):
+            applied = getattr(after, name)
+            if self.document is None or applied == getattr(before, name):
+                continue
+            try:
+                findAppliedNamed(self.document.styles, applied)
+            except WriteError as exc:
+                raise TableStyleError(str(exc)) from exc
         self._tableStyle = after
         return TableStyleChange(self.reference, before, after)
 
@@ -509,6 +532,10 @@ class Table:
     def cellStyleComputed(self, address: CellReferenceLike) -> CellStyle:
         """Return the box a cell displays, every property resolved as CSS computes."""
         return findComputedCellStyle(self, self._addressResolve(address))
+
+    def cellParagraphStyleComputed(self, address: CellReferenceLike) -> ParagraphStyle:
+        """Return the paragraph style a cell's text shows, every property resolved."""
+        return findComputedParagraphStyle(self, self._addressResolve(address))
 
     def mergeFind(self, address: CellReferenceLike) -> MergeRange | None:
         """Return the merge occupying this cell, or None when none does.

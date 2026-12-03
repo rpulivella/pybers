@@ -194,7 +194,7 @@ def testAFormulaWithNoResultRefusesAFormatPybersCannotWriteForIt(
 
 def testACallGivenNeitherPartIsRefused(working: Path) -> None:
     with pytest.raises(
-        pybers.WriteError, match="no value, format, control or cell style"
+        pybers.WriteError, match="no value, format, control, cell style or paragraph"
     ):
         pybers.open(working).cellSet("::Table 1::A1")
 
@@ -226,8 +226,8 @@ def testACommandGivenNeitherPartIsRefused(working: Path) -> None:
     assert result.exit_code == 2
     shown = readPlainText(result.output)
     assert (
-        "Give a VALUE, a --cell-format, a --cell-control, a --cell-style or a "
-        "--border. Nothing was written." in shown
+        "Give a VALUE, a --cell-format, a --cell-control, a --cell-style, a "
+        "--paragraph-style or a --border. Nothing was written." in shown
     )
 
 

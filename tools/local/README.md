@@ -119,6 +119,8 @@ tableHeadersSet  set header row count, header column count or footer row count,
                  named by setting, to the count in value
 cellsMerge       merge the range, as Table, Merge Cells does
 fontSet          set the range's font to the PostScript name in value, read back
+textControlSet   set one Text tab control of the range's cells, named by setting, to value
+textColorSet     give the range's text the opaque color in value, such as #FF0000
 ```
 
 `dataFormatSet` and `cellFillSet` name a control by the label Numbers shows beside it, such as
@@ -127,4 +129,8 @@ fontSet          set the range's font to the PostScript name in value, read back
 takes ` #2` after the title for the second. `customFormatEdit` parts are `Open`, `Name`,
 `Type`, `Clear`, `Text`, `TextBefore`, `Token` for the last token's menu, `Rule`,
 `RuleValue` and `OK`, and any other setting drags the palette token it names into the
-newest format field.
+newest format field. `textControlSet` names a control as `cellFillSet` does, such as
+`right` for an alignment, and `Paragraph Style` chooses a style from the menu heading the
+Text tab. Numbers draws each style's name in the style itself and exposes no text for it,
+so `measure` reads the style's row from the document's listed paragraph styles, the menu's
+own order, and the helper refuses a menu holding another number of rows.

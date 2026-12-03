@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A table style as text: each line, flag, band and section box as a CSS declaration.
+A table style as text: each line, flag, band and section style as a CSS declaration.
 
 What `pybers show` prints and `pybers update --table-style` reads, so a table's style
 pastes back. A line's longhand, such as `table-outline-color`, changes one part, and a
 section's box is one declaration per property, such as `header-rows-padding`, each
-value written as `--cell-style` writes it.
+value written as `--cell-style` writes it. A section's paragraph style is its named
+style, `body-paragraph-style: Lorem`, then each override as `body-text-align`, written
+as `--paragraph-style` writes it, and naming a style clears the section's overrides.
 """
 
 import re
@@ -34,6 +36,21 @@ from pybers.style.text import (
     parseFill,
     parseLength,
 )
+from pybers.style.typography import (
+    ParagraphStyle,
+    ParagraphStyleApplied,
+    TextStyleError,
+    updateTextStyle,
+)
+from pybers.style.typographytext import (
+    ParsingTypefaces,
+    formatParagraphStyleApplied,
+    formatTextStyle,
+    parseParagraphStyle,
+    parseParagraphStyleApplied,
+    textProperties,
+)
+from pybers.table.headers import TableSection
 from pybers.table.tablestyle import (
     TableBand,
     TableLine,
@@ -41,6 +58,7 @@ from pybers.table.tablestyle import (
     TableStyleError,
     composeBandRefusal,
     flagNames,
+    sectionFields,
     tableStrokePresets,
 )
 
@@ -65,16 +83,27 @@ lineNames: frozendict[str, str] = frozendict({
 bandName: str = "banded-rows"
 
 
-# Each section's box by the name its declarations open with, `header-rows-padding`.
-sectionNames: frozendict[str, str] = frozendict({
-    "body": "bodyCellStyle", "header-rows": "headerRowsCellStyle",
-    "header-columns": "headerColumnsCellStyle", "footer-rows": "footerRowsCellStyle",
+# Each section by the name its declarations open with, `header-rows-padding`.
+sectionNames: frozendict[str, TableSection] = frozendict({
+    "body": TableSection.BODY, "header-rows": TableSection.HEADER_ROW,
+    "header-columns": TableSection.HEADER_COLUMN,
+    "footer-rows": TableSection.FOOTER_ROW,
 })
 
 
 sectionDeclarations: frozendict[str, tuple[str, CellStyleProperty]] = frozendict({
-    f"{name}-{styleProperty.value}": (field, styleProperty)
-    for name, field in sectionNames.items() for styleProperty in CellStyleProperty
+    f"{name}-{styleProperty.value}": (sectionFields[section].cellStyle, styleProperty)
+    for name, section in sectionNames.items() for styleProperty in CellStyleProperty
+})
+# Each section's named paragraph style, `body-paragraph-style`, by its field.
+sectionParagraphDeclarations: frozendict[str, str] = frozendict({
+    f"{name}-paragraph-style": sectionFields[section].paragraphStyle
+    for name, section in sectionNames.items()
+})
+# Each override of a section's paragraph style, `body-text-align`, its field and name.
+sectionTextDeclarations: frozendict[str, tuple[str, str]] = frozendict({
+    f"{name}-{textProperty}": (sectionFields[section].paragraphStyle, textProperty)
+    for name, section in sectionNames.items() for textProperty in textProperties
 })
 
 
@@ -137,11 +166,27 @@ def formatTableStyle(tableStyle: TableStyle) -> list[str]:
     band = f"{bandName}: {formatTableBand(tableStyle.bandedRows)}"
     boxes = [
         f"{name}-{styleProperty.value}: {formatSectionProperty(box, styleProperty)}"
-        for name, field in sectionNames.items()
-        for box in (getattr(tableStyle, field),)
+        for name, section in sectionNames.items()
+        for box in (getattr(tableStyle, sectionFields[section].cellStyle),)
         for styleProperty in CellStyleProperty
     ]
-    return [declarations[0], *flags, *declarations[1:], band, *boxes]
+    texts = [
+        declaration for name, section in sectionNames.items()
+        for declaration in formatSectionText(
+            name, getattr(tableStyle, sectionFields[section].paragraphStyle)
+        )
+    ]
+    return [declarations[0], *flags, *declarations[1:], band, *boxes, *texts]
+
+
+def formatSectionText(name: str, applied: ParagraphStyleApplied) -> list[str]:
+    """Return a section's paragraph style: its named style, then each override."""
+    named = formatParagraphStyleApplied(replace(applied, variation=None))
+    overrides = [] if applied.variation is None else formatTextStyle(applied.variation)
+    return [
+        f"{name}-paragraph-style: {named}",
+        *(f"{name}-{declaration}" for declaration in overrides),
+    ]
 
 
 def formatSectionProperty(box: CellStyle, styleProperty: CellStyleProperty) -> str:
@@ -231,16 +276,34 @@ def parseLonghand(
     return TableLine(line.visible, stroke)
 
 
-def parseTableStyle(text: str, tableStyle: TableStyle) -> TableStyle:
+def parseSectionName(text: str, name: str) -> str:
+    """Return the named style a `body-paragraph-style` value specifies, quoted or not.
+    """
+    parsed = parseParagraphStyleApplied(text)
+    if not isinstance(parsed, ParagraphStyleApplied) or parsed.variation is not None:
+        raise TableStyleError(composeRefusal(
+            f"The {name} {text!r}", "is not one named style",
+            "Give each override as its own declaration, such as "
+            f"{name.removesuffix('paragraph-style')}text-align",
+        ))
+    return parsed.name
+
+
+def parseTableStyle(
+    text: str, tableStyle: TableStyle, typefaces: ParsingTypefaces = None
+) -> TableStyle:
     """Return a table style with CSS declarations applied to it.
 
     `table-outline: 1pt dashed black; body-vertical-gridlines: none`. A longhand such
-    as `table-outline-color` changes one part, and the rest stays as it is.
+    as `table-outline-color` changes one part, and the rest stays as it is. A font a
+    section's paragraph style names is chosen among `typefaces`.
     """
     head, declarations = splitDeclarations(text)
     firstName, _, firstValue = head.partition(":")
     changed = tableStyle
     seen: set[str] = set()
+    # Parsed together, since a font-family and a font-weight choose one font.
+    overrides: dict[str, list[str]] = {}
     for name, value in [(firstName.strip(), firstValue.strip()), *declarations]:
         if name in seen:
             raise TableStyleError(composeRefusal(
@@ -261,6 +324,20 @@ def parseTableStyle(text: str, tableStyle: TableStyle) -> TableStyle:
                 parseTableBand(value, band, name) if name == bandName
                 else replace(band, fill=parseBandColor(value, band, name))
             ))
+            continue
+        if name in sectionParagraphDeclarations:
+            field = sectionParagraphDeclarations[name]
+            held: ParagraphStyleApplied = getattr(changed, field)
+            styleName = parseSectionName(value, name)
+            named: dict[str, Any] = {field: (
+                replace(held, variation=None) if styleName == held.name
+                else ParagraphStyleApplied(styleName)
+            )}
+            changed = replace(changed, **named)
+            continue
+        if name in sectionTextDeclarations:
+            field, textProperty = sectionTextDeclarations[name]
+            overrides.setdefault(field, []).append(f"{textProperty}: {value}")
             continue
         if name in sectionDeclarations:
             field, styleProperty = sectionDeclarations[name]
@@ -283,18 +360,29 @@ def parseTableStyle(text: str, tableStyle: TableStyle) -> TableStyle:
             raise composeChoiceRefusal(
                 TableStyleError, name, "a table style property", [
                     *lineNames, *flagNames, bandName, bandFillName,
-                    *sectionDeclarations,
+                    *sectionDeclarations, *sectionParagraphDeclarations,
+                    *sectionTextDeclarations,
                     *(f"{line}-{part}" for line in lineNames
                       for part in ("width", "style", "color")),
                 ],
             )
         update: dict[str, Any] = {field: line}
         changed = replace(changed, **update)
+    for field, given in overrides.items():
+        held = getattr(changed, field)
+        try:
+            parsed = parseParagraphStyle("; ".join(given), typefaces)
+        except TextStyleError as exc:
+            raise TableStyleError(str(exc)) from exc
+        overridden: dict[str, Any] = {field: replace(held, variation=updateTextStyle(
+            held.variation or ParagraphStyle(), parsed
+        ))}
+        changed = replace(changed, **overridden)
     return changed
 
 
 __all__ = [
     "bandFillName", "bandName", "formatTableBand", "formatTableLine",
     "formatTableStyle", "lineNames", "parseTableStyle", "sectionDeclarations",
-    "sectionNames",
+    "sectionNames", "sectionParagraphDeclarations", "sectionTextDeclarations",
 ]

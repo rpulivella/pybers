@@ -1,0 +1,112 @@
+# How Numbers makes 111b-cell-paragraph-style-applied: each row 1 cell of 111-cell-paragraph-style-base styled as its label specifies, in the order it lists.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 111b-cell-paragraph-style-applied`.
+
+base = "111-cell-paragraph-style-base"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "textControlSet"
+range = "B1"
+setting = "Paragraph Style"
+value = "Heading"
+
+[[step]]
+action = "select"
+range = "C1"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "select"
+range = "D1"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textControlSet"
+range = "D1"
+setting = "Paragraph Style"
+value = "Heading"
+
+[[step]]
+action = "textColorSet"
+range = "E1"
+value = "#FF0000"
+
+[[step]]
+action = "textControlSet"
+range = "E1"
+setting = "Paragraph Style"
+value = "Heading"
+
+[[step]]
+action = "textControlSet"
+range = "F1"
+setting = "right"
+value = "1"
+
+[[step]]
+action = "textControlSet"
+range = "F1"
+setting = "Paragraph Style"
+value = "Heading"
+
+[[step]]
+action = "textControlSet"
+range = "G1"
+setting = "Paragraph Style"
+value = "Body"
+
+[[step]]
+action = "select"
+range = "G1"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textControlSet"
+range = "H1"
+setting = "Paragraph Style"
+value = "Body"
+
+[[step]]
+action = "select"
+range = "H1"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textControlSet"
+range = "H1"
+setting = "Paragraph Style"
+value = "Heading"
+
+[[step]]
+action = "textControlSet"
+range = "I1"
+setting = "Paragraph Style"
+value = "Body"
+
+[[step]]
+action = "select"
+range = "I1"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textControlSet"
+range = "I1"
+setting = "Paragraph Style"
+value = "Body"

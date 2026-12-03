@@ -121,11 +121,12 @@ def testABoxPybersCannotHoldIsRefusedChangingNothing(box: object, reason: str) -
 def testEachSectionsBoxPrintsAsOneDeclarationPerProperty() -> None:
     style = pybers.open(findDocumentPath("98c-cell-box-regions")).table().tableStyle
     printed = pybers.formatTableStyle(style)
-    assert printed[-16:-12] == [
+    start = printed.index("body-background: none")
+    assert printed[start:start + 4] == [
         "body-background: none", "body-padding: 4pt", "body-vertical-align: top",
         "body-text-wrap: wrap",
     ]
-    assert printed[-1] == "footer-rows-text-wrap: wrap"
+    assert printed[start + 15] == "footer-rows-text-wrap: wrap"
 
 
 def testADeclarationChangesOnePropertyOfASectionsBox() -> None:

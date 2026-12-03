@@ -171,3 +171,25 @@ def testStatedBoldFlagIsNeverReplacedByTheDocument() -> None:
     )
     added = measured.characterStyleAdd("Condensed", stated)
     assert added.properties.fontWeight is TypefaceWeight.NORMAL
+
+
+def testTextNamingNoFontReadsNoTypefaces() -> None:
+    def refuseReading() -> pybers.Typefaces:
+        raise AssertionError("the typefaces were read")
+
+    style = pybers.parseParagraphStyle(
+        "font-weight: bold; font-size: 12pt", refuseReading
+    )
+    assert style.fontSize == Decimal(12)
+
+
+def testTextNamingAFontReadsTheTypefacesOnce() -> None:
+    reads: list[int] = []
+
+    def readFira() -> pybers.Typefaces:
+        reads.append(1)
+        return fira
+
+    style = pybers.parseParagraphStyle("font-family: Fira Sans", readFira)
+    assert style.font == "FiraSans-Regular"
+    assert reads == [1]

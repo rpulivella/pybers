@@ -127,6 +127,7 @@ def copyCellContent(target: Cell, source: Cell, namedCell: bool) -> None:
     target._formatAsked = source._formatAsked
     target._controlAsked = source._controlAsked
     target._cellStyleAsked = source._cellStyleAsked
+    target._paragraphStyleAsked = source._paragraphStyleAsked
     target._storedValue = source._storedValue
     formula, conditions = source.formula, source._conditions
     if namedCell:

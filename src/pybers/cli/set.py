@@ -35,6 +35,7 @@ from pybers.cli._formats import (
     printStatus,
 )
 from pybers.cli._help import ChoiceOfValues, PybersArgument, PybersCommand
+from pybers.cli._named import openParsingTypefaces, typefacesOption
 from pybers.cli._report import composeOutcome, formatLine, formatSkip
 from pybers.cli.show import ShownPart, formatShownParts
 
@@ -139,6 +140,17 @@ def formatLocale(locale: DocumentLocale) -> Text:
         "as CSS, or none to remove it."
     ),
 )
+@click.option(
+    "--paragraph-style", "paragraphStyle",
+    metavar="STYLE",
+    help=(
+        "The paragraph style each cell's text follows, replacing its own, as "
+        "`pybers show` prints one: a named style, then any declarations "
+        "overriding it, such as `Heading; font-weight: bold`; declarations "
+        "alone over the section's style; or none to remove it."
+    ),
+)
+@typefacesOption
 # Text rather than the enum, so `--help` never loads the model.
 @click.option(
     "--border",
@@ -206,6 +218,8 @@ def runSet(
     cellFormat: str | None,
     cellControl: str | None,
     cellStyle: str | None,
+    paragraphStyle: str | None,
+    typefacesPath: Path | None,
     border: str | None,
     borderStyle: str | None,
     borderWidth: str | None,
@@ -218,7 +232,7 @@ def runSet(
     outputFormat: OutputFormat,
 ) -> None:
     """Set what SELECTOR matches, or with --locale the document's locale."""
-    cellParts = (value, cellFormat, cellControl, cellStyle)
+    cellParts = (value, cellFormat, cellControl, cellStyle, paragraphStyle)
     everyPart = (*cellParts, border)
     if locale is not None:
         if selector is not None or any(part is not None for part in everyPart):
@@ -244,7 +258,8 @@ def runSet(
     if all(part is None for part in everyPart):
         raise composeUsageRefusal(
             "SELECTOR", "is given with nothing to set", "Give a VALUE, a "
-            "--cell-format, a --cell-control, a --cell-style or a --border",
+            "--cell-format, a --cell-control, a --cell-style, a --paragraph-style "
+            "or a --border",
             pybers.nothingWritten,
         )
     if border is not None and border not in borderPositions:
@@ -280,6 +295,12 @@ def runSet(
                     pybers.UNCHANGED if cellStyle is None
                     else pybers.parseCellStyle(cellStyle)
                 ),
+                paragraphStyle=(
+                    pybers.UNCHANGED if paragraphStyle is None
+                    else pybers.parseParagraphStyleApplied(
+                        paragraphStyle, openParsingTypefaces(typefacesPath)
+                    )
+                ),
                 conflict=conflict,
                 extend=extend,
             )
@@ -297,9 +318,7 @@ def runSet(
                 ),
                 color=None if borderColor is None else pybers.Color.parse(borderColor),
             )
-            changes = pybers.CellChanges(
-                changes.changes + drawn.changes, changes.skipped + drawn.skipped
-            )
+            changes += drawn
         if target is not None and changes.changed:
             document.save(target, onProgress=onProgress)
     printCellChanges(document, changes, [], outputFormat)

@@ -1,6 +1,6 @@
 # Code review rubric
 
-Seven questions, asked of **the change**, never of the repository around it. A problem in
+Eight questions, asked of **the change**, never of the repository around it. A problem in
 a file this pull request did not touch is a ticket, not a review comment.
 
 This file holds the **mindset**, deliberately not the rules. The laws live in
@@ -27,6 +27,12 @@ solving a problem nobody has yet?
 **Tests**. Does new behavior have tests? Does a persistence-layer change have a round-trip
 or golden-file test, not just a model-level equality check? Was the current coverage of
 the modules this ticket touched actually assessed for thoroughness?
+
+**Reuse**. Does anything here repeat logic the codebase already has: a function, a
+lookup table, a loop over the same parts, a quoting or naming rule, a test helper? For
+each, was it reused, extended, extracted into one owner or moved upstream, and does that
+owner's docstring say it is the one place the concern is decided? A pattern the change
+repeats a third time must be extracted in the same pull request.
 
 **Consistency**. Does it look like the code around it? camelCase, full type hints,
 dataclasses (not TypedDict), docstring-with-why on every function. Would someone reading

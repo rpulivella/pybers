@@ -89,7 +89,9 @@ def readSavedCells(path: Path) -> dict[SavedAddress, SavedCell]:
                 continue
             info = index.resolve(drawable, tst.TableInfoArchive)
             model = index.resolve(info.tableModel, tst.TableModelArchive)
-            table = document.sheet(sheetArchive.name).table(model.table_name)
+            table = document.sheet(
+                pybers.escapeSelectorName(sheetArchive.name)
+            ).table(pybers.escapeSelectorName(model.table_name))
             store = model.base_data_store
             formats = (
                 {entry.key: entry.format for entry in index.resolve(

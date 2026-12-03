@@ -60,6 +60,7 @@ from tools.local.lib.golden_confirm import (
     findDocument,
     findGolden,
     findSigningIdentity,
+    findStyleMenuRows,
     holdDisplayAwake,
     listInspectedCells,
     maxCaptures,
@@ -163,7 +164,7 @@ def runMeasure(arguments: argparse.Namespace) -> int:
             "operation": "documentEdit",
             "documentPaths": copies,
             "savedCopyPath": str(saved),
-            "steps": recipe.steps,
+            "steps": findStyleMenuRows(recipe.steps, [Path(each) for each in copies]),
         }
         if recipe.pdf:
             request["exportPdfPath"] = str(exported)

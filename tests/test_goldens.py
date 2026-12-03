@@ -155,13 +155,19 @@ def testACaseTableWrapsEachLabelBeneathItsCaseThenAnEmptyColumn() -> None:
     }
 
 
-def testATableCaseShowsEverySectionAndItsLabelAsItsTitle() -> None:
+def testATableCaseShowsEverySectionAndItsLabelInATableBeside() -> None:
     document = pybers.create("en_US")
-    case = GoldenTableCase("Untouched", lambda doc, table: None)
+    case = GoldenTableCase("Untouched: lorem", lambda doc, table: None)
     buildTableCases(document, (case,))
-    table = document.sheet().table("Untouched")
+    table = document.sheet().table(pybers.escapeSelectorName("Untouched: lorem"))
+    label = document.sheet().table(
+        pybers.escapeSelectorName("Untouched: lorem label")
+    ).cell("A1")
     assert table.headers == pybers.TableHeaders(1, 1, 1)
-    assert table.tableStyle.tableTitle
+    assert not table.tableStyle.tableTitle
     assert [table.cell(each).value for each in ("B1", "A2", "B4")] == [
         "header", "side", "footer"
     ]
+    assert label.value == "Untouched: lorem"
+    assert label.mergeAnchored is not None
+    assert str(label.mergeAnchored.extent) == "A1:C1"

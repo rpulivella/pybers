@@ -43,6 +43,7 @@ from .._persistence.types import findArchiveTypeId
 from ..errors import ReadError
 from ..status import ProgressListener, composeProgressCount, dropProgress
 from ..style._read import readDocumentStyles
+from ..style.typography import ParagraphStyleApplied
 from ..table._read import readTable
 from ..table._tablestyle import readDocumentTableStyle
 from ..timezone import TimeZoneLike, machineTimeZone, toTimeZone
@@ -72,6 +73,7 @@ def readSheet(
     source: Path | None,
     identities: dict[int, str],
     onTableRead: Callable[[], None],
+    paragraphStylesRead: dict[int, ParagraphStyleApplied],
 ) -> Sheet:
     """Build one `Sheet`, taking its tables in the sheet's own drawable order."""
     sheet = Sheet(name=sheetArchive.name, _identifier=identifier)
@@ -81,6 +83,7 @@ def readSheet(
             index.resolve(reference, tst.TableInfoArchive),
             source,
             identities.get(reference.identifier, ""),
+            paragraphStylesRead,
         )
         table._identifier = reference.identifier
         sheet.tables.append(table)
@@ -142,9 +145,11 @@ def readDocument(
     def reportTableRead() -> None:
         onProgress(composeProgressCount("reading the tables", next(tablesRead), total))
 
+    paragraphStylesRead: dict[int, ParagraphStyleApplied] = {}
     for identifier, sheetArchive in sheetArchives:
         document.sheets.append(readSheet(
-            index, sheetArchive, identifier, source, identities, reportTableRead
+            index, sheetArchive, identifier, source, identities, reportTableRead,
+            paragraphStylesRead,
         ))
     document._ownersLink()
     return document

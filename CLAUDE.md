@@ -81,8 +81,15 @@ mypy in one pass and reports all four.
   two consumers writes, before writing code.
 - Keep one authoritative owner for mutable state. Derived state is computed, or cached
   with an explicit invalidation contract.
-- Reuse existing operations. Do not write a second implementation because the caller is
-  the reader, the writer, a CLI, or a test.
+- **Search before writing, and never write a second implementation.** Before adding a
+  function, a constant or a loop, search for one that already does it. Reuse it as it
+  stands, extend it with a parameter, extract the shared part from it and its sibling
+  into one owner, or move it upstream to the module both callers reach. A copy must not
+  be written, whether the caller is the reader, the writer, a CLI or a test, and whether
+  it is the first copy or the third instance of a pattern.
+- **Verification dogfoods too.** A check of what a save wrote must go through
+  `pybers show` or the public model, and may read archives directly only for what no
+  public call shows.
 - **pybers dogfoods its own public API.** The command line, `check`, the golden builders
   and the tools under `tools/` reach a capability through the same public call a script
   author uses. A private walk is the implementation behind one public call, never a

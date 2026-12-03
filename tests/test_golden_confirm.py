@@ -8,6 +8,8 @@ Only `tools/local/lib/golden_confirm.py` is imported, so nothing here drives Num
 
 import pytest
 
+import pybers
+from conftest import findDocumentPath
 from tools.local.lib import golden_confirm as report  # noqa: E402
 
 
@@ -68,3 +70,28 @@ def testEveryCommittedRecipeHoldsOnlyKeysTheHelperTakes() -> None:
     recipes = [report.readMeasurementRecipe(name) for name in names]
     steps = [step for recipe in recipes for step in recipe.steps]
     assert any(step.get("setting") == "Rule" for step in steps)
+
+
+def testAParagraphStyleStepNamesItsRowInNumbersMenu() -> None:
+    steps = [
+        {"action": "textControlSet", "setting": "Paragraph Style", "value": "Heading"},
+        {"action": "select", "range": "A1"},
+    ]
+    resolved = report.findStyleMenuRows(steps, [findDocumentPath("00-baseline")])
+    listed = [
+        each.name for each in
+        pybers.open(findDocumentPath("00-baseline")).styles.paragraphStyles
+        if each.listed
+    ]
+    assert resolved[0] == steps[0] | {
+        "row": listed.index("Heading") + 1, "rows": len(listed)
+    }
+    assert resolved[1] == steps[1]
+
+
+def testAParagraphStyleTheMenuLacksIsRefused() -> None:
+    steps = [
+        {"action": "textControlSet", "setting": "Paragraph Style", "value": "Ipsum"}
+    ]
+    with pytest.raises(report.GoldenConfirmError, match="'Ipsum' is not in the menu"):
+        report.findStyleMenuRows(steps, [findDocumentPath("00-baseline")])

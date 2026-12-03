@@ -30,9 +30,9 @@ from ..errors import WriteError, composeRefusal, nothingWritten
 from ..style._write import addStyles, composeCellProperties, composeCellStyleArchive
 from ..style.cells import resetCellStyle
 from ._tablestyle import composeTableStyleVariation, readThemeTableStyle
-from .tablestyle import applyTableReset
+from .tablestyle import applyTableReset, resetParagraphStyleName
 
-baseStyleName: str = "pybers-base"
+baseStyleName: str = resetParagraphStyleName
 namedStyleKey: str = "text-{}-paragraphstyle"
 
 baseStyleOverrides: int = 57

@@ -35,6 +35,7 @@ from .._persistence.index import ArchiveIndex, findRoot
 from .._persistence.types import findArchiveTypeId
 from ..errors import WriteError, composeRefusal, nothingWritten
 from ..status import ProgressListener, composeProgressCount, dropProgress
+from ..style._read import readDocumentStyles
 from ..style._write import writeNamedStyles
 from ..style.typography import DocumentStyles
 from ..table._write import TableSave, openTableSave
@@ -42,6 +43,15 @@ from ..table.cells import Table
 from ._create import composeModelPackage, createSheets
 from ._locale import writeLocale
 from .sheets import Document, Sheet
+
+
+def checkNewStyleApplied(document: Document, index: ArchiveIndex) -> bool:
+    """Report whether a cell or a section asks for a style no archive holds yet."""
+    held = {each.name for each in readDocumentStyles(index).paragraphStyles}
+    return any(
+        applied.name not in held
+        for _, _, applied in document._paragraphStylesIterate()
+    )
 
 
 def applyDocumentEdits(
@@ -56,6 +66,9 @@ def applyDocumentEdits(
     index = ArchiveIndex(package)
     registry = PackageRegistry(index)
     createSheets(document, registry)
+    if checkNewStyleApplied(document, index):
+        # A cell names a style by its archive, so one created in this save comes first.
+        document.styles = writeNamedStyles(document.styles, [], index, registry)
     tables = openTableSave(document, registry)
     root = findRoot(index)
     tableInfoTypeId = findArchiveTypeId(tst.TableInfoArchive)

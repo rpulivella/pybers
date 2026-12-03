@@ -11,19 +11,24 @@ which reads the same on every machine. A style with no font prints `font-weight`
 `font-slant` as the flags asking for the typeface's own Bold or italic. A property
 pybers does not model appears only in the JSON form. Parsing requires the typeface to
 be among the typefaces given, so the parsed font is exactly the one requested.
+
+A paragraph style a cell follows prints as its named style's name, then the
+declarations its variation states: `Heading; font-weight: bold`. A name holding `;`,
+`:` or a quote is quoted as JSON quotes it, and `none` is no style of the cell's own.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
 from pybers.color.colors import Color
 from pybers.errors import composeChoiceRefusal, composeRefusal
-from pybers.format.text import splitDeclarations
+from pybers.format.text import formatQuoted, parseQuoted, splitDeclarations
 from pybers.style.text import parseLength
 from pybers.style.typography import (
     CharacterStyle,
     ParagraphStyle,
+    ParagraphStyleApplied,
     TextAlign,
     TextLineHeight,
     TextLineHeightMode,
@@ -171,6 +176,8 @@ characterProperties: tuple[str, ...] = (
 paragraphProperties: tuple[str, ...] = (
     "text-align", "line-height", "indent-first-line", "indent-left", "indent-right",
 )
+# Every property a paragraph style's text states, as its declarations name them.
+textProperties: tuple[str, ...] = (*characterProperties, *paragraphProperties)
 # CSS's weight keywords, which identify a font only once a typeface is given.
 keywordWeights: frozendict[str, int] = frozendict({"normal": 400, "bold": 700})
 
@@ -226,17 +233,24 @@ def parseWeight(text: str) -> int:
     return int(text)
 
 
-def findChoosingTypefaces(name: str, typefaces: Typefaces | None) -> Typefaces:
-    """Return the typefaces to choose a font from, refusing when none were given."""
+# The typefaces a parse chooses a font among, or what reads them when one is named.
+type ParsingTypefaces = Typefaces | Callable[[], Typefaces] | None
+
+
+def findChoosingTypefaces(name: str, typefaces: ParsingTypefaces) -> Typefaces:
+    """Return the typefaces to choose a font from, refusing when none were given.
+
+    The one place a parse needs typefaces, so text naming no font never reads them.
+    """
     if typefaces is None:
         raise TextStyleError(composeRefusal(
             f"The property {name}", "needs typefaces to choose a font from, and "
             "none were given", "Pass the typefaces, such as pybers.openTypefaces()",
         ))
-    return typefaces
+    return typefaces() if callable(typefaces) else typefaces
 
 
-def parseFont(stated: dict[str, str], typefaces: Typefaces | None) -> dict[str, Any]:
+def parseFont(stated: dict[str, str], typefaces: ParsingTypefaces) -> dict[str, Any]:
     """Return the font and flags the font declarations state, as keyword arguments.
 
     Without `font-family` or `font`, `font-weight` and `font-slant` set the bold and
@@ -290,7 +304,7 @@ def parseFont(stated: dict[str, str], typefaces: Typefaces | None) -> dict[str, 
 
 
 def parseCharacterFields(
-    stated: dict[str, str], typefaces: Typefaces | None
+    stated: dict[str, str], typefaces: ParsingTypefaces
 ) -> dict[str, Any]:
     """Return the character properties the declarations state, as keyword arguments."""
     size, color = stated.get("font-size"), stated.get("text-color")
@@ -302,7 +316,7 @@ def parseCharacterFields(
 
 
 def parseCharacterStyle(
-    text: str, typefaces: Typefaces | None = None
+    text: str, typefaces: ParsingTypefaces = None
 ) -> CharacterStyle:
     """Return the character style CSS text states, its font chosen from `typefaces`."""
     stated = readDeclarations(text, characterProperties, "character style")
@@ -310,12 +324,10 @@ def parseCharacterStyle(
 
 
 def parseParagraphStyle(
-    text: str, typefaces: Typefaces | None = None
+    text: str, typefaces: ParsingTypefaces = None
 ) -> ParagraphStyle:
     """Return the paragraph style CSS text states, its font chosen from `typefaces`."""
-    stated = readDeclarations(
-        text, (*characterProperties, *paragraphProperties), "paragraph style"
-    )
+    stated = readDeclarations(text, textProperties, "paragraph style")
     align, lineHeight = stated.get("text-align"), stated.get("line-height")
 
     def parseIndent(name: str) -> Decimal | None:
@@ -331,6 +343,58 @@ def parseParagraphStyle(
     )
 
 
+# The characters that make a style's name ambiguous among declarations.
+nameQuotedCharacters: frozenset[str] = frozenset(';:"\\')
+
+
+def formatParagraphStyleApplied(
+    applied: ParagraphStyleApplied, typefaces: Typefaces | None = None
+) -> str:
+    """Return a cell's paragraph style as `Heading; font-weight: bold`."""
+    name = applied.name
+    if not name or name == "none" or name != name.strip() or (
+        nameQuotedCharacters & set(name)
+    ):
+        name = formatQuoted(name)
+    stated = [] if applied.variation is None else formatTextStyle(
+        applied.variation, typefaces
+    )
+    return "; ".join([name, *stated])
+
+
+def parseParagraphStyleApplied(
+    text: str, typefaces: ParsingTypefaces = None
+) -> ParagraphStyleApplied | ParagraphStyle | None:
+    """Return the paragraph style text specifies for a cell, None for `none`.
+
+    `Heading` and `Heading; font-weight: bold` follow a named style, and declarations
+    alone, `font-weight: bold`, are a variation over the cell's section's style.
+    """
+    head, declarations = splitDeclarations(text)
+    if text.strip() == "none":
+        return None
+    if ":" in head and not head.startswith('"'):
+        return parseParagraphStyle(text, typefaces)
+    name: str | None = head
+    if head.startswith('"'):
+        name = parseQuoted(head)
+        if name is None:
+            raise TextStyleError(composeRefusal(
+                f"The style name {head}", "is not one quoted string",
+                'Write it as "Name", a quote inside escaped as \\"',
+            ))
+    if not name:
+        raise TextStyleError(composeRefusal(
+            "The paragraph style", "names no style", "Give a style's name first",
+        ))
+    stated = "; ".join(f"{key}: {value}" for key, value in declarations)
+    return ParagraphStyleApplied(
+        name, parseParagraphStyle(stated, typefaces) if stated else None
+    )
+
+
 __all__ = [
-    "TextStyleError", "formatTextStyle", "parseCharacterStyle", "parseParagraphStyle",
+    "ParsingTypefaces", "TextStyleError", "formatParagraphStyleApplied",
+    "formatTextStyle", "textProperties",
+    "parseCharacterStyle", "parseParagraphStyle", "parseParagraphStyleApplied",
 ]

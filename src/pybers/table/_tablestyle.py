@@ -28,11 +28,31 @@ from pybers._persistence.metadata import PackageRegistry
 from pybers.absence import MIXED
 from pybers.color._archive import composeColor
 from pybers.color.colors import Color
-from pybers.style._read import readFill, readStroke
-from pybers.style._write import addStyles, composeStroke
+from pybers.style._read import (
+    readAppliedParagraphStyle,
+    readFill,
+    readStroke,
+    readStyleChain,
+)
+from pybers.style._write import (
+    ParagraphStyleKey,
+    addStyles,
+    applyStyleHeader,
+    buildStyleIdentifierFinder,
+    composeParagraphVariation,
+    composeStroke,
+    findParagraphStyleIdentifier,
+)
 from pybers.style.cells import CellStyle
-from pybers.table._cellstyles import readSectionCellStyles
-from pybers.table.tablestyle import TableBand, TableLine, TableStyle, blankTableStyle
+from pybers.style.typography import ParagraphStyleApplied
+from pybers.table._cellstyles import readSectionCellStyles, sectionSlots
+from pybers.table.tablestyle import (
+    TableBand,
+    TableLine,
+    TableStyle,
+    blankTableStyle,
+    sectionFields,
+)
 
 # Each line's visibility, None where no control hides it, and the stroke fields it
 # draws with, the outline one per band.
@@ -68,19 +88,28 @@ lineFields: frozendict[str, tuple[str | None, tuple[str, ...]]] = frozendict({
 })
 
 
-def readStyleChain(
+def readSectionParagraphStyles(
+    index: ArchiveIndex, holder: tst.TableModelArchive | tst.TableStyleNetworkArchive,
+    read: dict[int, ParagraphStyleApplied],
+) -> dict[str, ParagraphStyleApplied]:
+    """Return the paragraph style each section's cells follow, by `TableStyle` field."""
+    return {
+        sectionFields[section].paragraphStyle: readAppliedParagraphStyle(
+            index, int(getattr(holder, slots.textStyle).identifier), read
+        )
+        for section, slots in sectionSlots.items()
+    }
+
+
+def readTableStyleChain(
     index: ArchiveIndex, reference: tsp.Reference
 ) -> list[tst.TableStyleArchive]:
     """Return a table style and each parent it inherits from, nearest first."""
-    chain: list[tst.TableStyleArchive] = []
-    seen: set[int] = set()
-    identifier = reference.identifier
-    while identifier and identifier not in seen:
-        seen.add(identifier)
-        style = index.identifierResolve(identifier, tst.TableStyleArchive)
-        chain.append(style)
-        identifier = style.super.parent.identifier
-    return chain
+    return [
+        style for _, style in readStyleChain(
+            index, int(reference.identifier), tst.TableStyleArchive
+        )
+    ]
 
 
 def findStated(
@@ -118,9 +147,9 @@ def readTableBand(chain: list[tst.TableStyleArchive]) -> TableBand:
 
 def composeReadTableStyle(
     chain: list[tst.TableStyleArchive], boxes: Mapping[str, CellStyle],
-    title: bool, outlineTitle: bool,
+    texts: Mapping[str, ParagraphStyleApplied], title: bool, outlineTitle: bool,
 ) -> TableStyle:
-    """Return a table style from its resolved chain and the box each section shows."""
+    """Return a table style from its resolved chain and what each section shows."""
     return TableStyle(
         **{field: readTableLine(chain, field) for field in lineFields},
         tableTitle=title,
@@ -130,13 +159,23 @@ def composeReadTableStyle(
         headerRowsCellStyle=boxes["headerRowsCellStyle"],
         headerColumnsCellStyle=boxes["headerColumnsCellStyle"],
         footerRowsCellStyle=boxes["footerRowsCellStyle"],
+        bodyParagraphStyle=texts["bodyParagraphStyle"],
+        headerRowsParagraphStyle=texts["headerRowsParagraphStyle"],
+        headerColumnsParagraphStyle=texts["headerColumnsParagraphStyle"],
+        footerRowsParagraphStyle=texts["footerRowsParagraphStyle"],
     )
 
 
-def readTableStyle(index: ArchiveIndex, model: tst.TableModelArchive) -> TableStyle:
-    """Return a table's lines, band and section boxes, each resolved through parents."""
+def readTableStyle(
+    index: ArchiveIndex, model: tst.TableModelArchive,
+    read: dict[int, ParagraphStyleApplied] | None = None,
+) -> TableStyle:
+    """Return a table's lines, band and section styles, each resolved through parents.
+    """
     return composeReadTableStyle(
-        readStyleChain(index, model.table_style), readSectionCellStyles(index, model),
+        readTableStyleChain(index, model.table_style),
+        readSectionCellStyles(index, model),
+        readSectionParagraphStyles(index, model, {} if read is None else read),
         model.table_name_enabled, model.table_name_border_enabled,
     )
 
@@ -203,8 +242,9 @@ def readThemeTableStyle(
 ) -> TableStyle:
     """Return the table style a theme's table preset gives a table it creates."""
     return composeReadTableStyle(
-        readStyleChain(index, network.table_style),
-        readSectionCellStyles(index, network), False, False,
+        readTableStyleChain(index, network.table_style),
+        readSectionCellStyles(index, network),
+        readSectionParagraphStyles(index, network, {}), False, False,
     )
 
 
@@ -238,9 +278,7 @@ def composeTableStyleVariation(
     if not stated:
         return None
     style = tst.TableStyleArchive(override_count=len(stated))
-    style.super.parent.identifier = rootId
-    style.super.is_variation = True
-    style.super.stylesheet.identifier = root.super.stylesheet.identifier
+    applyStyleHeader(style.super, root.super.stylesheet.identifier, rootId)
     style.table_properties.CopyFrom(properties)
     return style
 
@@ -249,11 +287,39 @@ def findRootStyle(
     index: ArchiveIndex, reference: tsp.Reference
 ) -> tuple[int, tst.TableStyleArchive]:
     """Return the root a table style is a variation of, or the style itself."""
-    chain = readStyleChain(index, reference)
-    identifier = reference.identifier
-    for style in chain[:-1]:
-        identifier = style.super.parent.identifier
-    return identifier, chain[-1]
+    return readStyleChain(index, int(reference.identifier), tst.TableStyleArchive)[-1]
+
+
+def writeSectionParagraphStyles(
+    index: ArchiveIndex, registry: PackageRegistry, modelId: int,
+    model: tst.TableModelArchive, wanted: TableStyle,
+) -> None:
+    """Point each section whose paragraph style changed at the style it now follows.
+
+    A named style is named directly and a variation is a new one of it, never an edit
+    of the one the section held, which the theme's preset may share.
+    """
+    held = readSectionParagraphStyles(index, model, {})
+    findIdentifier = buildStyleIdentifierFinder(index)
+    changed = False
+    for section, slots in sectionSlots.items():
+        field, slot = sectionFields[section].paragraphStyle, slots.textStyle
+        applied: ParagraphStyleApplied = getattr(wanted, field)
+        before = held[field]
+        same = before._identifier == applied._identifier if (
+            applied._identifier is not None
+        ) else before.name == applied.name
+        if same and before.variation == applied.variation:
+            continue
+        key = ParagraphStyleKey(
+            findParagraphStyleIdentifier(index, applied), applied.variation
+        )
+        getattr(model, slot).identifier = composeParagraphVariation(
+            index, registry, key, findIdentifier
+        )
+        changed = True
+    if changed:
+        index.archiveWrite(modelId, model, registry.referencesReconcile(modelId, model))
 
 
 def writeTableStyle(
@@ -288,5 +354,6 @@ def writeTableStyle(
 
 __all__ = [
     "applyTableStyle", "composeTableStyleVariation", "lineFields", "readTableStyle",
-    "readDocumentTableStyle", "readThemeTableStyle", "writeTableStyle",
+    "readDocumentTableStyle", "readThemeTableStyle", "writeSectionParagraphStyles",
+    "writeTableStyle",
 ]

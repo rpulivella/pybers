@@ -109,6 +109,8 @@ enum EditAction: String, Codable {
     case tableHeadersSet
     case cellsMerge
     case fontSet
+    case textControlSet
+    case textColorSet
 }
 
 // `document` counts the request's `documentPaths` from zero; the first is the one saved.
@@ -123,6 +125,9 @@ struct EditStep: Codable {
     var drawable: EditDrawable?
     var value: String?
     var setting: String?
+    // A paragraph style's row in Numbers' menu and the rows it lists, as measure resolves them.
+    var row: Int?
+    var rows: Int?
 }
 
 struct CellAddress: Codable {
@@ -664,8 +669,15 @@ func readDataFormatControls(in window: AXUIElement) throws -> [DataFormatControl
 // A section ends at a disclosure triangle or at the heading of the section below it.
 let sectionHeadings: Set<String> = ["Fill", "Border", "Conditional Highlighting"]
 
+// The roles a section's controls take; the Text tab also offers menu buttons and buttons.
+let sectionRoles: Set<String> = [
+    kAXStaticTextRole, kAXTextFieldRole, kAXPopUpButtonRole, kAXCheckBoxRole,
+    kAXRadioButtonRole, kAXSliderRole,
+]
+
 func collectSectionControls(
-    _ elements: ArraySlice<AXUIElement>, firstPopUp: String
+    _ elements: ArraySlice<AXUIElement>, firstPopUp: String,
+    roles: Set<String> = sectionRoles
 ) -> [DataFormatControl] {
     var section: [DataFormatControl] = []
     for element in elements {
@@ -674,8 +686,7 @@ func collectSectionControls(
         if role == kAXStaticTextRole, sectionHeadings.contains(readText(element, kAXValueAttribute)) {
             break
         }
-        guard [kAXStaticTextRole, kAXTextFieldRole, kAXPopUpButtonRole, kAXCheckBoxRole,
-               kAXRadioButtonRole, kAXSliderRole].contains(role) else { continue }
+        guard roles.contains(role) else { continue }
         section.append(DataFormatControl(
             element: element, frame: readFrame(element) ?? .zero,
             reading: InspectorElement(
@@ -719,6 +730,80 @@ func readFillControls(in window: AXUIElement) throws -> [DataFormatControl] {
         return try readFillControls(in: window)
     }
     return collectSectionControls(elements[(start + 1)...], firstPopUp: "Fill")
+}
+
+// The Text tab, read from its tab button down to its first collapsed section.
+func readTextControls(in window: AXUIElement) throws -> [DataFormatControl] {
+    let isTextTab = { (element: AXUIElement) -> Bool in
+        readText(element, kAXRoleAttribute) == kAXRadioButtonRole
+            && readText(element, kAXDescriptionAttribute) == "Arrange"
+    }
+    var elements = collectElements(window)
+    var rereads = 0
+    while !elements.contains(where: { readText($0, kAXRoleAttribute) == kAXPopUpButtonRole }),
+          rereads < windowAttempts {
+        Thread.sleep(forTimeInterval: retryPauseSeconds)
+        rereads += 1
+        elements = collectElements(window)
+    }
+    guard let start = elements.firstIndex(where: isTextTab) else {
+        if let locked = findSessionProblems().first { throw HelperFailure(problem: locked) }
+        throw HelperFailure(problem: HelperProblem(
+            kind: "inspector", detail: "the Format inspector's tabs were not found",
+            remedy: "rerun, then read helper.log"))
+    }
+    let section = collectSectionControls(
+        elements[(start + 1)...], firstPopUp: "Font",
+        roles: sectionRoles.union([kAXMenuButtonRole, kAXButtonRole])
+    )
+    writeLog("Text tab: " + describeDataFormat(section))
+    return section
+}
+
+// The setting naming the Text tab's paragraph style button, which carries no name of its own.
+let paragraphStyleSetting = "Paragraph Style"
+
+// The button heads the Text tab and opens a popover listing every paragraph style by name.
+func chooseParagraphStyle(
+    _ name: String, row: Int, of expected: Int, in window: AXUIElement, pid: pid_t
+) throws {
+    let section = try readTextControls(in: window)
+    // Titled with the style it shows, the first button with a title heads the tab.
+    guard let button = section.first(where: {
+        $0.reading.role == kAXButtonRole
+            && !$0.reading.title.trimmingCharacters(in: .whitespaces).isEmpty
+    }) else {
+        throw HelperFailure(problem: HelperProblem(
+            kind: "inspector", detail: "the Text tab showed no paragraph style button, among: "
+                + describeDataFormat(section),
+            remedy: "rerun, then read the controls listed"))
+    }
+    AXUIElementPerformAction(button.element, kAXPressAction as CFString)
+    Thread.sleep(forTimeInterval: 1.0)
+    // The popover is a window of its own, so the whole application is searched.
+    let listed = collectElements(AXUIElementCreateApplication(pid)).filter {
+        [kAXRowRole, kAXCellRole, kAXButtonRole, kAXStaticTextRole]
+            .contains(readText($0, kAXRoleAttribute))
+    }
+    let rows = listed.filter { readText($0, kAXRoleAttribute) == kAXRowRole }
+    guard rows.count == expected, (1...rows.count).contains(row) else {
+        postKey(escapeKey)
+        let shown = listed.map { element -> String in
+            let text = [kAXTitleAttribute, kAXValueAttribute, kAXDescriptionAttribute]
+                .map { readText(element, $0) }.first { !$0.isEmpty } ?? ""
+            return "\(readText(element, kAXRoleAttribute).dropFirst(2)) '\(text)'"
+        }
+        throw HelperFailure(problem: HelperProblem(
+            kind: "inspector",
+            detail: "the paragraph style popover shows \(rows.count) rows where the document "
+                + "lists \(expected) styles, so row \(row) may not be '\(name)', among: "
+                + shown.suffix(60).joined(separator: ", "),
+            remedy: "rerun, then read the rows listed"))
+    }
+    AXUIElementSetAttributeValue(rows[row - 1], kAXSelectedAttribute as CFString, kCFBooleanTrue)
+    Thread.sleep(forTimeInterval: 0.5)
+    postKey(escapeKey)
+    Thread.sleep(forTimeInterval: 0.5)
 }
 
 let rowTolerance: CGFloat = 8
@@ -1875,6 +1960,28 @@ func runEditStep(_ step: EditStep, documentId: String, numbers: NSRunningApplica
         try selectRange(step, documentId: documentId)
         try openFormatTab("Cell", in: window)
         try setSectionControl(setting, to: value, section: "Fill") { try readFillControls(in: window) }
+    case .textControlSet:
+        guard let setting = step.setting, let value = step.value else {
+            throw HelperFailure(problem: HelperProblem(
+                kind: "request", detail: "a textControlSet step needs a setting and a value",
+                remedy: "name a Text tab control, such as Paragraph Style, and its value"))
+        }
+        try selectRange(step, documentId: documentId)
+        try openFormatTab("Text", in: window)
+        if setting == paragraphStyleSetting {
+            guard let row = step.row, let rows = step.rows else {
+                throw HelperFailure(problem: HelperProblem(
+                    kind: "request", detail: "a Paragraph Style step needs its menu row",
+                    remedy: "run it through measure, which reads the row from the document"))
+            }
+            try chooseParagraphStyle(
+                value, row: row, of: rows, in: window, pid: numbers.processIdentifier
+            )
+        } else {
+            try setSectionControl(setting, to: value, section: "Text") {
+                try readTextControls(in: window)
+            }
+        }
     case .cellBackgroundSet:
         let (table, range) = try formatRangeReference(step, documentId: documentId)
         guard let color = step.value.flatMap(readHexColor) else {
@@ -1884,6 +1991,16 @@ func runEditStep(_ step: EditStep, documentId: String, numbers: NSRunningApplica
         }
         _ = try runAppleScript(
             "set t to \(table)\nset background color of \(range) of t to "
+                + "{\(color.map(String.init).joined(separator: ", "))}")
+    case .textColorSet:
+        let (table, range) = try formatRangeReference(step, documentId: documentId)
+        guard let color = step.value.flatMap(readHexColor) else {
+            throw HelperFailure(problem: HelperProblem(
+                kind: "request", detail: "a textColorSet step needs a color such as #FF0000",
+                remedy: "give the color as # and six hex digits"))
+        }
+        _ = try runAppleScript(
+            "set t to \(table)\nset text color of \(range) of t to "
                 + "{\(color.map(String.init).joined(separator: ", "))}")
     case .cellsMerge:
         let (table, range) = try formatRangeReference(step, documentId: documentId)
