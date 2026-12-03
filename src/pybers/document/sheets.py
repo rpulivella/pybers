@@ -99,6 +99,7 @@ from pybers.style.typography import (
     findAppliedNamed,
     findStyleNamed,
     findTextOverrides,
+    removeTextStyleProperty,
     resolveParagraphStyle,
     updateTextStyle,
 )
@@ -838,8 +839,9 @@ class Document:
         ) -> ParagraphStyleApplied | None:
             if own is None or own.variation is None:
                 return own
-            cleared: dict[str, Any] = {styleProperty.fieldName: None}
-            return replace(own, variation=replace(own.variation, **cleared))
+            return replace(
+                own, variation=removeTextStyleProperty(own.variation, styleProperty)
+            )
 
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
