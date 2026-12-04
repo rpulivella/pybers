@@ -20,6 +20,8 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any, override
 
+from pybers.absence import UNDETERMINED
+from pybers.addressing.text import quoteReferenceText
 from pybers.color.colors import Color
 from pybers.errors import (
     PybersError,
@@ -295,6 +297,55 @@ type TextStyleFont = str | TypefaceFont
 
 class TextStyleError(PybersError, ValueError):
     """A style's text or properties state something its kind of style cannot."""
+
+
+# The OpenType tag each numeral keyword requests, the one map from one to the other.
+numeralTags: frozendict[FontVariantValue, str] = frozendict({
+    FontVariantValue.LINING_NUMS: "lnum", FontVariantValue.OLDSTYLE_NUMS: "onum",
+    FontVariantValue.PROPORTIONAL_NUMS: "pnum", FontVariantValue.TABULAR_NUMS: "tnum",
+})
+
+
+def checkNumeralsDrawn(style: TextStyleBase, stated: TextStyleBase) -> None:
+    """Refuse numerals `style` shows that its font does not draw as stated.
+
+    The one place this is decided, from the font's own file on this machine, and only
+    when `stated`, what a call gives, sets a font or features. A font pybers cannot
+    find or read, or whose numerals it cannot decide, passes.
+    """
+    if stated.font is None and stated.fontVariant is None:
+        return
+    if not isinstance(style.font, str) or not isinstance(style.fontVariant, tuple):
+        return
+    numerals = [each for each in style.fontVariant if each in numeralTags]
+    if not numerals:
+        return
+    # Imported here, as reading a font loads fontTools and the selection engine.
+    from pathlib import Path
+
+    from pybers.typeface._numerals import findDrawnStatements, findUndrawnNumerals
+    from pybers.typeface.typefaces import readKnownTypefaces
+
+    known = readKnownTypefaces().font(postScriptName=style.font)
+    if known is None:
+        return
+    file = Path(known.file)
+    undrawn = findUndrawnNumerals(
+        file, known.postScriptName, frozenset(numeralTags[each] for each in numerals)
+    )
+    if undrawn is UNDETERMINED or not undrawn:
+        return
+    drawn = findDrawnStatements(file, known.postScriptName)
+    # The map's order writes case before spacing, as CSS does.
+    choices = [] if drawn is UNDETERMINED else [
+        " ".join(value for value, tag in numeralTags.items() if tag in drawnTags)
+        for drawnTags in drawn
+    ]
+    raise composeChoiceRefusal(
+        WriteError, " ".join(each.value for each in numerals),
+        f"a numeral combination the typeface {quoteReferenceText(known.typeface)} "
+        "draws", choices, nothingWritten,
+    )
 
 
 def checkExplicitNone(style: TextStyleBase | None) -> None:
@@ -801,7 +852,7 @@ __all__ = [
     "TextLineHeightMode", "TextStyleBase", "TextTransform", "TextStyleError",
     "TypefaceWeight",
     "boldWeight", "checkAppliedFollows", "checkFontVariant", "checkExplicitNone",
-    "findFontVariantConflict",
+    "findFontVariantConflict", "checkNumeralsDrawn", "numeralTags",
     "countStatedProperties",
     "findAppliedNamed", "findStyleNamed", "findFontFlags",
     "findTextOverrides", "removeTextStyleProperty", "updateFontVariant",
