@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from test_cli_named_styles import runPybers
+from test_cli_show import findLines, runShowCommand
 
 import pybers
 from conftest import findDocumentPath
@@ -321,3 +322,30 @@ def testHistoricalFormMadeInNumbersReadsAsHistoricalForms() -> None:
     assert readFontVariant(composeFeatures((40, 0))) == (
         FontVariantValue.HISTORICAL_FORMS,
     )
+
+
+def testCreatedBaseStatesNoFeaturesInAFontWhoseFiguresAreTabularAndLining() -> None:
+    base = next(
+        each for each in pybers.create("en_US").styles.paragraphStyles
+        if each.name == "pybers-base"
+    ).properties
+    assert (base.font, base.fontVariant) == ("AvenirNext-Regular", INITIAL)
+
+
+def testScriptReadsTheFeaturesACellShows() -> None:
+    table = pybers.open(findDocumentPath("112b-font-variant-typography")).sheet(
+        "Sheet 1"
+    ).table("Table 1")
+    shown = table.cellParagraphStyleComputed("B1").fontVariant
+    assert shown == (FontVariantValue.DIAGONAL_FRACTIONS,)
+
+
+def testCommandPrintsTheFeaturesACellStates() -> None:
+    result = runShowCommand(
+        findDocumentPath("112b-font-variant-typography"), "Sheet 1::Table 1::F1"
+    )
+    assert result.exit_code == 0
+    assert findLines(result, "Paragraph style") == [
+        "Paragraph style: Table Style 2; font-family: Fira Sans; font-weight: 400; "
+        "font-slant: normal; font-variant: lining-nums",
+    ]
