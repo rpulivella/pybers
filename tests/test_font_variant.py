@@ -12,7 +12,7 @@ from test_cli_named_styles import runPybers
 from test_cli_show import findLines, runShowCommand
 
 import pybers
-from conftest import findDocumentPath
+from conftest import findDocumentPath, goldenDirectory
 from pybers import (
     INITIAL,
     CharacterStyle,
@@ -355,13 +355,12 @@ def testScriptReadsTheFeaturesACellShows() -> None:
 
 
 def testCommandPrintsTheFeaturesACellStates() -> None:
-    result = runShowCommand(
-        findDocumentPath("112b-font-variant-typography"), "Sheet 1::Table 1::F1"
-    )
+    # A variation stating no font, so the machine's fonts cannot change the line.
+    golden = goldenDirectory / "00-created-font-variants-set-by-pybers.numbers"
+    result = runShowCommand(golden, "Sheet 1::Features::B1")
     assert result.exit_code == 0
     assert findLines(result, "Paragraph style") == [
-        "Paragraph style: Table Style 2; font-family: Fira Sans; font-weight: 400; "
-        "font-slant: normal; font-variant: lining-nums",
+        "Paragraph style: Fira Features; font-variant: all-small-caps",
     ]
 
 
