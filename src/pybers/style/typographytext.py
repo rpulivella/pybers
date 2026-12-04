@@ -51,7 +51,7 @@ if TYPE_CHECKING:
     from pybers.typeface.typefaces import Typefaces
 
 
-# CSS's keyword for a property stated as none, its starting value over the text beneath.
+# CSS's keyword for a property set explicitly to none, showing its own default.
 initialKeyword: str = "initial"
 
 

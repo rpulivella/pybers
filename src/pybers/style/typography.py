@@ -210,6 +210,18 @@ class FontVariantAat:
     featureType: int
     featureSelector: int
 
+    def __post_init__(self) -> None:
+        """Refuse a type or selector Numbers cannot store, each 32 bits unsigned."""
+        for name, number in (
+            ("type", self.featureType), ("selector", self.featureSelector),
+        ):
+            if not 0 <= number <= aatNumberLimit:
+                raise TextStyleError(composeRefusal(
+                    f"The feature {name} {number}", "is outside the 0 to "
+                    f"{aatNumberLimit} Numbers stores",
+                    "Give a whole number in that range",
+                ))
+
     @override
     def __str__(self) -> str:
         """Return the pair as `aat(99 0)`, the text `parse` reads back."""
@@ -232,61 +244,47 @@ class FontVariantAat:
 
 
 type FontVariantEntry = FontVariantValue | FontVariantAat
+# The largest feature type or selector `FontFeatureArchive` stores, a uint32.
+aatNumberLimit: int = 2**32 - 1
 
 
-def checkFontVariant(entries: tuple[FontVariantEntry, ...]) -> None:
-    """Refuse two values of one choice, such as `oldstyle-nums` beside `lining-nums`.
+def findFontVariantConflict(
+    entries: Sequence[FontVariantEntry],
+) -> tuple[FontVariantValue, FontVariantValue] | None:
+    """Return the first value conflicting with one before it, and that earlier one.
 
-    The one place a contradiction is decided. A stored pair pybers reads but cannot
-    name is a `FontVariantAat`, so a document Numbers made is never refused here.
+    The one place a contradiction is decided: two values of one choice, such as
+    `oldstyle-nums` beside `lining-nums`. A stored pair pybers cannot name is a
+    `FontVariantAat`, which conflicts with nothing.
     """
-    seen: dict[str, FontVariantValue] = {}
+    seen: list[FontVariantValue] = []
     for each in entries:
         if not isinstance(each, FontVariantValue):
             continue
-        earlier = seen.get(each.group)
-        if earlier is not None:
-            raise TextStyleError(composeRefusal(
-                f"The font-variant values {earlier} and {each}",
-                "choose the same feature differently", "Keep one of them",
-            ))
-        seen[each.group] = each
-
-
-# Numbers draws ligatures by its Ligatures setting, whatever the pairs say (112b), so
-# each ligature value keeps that setting in step, as its protobuf text.
-ligaturesSettings: frozendict[FontVariantValue, str] = frozendict({
-    FontVariantValue.NO_COMMON_LIGATURES: "ligatures: kRequiredLigatures",
-    FontVariantValue.COMMON_LIGATURES: "ligatures: kStandardLigatures",
-    FontVariantValue.NO_DISCRETIONARY_LIGATURES: "ligatures: kStandardLigatures",
-    FontVariantValue.DISCRETIONARY_LIGATURES: "ligatures: kAllLigatures",
-})
-
-
-def findLigaturesSetting(entries: tuple[FontVariantEntry, ...]) -> str | None:
-    """Return the Ligatures setting that draws what the values ask for, if any.
-
-    Refuses rare ligatures without common ones, which no setting draws (112b).
-    """
-    stated = [each for each in entries if each in ligaturesSettings]
-    rareAlone = {
-        FontVariantValue.NO_COMMON_LIGATURES, FontVariantValue.DISCRETIONARY_LIGATURES,
-    }
-    if rareAlone <= set(stated):
-        raise TextStyleError(composeRefusal(
-            "The font-variant values no-common-ligatures and discretionary-ligatures",
-            "ask for rare ligatures without common ones, which Numbers cannot draw",
-            "Keep one of them",
-        ))
-    for each in (
-        FontVariantValue.DISCRETIONARY_LIGATURES, FontVariantValue.NO_COMMON_LIGATURES,
-        FontVariantValue.COMMON_LIGATURES, FontVariantValue.NO_DISCRETIONARY_LIGATURES,
-    ):
-        if each in stated:
-            return ligaturesSettings[each]
+        for earlier in seen:
+            if earlier.group == each.group:
+                return earlier, each
+        seen.append(each)
     return None
 
 
+def checkFontVariant(entries: Sequence[FontVariantEntry]) -> None:
+    """Refuse a value conflicting with one before it, naming both."""
+    found = findFontVariantConflict(entries)
+    if found is None:
+        return
+    earlier, later = found
+    raise TextStyleError(composeRefusal(
+        f"The font-variant values {earlier} and {later}",
+        "choose the same feature differently", "Keep one of them",
+    ))
+
+
+# The ligature choices Numbers' Ligatures menu overrides unless it is Use Default
+# (112b, 115), so a save writes Use Default beside any of them and the pairs decide.
+ligaturesMenuGroups: frozenset[str] = frozenset({
+    "common-ligatures", "discretionary-ligatures", "historical-ligatures",
+})
 # Numbers' Small Caps, which scales capitals down rather than drawing small capitals.
 syntheticSmallCaps: str = "capitalization: kSmallCaps"
 
@@ -299,13 +297,13 @@ class TextStyleError(PybersError, ValueError):
     """A style's text or properties state something its kind of style cannot."""
 
 
-def checkStatedNone(style: TextStyleBase | None) -> None:
-    """Refuse a font, text color or line height a caller states as none.
+def checkExplicitNone(style: TextStyleBase | None) -> None:
+    """Refuse a font, text color or line height a caller sets explicitly to none.
 
     The one place this is decided. Numbers rewrites each on saving, the font as
     Helvetica, the color as a transparent No Fill and the line height as nothing
     (114b-initial-and-lists-saved), so pybers carries them through and never writes
-    them. Features stated as none are Numbers' own and pass.
+    them. Features set to none are Numbers' own and pass.
     """
     if style is None:
         return
@@ -359,7 +357,7 @@ class TextStyleBase:
     """The character properties paragraph and character styles share.
 
     `font` holds a PostScript name, given directly or as a `TypefaceFont`. A
-    property stated as none is `INITIAL`, and `archiveFields` holds every other
+    property set explicitly to none is `INITIAL`, and `archiveFields` holds every other
     stored field, by its archive field name.
     `_boldGuessed` is true where `fontWeight` came from the font's weight, since
     macOS's verdict on it is unrecorded, so a document's own evidence may replace it.
@@ -386,15 +384,21 @@ class TextStyleBase:
     ) -> None:
         """Set the character properties, holding a font by name and an int as Decimal.
 
-        No features is `INITIAL`, since Numbers stores an empty list as none stated.
+        No features is `INITIAL`, since Numbers stores no list as features set to none.
         Real small capitals, or any casing, replace Numbers' synthetic Small Caps.
         """
         if fontVariant is not None and fontVariant is not INITIAL:
             fontVariant = tuple(fontVariant)
             checkFontVariant(fontVariant)
-            setting = findLigaturesSetting(fontVariant)
-            if setting is not None:
-                archiveFields = archiveFields | {"ligatures": setting}
+            if any(
+                isinstance(each, FontVariantValue)
+                and each.group in ligaturesMenuGroups for each in fontVariant
+            ):
+                # The save writes Numbers' Ligatures menu beside the value (115).
+                archiveFields = frozendict({
+                    name: text for name, text in archiveFields.items()
+                    if name != "ligatures"
+                })
             if not fontVariant:
                 fontVariant = INITIAL
         if archiveFields.get("capitalization") == syntheticSmallCaps and (
@@ -561,9 +565,12 @@ def removeTextStyleProperty(
     The one place a property is removed, so the text beneath shows through for it.
     """
     longhand = styleProperty.value
-    if longhand == "font-variant" or not isinstance(style.fontVariant, tuple):
+    if not longhand.startswith("font-variant-"):
         cleared: dict[str, Any] = {styleProperty.fieldName: None}
         return replace(style, **cleared)
+    if not isinstance(style.fontVariant, tuple):
+        # Features set to none or not stated hold no longhand's values to clear.
+        return style
     kept = tuple(
         each for each in style.fontVariant
         if not isinstance(each, FontVariantValue) or each.longhand != longhand
@@ -689,8 +696,13 @@ def countStatedProperties(style: TextStyleBase) -> int:
     two fields (findings-06-styles.md).
     """
     named = sum(getattr(style, name) is not None for name in listPropertyNames(style))
-    # Title Case writes two fields and Numbers counts both (113b).
+    # Title Case writes two fields, and a ligature value Use Default beside its pairs,
+    # and Numbers counts each field (113b, 112b).
     named += style.textTransform is TextTransform.TITLE_CASE
+    named += isinstance(style.fontVariant, tuple) and any(
+        isinstance(each, FontVariantValue)
+        and each.group in ligaturesMenuGroups for each in style.fontVariant
+    )
     archived = [*style.archiveFields, *getattr(style, "archiveParagraphFields", ())]
     return named + len({name.removesuffix("_null") for name in archived})
 
@@ -788,7 +800,8 @@ __all__ = [
     "ParagraphStyleNamed", "ParagraphStyleProperty", "TextAlign", "TextLineHeight",
     "TextLineHeightMode", "TextStyleBase", "TextTransform", "TextStyleError",
     "TypefaceWeight",
-    "boldWeight", "checkAppliedFollows", "checkFontVariant", "checkStatedNone",
+    "boldWeight", "checkAppliedFollows", "checkFontVariant", "checkExplicitNone",
+    "findFontVariantConflict",
     "countStatedProperties",
     "findAppliedNamed", "findStyleNamed", "findFontFlags",
     "findTextOverrides", "removeTextStyleProperty", "updateFontVariant",

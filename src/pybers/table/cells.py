@@ -36,7 +36,7 @@ from pybers.style.strokes import Stroke
 from pybers.style.typography import (
     ParagraphStyle,
     ParagraphStyleApplied,
-    checkStatedNone,
+    checkExplicitNone,
     findAppliedNamed,
 )
 from pybers.table.borders import (
@@ -201,7 +201,7 @@ class Table:
             if self.document is None or applied == getattr(before, name):
                 continue
             try:
-                checkStatedNone(applied.variation)
+                checkExplicitNone(applied.variation)
                 findAppliedNamed(self.document.styles, applied)
             except WriteError as exc:
                 raise TableStyleError(str(exc)) from exc

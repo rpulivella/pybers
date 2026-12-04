@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A text style's font, text color and line height stated as none, as `INITIAL`.
+A text style's font, text color and line height set explicitly to none, as `INITIAL`.
 """
 
 from pathlib import Path

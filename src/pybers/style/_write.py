@@ -87,6 +87,7 @@ from pybers.style.typography import (
     TypefaceWeight,
     countStatedProperties,
     findFontFlags,
+    ligaturesMenuGroups,
 )
 from pybers.typeface.fonts import TypefaceSlant
 
@@ -614,7 +615,7 @@ def applyCaseFeatures(
 def applyFontVariant(
     style: TextStyleBase, archive: tswp.CharacterStylePropertiesArchive
 ) -> None:
-    """Write a style's features as the pairs Numbers stores, or none stated as none.
+    """Write a style's features as the pairs Numbers stores, or as set to none.
 
     A value and `font_features_null` contradict each other (findings-04-text.md), so
     writing one clears the other.
@@ -626,6 +627,13 @@ def applyFontVariant(
         archive.font_features_null = True
         return
     archive.ClearField("font_features_null")
+    if any(
+        isinstance(each, FontVariantValue) and each.group in ligaturesMenuGroups
+        for each in style.fontVariant
+    ):
+        # Use Default leaves every ligature to its pairs, which Use None or Use All
+        # inherited from a named style would override (115).
+        archive.ligatures = tswp.CharacterStylePropertiesArchive.kStandardLigatures
     for entry in style.fontVariant:
         pairs = (
             fontVariantPairs[entry] if isinstance(entry, FontVariantValue)

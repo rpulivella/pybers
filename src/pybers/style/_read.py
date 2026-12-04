@@ -71,6 +71,8 @@ from pybers.style.typography import (
     TextLineHeightMode,
     TextTransform,
     TypefaceWeight,
+    findFontVariantConflict,
+    ligaturesMenuGroups,
     resolveParagraphStyle,
 )
 from pybers.typeface.fonts import TypefaceSlant
@@ -423,27 +425,29 @@ def readFontVariant(
             joined[min(places)] = paired
             joined[max(places)] = paired
     entries: list[FontVariantEntry] = []
-    groups: set[str] = set()
     for place, pair in enumerate(stored):
         value = joined.get(place, fontVariantByPair.get(pair))
         if value is not None and value in entries and place in joined:
             continue
-        if value is None or value.group in groups:
+        if value is None or findFontVariantConflict([*entries, value]) is not None:
             entries.append(FontVariantAat(*pair))
             continue
-        groups.add(value.group)
         entries.append(value)
     return tuple(entries)
 
 
 # What Numbers draws for each Ligatures setting that overrules the pairs (112b).
 character = tswp.CharacterStylePropertiesArchive
-ligaturesDrawn: frozendict[int, FontVariantValue] = frozendict({
-    character.kRequiredLigatures: FontVariantValue.NO_COMMON_LIGATURES,
-    character.kAllLigatures: FontVariantValue.DISCRETIONARY_LIGATURES,
-})
-ligaturesGroups: frozenset[str] = frozenset({
-    "common-ligatures", "discretionary-ligatures",
+# What each Ligatures menu choice draws whatever the pairs say: the value it draws, and
+# the choices it overrides (112b, 115). Use Default leaves every choice to its pairs.
+ligaturesDrawn: frozendict[int, tuple[FontVariantValue, frozenset[str]]] = frozendict({
+    character.kRequiredLigatures: (
+        FontVariantValue.NO_COMMON_LIGATURES, ligaturesMenuGroups,
+    ),
+    character.kAllLigatures: (
+        FontVariantValue.DISCRETIONARY_LIGATURES,
+        frozenset({"common-ligatures", "discretionary-ligatures"}),
+    ),
 })
 
 
@@ -494,19 +498,25 @@ def readDrawnLigatures(
 ) -> tuple[FontVariantEntry, ...] | INITIAL | None:
     """Return the features with their ligatures as Numbers draws them.
 
-    Use None and Use All overrule any ligature pair (112b), so a pair contradicting
-    the setting is replaced by the value the setting draws.
+    Use None and Use All override the ligature pairs they govern (112b, 115), so the
+    value the menu draws takes the place of the first of them, and replaces the rest.
     """
-    drawn = ligaturesDrawn.get(int(archive.ligatures)) if archive.HasField(
+    found = ligaturesDrawn.get(int(archive.ligatures)) if archive.HasField(
         "ligatures"
     ) else None
-    if drawn is None:
+    if found is None:
         return fontVariant
-    kept = tuple(
-        each for each in (fontVariant if isinstance(fontVariant, tuple) else ())
-        if not isinstance(each, FontVariantValue) or each.group not in ligaturesGroups
-    )
-    return (*kept, drawn)
+    drawn, overridden = found
+    entries: list[FontVariantEntry] = []
+    for each in fontVariant if isinstance(fontVariant, tuple) else ():
+        if isinstance(each, FontVariantValue) and each.group in overridden:
+            if drawn not in entries:
+                entries.append(drawn)
+            continue
+        entries.append(each)
+    if drawn not in entries:
+        entries.append(drawn)
+    return tuple(entries)
 
 
 def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
@@ -530,6 +540,15 @@ def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
         named = named | {"capitalization"}
     if textTransform is TextTransform.TITLE_CASE:
         named = named | {"capitalization_uses_linguistics"}
+    fontVariant = dropCaseFeatures(
+        readDrawnLigatures(archive, readFontVariant(archive)), textTransform
+    )
+    if isinstance(fontVariant, tuple) and any(
+        isinstance(each, FontVariantValue) and each.group in ligaturesMenuGroups
+        for each in fontVariant
+    ):
+        # A ligature value carries the menu, which the save writes beside it.
+        named = named | {"ligatures"}
     if stated("tsd_fill") and readFill(archive.tsd_fill) == textColor:
         named = named | {"tsd_fill"}
     if textColor is INITIAL and archive.tsd_fill_null:
@@ -550,9 +569,7 @@ def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
         fontSize=readOptionalDecimal(stated("font_size"), archive.font_size),
         textColor=textColor,
         textTransform=textTransform,
-        fontVariant=dropCaseFeatures(
-            readDrawnLigatures(archive, readFontVariant(archive)), textTransform
-        ),
+        fontVariant=fontVariant,
         archiveFields=listArchiveFields(archive, named, findName),
     )
 

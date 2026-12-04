@@ -289,17 +289,31 @@ def testJsonFormWritesAPairAsItsTextAndReadsItBack() -> None:
     assert parseJsonForm(text) == named
 
 
-def testRareLigaturesSetTheLigaturesSettingToUseAll() -> None:
-    style = CharacterStyle(fontVariant=[FontVariantValue.DISCRETIONARY_LIGATURES])
-    assert style.archiveFields["ligatures"] == "ligatures: kAllLigatures"
+def testALigatureValueWritesUseDefaultBesideItsPair() -> None:
+    archive = tswp.CharacterStylePropertiesArchive(
+        ligatures=tswp.CharacterStylePropertiesArchive.kRequiredLigatures
+    )
+    applyFontVariant(
+        CharacterStyle(fontVariant=[FontVariantValue.DISCRETIONARY_LIGATURES]), archive
+    )
+    assert archive.ligatures == tswp.CharacterStylePropertiesArchive.kStandardLigatures
+    assert [(each.feature_type, each.feature_selector)
+            for each in archive.font_features] == [(1, 4)]
 
 
-def testRareLigaturesWithoutCommonOnesAreRefused() -> None:
-    with pytest.raises(TextStyleError, match="rare ligatures without common ones"):
-        CharacterStyle(fontVariant=[
-            FontVariantValue.NO_COMMON_LIGATURES,
-            FontVariantValue.DISCRETIONARY_LIGATURES,
-        ])
+def testRareLigaturesWithCommonOffWriteBothPairsUnderUseDefault() -> None:
+    style = CharacterStyle(fontVariant=[
+        FontVariantValue.NO_COMMON_LIGATURES, FontVariantValue.DISCRETIONARY_LIGATURES,
+    ])
+    assert readStoredPairs(style) == [(1, 3), (1, 4)]
+
+
+def testUseNoneOverridesHistoricalLigaturesAsNumbersDrawsThem() -> None:
+    archive = composeFeatures((1, 20))
+    archive.ligatures = tswp.CharacterStylePropertiesArchive.kRequiredLigatures
+    assert readDrawnLigatures(archive, readFontVariant(archive)) == (
+        FontVariantValue.NO_COMMON_LIGATURES,
+    )
 
 
 def testUseNoneOverrulesARareLigaturePairAsNumbersDrawsIt() -> None:
@@ -349,3 +363,72 @@ def testCommandPrintsTheFeaturesACellStates() -> None:
         "Paragraph style: Table Style 2; font-family: Fira Sans; font-weight: 400; "
         "font-slant: normal; font-variant: lining-nums",
     ]
+
+
+def readSavedFeatures(
+    document: pybers.Document, tmp_path: Path
+) -> tuple[object, frozendict[str, str]]:
+    """Return what cell A1 of table `T` states for its features once saved."""
+    document.save(tmp_path / "saved.numbers")
+    applied = pybers.open(tmp_path / "saved.numbers").sheet("Sheet 1").table(
+        "T"
+    ).cell("A1").paragraphStyle
+    assert applied is not None and applied.variation is not None
+    return applied.variation.fontVariant, applied.variation.archiveFields
+
+
+def createFeaturedCell(fontVariant: list[FontVariantValue]) -> pybers.Document:
+    """Return a created table `T` whose A1 states these features."""
+    document = pybers.create("en_US")
+    document.sheets[0].tableAdd("T", rows=1, cols=1)
+    document.cellSet(
+        "Sheet 1::T::A1", "office",
+        paragraphStyle=ParagraphStyle(fontVariant=fontVariant),
+    )
+    return document
+
+
+def testRemovingTheLigaturesLonghandLeavesNeitherValueNorMenu(tmp_path: Path) -> None:
+    document = createFeaturedCell([oldstyle, FontVariantValue.NO_COMMON_LIGATURES])
+    document.cellParagraphStylePropertyRemove(
+        "Sheet 1::T::A1", ParagraphStyleProperty.FONT_VARIANT_LIGATURES
+    )
+    features, archived = readSavedFeatures(document, tmp_path)
+    assert features == (oldstyle,) and "ligatures" not in archived
+
+
+def testUpdatingRareLigaturesKeepsCommonLigaturesAsTheyWere(tmp_path: Path) -> None:
+    document = createFeaturedCell([FontVariantValue.NO_COMMON_LIGATURES])
+    document.cellParagraphStyleUpdate(
+        "Sheet 1::T::A1",
+        ParagraphStyle(fontVariant=[FontVariantValue.DISCRETIONARY_LIGATURES]),
+    )
+    features, archived = readSavedFeatures(document, tmp_path)
+    assert features == (
+        FontVariantValue.NO_COMMON_LIGATURES, FontVariantValue.DISCRETIONARY_LIGATURES,
+    )
+    assert "ligatures" not in archived
+
+
+def testALigatureValueKeepsItsPlaceThroughASave(tmp_path: Path) -> None:
+    stated = [FontVariantValue.DISCRETIONARY_LIGATURES, oldstyle]
+    features, _ = readSavedFeatures(createFeaturedCell(stated), tmp_path)
+    assert features == tuple(stated)
+
+
+def testRemovingALonghandFromFeaturesSetToNoneKeepsThem() -> None:
+    style = ParagraphStyle(fontVariant=INITIAL)
+    removed = removeTextStyleProperty(style, ParagraphStyleProperty.FONT_VARIANT_CAPS)
+    assert removed.fontVariant is INITIAL
+
+
+@pytest.mark.parametrize("text", ["aat(4294967296 0)", "aat(40 4294967296)"])
+def testAPairBeyondWhatNumbersStoresIsRefused(text: str) -> None:
+    with pytest.raises(TextStyleError, match="outside the 0 to 4294967295"):
+        FontVariantAat.parse(text)
+
+
+def testRareLigaturesWithCommonOffMadeInNumbersReadAsBoth() -> None:
+    assert readFontVariant(composeFeatures((1, 3), (1, 4))) == (
+        FontVariantValue.NO_COMMON_LIGATURES, FontVariantValue.DISCRETIONARY_LIGATURES,
+    )
