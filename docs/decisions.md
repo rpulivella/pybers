@@ -886,7 +886,8 @@ stylistic set is chosen by its number, `styleset(4)`, because CSS names one thro
 
 **An update replaces a choice, not a longhand.** Numbers stores each choice separately,
 figure case apart from figure spacing, so updating to `lining-nums` replaces
-`oldstyle-nums` and keeps `proportional-nums`. Clearing a longhand is a removal, as
+`oldstyle-nums` and keeps `proportional-nums`. Common, rare and historical ligatures are
+separate choices, as the Typography panel's switches are. Clearing a longhand is a removal, as
 decided 18 November: `remove --paragraph-style-property` clears one, and a longhand given
 `normal` is refused.
 
@@ -898,8 +899,9 @@ set to none (findings-04-text.md), so pybers keeps those three through a save bu
 to write them.
 
 **Where Numbers' own settings contradict each other, pybers writes them consistently.**
-Numbers draws ligatures by its Ligatures menu and ignores the Typography panel's ligature
-settings when the two disagree, so a ligature value also sets the menu. All Caps needs the
+Numbers' Ligatures menu overrides the Typography panel's ligature switches unless it is
+set to Use Default, so a ligature value also sets the menu to Use Default and its pairs
+decide, which draws every combination of the switches. All Caps needs the
 font's capital forms and capital spacing, so `uppercase` turns them on. Because a
 variation's feature list replaces its named style's, pybers repeats the named style's
 features in the variation beside them. Numbers' Small Caps shrinks capitals instead of

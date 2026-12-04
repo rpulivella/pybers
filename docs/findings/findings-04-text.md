@@ -140,9 +140,26 @@ G1    kRequiredLigatures with (1, 4) rare on  no ligatures at all, not even ffi
 H1    kAllLigatures with (1, 3) common off    ffi and ffl joined
 ```
 
-pybers therefore reads Use None as `no-common-ligatures` and Use All as `discretionary-ligatures`
-whatever the pairs say, writes the menu beside every ligature value so the two agree, and
-refuses rare ligatures without common ones, which no menu choice draws.
+**Use Default leaves every switch to its pair.** Measured for PYB-120 on 4 December 2026
+in the probe `115-ligature-pairs-under-default`, which pybers wrote and Numbers 15.4 drew,
+each cell under Use Default with every test string, in Fira Sans, Skolar Sans and Junicode:
+
+```
+pairs stored                 drawn
+(1, 4) rare on               ft and fj in Fira, ct and st in Skolar and Junicode joined
+(1, 3) (1, 4)                the same rare ligatures joined, ffi and fj apart in Fira and Skolar
+(1, 3) common off            ffi and fj apart in Fira and Skolar
+(1, 20) historical on        ch and ck joined in Junicode
+(1, 20) under Use None       ch and ck apart, so Use None turns historical off too
+```
+
+Junicode seemed to keep `ffi` joined with common ligatures off. Its `liga` alone builds
+`ffi`, but its `calt` swaps `f` and `i` for forms shaped to their neighbors, which Use
+None does not turn off either, so the joining is the typeface's contextual alternates.
+
+pybers therefore reads Use None as common, rare and historical ligatures off and Use All
+as common and rare on, whatever the pairs say. It writes Use Default beside any ligature
+value, so the pairs decide and every combination of the switches draws as stated.
 
 `kStandardLigatures` **is written explicitly**. It is set on roughly 240 inherited styles in
 every fixture. A paragraph set to "Use Default" therefore produces no *new* style, because an
