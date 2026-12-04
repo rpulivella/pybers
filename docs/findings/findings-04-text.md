@@ -244,6 +244,68 @@ mean the fixture's feature was applied.
 
 ---
 
+## Capitalization, and the capital forms All Caps needs
+
+Numbers' Capitalization menu, in the Text tab's Advanced Options, is enabled only once
+the text itself is selected, not the cell. Selecting all of a cell's text stores the
+choice in the cell's paragraph style variation, measured for PYB-120 on 3 December 2026
+in `113b-text-capitalization`, Numbers 15.4:
+
+```
+menu choice    stored                                             overrides counted
+Title Case     capitalization kTitled, capitalization_uses_linguistics true    2
+Start Case     capitalization kTitled                                          1
+None           no variation at all, after Title Case                          n/a
+```
+
+pybers names them as CSS's `text-transform` does: `uppercase` for All Caps,
+`capitalize` for Start Case, which is what CSS's keyword does, and `title-case`, a word
+of its own, since CSS has none. Small Caps is the synthetic route this document already
+forbids, so pybers never writes it, and real small capitals or any casing replace it.
+
+**A variation's feature list replaces its named style's.** Measured in the probe
+`114-initial-and-lists-probe`, which pybers wrote and Numbers 15.4 drew, a named
+style stating oldstyle figures and variations over it:
+
+```
+variation states                         figures drawn
+nothing, All Caps alone                  oldstyle
+small-caps                               lining
+aat(33 0) aat(33 2), All Caps            lining
+```
+
+Neither list touches figures, and Fira Sans' `smcp` changes no digit, so the named
+style's oldstyle figures were dropped by the variation's list. pybers therefore writes
+the capital forms All Caps needs beside the named style's features, restating them as
+Numbers itself does.
+
+**A font's `case` feature need not move punctuation.** In the same probe, All Caps with
+`case` in Fira Sans raised parentheses, brackets and the hyphen to capital height. In
+Avenir Next it did not: its `case` substitutes lowercase letters with capitals and
+oldstyle figures with lining ones, and it holds no case form of any punctuation, read
+with fontTools from Avenir Next 22.0d2e1. The OpenType registry defines `case` as
+shifting punctuation for all-capital text. Whether a font raises punctuation is a
+question about the glyphs its `case` substitutes, not whether it has the feature.
+
+**Numbers keeps none of the three nones it never writes.** Opening the probe and saving
+it unedited, as `114b-initial-and-lists-saved` holds, rewrote each variation:
+
+```
+114 states                       114b holds after Numbers saved it
+font_name_null                   font_name Helvetica, Numbers' own default
+font_color_null, tsd_fill_null   font_color and tsd_fill #00000000, drawn as No Fill
+line_spacing_null                nothing, so the named style's double spacing holds
+```
+
+Before any save, `114` opened in Numbers draws its font stated as none in Helvetica
+Regular, beside Fira Sans Regular in the cell stating nothing, as the maintainer read
+from the Text tab on 3 December 2026. A font stated as none is therefore drawn in
+Numbers' own default font, CSS's `initial`, rather than the named style's. No document in
+the tests holds any of the three, so pybers reads them and carries them through a save,
+and refuses to write them.
+
+---
+
 ## Character spacing is `tracking`, and it is a FRACTION
 
 The Character Spacing control in "More Text Options" writes
