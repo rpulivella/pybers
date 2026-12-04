@@ -309,6 +309,12 @@ def openTypefaces(
     )
 
 
+@functools.cache
+def readKnownTypefaces() -> Typefaces:
+    """Return the typefaces pybers knows, read once, to resolve a bare font name."""
+    return openTypefaces()
+
+
 def readFontFiles(
     fonts: dict[str, TypefaceFont], files: Sequence[Path], source: TypefaceSource,
     phrase: str, report: ProgressListener,
@@ -329,4 +335,7 @@ def readFontFiles(
     return Typefaces(sortFonts(fonts.values()), tuple(skipped))
 
 
-__all__ = ["Typefaces", "typefaceScheme", "openTypefaces", "readCatalogFonts"]
+__all__ = [
+    "Typefaces", "typefaceScheme", "openTypefaces", "readCatalogFonts",
+    "readKnownTypefaces",
+]

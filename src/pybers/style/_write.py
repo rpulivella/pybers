@@ -15,12 +15,11 @@ and removes them, and keys and lists a new one the way Numbers does
 Private. The archive half of the style feature.
 """
 
-import functools
 import json
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, Literal, overload
+from typing import Any, Literal, overload
 
 from google.protobuf import text_format
 from google.protobuf.message import Message
@@ -90,9 +89,6 @@ from pybers.style.typography import (
     ligaturesMenuGroups,
 )
 from pybers.typeface.fonts import TypefaceSlant
-
-if TYPE_CHECKING:
-    from pybers.typeface.typefaces import Typefaces
 
 # A variation's identity in its table's pool: its parent and its serialized properties.
 type CellStyleKey = tuple[int, bytes]
@@ -487,14 +483,6 @@ def buildStyleIdentifierFinder(index: ArchiveIndex) -> StyleIdentifierFinder:
     return findIdentifier
 
 
-@functools.cache
-def readKnownTypefaces() -> Typefaces:
-    """Return the typefaces pybers knows, read once, to resolve a bare font name."""
-    from pybers.typeface.typefaces import openTypefaces
-
-    return openTypefaces()
-
-
 def resolveStyleFont[StyleT: (CharacterStyle, ParagraphStyle)](style: StyleT) -> StyleT:
     """Return a style whose bare font name gains both flags, or the style unchanged.
 
@@ -506,6 +494,9 @@ def resolveStyleFont[StyleT: (CharacterStyle, ParagraphStyle)](style: StyleT) ->
         style.fontWeight is not None and style.fontSlant is not None
     ):
         return style
+    # Imported here, as the typefaces load the selection engine.
+    from pybers.typeface.typefaces import readKnownTypefaces
+
     known = readKnownTypefaces().font(postScriptName=style.font)
     if known is None:
         return style
