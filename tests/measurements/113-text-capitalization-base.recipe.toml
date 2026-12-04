@@ -1,0 +1,63 @@
+# How Numbers makes 113-text-capitalization-base: three labeled columns, each holding
+# English with minor words and awaiting the Capitalization choice its label specifies,
+# made by hand in 113b, and D2 labeled empty. Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 113-text-capitalization-base`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "tableExtend"
+range = "D2"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "header row count"
+value = "0"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "header column count"
+value = "0"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "footer row count"
+value = "0"
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "a tale of the city and the sea in the age of reason"
+
+[[step]]
+action = "labelSet"
+range = "A2"
+value = "input as a tale of the city and the sea in the age of reason, then Text, Advanced Options, Capitalization, Title Case"
+
+[[step]]
+action = "valueSet"
+range = "B1"
+value = "a tale of the city and the sea in the age of reason"
+
+[[step]]
+action = "labelSet"
+range = "B2"
+value = "input as a tale of the city and the sea in the age of reason, then Text, Advanced Options, Capitalization, Start Case"
+
+[[step]]
+action = "valueSet"
+range = "C1"
+value = "a tale of the city and the sea in the age of reason"
+
+[[step]]
+action = "labelSet"
+range = "C2"
+value = "input as a tale of the city and the sea in the age of reason, then Text, Advanced Options, Capitalization, Title Case, then Capitalization, None"
+
+[[step]]
+action = "labelSet"
+range = "D2"
+value = "empty"
