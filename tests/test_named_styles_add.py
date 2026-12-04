@@ -324,22 +324,18 @@ def testExplicitNoneSurvivesASaveByArchiveName(tmp_path: Path) -> None:
     assert saved._overrideCount == 1
 
 
-def testStatedColorDropsTheExplicitNoneItReplaces() -> None:
-    cleared = CharacterStyle(archiveFields=frozendict({
-        "font_color_null": "font_color_null: true", "shadow_null": "shadow_null: true",
-    }))
+def testStatedColorReplacesItsExplicitNone() -> None:
+    cleared = CharacterStyle(textColor=pybers.INITIAL)
     colored = updateTextStyle(cleared, CharacterStyle(textColor=pybers.Color.black))
-    assert colored.archiveFields == {"shadow_null": "shadow_null: true"}
+    assert colored.textColor == pybers.Color.black
 
 
-def testStatedLineHeightDropsItsExplicitNone() -> None:
-    style = ParagraphStyle(
-        lineHeight=pybers.TextLineHeight(pybers.TextLineHeightMode.LINES, Decimal(1)),
-        archiveParagraphFields=frozendict(
-            {"line_spacing_null": "line_spacing_null: true"}
-        ),
+def testStatedLineHeightReplacesItsExplicitNone() -> None:
+    single = pybers.TextLineHeight(pybers.TextLineHeightMode.LINES, Decimal(1))
+    cleared = ParagraphStyle(lineHeight=pybers.INITIAL)
+    assert updateTextStyle(cleared, ParagraphStyle(lineHeight=single)).lineHeight == (
+        single
     )
-    assert style.archiveParagraphFields == {}
 
 
 @pytest.mark.parametrize(("font", "flags"), [

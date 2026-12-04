@@ -47,6 +47,7 @@ from pybers.color._archive import composeColor
 from pybers.color.colors import Color
 from pybers.errors import WriteError, composeRefusal, nothingWritten
 from pybers.style._read import (
+    caseFeatures,
     fontVariantPairs,
     lineHeightModes,
     listStyleEntries,
@@ -54,6 +55,7 @@ from pybers.style._read import (
     readDocumentStyles,
     styleClasses,
     textAligns,
+    textTransforms,
 )
 from pybers.style._remove import removeStyle
 from pybers.style.cells import (
@@ -81,6 +83,7 @@ from pybers.style.typography import (
     ParagraphStyleApplied,
     ParagraphStyleNamed,
     TextStyleBase,
+    TextTransform,
     TypefaceWeight,
     countStatedProperties,
     findFontFlags,
@@ -333,7 +336,9 @@ def composeParagraphVariation(
         override_count=countStatedProperties(variation)
     )
     applyStyleHeader(style.super, stylesheetId, key.parent)
-    applyTextStyle(variation, style.char_properties, findIdentifier)
+    applyTextStyle(
+        variation, style.char_properties, findIdentifier, parent.char_properties
+    )
     applyParagraphStyle(variation, style.para_properties, findIdentifier)
     identifier = registry.identifierAllocate()
     addStyles(index, registry, stylesheetId, [(identifier, style)],
@@ -496,7 +501,7 @@ def resolveStyleFont[StyleT: (CharacterStyle, ParagraphStyle)](style: StyleT) ->
     so the flags come from the typefaces pybers knows. A name nobody knows keeps the
     flags given, and Numbers asks the person to replace the font.
     """
-    if style.font is None or (
+    if not isinstance(style.font, str) or (
         style.fontWeight is not None and style.fontSlant is not None
     ):
         return style
@@ -537,10 +542,31 @@ def resolveNamedFont(
 def applyTextStyle(
     style: TextStyleBase, archive: tswp.CharacterStylePropertiesArchive,
     findIdentifier: StyleIdentifierFinder,
+    inherited: tswp.CharacterStylePropertiesArchive | None = None,
 ) -> None:
-    """Write a style's character properties, its color in both fields Numbers uses."""
+    """Write a style's character properties, its color in both fields Numbers uses.
+
+    A value and its `*_null` field contradict each other (findings-04-text.md), so
+    writing one clears the other. `inherited` is the named style a variation is over.
+    """
     applyArchiveFields(archive, style.archiveFields, findIdentifier)
-    if style.font is not None:
+    if style.textTransform is not None:
+        titled = style.textTransform is TextTransform.TITLE_CASE
+        casing = TextTransform.CAPITALIZE if titled else style.textTransform
+        archive.capitalization = (
+            tswp.CharacterStylePropertiesArchive.CapitalizationType.ValueType(next(
+                stored for stored, each in textTransforms.items() if each is casing
+            ))
+        )
+        if titled:
+            archive.capitalization_uses_linguistics = True
+        elif style.textTransform is TextTransform.CAPITALIZE:
+            archive.ClearField("capitalization_uses_linguistics")
+    if style.font is INITIAL:
+        archive.ClearField("font_name")
+        archive.font_name_null = True
+    elif style.font is not None:
+        archive.ClearField("font_name_null")
         archive.font_name = style.font
     if style.fontWeight is not None:
         archive.bold = style.fontWeight is TypefaceWeight.BOLD
@@ -548,10 +574,41 @@ def applyTextStyle(
         archive.italic = style.fontSlant is not TypefaceSlant.NORMAL
     if style.fontSize is not None:
         archive.font_size = float(style.fontSize)
-    if style.textColor is not None:
+    if style.textColor is INITIAL:
+        for field in ("font_color", "tsd_fill"):
+            archive.ClearField(field)
+        archive.font_color_null = True
+        archive.tsd_fill_null = True
+    elif style.textColor is not None:
+        archive.ClearField("font_color_null")
+        archive.ClearField("tsd_fill_null")
         archive.font_color.CopyFrom(composeColor(style.textColor))
         archive.tsd_fill.color.CopyFrom(composeColor(style.textColor))
     applyFontVariant(style, archive)
+    if style.textTransform is TextTransform.UPPERCASE:
+        applyCaseFeatures(style, archive, inherited)
+
+
+def applyCaseFeatures(
+    style: TextStyleBase, archive: tswp.CharacterStylePropertiesArchive,
+    inherited: tswp.CharacterStylePropertiesArchive | None,
+) -> None:
+    """Write the capital forms and spacing All Caps needs beside the features stated.
+
+    A variation's list replaces its named style's (114-initial-and-lists-probe), so a
+    variation stating no features restates its named style's before adding these.
+    """
+    if style.fontVariant is None and inherited is not None:
+        archive.font_features.extend(inherited.font_features)
+    archive.ClearField("font_features_null")
+    held = {
+        (each.feature_type, each.feature_selector) for each in archive.font_features
+    }
+    for pair in caseFeatures:
+        if (pair.featureType, pair.featureSelector) not in held:
+            archive.font_features.add(
+                feature_type=pair.featureType, feature_selector=pair.featureSelector
+            )
 
 
 def applyFontVariant(
@@ -601,7 +658,11 @@ def applyParagraphStyle(
 ) -> None:
     """Write a style's paragraph properties in the encoding Numbers uses."""
     applyArchiveFields(paragraph, properties.archiveParagraphFields, findIdentifier)
-    if properties.lineHeight is not None:
+    if properties.lineHeight is INITIAL:
+        paragraph.ClearField("line_spacing")
+        paragraph.line_spacing_null = True
+    elif properties.lineHeight is not None:
+        paragraph.ClearField("line_spacing_null")
         stored = next(
             value for value, mode in lineHeightModes.items()
             if mode is properties.lineHeight.mode

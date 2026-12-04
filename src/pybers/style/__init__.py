@@ -58,6 +58,7 @@ from pybers.style.typography import (
     TextLineHeightMode,
     TextStyleBase,
     TextStyleError,
+    TextTransform,
     TypefaceWeight,
 )
 from pybers.style.typographytext import (
@@ -80,6 +81,7 @@ __all__ = [
     "ParagraphStyle", "ParagraphStyleApplied", "ParagraphStyleChange",
     "ParagraphStyleNamed", "ParagraphStyleProperty", "TextAlign", "TextLineHeight",
     "TextLineHeightMode",
+    "TextTransform",
     "FontVariantAat",
     "FontVariantValue",
     "INITIAL",

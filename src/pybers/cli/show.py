@@ -71,7 +71,7 @@ def formatParagraphStyle(applied: pybers.ParagraphStyleApplied | None) -> str:
     if applied is None:
         return "none"
     # Read only for a font, since reading the typefaces takes a moment.
-    font = applied.variation is not None and applied.variation.font is not None
+    font = applied.variation is not None and isinstance(applied.variation.font, str)
     return pybers.formatParagraphStyleApplied(
         applied, readShownTypefaces() if font else None
     )

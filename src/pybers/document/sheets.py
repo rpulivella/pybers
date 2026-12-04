@@ -95,6 +95,7 @@ from pybers.style.typography import (
     TextStyleError,
     TypefaceWeight,
     checkAppliedFollows,
+    checkStatedNone,
     countStatedProperties,
     findAppliedNamed,
     findStyleNamed,
@@ -522,6 +523,10 @@ class Document:
         A format that cannot show a value is refused unless `conflict` says otherwise.
         """
         parts = (value, format, control, cellStyle, paragraphStyle)
+        if isinstance(paragraphStyle, ParagraphStyle):
+            checkStatedNone(paragraphStyle)
+        if isinstance(paragraphStyle, ParagraphStyleApplied):
+            checkStatedNone(paragraphStyle.variation)
         if all(part is UNCHANGED for part in parts):
             raise WriteError(composeRefusal(
                 "The write", "sets no value, format, control, cell style or "
@@ -804,6 +809,7 @@ class Document:
                 "The paragraph style given", "states no property, so it changes "
                 "nothing", "State at least one property", nothingWritten,
             ))
+        checkStatedNone(properties)
         stated = self._variationFontResolve(properties)
 
         def compose(
@@ -934,6 +940,7 @@ class Document:
                 f"A {type(properties).__name__}", "is not a paragraph style",
                 "Give a `ParagraphStyle`", nothingWritten,
             ))
+        checkStatedNone(properties)
         properties = self._fontBoldConfirm(properties)
         held = self.styles.paragraphStyles
         refuseStyleName(name, [each.name for each in held], "paragraph")
@@ -958,6 +965,7 @@ class Document:
                 f"A {type(properties).__name__}", "is not a character style",
                 "Give a `CharacterStyle`", nothingWritten,
             ))
+        checkStatedNone(properties)
         properties = self._fontBoldConfirm(properties)
         held = self.styles.characterStyles
         refuseStyleName(name, [each.name for each in held], "character")
@@ -980,6 +988,7 @@ class Document:
                 f"A {type(properties).__name__}", "is not a paragraph style",
                 "Give a `ParagraphStyle`", nothingWritten,
             ))
+        checkStatedNone(properties)
         properties = self._fontBoldConfirm(properties)
         held = self.styles.paragraphStyles
         position, before = findStyleNamed(held, name, "paragraph")
@@ -1005,6 +1014,7 @@ class Document:
                 f"A {type(properties).__name__}", "is not a character style",
                 "Give a `CharacterStyle`", nothingWritten,
             ))
+        checkStatedNone(properties)
         properties = self._fontBoldConfirm(properties)
         held = self.styles.characterStyles
         position, before = findStyleNamed(held, name, "character")
@@ -1149,7 +1159,7 @@ class Document:
         A flag guessed from a font's weight yields to one Numbers already wrote beside
         that font in this document, which is macOS's verdict (findings-04-text.md).
         """
-        if not properties._boldGuessed or properties.font is None or (
+        if not properties._boldGuessed or not isinstance(properties.font, str) or (
             self._package is None
         ):
             return properties

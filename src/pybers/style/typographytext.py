@@ -39,6 +39,7 @@ from pybers.style.typography import (
     TextLineHeightMode,
     TextStyleBase,
     TextStyleError,
+    TextTransform,
     TypefaceWeight,
     boldWeight,
     fontVariantLonghandNames,
@@ -48,6 +49,10 @@ from pybers.typeface.fonts import TypefaceFont, TypefaceSlant
 
 if TYPE_CHECKING:
     from pybers.typeface.typefaces import Typefaces
+
+
+# CSS's keyword for a property stated as none, its starting value over the text beneath.
+initialKeyword: str = "initial"
 
 
 def formatPoints(length: Decimal) -> str:
@@ -95,6 +100,8 @@ def formatFontDeclarations(
     ]
     if style.font is None:
         return flags
+    if style.font is INITIAL:
+        return [f"font: {initialKeyword}", *flags]
     chosen = findChosenFont(style.font, typefaces)
     if chosen is None or not checkFlagsAgree(style, chosen):
         return [f"font: {style.font}", *flags]
@@ -229,13 +236,18 @@ def formatTextStyle(
     if style.fontSize is not None:
         declarations.append(f"font-size: {formatPoints(style.fontSize)}")
     if style.textColor is not None:
-        declarations.append(f"text-color: {style.textColor}")
+        color = initialKeyword if style.textColor is INITIAL else style.textColor
+        declarations.append(f"text-color: {color}")
+    if style.textTransform is not None:
+        declarations.append(f"text-transform: {style.textTransform}")
     if style.fontVariant is not None:
         declarations.append(f"font-variant: {formatFontVariant(style.fontVariant)}")
     if isinstance(style, ParagraphStyle):
         if style.textAlign is not None:
             declarations.append(f"text-align: {style.textAlign}")
-        if style.lineHeight is not None:
+        if style.lineHeight is INITIAL:
+            declarations.append(f"line-height: {initialKeyword}")
+        elif style.lineHeight is not None:
             declarations.append(f"line-height: {formatLineHeight(style.lineHeight)}")
         for name, length in (
             ("indent-first-line", style.indentFirstLine),
@@ -249,7 +261,7 @@ def formatTextStyle(
 
 characterProperties: tuple[str, ...] = (
     "font", "font-family", "font-weight", "font-slant", "font-size", "text-color",
-    "font-variant", *fontVariantLonghandNames,
+    "text-transform", "font-variant", *fontVariantLonghandNames,
 )
 paragraphProperties: tuple[str, ...] = (
     "text-align", "line-height", "indent-first-line", "indent-left", "indent-right",
@@ -286,7 +298,9 @@ def readDeclarations(text: str, allowed: Sequence[str], kind: str) -> dict[str, 
     return stated
 
 
-def parseKeyword[Keyword: (TypefaceWeight, TypefaceSlant, TextAlign, FontVariantValue)](
+def parseKeyword[Keyword: (
+    TypefaceWeight, TypefaceSlant, TextAlign, TextTransform, FontVariantValue
+)](
     name: str, text: str, keywords: type[Keyword]
 ) -> Keyword:
     """Return the keyword a property's value specifies, refusing one it does not take.
@@ -342,7 +356,10 @@ def parseFont(stated: dict[str, str], typefaces: ParsingTypefaces) -> dict[str, 
             "Give only one of them",
         ))
     if font is not None:
-        found = findChoosingTypefaces("font", typefaces).font(postScriptName=font)
+        found: TypefaceFont | INITIAL | None = (
+            INITIAL if font == initialKeyword
+            else findChoosingTypefaces("font", typefaces).font(postScriptName=font)
+        )
         if found is None:
             raise TextStyleError(composeRefusal(
                 f"The font {font!r}", "is not the PostScript name of any font "
@@ -386,10 +403,16 @@ def parseCharacterFields(
 ) -> dict[str, Any]:
     """Return the character properties the declarations state, as keyword arguments."""
     size, color = stated.get("font-size"), stated.get("text-color")
+    transform = stated.get("text-transform")
     return {
         **parseFont(stated, typefaces),
         "fontSize": None if size is None else parseLength(size, "font-size"),
-        "textColor": None if color is None else Color.parse(color),
+        "textColor": (
+            None if color is None else INITIAL if color == initialKeyword
+            else Color.parse(color)
+        ),
+        "textTransform": None if transform is None
+        else parseKeyword("text-transform", transform, TextTransform),
         "fontVariant": parseFontVariant(stated),
     }
 
@@ -416,7 +439,10 @@ def parseParagraphStyle(
         **parseCharacterFields(stated, typefaces),
         textAlign=None if align is None
         else parseKeyword("text-align", align, TextAlign),
-        lineHeight=None if lineHeight is None else parseLineHeight(lineHeight),
+        lineHeight=(
+            None if lineHeight is None else INITIAL if lineHeight == initialKeyword
+            else parseLineHeight(lineHeight)
+        ),
         indentFirstLine=parseIndent("indent-first-line"),
         indentLeft=parseIndent("indent-left"), indentRight=parseIndent("indent-right"),
     )

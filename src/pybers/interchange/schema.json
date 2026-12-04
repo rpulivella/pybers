@@ -1062,6 +1062,9 @@
               "type": "string"
             },
             {
+              "const": "INITIAL"
+            },
+            {
               "type": "null"
             }
           ]
@@ -1100,6 +1103,19 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Color"
+            },
+            {
+              "const": "INITIAL"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "textTransform": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TextTransform"
             },
             {
               "type": "null"
@@ -1807,6 +1823,9 @@
               "type": "string"
             },
             {
+              "const": "INITIAL"
+            },
+            {
               "type": "null"
             }
           ]
@@ -1845,6 +1864,19 @@
           "anyOf": [
             {
               "$ref": "#/$defs/Color"
+            },
+            {
+              "const": "INITIAL"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "textTransform": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TextTransform"
             },
             {
               "type": "null"
@@ -1897,6 +1929,9 @@
           "anyOf": [
             {
               "$ref": "#/$defs/TextLineHeight"
+            },
+            {
+              "const": "INITIAL"
             },
             {
               "type": "null"
@@ -2723,6 +2758,14 @@
         "exactly",
         "at-least",
         "between"
+      ]
+    },
+    "TextTransform": {
+      "enum": [
+        "none",
+        "uppercase",
+        "capitalize",
+        "title-case"
       ]
     },
     "TypefaceFont": {
