@@ -871,6 +871,44 @@ already confirmed in Numbers keep their identifiers.
 
 ---
 
+## A feature is named as CSS's `font-variant` names it, decided 3 December 2026
+
+PYB-120 names OpenType features and letter case with CSS's keywords, which most people
+already know, rather than with the integer pairs Numbers stores.
+
+**Features take one form and its shorthand.** The five `font-variant-*` longhands name
+every feature Numbers can store, and the `font-variant` shorthand combines them, as
+`table-outline` combines a line's width, style and color. CSS's `font-feature-settings`,
+which takes raw OpenType tags, was refused as a second form. A feature with no CSS keyword
+prints as `aat(TYPE SELECTOR)`, so every stored feature can still be read and written. A
+stylistic set is chosen by its number, `styleset(4)`, because CSS names one through an
+`@font-feature-values` rule, which a Numbers document cannot hold.
+
+**An update replaces a choice, not a longhand.** Numbers stores each choice separately,
+figure case apart from figure spacing, so updating to `lining-nums` replaces
+`oldstyle-nums` and keeps `proportional-nums`. Clearing a longhand is a removal, as
+decided 18 November: `remove --paragraph-style-property` clears one, and a longhand given
+`normal` is refused.
+
+**A property set explicitly to none is `INITIAL`, CSS's `initial`.** `None` already
+means not stated, so a second value was needed, and one sentinel serves every property.
+pybers writes it only for features, which Numbers itself writes as none. Numbers draws a
+font set to none in its own default font and, on saving, rewrites a color or line height
+set to none (findings-04-text.md), so pybers keeps those three through a save but refuses
+to write them.
+
+**Where Numbers' own settings contradict each other, pybers writes them consistently.**
+Numbers draws ligatures by its Ligatures menu and ignores the Typography panel's ligature
+settings when the two disagree, so a ligature value also sets the menu. All Caps needs the
+font's capital forms and capital spacing, so `uppercase` turns them on. Because a
+variation's feature list replaces its named style's, pybers repeats the named style's
+features in the variation beside them. Numbers' Small Caps shrinks capitals instead of
+using the font's small capitals, so pybers never writes it, and setting real small
+capitals or any letter case removes it. CSS has no keyword for Title Case, so pybers adds
+one, `title-case`, and `capitalize` keeps its CSS meaning, Numbers' Start Case.
+
+---
+
 ## Deliberately not here
 
 **The protobuf-extraction and named-styles rationale was deleted, not moved**, on

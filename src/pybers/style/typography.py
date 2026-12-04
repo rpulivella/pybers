@@ -84,7 +84,7 @@ class TextLineHeight:
 
 
 # Unannotated, because mypy accepts a sentinel as a type only in this exact form.
-# A property stated as none, overriding what lies beneath with its starting value.
+# A property set explicitly to none, showing its own default over the text beneath.
 INITIAL = sentinel("INITIAL")
 
 
@@ -143,7 +143,7 @@ class FontVariantValue(StrEnum):
 
     @property
     def group(self) -> str:
-        """Return the choice this value excludes the rest of, `figure-case`."""
+        """Return the choice this value belongs to, such as `figure-case`."""
         return fontVariantGroups.get(self, self.value)
 
 
@@ -176,7 +176,7 @@ fontVariantLonghands: frozendict[FontVariantValue, str] = frozendict({
 fontVariantLonghandNames: tuple[str, ...] = tuple(dict.fromkeys(
     fontVariantLonghands.values()
 ))
-# Values only one of which a text can show, as CSS's grammar and Numbers' storage agree.
+# Each value's choice, a group of mutually exclusive features in CSS and in Numbers.
 # Ordinals share Numbers' vertical position with super and sub, which CSS does not.
 fontVariantGroups: frozendict[FontVariantValue, str] = frozendict({
     FontVariantValue.LINING_NUMS: "figure-case",
@@ -577,9 +577,9 @@ def updateFontVariant(
 ) -> tuple[FontVariantEntry, ...]:
     """Return `base` with each choice `stated` makes replaced, and the rest kept.
 
-    A choice is the one feature a value excludes the rest of, so `lining-nums`
-    replaces `oldstyle-nums` and keeps `proportional-nums`, as Numbers stores each
-    choice apart. A pair stated as `aat(…)` replaces the pairs of its type.
+    A choice is a group of mutually exclusive features, so `lining-nums` replaces
+    `oldstyle-nums` and keeps `proportional-nums`, as Numbers stores each choice
+    apart. A pair stated as `aat(…)` replaces the pairs of its type.
     """
     groups = {each.group for each in stated if isinstance(each, FontVariantValue)}
     types = {each.featureType for each in stated if isinstance(each, FontVariantAat)}

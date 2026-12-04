@@ -38,7 +38,9 @@ A document is a tree of mutable owners, and everything a caller holds as a value
 | `DocumentStyles` | A document's named paragraph and character styles, `document.styles` | Frozen |
 | `ParagraphStyleNamed`, `CharacterStyleNamed` | A named style: its name, the properties it states, and whether Numbers lists it in its style menu | Frozen |
 | `ParagraphStyleApplied` | The named paragraph style a cell or a table section follows and the variation set on it alone, `cell.paragraphStyle` | Frozen |
-| `ParagraphStyle`, `CharacterStyle` | The properties a paragraph or character style states, None where the text beneath decides. A paragraph style also holds every character property, and a property pybers does not model is kept by its archive field name | Frozen |
+| `ParagraphStyle`, `CharacterStyle` | The properties a paragraph or character style states, None where the text beneath decides and `INITIAL` where it is set explicitly to none. A paragraph style also holds every character property, and a property pybers does not model is kept by its archive field name | Frozen |
+| `FontVariantValue`, `FontVariantAat` | One OpenType feature in a style's `fontVariant`: a `FontVariantValue` by its CSS keyword, or a `FontVariantAat` by its type and selector where CSS has no keyword | Value, frozen |
+| `TextTransform` | A style's letter case, named by CSS's `text-transform`, with `title-case` added for Numbers' Title Case | Value |
 | `Typefaces` | The fonts pybers knows, or the fonts of a font file or folder, selected as a document's parts are, with each font file it skipped | Frozen |
 | `TypefaceFont` | One font: its typeface, its name, its PostScript name, its weight, its `TypefaceSlant` and its `TypefaceSource`, the catalog, this machine or a font file | Frozen |
 | `Formula` | A formula's tree of nodes, turned into text only on request | Frozen |
@@ -139,6 +141,10 @@ A `Color` specifies its space and always includes an alpha (opacity). pybers doe
 ## Typefaces
 
 A style stores its font as a PostScript name, and a script finds that name before it writes the style. `pybers.openTypefaces()` returns the typefaces pybers knows, the catalog it ships and the fonts installed on the machine running it. `pybers.openTypefaces(path)` returns the fonts of one font file, or of every font file in a folder. `typefaces.select(selector)` returns every `TypefaceFont` a selector matches, as `document.select` does, through the typefaces selector that [the command-line design](cli-design.md#typefaces) defines. `typefaces.font("Avenir Next", weight=600)` returns the one font a typeface, a weight and a slant specify. It refuses a weight or slant the typeface lacks and lists the fonts it has, because Numbers would silently draw a different font, such as an upright one for a missing italic. `typefaces.font(postScriptName="BrandSans-Semibold")` returns the font pybers knows by that name, or `None` when neither the catalog nor this machine knows it, since a style holds only the name and needs no font to write it.
+
+## OpenType features and casing
+
+A style's `fontVariant` is a tuple rather than a set, because Numbers stores features as an ordered list and a save must keep the order. It is `INITIAL` when set explicitly to none. Two mutually exclusive values are refused, and an update replaces only the choices it names, so updating to `lining-nums` replaces `oldstyle-nums` and keeps `proportional-nums`. A variation's feature list replaces its named style's list entirely, as Numbers draws it. Removing `ParagraphStyleProperty.FONT_VARIANT_CAPS`, or another longhand, clears only that longhand's values. A ligature value also sets Numbers' Ligatures menu, since Numbers draws ligatures according to the menu. `UPPERCASE` turns on the font's capital forms and capital spacing, and in a variation repeats the named style's features beside them. A font, text color or line height set explicitly to none reads as `INITIAL` and is kept through a save, and pybers refuses to write one, as [findings-04-text.md](findings/findings-04-text.md) measures.
 
 ## Lines
 
