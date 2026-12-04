@@ -6,6 +6,7 @@ Maintained by `/changelog-add`, one verbatim ticket-title bullet per line under 
 
 ## Unreleased
 
+- [PYB-120] Name OpenType features as CSS font-variant does
 - [PYB-269] Style a cell's text with a named paragraph style
 - [PYB-316] Introduce semantic CLI styles and organize text by role
 - [PYB-326] Cut the test suite's run time without dropping a check
