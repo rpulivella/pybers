@@ -19,7 +19,7 @@ from golden.builders import addFormulaTables
 from google.protobuf import text_format
 
 import pybers
-from conftest import findDocumentPath, readArchiveBodies
+from conftest import findDocumentPath, goldenDirectory, readArchiveBodies
 from pybers._engine import findCalculationEngine, readTableOwnerEntries
 from pybers._generated import TSCEArchives_pb2 as tsce
 from pybers._generated import TSPMessages_pb2 as tsp
@@ -29,8 +29,6 @@ from pybers._persistence.difference import listPackageDifferences
 from pybers._persistence.index import ArchiveIndex
 from pybers.document import Document
 from pybers.formula.nodes import FormulaReference
-
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 
 def openShapes() -> Document:

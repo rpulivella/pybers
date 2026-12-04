@@ -26,7 +26,7 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import findDocumentPath, readDataListBytes
+from conftest import findDocumentPath, goldenDirectory, readDataListBytes
 from pybers import (
     Formula,
     FormulaFunctionCall,
@@ -587,7 +587,6 @@ def testAnOrdinaryFormulaCellIsNotReportedAsErrored() -> None:
 
 # ── AC 5: the golden files ───────────────────────────────────────────────────
 
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 
 def testTheGoldenFilesHoldWhatTheyClaimTo() -> None:

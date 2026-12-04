@@ -1395,16 +1395,17 @@ def addLoremStyle(document: pybers.Document) -> None:
 
 
 def composeParagraphCase(
-    shown: str, given: pybers.ParagraphStyleApplied | None = None
+    shown: str, given: pybers.ParagraphStyleApplied | None = None,
+    text: str = loremText,
 ) -> GoldenCase:
-    """Return a case setting a cell's paragraph style, labeled by its text form.
+    """Return a case setting a cell's text and paragraph style, labeled by its form.
 
     `given` is the style when its text form would choose a font among typefaces.
     """
     paragraphStyle = given or pybers.parseParagraphStyleApplied(shown)
 
     def apply(document: pybers.Document, reference: str) -> None:
-        document.cellSet(reference, loremText, paragraphStyle=paragraphStyle)
+        document.cellSet(reference, text, paragraphStyle=paragraphStyle)
 
     return GoldenCase(f"set by pybers to {shown}", apply)
 
@@ -1431,6 +1432,47 @@ paragraphSetCases: tuple[GoldenCase, ...] = (
     ),
     GoldenCase("set by pybers to Lorem, then to none", setThenRemoveParagraphStyle),
 )
+
+
+# Text every feature case changes: ft and ffi ligatures, parentheses, figures, a
+# fraction and the minor words Title Case leaves lowercase.
+featureText: str = "loft (office) 0123 1/2 a tale of the sea"
+# The named style the feature golden's cells follow, its figures oldstyle.
+featureStyleName: str = "Fira Features"
+
+
+# Each feature or letter case set over `Fira Features`, one per column.
+featureCases: tuple[GoldenCase, ...] = tuple(
+    composeParagraphCase(shown, text=featureText) for shown in (
+        featureStyleName,
+        f"{featureStyleName}; font-variant: all-small-caps",
+        f"{featureStyleName}; font-variant: oldstyle-nums styleset(3)",
+        f"{featureStyleName}; font-variant: diagonal-fractions slashed-zero",
+        f"{featureStyleName}; font-variant: no-common-ligatures",
+        f"{featureStyleName}; font-variant: discretionary-ligatures",
+        f"{featureStyleName}; text-transform: uppercase",
+        f"{featureStyleName}; text-transform: capitalize",
+        f"{featureStyleName}; text-transform: title-case",
+    )
+)
+
+
+def setFontVariants(document: pybers.Document) -> None:
+    """Give one cell per case a feature or letter case over Fira oldstyle figures."""
+    typefaces = pybers.openTypefaces(firaSansDirectory)
+    document.paragraphStyleAdd(featureStyleName, pybers.ParagraphStyle(
+        font=typefaces.font("Fira Sans", weight=400),
+        fontVariant=[
+            pybers.FontVariantValue.OLDSTYLE_NUMS,
+            pybers.FontVariantValue.PROPORTIONAL_NUMS,
+        ],
+    ), source="pybers-base")
+    buildCaseTable(document, "Features", featureCases)
+    # The case text wraps, so each feature shows across a narrow column.
+    document.cellStyleUpdate(
+        f"::Features::A1:{pybers.toColumnLetter(len(featureCases))}1",
+        pybers.CellStyle(textWrap=pybers.CellStyleTextWrap.WRAP),
+    )
 
 
 def setCellParagraphStyles(document: pybers.Document) -> None:
@@ -1576,6 +1618,8 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   addPostScriptAloneStyle, labeled=True),
     GoldenBuilder("00-created-cell-paragraph-styles-set-by-pybers", None,
                   setCellParagraphStyles, labeled=True),
+    GoldenBuilder("00-created-font-variants-set-by-pybers", None, setFontVariants,
+                  labeled=True),
     GoldenBuilder("00-created-cell-paragraph-styles-updated-by-pybers", None,
                   updateCellParagraphStyles, labeled=True),
     GoldenBuilder("00-created-section-paragraph-styles-set-by-pybers", None,

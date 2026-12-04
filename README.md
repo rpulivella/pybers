@@ -65,6 +65,27 @@ pybers update report.numbers "Summary::Costs::A2:A9" --paragraph-style "font-wei
 pybers remove report.numbers "Summary::Costs::A2:A9" --paragraph-style-property text-align
 ```
 
+pybers names a font's OpenType features with CSS's `font-variant` keywords. Each longhand takes these values:
+
+| Longhand | Values |
+| --- | --- |
+| `font-variant-numeric` | `lining-nums` or `oldstyle-nums`, `proportional-nums` or `tabular-nums`, `diagonal-fractions` or `stacked-fractions`, `ordinal`, `slashed-zero` |
+| `font-variant-caps` | `small-caps`, `all-small-caps`, `petite-caps`, `all-petite-caps` |
+| `font-variant-position` | `super`, `sub` |
+| `font-variant-ligatures` | `common-ligatures`, `discretionary-ligatures`, `historical-ligatures` and `contextual`, each also with `no-` before it |
+| `font-variant-alternates` | `styleset(1)` to `styleset(20)`, `swash`, `historical-forms` |
+
+The `font-variant` shorthand combines values from any longhand. `normal` requests no features, so the font draws its defaults. A feature Numbers stores that has no CSS keyword prints as `aat(TYPE SELECTOR)`. An update replaces only the choices it names: updating to `lining-nums` replaces `oldstyle-nums` and keeps `proportional-nums`. `pybers remove --paragraph-style-property` clears one longhand.
+
+`text-transform` sets the letter case: `uppercase` is Numbers' All Caps, `capitalize` its Start Case and `title-case` its Title Case. `uppercase` also turns on the font's capital forms and capital spacing, so parentheses and dashes sit at capital height where the font has those glyphs. pybers never writes Numbers' Small Caps, which shrinks capitals rather than using the font's small capitals, and setting `font-variant-caps` or `text-transform` removes it:
+
+```bash
+pybers update report.numbers "Summary::Costs::B2:B9" --paragraph-style "font-variant: oldstyle-nums proportional-nums"
+pybers update report.numbers "Summary::Costs::B2:B9" --paragraph-style "font-variant-caps: all-small-caps"
+pybers update report.numbers "Summary::Costs::A1" --paragraph-style "text-transform: uppercase"
+pybers remove report.numbers "Summary::Costs::B2:B9" --paragraph-style-property font-variant-caps
+```
+
 `--border` draws borders on one block of cells, at a position named for the part of the block it draws: `all`, `outer`, `outer-top`, `outer-right`, `outer-bottom`, `outer-left`, `between`, `between-rows` or `between-columns`. `--border-style` is `solid`, `dashed` or `dotted`, `--border-width` a length such as `1pt` and `--border-color` a color, and a style given alone draws 0.35pt black, as Numbers does. `hidden` draws nothing and hides the table's line there, as Numbers' No Border does, and `none` removes the borders so the table's own lines show. A merged cell is bordered whole:
 
 ```bash
@@ -155,7 +176,7 @@ Cell: Sheet 1::Table 1::A11
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
   Paragraph style: none
-  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
+  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
   Borders: none
   Unrecognized type code: none
 ```
@@ -170,7 +191,7 @@ Cell: Sheet 1::Table 1::A11
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
   Paragraph style: none
-  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
+  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
   Borders: none
   Unrecognized type code: none
 
@@ -180,7 +201,7 @@ Cell: Sheet 1::Table 2::A1
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
   Paragraph style: none
-  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
+  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
   Borders: none
   Unrecognized type code: none
 ```
@@ -622,6 +643,26 @@ print(document.table("Costs").cellParagraphStyleComputed("A2").fontSize)
 document.save()
 ```
 
+### OpenType features and casing
+
+A style's `fontVariant` is a tuple of its OpenType features, in the order Numbers stores them. Each is a `FontVariantValue`, named by its CSS keyword, or a `FontVariantAat` for a feature with no CSS keyword. `pybers.INITIAL` requests no features, so the font draws its defaults, and two mutually exclusive values, such as `OLDSTYLE_NUMS` and `LINING_NUMS`, are refused. `textTransform` takes a `TextTransform`, and `UPPERCASE` also turns on the font's capital forms and capital spacing.
+
+Numbers can also store a font, text color or line height set explicitly to none. pybers reads each as `INITIAL` and keeps it through a save, but refuses to write one: Numbers draws such a font in its own default font, and rewrites the color and line height when it saves:
+
+```python
+from pybers import FontVariantValue, ParagraphStyle, ParagraphStyleProperty, TextTransform
+
+figures = ParagraphStyle(fontVariant=[FontVariantValue.OLDSTYLE_NUMS, FontVariantValue.PROPORTIONAL_NUMS])
+document.cellParagraphStyleUpdate("Summary::Costs::B2:B9", figures)
+document.cellParagraphStyleUpdate(
+    "Summary::Costs::B2:B9", ParagraphStyle(fontVariant=[FontVariantValue.ALL_SMALL_CAPS])
+)  # keeps the figures, since an update changes only the choices it states
+document.cellParagraphStyleUpdate("Summary::Costs::A1", ParagraphStyle(textTransform=TextTransform.UPPERCASE))
+document.cellParagraphStylePropertyRemove("Summary::Costs::B2:B9", ParagraphStyleProperty.FONT_VARIANT_CAPS)
+print(document.table("Costs").cellParagraphStyleComputed("B2").fontVariant)
+document.save()
+```
+
 Cells formatted alike share one stored variation, as in Numbers, and a variation several cells share is never edited in place. A cell follows a named style by its archive, so renaming the style keeps the cell on it, and removing it with a replacement moves the cell to the replacement, its overrides kept. `table.tableStyle` holds the paragraph style each section's cells follow, `bodyParagraphStyle` among them, and `tableStyleSet` changes it.
 
 ### Colors
@@ -711,6 +752,7 @@ A cell takes a value of any kind, whatever it held, and reads it back as the sam
 - Stating a color exactly as Numbers stores it, with its color space and alpha, in CSS syntax or as its fields
 - Reading, creating, updating, renaming and removing named paragraph and character styles, through `import pybers` or at the command line
 - Applying a named paragraph style to a cell or a table section, and overriding, updating and clearing its properties there, through `import pybers` or at the command line
+- Reading and setting a font's OpenType features and its letter case, named as CSS's `font-variant` and `text-transform` name them, through `import pybers` or at the command line
 - Finding a typeface's font by weight and slant, in the catalog of fonts macOS installs, among this machine's fonts or in a font file, and listing the fonts a document uses
 
 ### Planned

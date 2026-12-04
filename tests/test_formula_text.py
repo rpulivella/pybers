@@ -19,7 +19,7 @@ import pytest
 from golden.builders import authoredFormulas, bracketedFormulas
 
 import pybers
-from conftest import allDocuments, findDocumentPath, openSharedDocument
+from conftest import allDocuments, findDocumentPath, goldenDirectory, openSharedDocument
 from pybers import (
     CellAddress,
     CellRange,
@@ -744,7 +744,6 @@ def testTheNodeArrayIsWhatIsStoredAndTheTextIsNeverWritten() -> None:
 
 # ── AC 1: the golden, which is the only test Numbers itself confirmed ────────
 
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 # The three formulas the golden was authored from, as text, in the order a reader
 # of `tests/golden/README.md` will find them described.

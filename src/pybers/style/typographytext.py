@@ -17,6 +17,7 @@ declarations its variation states: `Heading; font-weight: bold`. A name holding 
 `:` or a quote is quoted as JSON quotes it, and `none` is no style of the cell's own.
 """
 
+import re
 from collections.abc import Callable, Sequence
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
@@ -26,7 +27,11 @@ from pybers.errors import composeChoiceRefusal, composeRefusal
 from pybers.format.text import formatQuoted, parseQuoted, splitDeclarations
 from pybers.style.text import parseLength
 from pybers.style.typography import (
+    INITIAL,
     CharacterStyle,
+    FontVariantAat,
+    FontVariantEntry,
+    FontVariantValue,
     ParagraphStyle,
     ParagraphStyleApplied,
     TextAlign,
@@ -34,14 +39,20 @@ from pybers.style.typography import (
     TextLineHeightMode,
     TextStyleBase,
     TextStyleError,
+    TextTransform,
     TypefaceWeight,
     boldWeight,
+    fontVariantLonghandNames,
 )
 from pybers.typeface._files import TypefaceError
 from pybers.typeface.fonts import TypefaceFont, TypefaceSlant
 
 if TYPE_CHECKING:
     from pybers.typeface.typefaces import Typefaces
+
+
+# CSS's keyword for a property set explicitly to none, showing its own default.
+initialKeyword: str = "initial"
 
 
 def formatPoints(length: Decimal) -> str:
@@ -89,6 +100,8 @@ def formatFontDeclarations(
     ]
     if style.font is None:
         return flags
+    if style.font is INITIAL:
+        return [f"font: {initialKeyword}", *flags]
     chosen = findChosenFont(style.font, typefaces)
     if chosen is None or not checkFlagsAgree(style, chosen):
         return [f"font: {style.font}", *flags]
@@ -142,6 +155,75 @@ def parseLineHeight(text: str) -> TextLineHeight:
     return TextLineHeight(TextLineHeightMode.LINES, lines)
 
 
+def formatFontVariant(fontVariant: tuple[FontVariantEntry, ...] | INITIAL) -> str:
+    """Return features as the `font-variant` shorthand, `normal` for none stated."""
+    if fontVariant is INITIAL:
+        return "normal"
+    return " ".join(str(each) for each in fontVariant)
+
+
+# One `font-variant` word: a keyword, `styleset(4)`, or a pair such as `aat(99 0)`.
+fontVariantWord: re.Pattern[str] = re.compile(r"aat\([^)]*\)|styleset\([^)]*\)|\S+")
+
+
+def parseFontVariantWords(
+    name: str, text: str
+) -> tuple[FontVariantEntry, ...] | INITIAL:
+    """Return the values one `font-variant` declaration states, `normal` as none."""
+    words = fontVariantWord.findall(text)
+    if words == ["normal"] and name != "font-variant":
+        raise TextStyleError(composeRefusal(
+            f"The {name} normal", "clears a longhand, which is a removal rather "
+            "than a value", f"Remove the property {name} instead, or state "
+            "font-variant: normal for no features at all",
+        ))
+    if words == ["normal"]:
+        return INITIAL
+    entries: list[FontVariantEntry] = []
+    for word in words:
+        if word.startswith("aat(") and name == "font-variant":
+            entries.append(FontVariantAat.parse(word))
+            continue
+        value = parseKeyword(name, word, FontVariantValue)
+        if name != "font-variant" and value.longhand != name:
+            raise TextStyleError(composeRefusal(
+                f"The value {value}", f"belongs to {value.longhand}, not {name}",
+                f"State it in {value.longhand} or font-variant",
+            ))
+        entries.append(value)
+    if not entries:
+        raise TextStyleError(composeRefusal(
+            f"The property {name}", "states no value", "Give a value, or normal",
+        ))
+    return tuple(entries)
+
+
+def parseFontVariant(
+    stated: dict[str, str],
+) -> tuple[FontVariantEntry, ...] | INITIAL | None:
+    """Return the features the shorthand and its longhands state, in their order.
+
+    A longhand replaces what the shorthand states for it, as in CSS. `normal`, the
+    font's own default, is `INITIAL`, which only the shorthand states.
+    """
+    named = [name for name in stated if name.startswith("font-variant")]
+    if not named:
+        return None
+    entries: list[FontVariantEntry] = []
+    for name in named:
+        parsed = parseFontVariantWords(name, stated[name])
+        if parsed is INITIAL:
+            entries = []
+            continue
+        if name != "font-variant":
+            entries = [
+                each for each in entries
+                if not isinstance(each, FontVariantValue) or each.longhand != name
+            ]
+        entries.extend(parsed)
+    return tuple(entries) if entries else INITIAL
+
+
 def formatTextStyle(
     style: TextStyleBase, typefaces: Typefaces | None = None
 ) -> list[str]:
@@ -154,11 +236,18 @@ def formatTextStyle(
     if style.fontSize is not None:
         declarations.append(f"font-size: {formatPoints(style.fontSize)}")
     if style.textColor is not None:
-        declarations.append(f"text-color: {style.textColor}")
+        color = initialKeyword if style.textColor is INITIAL else style.textColor
+        declarations.append(f"text-color: {color}")
+    if style.textTransform is not None:
+        declarations.append(f"text-transform: {style.textTransform}")
+    if style.fontVariant is not None:
+        declarations.append(f"font-variant: {formatFontVariant(style.fontVariant)}")
     if isinstance(style, ParagraphStyle):
         if style.textAlign is not None:
             declarations.append(f"text-align: {style.textAlign}")
-        if style.lineHeight is not None:
+        if style.lineHeight is INITIAL:
+            declarations.append(f"line-height: {initialKeyword}")
+        elif style.lineHeight is not None:
             declarations.append(f"line-height: {formatLineHeight(style.lineHeight)}")
         for name, length in (
             ("indent-first-line", style.indentFirstLine),
@@ -172,6 +261,7 @@ def formatTextStyle(
 
 characterProperties: tuple[str, ...] = (
     "font", "font-family", "font-weight", "font-slant", "font-size", "text-color",
+    "text-transform", "font-variant", *fontVariantLonghandNames,
 )
 paragraphProperties: tuple[str, ...] = (
     "text-align", "line-height", "indent-first-line", "indent-left", "indent-right",
@@ -208,7 +298,9 @@ def readDeclarations(text: str, allowed: Sequence[str], kind: str) -> dict[str, 
     return stated
 
 
-def parseKeyword[Keyword: (TypefaceWeight, TypefaceSlant, TextAlign)](
+def parseKeyword[Keyword: (
+    TypefaceWeight, TypefaceSlant, TextAlign, TextTransform, FontVariantValue
+)](
     name: str, text: str, keywords: type[Keyword]
 ) -> Keyword:
     """Return the keyword a property's value specifies, refusing one it does not take.
@@ -264,7 +356,10 @@ def parseFont(stated: dict[str, str], typefaces: ParsingTypefaces) -> dict[str, 
             "Give only one of them",
         ))
     if font is not None:
-        found = findChoosingTypefaces("font", typefaces).font(postScriptName=font)
+        found: TypefaceFont | INITIAL | None = (
+            INITIAL if font == initialKeyword
+            else findChoosingTypefaces("font", typefaces).font(postScriptName=font)
+        )
         if found is None:
             raise TextStyleError(composeRefusal(
                 f"The font {font!r}", "is not the PostScript name of any font "
@@ -308,10 +403,17 @@ def parseCharacterFields(
 ) -> dict[str, Any]:
     """Return the character properties the declarations state, as keyword arguments."""
     size, color = stated.get("font-size"), stated.get("text-color")
+    transform = stated.get("text-transform")
     return {
         **parseFont(stated, typefaces),
         "fontSize": None if size is None else parseLength(size, "font-size"),
-        "textColor": None if color is None else Color.parse(color),
+        "textColor": (
+            None if color is None else INITIAL if color == initialKeyword
+            else Color.parse(color)
+        ),
+        "textTransform": None if transform is None
+        else parseKeyword("text-transform", transform, TextTransform),
+        "fontVariant": parseFontVariant(stated),
     }
 
 
@@ -337,7 +439,10 @@ def parseParagraphStyle(
         **parseCharacterFields(stated, typefaces),
         textAlign=None if align is None
         else parseKeyword("text-align", align, TextAlign),
-        lineHeight=None if lineHeight is None else parseLineHeight(lineHeight),
+        lineHeight=(
+            None if lineHeight is None else INITIAL if lineHeight == initialKeyword
+            else parseLineHeight(lineHeight)
+        ),
         indentFirstLine=parseIndent("indent-first-line"),
         indentLeft=parseIndent("indent-left"), indentRight=parseIndent("indent-right"),
     )

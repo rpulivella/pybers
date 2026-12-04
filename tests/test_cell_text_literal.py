@@ -17,15 +17,13 @@ from test_format_refcounts import readDisplayedKind
 from test_writer import listArchiveDifferences, readRecordAt
 
 import pybers
-from conftest import checkFormatChosen, copyDocument, findDocumentPath
+from conftest import checkFormatChosen, copyDocument, findDocumentPath, goldenDirectory
 from pybers._persistence import readPackage
 from pybers._persistence.cells import (
     carriesChosenFormat,
     listReferenceSlots,
     textFormatSlot,
 )
-
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 
 def assertLiteralRecord(path: Path, address: str) -> None:

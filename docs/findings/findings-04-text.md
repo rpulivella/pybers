@@ -116,10 +116,11 @@ the two OpenType capital features alongside it. Visible in `09`: the style that 
 (`914066`) carries two extra feature entries that the one that does not (`913544`) lacks.
 pybers must carry both or it will produce ugly output while believing it matched.
 
-## Ligatures are NOT an OpenType feature here
+## Ligatures live in two places, and the Ligatures menu decides what is drawn
 
-Numbers keeps ligatures in its own field with its own three-value enum, not in
-`font_features`:
+Numbers keeps the Ligatures menu of the Format sidebar in its own field with its own
+three-value enum, and the Typography panel's Common Ligatures and Rare Ligatures in
+`font_features` as type 1 pairs, `(1, 3)` off and `(1, 4)` on:
 
 ```
 enum LigaturesType { kRequiredLigatures=0; kStandardLigatures=1; kAllLigatures=2; }
@@ -127,7 +128,38 @@ optional LigaturesType ligatures = 16;
 ```
 
 All four paragraph styles in `10-text-ligatures` carry *identical* `font_features`, which is
-what proves the setting does not travel through the AAT list.
+what proves the menu does not travel through the AAT list.
+
+**Where the two disagree, the menu wins.** Measured for PYB-120 on 3 December 2026 in
+`112b-font-variant-typography`, Numbers 15.4, Fira Sans Regular, by looking at each cell
+in Numbers:
+
+```
+cell  stored                                  drawn
+G1    kRequiredLigatures with (1, 4) rare on  no ligatures at all, not even ffi
+H1    kAllLigatures with (1, 3) common off    ffi and ffl joined
+```
+
+**Use Default leaves every switch to its pair.** Measured for PYB-120 on 4 December 2026
+in the probe `115-ligature-pairs-under-default`, which pybers wrote and Numbers 15.4 drew,
+each cell under Use Default with every test string, in Fira Sans, Skolar Sans and Junicode:
+
+```
+pairs stored                 drawn
+(1, 4) rare on               ft and fj in Fira, ct and st in Skolar and Junicode joined
+(1, 3) (1, 4)                the same rare ligatures joined, ffi and fj apart in Fira and Skolar
+(1, 3) common off            ffi and fj apart in Fira and Skolar
+(1, 20) historical on        ch and ck joined in Junicode
+(1, 20) under Use None       ch and ck apart, so Use None turns historical off too
+```
+
+Junicode seemed to keep `ffi` joined with common ligatures off. Its `liga` alone builds
+`ffi`, but its `calt` swaps `f` and `i` for forms shaped to their neighbors, which Use
+None does not turn off either, so the joining is the typeface's contextual alternates.
+
+pybers therefore reads Use None as common, rare and historical ligatures off and Use All
+as common and rare on, whatever the pairs say. It writes Use Default beside any ligature
+value, so the pairs decide and every combination of the switches draws as stated.
 
 `kStandardLigatures` **is written explicitly**. It is set on roughly 240 inherited styles in
 every fixture. A paragraph set to "Use Default" therefore produces no *new* style, because an
@@ -183,14 +215,34 @@ message FontFeatureArchive {
 }
 ```
 
-Observed, with readings of varying confidence:
+Each pair is the selector Apple's `SFNTLayoutTypes.h` names, read in the macOS 27.2 SDK,
+and the pairs a Numbers document holds are measured too:
 
-| pair | evidence | confidence |
-|---|---|---|
-| `(10, 1) (10, 2) (10, 3) (10, 4)` | the four vertical-position variants, in the fixture built from superscript / subscript / ordinal / scientific | **high**, fixture design corroborates it independently |
-| `(33, 2)` and `(33, 0)` | present only on the all-caps run that renders correctly | **high that these are the two capital features**, from matching the maker's own description |
-| `(21, 0)` and `(6, 1)` | on essentially every style in every fixture | baseline defaults; **meaning not established** |
-| `(38, 1) (37, 1)` | on one inherited style across several fixtures | **unknown** |
+| pair | selector in `SFNTLayoutTypes.h` | CSS value | measured in |
+|---|---|---|---|
+| `(21, 0)` `(21, 1)` | lower and upper case numbers | `oldstyle-nums`, `lining-nums` | `05-opentype`, `112b` |
+| `(6, 0)` `(6, 1)` | monospaced and proportional numbers | `tabular-nums`, `proportional-nums` | `32-named-styles`, `05-opentype` |
+| `(10, 1)` to `(10, 4)` | superiors, inferiors, ordinals, scientific inferiors | `super`, `sub`, `ordinal`, none | `07-text-superscript` |
+| `(11, 2)` | diagonal fractions | `diagonal-fractions` | `112b` |
+| `(14, 4)` | slashed zero on | `slashed-zero` | `05-opentype` |
+| `(33, 0)` `(33, 2)` | case-sensitive layout and spacing on | none, the `case` and `cpsp` features | `05-opentype`, `09-text-capitalization` |
+| `(37, 1)` with `(38, 1)` | lower case and upper case small capitals, stored in either order | `all-small-caps` | `05-opentype`, `32-named-styles` |
+| `(35, 2n)` | stylistic alternative n on | `styleset(n)` | `05-opentype`, set 3 |
+| `(36, 1)` | contextual alternates off | `no-contextual` | `112b` |
+| `(1, 3)` `(1, 4)` | common ligatures off, rare ligatures on | `no-common-ligatures`, `discretionary-ligatures` | `05-opentype`, `112b` |
+| `(40, 0)` | none, since the header defines no type 40 | `historical-forms`, OpenType `hist` | `05-opentype`, its historical form in Skolar Sans |
+
+**The panel writes a pair only for a choice away from the font's own default.** In `112b`,
+Superiors then Normal Vertical Position, Lower Case on then off, and Capital Forms on then
+off each leave no pair at all, rather than `(10, 0)`, `(37, 0)` or `(33, 1)`. Turning off a
+feature the font applies by default is the one case that writes an off selector: Contextual
+Alternates off stores `(36, 1)`. The panel's Default in each group is therefore CSS
+`normal`, an absent pair.
+
+**The panel lists only what the selected font carries**, and names each stylistic set as
+the font does, such as "Stylistic variant ampersand" for Fira Sans. The pair a choice
+stores does not depend on the font: Skolar Sans in `05-opentype` and Fira Sans in `112b`
+store the same pairs for the choices both offer.
 
 **Two structural facts, both certain and both consequential:**
 
@@ -201,13 +253,73 @@ Observed, with readings of varying confidence:
    carries `font_features_null` with no `font_features` at all, which reads as features
    explicitly cleared rather than unspecified.
 
-The full numeric table is **not** established. It should be verified against Apple's
-`SFNTLayoutTypes.h` rather than from recall, and the design consequence stands regardless:
-callers think in OpenType tags, so pybers should expose tags and translate to AAT pairs
-internally rather than making every caller learn this enum.
+Callers think in features rather than pairs, so pybers names each one as CSS
+`font-variant` does and translates to AAT pairs internally.
 
 **`calt` is on by default** in effectively every font, so a feature record existing does not
 mean the fixture's feature was applied.
+
+---
+
+## Capitalization, and the capital forms All Caps needs
+
+Numbers' Capitalization menu, in the Text tab's Advanced Options, is enabled only once
+the text itself is selected, not the cell. Selecting all of a cell's text stores the
+choice in the cell's paragraph style variation, measured for PYB-120 on 3 December 2026
+in `113b-text-capitalization`, Numbers 15.4:
+
+```
+menu choice    stored                                             overrides counted
+Title Case     capitalization kTitled, capitalization_uses_linguistics true    2
+Start Case     capitalization kTitled                                          1
+None           no variation at all, after Title Case                          n/a
+```
+
+pybers names them as CSS's `text-transform` does: `uppercase` for All Caps,
+`capitalize` for Start Case, which is what CSS's keyword does, and `title-case`, a word
+of its own, since CSS has none. Small Caps is the synthetic route this document already
+forbids, so pybers never writes it, and real small capitals or any casing replace it.
+
+**A variation's feature list replaces its named style's.** Measured in the probe
+`114-initial-and-lists-probe`, which pybers wrote and Numbers 15.4 drew, a named
+style stating oldstyle figures and variations over it:
+
+```
+variation states                         figures drawn
+nothing, All Caps alone                  oldstyle
+small-caps                               lining
+aat(33 0) aat(33 2), All Caps            lining
+```
+
+Neither list touches figures, and Fira Sans' `smcp` changes no digit, so the named
+style's oldstyle figures were dropped by the variation's list. pybers therefore writes
+the capital forms All Caps needs beside the named style's features, restating them as
+Numbers itself does.
+
+**A font's `case` feature need not move punctuation.** In the same probe, All Caps with
+`case` in Fira Sans raised parentheses, brackets and the hyphen to capital height. In
+Avenir Next it did not: its `case` substitutes lowercase letters with capitals and
+oldstyle figures with lining ones, and it holds no case form of any punctuation, read
+with fontTools from Avenir Next 22.0d2e1. The OpenType registry defines `case` as
+shifting punctuation for all-capital text. Whether a font raises punctuation is a
+question about the glyphs its `case` substitutes, not whether it has the feature.
+
+**Numbers keeps none of the three nones it never writes.** Opening the probe and saving
+it unedited, as `114b-initial-and-lists-saved` holds, rewrote each variation:
+
+```
+114 states                       114b holds after Numbers saved it
+font_name_null                   font_name Helvetica, Numbers' own default
+font_color_null, tsd_fill_null   font_color and tsd_fill #00000000, drawn as No Fill
+line_spacing_null                nothing, so the named style's double spacing holds
+```
+
+Before any save, `114` opened in Numbers draws its font stated as none in Helvetica
+Regular, beside Fira Sans Regular in the cell stating nothing, as the maintainer read
+from the Text tab on 3 December 2026. A font stated as none is therefore drawn in
+Numbers' own default font, CSS's `initial`, rather than the named style's. No document in
+the tests holds any of the three, so pybers reads them and carries them through a save,
+and refuses to write them.
 
 ---
 
@@ -810,19 +922,22 @@ The reference-plus-variation model established for paragraph styles applies unch
 character styles. A color change again writes both `font_color` and `tsd_fill` and counts as
 one override.
 
-### Two more AAT feature pairs identified
+### Small capitals and tabular figures in a named style
+
+In `32-named-styles`, the `smallcaps` style stores five pairs and the `tabular numbers`
+style three:
 
 ```
-(33, 2)   small caps           the 'smallcaps' style sets exactly this
-(6,  0)   tabular / lining figures
+smallcaps          (33, 2) (37, 1) (38, 1) (21, 0) (14, 4) (6, 1)
+                   capital spacing, all small capitals, oldstyle, slashed zero, proportional
+tabular numbers    (6, 0) (21, 1) (14, 4)
+                   tabular, lining, slashed zero
 ```
 
-`(33, 2)` retroactively explains `09-text-capitalization`, where `(33, 2)` and `(33, 0)` appear
-together with `capitalization = kAllCaps`, feature type 33 is the letter-case family, and its
-selectors are what the earlier finding described only as "the two capital features".
-
-`(6, 0)` is the counterpart of the `(6, 1)` that appears as a default throughout, so feature
-type 6 is the number-spacing family.
+`09-text-capitalization` carries `(33, 2)` and `(33, 0)` with `capitalization = kAllCaps`,
+case-sensitive spacing and layout, which is what makes its all-caps run render correctly.
+`(6, 0)` is the counterpart of the `(6, 1)` that appears throughout, both type 6, number
+spacing.
 
 ## Bold and italic choose the typeface's own font, never a synthetic one
 

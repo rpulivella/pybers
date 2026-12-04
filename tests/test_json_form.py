@@ -17,6 +17,7 @@ import pybers
 from conftest import (
     allDocuments,
     findDocumentPath,
+    goldenDirectory,
     parseSharedForm,
     readDocumentState,
     readShared,
@@ -25,8 +26,6 @@ from conftest import (
 from pybers.document._form import DocumentForm, SheetForm
 from pybers.interchange._tree import listFormFields
 from pybers.table._form import CellForm, TableForm
-
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 
 def readUnmixedDocument(path: Path) -> pybers.Document:

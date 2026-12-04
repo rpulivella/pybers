@@ -251,7 +251,7 @@ def listDocumentFonts(document: Document) -> list[str]:
         font for font in (
             *(each.properties.font for each in styles.paragraphStyles),
             *(each.properties.font for each in styles.characterStyles),
-        ) if font is not None
+        ) if isinstance(font, str)
     ]
     return sorted({*saved, *held}, key=str.casefold)
 

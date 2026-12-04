@@ -32,7 +32,7 @@ from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence.index import ArchiveIndex, findRoot
 from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
 from pybers.color._archive import readColor
-from pybers.color.colors import findShortestDecimal
+from pybers.color.colors import Color, findShortestDecimal
 from pybers.errors import ReadError, composeFault, nothingRead
 from pybers.style.cells import (
     CellStyle,
@@ -56,16 +56,23 @@ from pybers.style.strokes import (
     StrokeSolid,
 )
 from pybers.style.typography import (
+    INITIAL,
     CharacterStyle,
     CharacterStyleNamed,
     DocumentStyles,
+    FontVariantAat,
+    FontVariantEntry,
+    FontVariantValue,
     ParagraphStyle,
     ParagraphStyleApplied,
     ParagraphStyleNamed,
     TextAlign,
     TextLineHeight,
     TextLineHeightMode,
+    TextTransform,
     TypefaceWeight,
+    findFontVariantConflict,
+    ligaturesMenuGroups,
     resolveParagraphStyle,
 )
 from pybers.typeface.fonts import TypefaceSlant
@@ -280,7 +287,46 @@ textAligns: tuple[TextAlign, ...] = (
     TextAlign.AUTO,
 )
 characterFieldsNamed: frozenset[str] = frozenset({
-    "font_name", "bold", "italic", "font_size", "font_color",
+    "font_name", "font_name_null", "bold", "italic", "font_size", "font_color",
+    "font_color_null", "font_features", "font_features_null",
+})
+type FontVariantPair = tuple[int, int]
+# The pairs Numbers stores for each value, in the order it stores them. Each pair is the
+# selector SFNTLayoutTypes.h (macOS 27.2 SDK) names at the line given, and those
+# 05-opentype, 07-text-superscript and 32-named-styles hold are measured there too.
+fontVariantPairs: frozendict[
+    FontVariantValue, tuple[FontVariantPair, ...]
+] = frozendict({
+    FontVariantValue.OLDSTYLE_NUMS: ((21, 0),),  # line 365, 05-opentype
+    FontVariantValue.LINING_NUMS: ((21, 1),),  # line 366, 05-opentype
+    FontVariantValue.TABULAR_NUMS: ((6, 0),),  # line 176, 32-named-styles
+    FontVariantValue.PROPORTIONAL_NUMS: ((6, 1),),  # line 177, 05-opentype
+    FontVariantValue.STACKED_FRACTIONS: ((11, 1),),  # line 231
+    FontVariantValue.DIAGONAL_FRACTIONS: ((11, 2),),  # line 232
+    FontVariantValue.SUPER: ((10, 1),),  # line 218, 07-text-superscript
+    FontVariantValue.SUB: ((10, 2),),  # line 219, 07-text-superscript
+    FontVariantValue.ORDINAL: ((10, 3),),  # line 220, 07-text-superscript
+    FontVariantValue.SLASHED_ZERO: ((14, 4),),  # line 255, 05-opentype
+    FontVariantValue.SMALL_CAPS: ((37, 1),),  # line 612
+    FontVariantValue.PETITE_CAPS: ((37, 2),),  # line 613
+    FontVariantValue.ALL_SMALL_CAPS: ((38, 1), (37, 1)),  # lines 623 and 612
+    FontVariantValue.ALL_PETITE_CAPS: ((38, 2), (37, 2)),  # lines 624 and 613
+    FontVariantValue.COMMON_LIGATURES: ((1, 2),),  # line 103
+    FontVariantValue.NO_COMMON_LIGATURES: ((1, 3),),  # line 104, 05-opentype
+    FontVariantValue.DISCRETIONARY_LIGATURES: ((1, 4),),  # line 105, 05-opentype
+    FontVariantValue.NO_DISCRETIONARY_LIGATURES: ((1, 5),),  # line 106
+    FontVariantValue.HISTORICAL_LIGATURES: ((1, 20),),  # line 121
+    FontVariantValue.NO_HISTORICAL_LIGATURES: ((1, 21),),  # line 122
+    FontVariantValue.CONTEXTUAL: ((36, 0),),  # line 597
+    FontVariantValue.NO_CONTEXTUAL: ((36, 1),),  # line 598
+    FontVariantValue.SWASH: ((36, 2),),  # line 599
+    # OpenType hist: type 40 is absent from the header, and 05-opentype measures it.
+    FontVariantValue.HISTORICAL_FORMS: ((40, 0),),
+    # Stylistic set n is selector 2n, lines 549 to 587; set 3 measured in 05-opentype.
+    **{
+        FontVariantValue(f"styleset({number})"): ((35, 2 * number),)
+        for number in range(1, 21)
+    },
 })
 # The archive class of each style kind a reference can point to, by type.
 type TextStyleClass = (
@@ -345,6 +391,134 @@ def readOptionalDecimal(stated: bool, value: float) -> Decimal | None:
     return findShortestDecimal(value) if stated else None
 
 
+# Each value by the one pair it stores, and those storing two pairs by the pair kept.
+fontVariantByPair: frozendict[FontVariantPair, FontVariantValue] = frozendict({
+    pairs[0]: value for value, pairs in fontVariantPairs.items() if len(pairs) == 1
+})
+fontVariantPairedValues: tuple[
+    tuple[FontVariantValue, FontVariantPair, FontVariantPair], ...
+] = tuple(
+    (value, *pairs) for value, pairs in fontVariantPairs.items() if len(pairs) == 2
+)
+
+
+def readFontVariant(
+    archive: tswp.CharacterStylePropertiesArchive,
+) -> tuple[FontVariantEntry, ...] | INITIAL | None:
+    """Return the features a style states, in stored order, a pair a value where named.
+
+    Two pairs storing one value, such as `all-small-caps`, read as it at the first
+    one's place, in either order. A pair naming no value, or contradicting a value
+    stored before it, reads as a `FontVariantAat`, so nothing stored is lost.
+    """
+    if archive.font_features_null:
+        return INITIAL
+    if not archive.font_features:
+        return None
+    stored = [
+        (each.feature_type, each.feature_selector) for each in archive.font_features
+    ]
+    joined: dict[int, FontVariantValue] = {}
+    for paired, first, second in fontVariantPairedValues:
+        if first in stored and second in stored:
+            places = (stored.index(first), stored.index(second))
+            joined[min(places)] = paired
+            joined[max(places)] = paired
+    entries: list[FontVariantEntry] = []
+    for place, pair in enumerate(stored):
+        value = joined.get(place, fontVariantByPair.get(pair))
+        if value is not None and value in entries and place in joined:
+            continue
+        if value is None or findFontVariantConflict([*entries, value]) is not None:
+            entries.append(FontVariantAat(*pair))
+            continue
+        entries.append(value)
+    return tuple(entries)
+
+
+# What Numbers draws for each Ligatures setting that overrules the pairs (112b).
+character = tswp.CharacterStylePropertiesArchive
+# What each Ligatures menu choice draws whatever the pairs say: the value it draws, and
+# the choices it overrides (112b, 115). Use Default leaves every choice to its pairs.
+ligaturesDrawn: frozendict[int, tuple[FontVariantValue, frozenset[str]]] = frozendict({
+    character.kRequiredLigatures: (
+        FontVariantValue.NO_COMMON_LIGATURES, ligaturesMenuGroups,
+    ),
+    character.kAllLigatures: (
+        FontVariantValue.DISCRETIONARY_LIGATURES,
+        frozenset({"common-ligatures", "discretionary-ligatures"}),
+    ),
+})
+
+
+# Numbers' casing by stored value; Small Caps is synthetic and stays an archive field.
+# Title Case is `kTitled` with `capitalization_uses_linguistics` set (113b).
+textTransforms: frozendict[int, TextTransform] = frozendict({
+    character.kNoCaps: TextTransform.NONE,
+    character.kAllCaps: TextTransform.UPPERCASE,
+    character.kTitled: TextTransform.CAPITALIZE,
+})
+# The capital forms and spacing pybers writes beside All Caps, lines 524 and 526.
+caseFeatures: tuple[FontVariantAat, ...] = (
+    FontVariantAat(33, 0), FontVariantAat(33, 2),
+)
+
+
+def readTextTransform(
+    archive: tswp.CharacterStylePropertiesArchive,
+) -> TextTransform | None:
+    """Return a run's casing, or None when unstated or Numbers' synthetic Small Caps."""
+    if not archive.HasField("capitalization"):
+        return None
+    found = textTransforms.get(int(archive.capitalization))
+    if found is TextTransform.CAPITALIZE and archive.capitalization_uses_linguistics:
+        return TextTransform.TITLE_CASE
+    return found
+
+
+def dropCaseFeatures(
+    fontVariant: tuple[FontVariantEntry, ...] | INITIAL | None,
+    textTransform: TextTransform | None,
+) -> tuple[FontVariantEntry, ...] | INITIAL | None:
+    """Return features without the capital forms All Caps implies, as pybers writes it.
+
+    A list holding nothing else reads as `INITIAL`, since All Caps is all it states.
+    """
+    if textTransform is not TextTransform.UPPERCASE or not isinstance(
+        fontVariant, tuple
+    ):
+        return fontVariant
+    kept = tuple(each for each in fontVariant if each not in caseFeatures)
+    return kept or INITIAL
+
+
+def readDrawnLigatures(
+    archive: tswp.CharacterStylePropertiesArchive,
+    fontVariant: tuple[FontVariantEntry, ...] | INITIAL | None,
+) -> tuple[FontVariantEntry, ...] | INITIAL | None:
+    """Return the features with their ligatures as Numbers draws them.
+
+    Use None and Use All override the ligature pairs they govern (112b, 115), so the
+    value the menu draws takes the place of the first of them, and replaces the rest.
+    """
+    found = ligaturesDrawn.get(int(archive.ligatures)) if archive.HasField(
+        "ligatures"
+    ) else None
+    if found is None:
+        return fontVariant
+    drawn, overridden = found
+    entries: list[FontVariantEntry] = []
+    for each in fontVariant if isinstance(fontVariant, tuple) else ():
+        if isinstance(each, FontVariantValue) and each.group in overridden:
+            if drawn not in entries:
+                entries.append(drawn)
+            continue
+        entries.append(each)
+    if drawn not in entries:
+        entries.append(drawn)
+    return tuple(entries)
+
+
 def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
     archive: tswp.CharacterStylePropertiesArchive, findName: StyleNameFinder,
     styleClass: type[StyleT],
@@ -356,12 +530,34 @@ def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
     other fill is kept as an archive field.
     """
     stated = archive.HasField
-    textColor = readColor(archive.font_color) if stated("font_color") else None
+    textColor: Color | INITIAL | None = (
+        readColor(archive.font_color) if stated("font_color")
+        else INITIAL if archive.font_color_null else None
+    )
     named = characterFieldsNamed
+    textTransform = readTextTransform(archive)
+    if textTransform is not None:
+        named = named | {"capitalization"}
+    if textTransform is TextTransform.TITLE_CASE:
+        named = named | {"capitalization_uses_linguistics"}
+    fontVariant = dropCaseFeatures(
+        readDrawnLigatures(archive, readFontVariant(archive)), textTransform
+    )
+    if isinstance(fontVariant, tuple) and any(
+        isinstance(each, FontVariantValue) and each.group in ligaturesMenuGroups
+        for each in fontVariant
+    ):
+        # A ligature value carries the menu, which the save writes beside it.
+        named = named | {"ligatures"}
     if stated("tsd_fill") and readFill(archive.tsd_fill) == textColor:
         named = named | {"tsd_fill"}
+    if textColor is INITIAL and archive.tsd_fill_null:
+        named = named | {"tsd_fill_null"}
     return styleClass(
-        font=archive.font_name if stated("font_name") else None,
+        font=(
+            archive.font_name if stated("font_name")
+            else INITIAL if archive.font_name_null else None
+        ),
         fontWeight=(
             (TypefaceWeight.BOLD if archive.bold else TypefaceWeight.NORMAL)
             if stated("bold") else None
@@ -372,6 +568,8 @@ def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
         ),
         fontSize=readOptionalDecimal(stated("font_size"), archive.font_size),
         textColor=textColor,
+        textTransform=textTransform,
+        fontVariant=fontVariant,
         archiveFields=listArchiveFields(archive, named, findName),
     )
 
@@ -386,7 +584,7 @@ def readCharacterStyle(
 
 def readLineHeight(
     paragraph: tswp.ParagraphStylePropertiesArchive,
-) -> TextLineHeight | None:
+) -> TextLineHeight | INITIAL | None:
     """Return a paragraph's line spacing, or None when it is kept as an archive field.
 
     A spacing is modeled only when it holds one mode Numbers' Spacing menu offers,
@@ -394,7 +592,7 @@ def readLineHeight(
     kept as an archive field.
     """
     if not paragraph.HasField("line_spacing"):
-        return None
+        return INITIAL if paragraph.line_spacing_null else None
     spacing = paragraph.line_spacing
     mode = lineHeightModes.get(int(spacing.mode))
     if mode is None or [each.name for each, _ in spacing.ListFields()] not in (
@@ -421,7 +619,7 @@ def readParagraphStyle(
         named = named | {"alignment"}
     lineHeight = readLineHeight(paragraph)
     if lineHeight is not None:
-        named = named | {"line_spacing"}
+        named = named | {"line_spacing", "line_spacing_null"}
     return replace(
         readTextStyle(archive.char_properties, findName, ParagraphStyle),
         textAlign=textAlign,
@@ -468,6 +666,10 @@ def readAppliedParagraphStyle(
         variation = resolveParagraphStyle(
             variation or ParagraphStyle(), readParagraphStyle(each, findName)
         )
+    named = readParagraphStyle(root, findName)
+    if variation is not None and variation.fontVariant == named.fontVariant:
+        # A variation restates its named style's features to add case forms.
+        variation = replace(variation, fontVariant=None)
     applied = ParagraphStyleApplied(root.super.name, variation, rootId)
     read[identifier] = applied
     return applied

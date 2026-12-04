@@ -9,13 +9,12 @@ typing each formula into Numbers, in `71-whole-axis-ranges-and-booleans`.
 """
 
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
 from golden.builders import typedFormulas
 
 import pybers
-from conftest import findDocumentPath
+from conftest import findDocumentPath, goldenDirectory
 from pybers._generated import TSCEArchives_pb2 as tsce
 from pybers.addressing import CellReference
 from pybers.formula._write import encodeFormulaNode
@@ -29,7 +28,6 @@ from pybers.formula.nodes import (
 )
 from pybers.formula.parse import parseFormula
 
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 goldenName: str = "20-whole-axis-ranges-and-booleans-by-pybers.numbers"
 measurementStem: str = "71-whole-axis-ranges-and-booleans"
 

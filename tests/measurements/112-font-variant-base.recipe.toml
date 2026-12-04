@@ -1,0 +1,183 @@
+# How Numbers makes 112-font-variant-base: ten labeled columns in FiraSans-Regular, each holding
+# the same text and awaiting the Typography panel or Ligatures choice its label specifies, made by
+# hand in 112b, and K1 left empty. Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 112-font-variant-base`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "tableExtend"
+range = "K2"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "header row count"
+value = "0"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "header column count"
+value = "0"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "footer row count"
+value = "0"
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "Lorem (ipsum) 1/2 0123456789 office—fluffy"
+
+[[step]]
+action = "fontSet"
+range = "A1"
+value = "FiraSans-Regular"
+
+[[step]]
+action = "labelSet"
+range = "A2"
+value = "input as Lorem (ipsum) 1/2 0123456789 office—fluffy, FiraSans-Regular, then Typography: Vertical Position, Superiors/Superscripts, then Vertical Position, Normal Vertical Position"
+
+[[step]]
+action = "valueSet"
+range = "B1"
+value = "Lorem (ipsum) 1/2 0123456789 office—fluffy"
+
+[[step]]
+action = "fontSet"
+range = "B1"
+value = "FiraSans-Regular"
+
+[[step]]
+action = "labelSet"
+range = "B2"
+value = "input as Lorem (ipsum) 1/2 0123456789 office—fluffy, FiraSans-Regular, then Typography: Other, Contextual Fractional Forms on"
+
+[[step]]
+action = "valueSet"
+range = "C1"
+value = "Lorem (ipsum) 1/2 0123456789 office—fluffy"
+
+[[step]]
+action = "fontSet"
+range = "C1"
+value = "FiraSans-Regular"
+
+[[step]]
+action = "labelSet"
+range = "C2"
+value = "input as Lorem (ipsum) 1/2 0123456789 office—fluffy, FiraSans-Regular, then Typography: Display Variants, Contextual Alternates off"
+
+[[step]]
+action = "valueSet"
+range = "D1"
+value = "Lorem (ipsum) 1/2 0123456789 office—fluffy"
+
+[[step]]
+action = "fontSet"
+range = "D1"
+value = "FiraSans-Regular"
+
+[[step]]
+action = "labelSet"
+range = "D2"
+value = "input as Lorem (ipsum) 1/2 0123456789 office—fluffy, FiraSans-Regular, then Typography: Case, Lower Case on, then Lower Case off"
+
+[[step]]
+action = "valueSet"
+range = "E1"
+value = "Lorem (ipsum) 1/2 0123456789 office—fluffy"
+
+[[step]]
+action = "fontSet"
+range = "E1"
+value = "FiraSans-Regular"
+
+[[step]]
+action = "labelSet"
+range = "E2"
+value = "input as Lorem (ipsum) 1/2 0123456789 office—fluffy, FiraSans-Regular, then Typography: Case, Capital Forms on, then Capital Forms off"
+
+[[step]]
+action = "valueSet"
+range = "F1"
+value = "Lorem (ipsum) 1/2 0123456789 office—fluffy"
+
+[[step]]
+action = "fontSet"
+range = "F1"
+value = "FiraSans-Regular"
+
+[[step]]
+action = "labelSet"
+range = "F2"
+value = "input as Lorem (ipsum) 1/2 0123456789 office—fluffy, FiraSans-Regular, then Typography: Numbers Style, Lining Figures"
+
+[[step]]
+action = "valueSet"
+range = "G1"
+value = "Lorem (ipsum) 1/2 0123456789 office—fluffy"
+
+[[step]]
+action = "fontSet"
+range = "G1"
+value = "FiraSans-Regular"
+
+[[step]]
+action = "labelSet"
+range = "G2"
+value = "input as Lorem (ipsum) 1/2 0123456789 office—fluffy, FiraSans-Regular, then Ligatures Use None, then Typography: Ligatures, Rare Ligatures on"
+
+[[step]]
+action = "valueSet"
+range = "H1"
+value = "Lorem (ipsum) 1/2 0123456789 office—fluffy"
+
+[[step]]
+action = "fontSet"
+range = "H1"
+value = "FiraSans-Regular"
+
+[[step]]
+action = "labelSet"
+range = "H2"
+value = "input as Lorem (ipsum) 1/2 0123456789 office—fluffy, FiraSans-Regular, then Ligatures Use All, then Typography: Ligatures, Common Ligatures off"
+
+[[step]]
+action = "valueSet"
+range = "I1"
+value = "Lorem (ipsum) 1/2 0123456789 office—fluffy"
+
+[[step]]
+action = "fontSet"
+range = "I1"
+value = "FiraSans-Regular"
+
+[[step]]
+action = "labelSet"
+range = "I2"
+value = "input as Lorem (ipsum) 1/2 0123456789 office—fluffy, FiraSans-Regular, then Ligatures Use None"
+
+[[step]]
+action = "valueSet"
+range = "J1"
+value = "Lorem (ipsum) 1/2 0123456789 office—fluffy"
+
+[[step]]
+action = "fontSet"
+range = "J1"
+value = "FiraSans-Regular"
+
+[[step]]
+action = "labelSet"
+range = "J2"
+value = "input as Lorem (ipsum) 1/2 0123456789 office—fluffy, FiraSans-Regular, then Typography: Ligatures, Rare Ligatures on"
+
+[[step]]
+action = "labelSet"
+range = "K2"
+value = "empty"

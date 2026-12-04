@@ -21,7 +21,7 @@ from structurefacts import (
 )
 
 import pybers
-from conftest import findDocumentPath
+from conftest import findDocumentPath, goldenDirectory
 from pybers._persistence import readPackage
 from pybers._persistence.difference import listPackageDifferences
 
@@ -171,7 +171,6 @@ def testTilesAreCreatedAndDroppedAsNumbersDoes(
         assert ours[key] == theirs[key], key
 
 
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 @pytest.mark.parametrize("name", [
     "56-column-added-by-pybers", "56-column-removed-by-pybers",
