@@ -652,11 +652,11 @@ Numbers can also store a font, text color or line height set explicitly to none.
 ```python
 from pybers import FontVariantValue, ParagraphStyle, ParagraphStyleProperty, TextTransform
 
-figures = ParagraphStyle(fontVariant=[FontVariantValue.OLDSTYLE_NUMS, FontVariantValue.PROPORTIONAL_NUMS])
-document.cellParagraphStyleUpdate("Summary::Costs::B2:B9", figures)
+numerals = ParagraphStyle(fontVariant=[FontVariantValue.OLDSTYLE_NUMS, FontVariantValue.PROPORTIONAL_NUMS])
+document.cellParagraphStyleUpdate("Summary::Costs::B2:B9", numerals)
 document.cellParagraphStyleUpdate(
     "Summary::Costs::B2:B9", ParagraphStyle(fontVariant=[FontVariantValue.ALL_SMALL_CAPS])
-)  # keeps the figures, since an update changes only the choices it states
+)  # keeps the numerals, since an update changes only the choices it states
 document.cellParagraphStyleUpdate("Summary::Costs::A1", ParagraphStyle(textTransform=TextTransform.UPPERCASE))
 document.cellParagraphStylePropertyRemove("Summary::Costs::B2:B9", ParagraphStyleProperty.FONT_VARIANT_CAPS)
 print(document.table("Costs").cellParagraphStyleComputed("B2").fontVariant)

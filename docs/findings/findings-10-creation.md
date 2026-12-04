@@ -487,12 +487,11 @@ document's own flags.
 holds any style, stylesheet, theme, preset or network the golden it was saved from does
 not hold identically.
 
-## `pybers-base` draws tabular lining figures by stating no features
+## `pybers-base` draws tabular lining numerals by stating no features
 
 `pybers-base` is Avenir Next Regular and sets its features to none, CSS's
-`font-variant: normal`. Avenir Next's default figures are already tabular and lining,
-read with fontTools from Avenir Next 22.0d2e1 on 3 December 2026: every digit is 580
-units wide, and `0`, `3` and `9` reach 726 units and `6` reaches 708, against a cap
-height of 708. Its oldstyle figures are available only through `onum`, and it has no
-`tnum`, `lnum` or `pnum`. No feature could request these figures, and none is needed.
+`font-variant: normal`. Avenir Next's default numerals are already tabular and lining,
+read with fontTools from Avenir Next 22.0d2e1 on 3 December 2026: every digit has one
+width, and every digit reaches at least the cap height. Its oldstyle numerals are available only through `onum`, and it has no
+`tnum`, `lnum` or `pnum`. No feature could request these numerals, and none is needed.
 

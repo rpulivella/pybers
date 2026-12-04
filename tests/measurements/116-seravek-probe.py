@@ -26,7 +26,7 @@ sys.path[:0] = [str(repository), str(repository / "tests")]
 from golden.builders import GoldenCase, buildCaseTable  # noqa: E402
 
 # Ones and eights differ most between proportional and tabular widths.
-figures = "0123456789\n1111.11\n8888.88\n(1,234.50) [42]"
+numerals = "0123456789\n1111.11\n8888.88\n(1,234.50) [42]"
 # Every mark the survey tested for a case form, beside ligature pairs and capitals.
 prose = (
     "Office fjord affluent flight (Lorem) [ipsum] {dolor} «sit» ‹amet› "
@@ -52,15 +52,15 @@ def composeCase(
 
 
 cases = (
-    composeCase("pybers-base, Seravek lining-nums tabular-nums", figures,
+    composeCase("pybers-base, Seravek lining-nums tabular-nums", numerals,
                 "pybers-base"),
-    composeCase("Seravek, no font-variant, its default figures", figures,
+    composeCase("Seravek, no font-variant, its default figures", numerals,
                 "pybers-base", ParagraphStyle(fontVariant=pybers.INITIAL)),
-    composeCase("pybers-heading, Seravek lining-nums proportional-nums", figures,
+    composeCase("pybers-heading, Seravek lining-nums proportional-nums", numerals,
                 "pybers-heading"),
-    composeCase("pybers-prose, Seravek oldstyle-nums proportional-nums", figures,
+    composeCase("pybers-prose, Seravek oldstyle-nums proportional-nums", numerals,
                 "pybers-prose"),
-    composeCase("Seravek oldstyle-nums tabular-nums", figures, "pybers-prose",
+    composeCase("Seravek oldstyle-nums tabular-nums", numerals, "pybers-prose",
                 ParagraphStyle(fontVariant=[oldstyle, tabular])),
     composeCase("pybers-prose, common-ligatures", prose, "pybers-prose"),
     composeCase("pybers-prose, variation no-common-ligatures", prose,

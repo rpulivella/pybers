@@ -282,24 +282,24 @@ forbids, so pybers never writes it, and real small capitals or any casing replac
 
 **A variation's feature list replaces its named style's.** Measured in the probe
 `114-initial-and-lists-probe`, which pybers wrote and Numbers 15.4 drew, a named
-style stating oldstyle figures and variations over it:
+style stating oldstyle numerals and variations over it:
 
 ```
-variation states                         figures drawn
+variation states                         numerals drawn
 nothing, All Caps alone                  oldstyle
 small-caps                               lining
 aat(33 0) aat(33 2), All Caps            lining
 ```
 
-Neither list touches figures, and Fira Sans' `smcp` changes no digit, so the named
-style's oldstyle figures were dropped by the variation's list. pybers therefore writes
+Neither list touches numerals, and Fira Sans' `smcp` changes no digit, so the named
+style's oldstyle numerals were dropped by the variation's list. pybers therefore writes
 the capital forms All Caps needs beside the named style's features, restating them as
 Numbers itself does.
 
 **A font's `case` feature need not move punctuation.** In the same probe, All Caps with
 `case` in Fira Sans raised parentheses, brackets and the hyphen to capital height. In
 Avenir Next it did not: its `case` substitutes lowercase letters with capitals and
-oldstyle figures with lining ones, and it holds no case form of any punctuation, read
+oldstyle numerals with lining ones, and it holds no case form of any punctuation, read
 with fontTools from Avenir Next 22.0d2e1. The OpenType registry defines `case` as
 shifting punctuation for all-capital text. Whether a font raises punctuation is a
 question about the glyphs its `case` substitutes, not whether it has the feature.
@@ -323,11 +323,11 @@ and refuses to write them.
 
 ---
 
-## Seravek: the typeface every reader holds that draws every figure
+## Seravek: the typeface every reader holds that draws every numeral
 
 A document carries no font, so a style's typeface must already be on the reader's Mac,
 iPad or iPhone. A survey on 4 December 2026, on macOS 27.2.1, read every font file with
-fontTools and shaped figures, case forms, small capitals and ligatures through CoreText.
+fontTools and shaped numerals, case forms, small capitals and ligatures through CoreText.
 Apple's System Fonts page (developer.apple.com/fonts/system-fonts) and its macOS font
 lists (support.apple.com/122869, support.apple.com/127491) give what each platform holds.
 
@@ -338,7 +338,7 @@ when a document names it. Athelas, Iowan Old Style, Marion, Superclarendon and R
 are the same. SF Pro and New York cannot be named in a document: requesting either
 returns Times New Roman.
 
-**Seravek alone, among the typefaces every reader holds, draws all four figure sets.**
+**Seravek alone, among the typefaces every reader holds, draws all four numeral sets.**
 LP is lining proportional, LT lining tabular, OP oldstyle proportional, OT oldstyle
 tabular, and each cell gives the features that reach it:
 
@@ -350,11 +350,11 @@ STIX Two Text    pnum      default   onum pnum   onum        0                  
 Iowan Old Style  pnum      default   onum        onum tnum   no case              smcp, c2sc
 ```
 
-The 17 marks are `( ) [ ] { } - – — « » ‹ › ¡ ¿ @ ·`. Seravek's default figures are
-proportional, 351 to 536 units wide, so a style for columns must state `tnum`, where
-Avenir Next's default is already tabular at 580 units. Seravek holds no `cpsp`, so text in
-capitals gains no spacing from the font. Marion and Hoefler Text label their AAT figure
-selectors against what they draw, so a figure set requested in CSS terms draws the
+The 17 marks are `( ) [ ] { } - – — « » ‹ › ¡ ¿ @ ·`. Seravek's default numerals are
+proportional, so a style for columns must state `tnum`, where
+Avenir Next's default is already tabular. Seravek holds no `cpsp`, so text in
+capitals gains no spacing from the font. Marion and Hoefler Text label their AAT numeral
+selectors against what they draw, so a numeral set requested in CSS terms draws the
 opposite in those two.
 
 **Numbers draws Seravek and every feature pybers states for it.** `116-seravek-probe`,
@@ -368,7 +368,7 @@ which pybers wrote and Numbers 15.4 drew on this Mac, as the maintainer observed
 - All Caps with `case` raises every tested mark but the en dash, plainly even at a small
   size.
 - `all-small-caps` and `small-caps` draw Seravek's own small capitals, with brackets and
-  figures of small-capital height: figures neither lining nor oldstyle.
+  numerals of small-capital height: numerals neither lining nor oldstyle.
 - A text box the maintainer inserted offered Seravek in its font menu, so the menu lists
   fonts the document already uses. A new Pages document did not list Seravek.
 
@@ -976,7 +976,7 @@ The reference-plus-variation model established for paragraph styles applies unch
 character styles. A color change again writes both `font_color` and `tsd_fill` and counts as
 one override.
 
-### Small capitals and tabular figures in a named style
+### Small capitals and tabular numerals in a named style
 
 In `32-named-styles`, the `smallcaps` style stores five pairs and the `tabular numbers`
 style three:

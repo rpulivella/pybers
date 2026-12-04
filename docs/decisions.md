@@ -885,7 +885,7 @@ stylistic set is chosen by its number, `styleset(4)`, because CSS names one thro
 `@font-feature-values` rule, which a Numbers document cannot hold.
 
 **An update replaces a choice, not a longhand.** Numbers stores each choice separately,
-figure case apart from figure spacing, so updating to `lining-nums` replaces
+numeral case apart from numeral spacing, so updating to `lining-nums` replaces
 `oldstyle-nums` and keeps `proportional-nums`. Common, rare and historical ligatures are
 separate choices, as the Typography panel's switches are. Clearing a longhand is a removal, as
 decided 18 November: `remove --paragraph-style-property` clears one, and a longhand given

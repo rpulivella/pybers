@@ -143,7 +143,7 @@ class FontVariantValue(StrEnum):
 
     @property
     def group(self) -> str:
-        """Return the choice this value belongs to, such as `figure-case`."""
+        """Return the choice this value belongs to, such as `numeral-case`."""
         return fontVariantGroups.get(self, self.value)
 
 
@@ -179,10 +179,10 @@ fontVariantLonghandNames: tuple[str, ...] = tuple(dict.fromkeys(
 # Each value's choice, a group of mutually exclusive features in CSS and in Numbers.
 # Ordinals share Numbers' vertical position with super and sub, which CSS does not.
 fontVariantGroups: frozendict[FontVariantValue, str] = frozendict({
-    FontVariantValue.LINING_NUMS: "figure-case",
-    FontVariantValue.OLDSTYLE_NUMS: "figure-case",
-    FontVariantValue.PROPORTIONAL_NUMS: "figure-spacing",
-    FontVariantValue.TABULAR_NUMS: "figure-spacing",
+    FontVariantValue.LINING_NUMS: "numeral-case",
+    FontVariantValue.OLDSTYLE_NUMS: "numeral-case",
+    FontVariantValue.PROPORTIONAL_NUMS: "numeral-spacing",
+    FontVariantValue.TABULAR_NUMS: "numeral-spacing",
     FontVariantValue.DIAGONAL_FRACTIONS: "fractions",
     FontVariantValue.STACKED_FRACTIONS: "fractions",
     FontVariantValue.ORDINAL: "position", FontVariantValue.SUPER: "position",

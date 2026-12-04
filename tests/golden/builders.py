@@ -1434,10 +1434,10 @@ paragraphSetCases: tuple[GoldenCase, ...] = (
 )
 
 
-# Text every feature case changes: ft and ffi ligatures, parentheses, figures, a
+# Text every feature case changes: ft and ffi ligatures, parentheses, numerals, a
 # fraction and the minor words Title Case leaves lowercase.
 featureText: str = "loft (office) 0123 1/2 a tale of the sea"
-# The named style the feature golden's cells follow, its figures oldstyle.
+# The named style the feature golden's cells follow, its numerals oldstyle.
 featureStyleName: str = "Fira Features"
 
 
@@ -1458,7 +1458,7 @@ featureCases: tuple[GoldenCase, ...] = tuple(
 
 
 def setFontVariants(document: pybers.Document) -> None:
-    """Give one cell per case a feature or letter case over Fira oldstyle figures."""
+    """Give one cell per case a feature or letter case over Fira oldstyle numerals."""
     typefaces = pybers.openTypefaces(firaSansDirectory)
     document.paragraphStyleAdd(featureStyleName, pybers.ParagraphStyle(
         font=typefaces.font("Fira Sans", weight=400),

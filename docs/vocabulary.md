@@ -85,8 +85,8 @@ Each noun below keeps one meaning across the library, the command line and the d
 | font file | A file holding one or more fonts, `.otf`, `.ttf` or `.ttc` | OpenType's font file and font collection |
 | weight | How heavy a font's strokes are, from 1 to 1000, 400 regular and 700 bold | CSS `font-weight` |
 | slant | Whether a font is upright, italic or oblique | OpenType `slnt` and `ital` axes |
-| feature | An alternative set of glyphs a font carries, such as oldstyle figures or small capitals, named by its CSS `font-variant` keyword | OpenType features, CSS `font-variant` |
-| choice | A group of mutually exclusive features, such as lining and oldstyle figures | A group in Numbers' Typography panel |
+| feature | An alternative set of glyphs a font carries, such as oldstyle numerals or small capitals, named by its CSS `font-variant` keyword | OpenType features, CSS `font-variant` |
+| choice | A group of mutually exclusive features, such as lining and oldstyle numerals | A group in Numbers' Typography panel |
 | initial | A property set explicitly to none, so the text shows the property's default instead of what the text beneath specifies | CSS `initial` |
 | control | The checkbox, slider or other device a person uses to change a cell's value | Numbers' Data Format controls |
 | kind | The sort of value a cell holds, such as number, text or date | Numbers' cell types |
