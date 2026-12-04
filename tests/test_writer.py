@@ -30,6 +30,7 @@ from conftest import (
     allDocuments,
     copyDocument,
     findDocumentPath,
+    goldenDirectory,
     readSharedPackage,
 )
 from pybers._engine import readTableOwnerIds
@@ -488,7 +489,6 @@ def test_writingSomethingNeitherTextNorANumberIsStillRefused(
 
 # ── AC 5: the golden file ────────────────────────────────────────────────────
 
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 
 def test_theGoldenFileHoldsWhatItClaimsTo() -> None:

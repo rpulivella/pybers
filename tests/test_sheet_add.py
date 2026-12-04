@@ -14,7 +14,7 @@ import pytest
 from golden.builders import addSheets
 
 import pybers
-from conftest import findDocumentPath, readArchiveBodies
+from conftest import findDocumentPath, goldenDirectory, readArchiveBodies
 from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSKArchives_pb2 as tsk
 from pybers._generated import TSWPArchives_pb2 as tswp
@@ -23,8 +23,6 @@ from pybers._persistence.index import ArchiveIndex, findRoot
 from pybers.document import Document, SelectionError
 from pybers.errors import WriteError
 from pybers.table import Table
-
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 metadataMember: str = "Index/Metadata.iwa"
 

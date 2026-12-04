@@ -30,11 +30,9 @@ from golden.builders import (
 from test_writer import listArchiveDifferences
 
 import pybers
-from conftest import findDocumentPath
+from conftest import findDocumentPath, goldenDirectory
 from pybers._persistence import readPackage
 from tools.local.lib.golden_expected import buildExpectedValues
-
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 
 def testEveryGoldenHasExactlyOneBuilder() -> None:

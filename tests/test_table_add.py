@@ -19,7 +19,7 @@ import pytest
 from golden.builders import addTables as addGoldenTables
 
 import pybers
-from conftest import findDocumentPath, readArchiveBodies
+from conftest import findDocumentPath, goldenDirectory, readArchiveBodies
 from pybers import CellValueFill, FormulaReferenceRelocation
 from pybers._engine import findCalculationEngine
 from pybers._generated import TSCEArchives_pb2 as tsce
@@ -32,8 +32,6 @@ from pybers._persistence.index import ArchiveIndex
 from pybers.document import Document, SelectionError
 from pybers.errors import WriteError
 from pybers.table import Table
-
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 metadataMember: str = "Index/Metadata.iwa"
 relative = FormulaReferenceRelocation.PRESERVE_RELATIVE_POSITION

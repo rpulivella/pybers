@@ -20,13 +20,11 @@ import pytest
 from golden.builders import relocateTableReferences
 
 import pybers
-from conftest import copyDocument, findDocumentPath
+from conftest import copyDocument, findDocumentPath, goldenDirectory
 from pybers import Table
 from pybers._persistence import readPackage
 from pybers._persistence.difference import listPackageDifferences
 from pybers.formula.nodes import FormulaRange, FormulaReference, Span
-
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 # What `20-formula-shapes` reads as before anything moves, which is also what the
 # retarget below has to leave the last two rows of.

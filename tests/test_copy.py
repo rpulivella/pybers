@@ -16,7 +16,7 @@ import pytest
 from structurefacts import readTableFacts
 
 import pybers
-from conftest import findDocumentPath, readRangeValues
+from conftest import findDocumentPath, goldenDirectory, readRangeValues
 from pybers import CellValueFill, FormulaReferenceRelocation
 from pybers._persistence import readPackage
 from pybers._persistence.difference import listPackageDifferences
@@ -28,7 +28,6 @@ named = FormulaReferenceRelocation.PRESERVE_NAMED_CELL
 # The error cells Numbers recalculates on open: `=I7` and `Table 2::E7` read nothing.
 recalculated: set[tuple[int, int]] = {(9, 7), (10, 7)}
 
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 
 def openTable(name: str) -> tuple[pybers.Document, pybers.Table]:

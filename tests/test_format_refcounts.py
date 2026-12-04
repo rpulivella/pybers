@@ -22,6 +22,7 @@ from conftest import (
     allDocuments,
     copyDocument,
     findDocumentPath,
+    goldenDirectory,
     readSharedPackage,
 )
 from pybers._generated import TNArchives_pb2 as tn
@@ -46,8 +47,6 @@ from pybers.table._refcounts import (
     listRichTextClaims,
     listStringClaims,
 )
-
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 tableInfoTypeId: int = findArchiveTypeId(tst.TableInfoArchive)
 

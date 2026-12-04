@@ -11,12 +11,11 @@ from pathlib import Path
 from golden.builders import addedFunctionFormulas
 
 import pybers
-from conftest import findDocumentPath
+from conftest import findDocumentPath, goldenDirectory
 from pybers._generated import TSSArchives_pb2 as tss
 from pybers._persistence import NumbersPackage, readPackage, writePackage
 from pybers._persistence.types import archiveTypeIds
 
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 goldenName: str = "20-functions-added-in-15-4-by-pybers.numbers"
 measurementStem: str = "69-functions-added-in-15-4"
 

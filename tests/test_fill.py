@@ -19,7 +19,7 @@ from golden.builders import fillCase
 from structurefacts import readTableFacts
 
 import pybers
-from conftest import findDocumentPath
+from conftest import findDocumentPath, goldenDirectory
 from pybers import CellValueFill, FormulaReferenceRelocation
 from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSPMessages_pb2 as tsp
@@ -437,7 +437,6 @@ def testCopyingARecordNamingAnUnidentifiedEntryIsRefused(tmp_path: Path) -> None
     assert not target.exists()
 
 
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 
 
 def testTheFillGoldensHoldWhatTheyClaimTo() -> None:

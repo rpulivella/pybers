@@ -20,14 +20,19 @@ from test_format_refcounts import readDisplayedKind, readFormatLedger, readTable
 from test_writer import listArchiveDifferences, readRecordAt
 
 import pybers
-from conftest import checkFormatChosen, copyDocument, findDocumentPath, findShownFamily
+from conftest import (
+    checkFormatChosen,
+    copyDocument,
+    findDocumentPath,
+    findShownFamily,
+    goldenDirectory,
+)
 from pybers import CellKind
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence import readPackage
 from pybers._persistence.cells import controlSlot, countedFormatSlots, findSlotValue
 from pybers.currency import CurrencyAmount
 
-goldenDirectory: Path = Path(__file__).resolve().parent / "golden"
 baseStem: str = "11-value-types-noformats"
 
 # A cell of every kind a record stores, as the first table of its document holds it.
