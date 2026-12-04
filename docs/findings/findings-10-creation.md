@@ -486,3 +486,13 @@ document's own flags.
 `99-cell-fill-in-a-created-table` holds, or when `99b-created-document-saved-unedited`
 holds any style, stylesheet, theme, preset or network the golden it was saved from does
 not hold identically.
+
+## `pybers-base` draws tabular lining figures by stating no features
+
+`pybers-base` is Avenir Next Regular and sets its features to none, CSS's
+`font-variant: normal`. Avenir Next's default figures are already tabular and lining,
+read with fontTools from Avenir Next 22.0d2e1 on 3 December 2026: every digit is 580
+units wide, and `0`, `3` and `9` reach 726 units and `6` reaches 708, against a cap
+height of 708. Its oldstyle figures are available only through `onum`, and it has no
+`tnum`, `lnum` or `pnum`. No feature could request these figures, and none is needed.
+
