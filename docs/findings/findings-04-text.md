@@ -323,6 +323,60 @@ and refuses to write them.
 
 ---
 
+## Seravek: the typeface every reader holds that draws every figure
+
+A document carries no font, so a style's typeface must already be on the reader's Mac,
+iPad or iPhone. A survey on 4 December 2026, on macOS 27.2.1, read every font file with
+fontTools and shaped figures, case forms, small capitals and ligatures through CoreText.
+Apple's System Fonts page (developer.apple.com/fonts/system-fonts) and its macOS font
+lists (support.apple.com/122869, support.apple.com/127491) give what each platform holds.
+
+**Seravek is a document-support font on macOS and iOS alike.** Apple defines those as
+"available only to documents that already use the font, or to apps that request the font
+by name." CoreText leaves Seravek out of the families it offers every app, and returns it
+when a document names it. Athelas, Iowan Old Style, Marion, Superclarendon and Rockwell
+are the same. SF Pro and New York cannot be named in a document: requesting either
+returns Times New Roman.
+
+**Seravek alone, among the typefaces every reader holds, draws all four figure sets.**
+LP is lining proportional, LT lining tabular, OP oldstyle proportional, OT oldstyle
+tabular, and each cell gives the features that reach it:
+
+```
+typeface         LP        LT        OP          OT          case raises (of 17)  small caps
+Seravek          default   tnum      onum        onum tnum   16, not the en dash  smcp, c2sc
+Avenir Next      none      default   onum        none        0                    smcp, c2sc
+STIX Two Text    pnum      default   onum pnum   onum        0                    smcp, c2sc
+Iowan Old Style  pnum      default   onum        onum tnum   no case              smcp, c2sc
+```
+
+The 17 marks are `( ) [ ] { } - – — « » ‹ › ¡ ¿ @ ·`. Seravek's default figures are
+proportional, 351 to 536 units wide, so a style for columns must state `tnum`, where
+Avenir Next's default is already tabular at 580 units. Seravek holds no `cpsp`, so text in
+capitals gains no spacing from the font. Marion and Hoefler Text label their AAT figure
+selectors against what they draw, so a figure set requested in CSS terms draws the
+opposite in those two.
+
+**Numbers draws Seravek and every feature pybers states for it.** `116-seravek-probe`,
+which pybers wrote and Numbers 15.4 drew on this Mac, as the maintainer observed on
+4 December 2026:
+
+- No missing-font banner, and the Text tab's font menu shows Seravek with all ten faces.
+- `tnum` aligns digits line by line, while a period, a comma or a parenthesis keeps its
+  proportional width, so lines differing in punctuation drift apart in one cell.
+- `liga` joins `fi`, `fl` and `ffi`, and `no-common-ligatures` separates them.
+- All Caps with `case` raises every tested mark but the en dash, plainly even at a small
+  size.
+- `all-small-caps` and `small-caps` draw Seravek's own small capitals, with brackets and
+  figures of small-capital height: figures neither lining nor oldstyle.
+- A text box the maintainer inserted offered Seravek in its font menu, so the menu lists
+  fonts the document already uses. A new Pages document did not list Seravek.
+
+Saving the probe unedited, as `116b-seravek-probe-saved` holds, kept every style naming
+Seravek and every feature it stated. Numbers on iPadOS was not measured.
+
+---
+
 ## Character spacing is `tracking`, and it is a FRACTION
 
 The Character Spacing control in "More Text Options" writes
