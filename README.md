@@ -129,6 +129,14 @@ pybers rename report.numbers "@character-style::Book Title" "Title Italic"
 pybers remove report.numbers "@paragraph-style::Old Body" --replacement Body
 ```
 
+A document `pybers.create` makes offers pybers' own text styles in Seravek, each described under [The styles a created document offers](#the-styles-a-created-document-offers): `pybers-base` for numbers in tables, `pybers-prose` for written text, `pybers-heading` for headings, and the character styles `pybers-all-caps` and `pybers-small-caps`. A style stating numerals its font does not draw as stated is refused, naming the typeface and the combination:
+
+```bash
+pybers set notes.numbers "Sheet 1::Notes::A1" "Quarterly review" --paragraph-style pybers-heading
+pybers set notes.numbers "Sheet 1::Notes::A2" "Revenue rose 12% (see note 3)." --paragraph-style pybers-prose
+pybers show notes.numbers "@paragraph-style::pybers-*"             # what each states
+```
+
 `pybers show` prints each style's dependents, every cell, run of text and style relying on it, and `@font` shows each font the document's styles state, with its dependents, so a person learns where a font is used before replacing it:
 
 ```bash
@@ -624,6 +632,29 @@ for font in document.select("@font"):
     shown = pybers.formatPartDependents(document.dependentsFind(font))
     print(font, [each.text for each in shown])
 ```
+
+### The styles a created document offers
+
+A document `pybers.create` makes offers five text styles, each in Seravek, a typeface every Mac, iPad and iPhone carries although no font menu lists it, so a person reaches it through these styles:
+
+| Style | Kind | For | States |
+| --- | --- | --- | --- |
+| `pybers-base` | paragraph | numbers in tables, and the text of every table pybers creates | lining tabular numerals, so a column of numbers aligns |
+| `pybers-prose` | paragraph | written text, easy to read at length | oldstyle proportional numerals and standard ligatures |
+| `pybers-heading` | paragraph | headings and a table's header cells | lining proportional numerals |
+| `pybers-all-caps` | character | text set in capitals | `text-transform: uppercase`, whose capital forms raise brackets, hyphens and guillemets to capital height |
+| `pybers-small-caps` | character | abbreviations and emphasis in small capitals | `font-variant-caps: all-small-caps`, Seravek's own small capitals |
+
+```python
+document = pybers.create("en_US")
+document.sheets[0].tableAdd("Notes", rows=3, cols=1)
+document.cellSet("Sheet 1::Notes::A1", "Quarterly review", paragraphStyle="pybers-heading")
+document.cellSet("Sheet 1::Notes::A2", "Revenue rose 12% (see note 3).", paragraphStyle="pybers-prose")
+document.paragraphStyleUpdate("pybers-prose", ParagraphStyle(fontSize=12))   # a named style like any other
+document.save("notes.numbers")
+```
+
+Each is an ordinary named style, so the calls above update, rename and remove it. pybers cannot yet apply a character style to part of a cell's text, so select the text in Numbers and choose `pybers-all-caps` or `pybers-small-caps` from its character style menu. A style stating numerals its font does not draw as stated is refused with a `WriteError` naming the typeface and the combination: Avenir Next, for one, draws oldstyle numerals only in proportional widths. pybers reads that from the font's own file on the machine it runs on, and refuses nothing for a font it cannot find there.
 
 ### A cell's paragraph style
 
