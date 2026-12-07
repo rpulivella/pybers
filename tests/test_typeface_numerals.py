@@ -127,6 +127,16 @@ def testProportionalIsUndrawnInAFontWithoutPnum(tmp_path: Path) -> None:
     assert findUndrawn(font, "pnum") == {"pnum"}
 
 
+def testSubstitutionsInExtensionLookupsAreFollowed(tmp_path: Path) -> None:
+    rules = " ".join(f"sub {name} by {name}.osf;" for name in digitNames)
+    font = buildNumeralFont(
+        tmp_path / "probe.ttf", {"osf": proportionalWidths},
+        f"lookup Oldstyle useExtension {{ {rules} }} Oldstyle; "
+        "feature onum { lookup Oldstyle; } onum;",
+    )
+    assert findUndrawn(font, "onum", "tnum") == {"tnum"}
+
+
 def testAFontWithFourSetsDrawsEveryCombination(tmp_path: Path) -> None:
     font = buildComplete(tmp_path / "probe.ttf")
     assert findDrawnStatements(font, "Probe-Regular") == tuple(
@@ -200,6 +210,23 @@ def testUpdatingAPropertyOtherThanFontOrNumeralsChecksNothing() -> None:
         "pybers-base", ParagraphStyle(fontSize=12)
     )
     assert changed.after.properties.fontSize == 12
+
+
+@onMacWithAvenirNext
+def testACharacterStyleUpdateStatingAvenirNextNumeralsItCannotDrawIsRefused() -> None:
+    document = pybers.create("en_US")
+    with pytest.raises(pybers.WriteError, match="'Avenir Next' draws"):
+        document.characterStyleUpdate("pybers-small-caps", pybers.CharacterStyle(
+            font="AvenirNext-Regular", fontVariant=[oldstyle, tabular],
+        ))
+    assert findCharacterFont(document, "pybers-small-caps") is None
+
+
+def findCharacterFont(document: pybers.Document, name: str) -> object:
+    """Return the font a named character style states."""
+    return next(
+        each for each in document.styles.characterStyles if each.name == name
+    ).properties.font
 
 
 def testAFontPybersDoesNotKnowIsRefusedNothing() -> None:

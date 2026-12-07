@@ -18,6 +18,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from enum import StrEnum
+from pathlib import Path
 from typing import Any, override
 
 from pybers.absence import UNDETERMINED
@@ -321,8 +322,6 @@ def checkNumeralsDrawn(style: TextStyleBase, stated: TextStyleBase) -> None:
     if not numerals:
         return
     # Imported here, as reading a font loads fontTools and the selection engine.
-    from pathlib import Path
-
     from pybers.typeface._numerals import findDrawnStatements, findUndrawnNumerals
     from pybers.typeface.typefaces import readKnownTypefaces
 
