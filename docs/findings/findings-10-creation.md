@@ -487,12 +487,14 @@ document's own flags.
 holds any style, stylesheet, theme, preset or network the golden it was saved from does
 not hold identically.
 
-## `pybers-base` draws tabular lining figures by stating no features
+## A created theme's own text styles, each in Seravek
 
-`pybers-base` is Avenir Next Regular and sets its features to none, CSS's
-`font-variant: normal`. Avenir Next's default figures are already tabular and lining,
-read with fontTools from Avenir Next 22.0d2e1 on 3 December 2026: every digit is 580
-units wide, and `0`, `3` and `9` reach 726 units and `6` reaches 708, against a cap
-height of 708. Its oldstyle figures are available only through `onum`, and it has no
-`tnum`, `lnum` or `pnum`. No feature could request these figures, and none is needed.
+`pybers-base` is Seravek Regular stating `lining-nums tabular-nums`. Seravek's own
+numerals are lining and proportional, so numerals in a column align only when `tnum` is
+stated, and `Default` states the same pair beside the font it copies from `pybers-base`.
+`pybers-prose` states `oldstyle-nums proportional-nums common-ligatures` and
+`pybers-heading` states `lining-nums proportional-nums`, each otherwise `pybers-base`'s
+text. The theme offers all three as paragraph presets, and `pybers-all-caps` and
+`pybers-small-caps` as character presets after `None`. findings-04-text.md records why
+Seravek, and what Numbers drew of each style.
 

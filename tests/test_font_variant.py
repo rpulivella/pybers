@@ -107,7 +107,8 @@ def testInitialWritesFeaturesStatedAsNone() -> None:
 def testFeaturesReplaceAStoredNoneOfTheirOwn() -> None:
     archive = tswp.CharacterStylePropertiesArchive(font_features_null=True)
     applyFontVariant(CharacterStyle(fontVariant=[oldstyle]), archive)
-    assert not archive.HasField("font_features_null")
+    assert archive.HasField("font_features_null")
+    assert not archive.font_features_null
 
 
 def testNoFeaturesGivenIsInitial() -> None:
@@ -207,7 +208,7 @@ def testRemovingTheLastValueLeavesFeaturesNotStated() -> None:
 
 
 def createFeaturedCells(tmp_path: Path) -> Path:
-    """Return a saved created table `T` stating oldstyle proportional figures."""
+    """Return a saved created table `T` stating oldstyle proportional numerals."""
     document = pybers.create("en_US")
     document.sheets[0].tableAdd("T", rows=2, cols=2)
     document.cellSet(
@@ -228,7 +229,7 @@ def readCellFeatures(path: Path) -> list[object]:
     ]
 
 
-def testScriptAddsSmallCapitalsKeepingTheFigures(tmp_path: Path) -> None:
+def testScriptAddsSmallCapitalsKeepingTheNumerals(tmp_path: Path) -> None:
     path = createFeaturedCells(tmp_path)
     document = pybers.open(path)
     document.cellParagraphStyleUpdate(
@@ -238,7 +239,7 @@ def testScriptAddsSmallCapitalsKeepingTheFigures(tmp_path: Path) -> None:
     assert readCellFeatures(path) == [(oldstyle, proportional, allSmallCaps)] * 2
 
 
-def testCommandAddsSmallCapitalsKeepingTheFigures(tmp_path: Path) -> None:
+def testCommandAddsSmallCapitalsKeepingTheNumerals(tmp_path: Path) -> None:
     path = createFeaturedCells(tmp_path)
     result = runPybers(
         "update", path, cells, "--paragraph-style", "font-variant-caps: all-small-caps"
@@ -338,12 +339,14 @@ def testHistoricalFormMadeInNumbersReadsAsHistoricalForms() -> None:
     )
 
 
-def testCreatedBaseStatesNoFeaturesInAFontWhoseFiguresAreTabularAndLining() -> None:
+def testCreatedBaseStatesLiningTabularNumeralsInSeravek() -> None:
     base = next(
         each for each in pybers.create("en_US").styles.paragraphStyles
         if each.name == "pybers-base"
     ).properties
-    assert (base.font, base.fontVariant) == ("AvenirNext-Regular", INITIAL)
+    assert (base.font, base.fontVariant) == (
+        "Seravek", (FontVariantValue.LINING_NUMS, FontVariantValue.TABULAR_NUMS),
+    )
 
 
 def testScriptReadsTheFeaturesACellShows() -> None:

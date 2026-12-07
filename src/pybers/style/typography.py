@@ -18,8 +18,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from enum import StrEnum
+from pathlib import Path
 from typing import Any, override
 
+from pybers.absence import UNDETERMINED
+from pybers.addressing.text import quoteReferenceText
 from pybers.color.colors import Color
 from pybers.errors import (
     PybersError,
@@ -143,7 +146,7 @@ class FontVariantValue(StrEnum):
 
     @property
     def group(self) -> str:
-        """Return the choice this value belongs to, such as `figure-case`."""
+        """Return the choice this value belongs to, such as `numeral-case`."""
         return fontVariantGroups.get(self, self.value)
 
 
@@ -179,10 +182,10 @@ fontVariantLonghandNames: tuple[str, ...] = tuple(dict.fromkeys(
 # Each value's choice, a group of mutually exclusive features in CSS and in Numbers.
 # Ordinals share Numbers' vertical position with super and sub, which CSS does not.
 fontVariantGroups: frozendict[FontVariantValue, str] = frozendict({
-    FontVariantValue.LINING_NUMS: "figure-case",
-    FontVariantValue.OLDSTYLE_NUMS: "figure-case",
-    FontVariantValue.PROPORTIONAL_NUMS: "figure-spacing",
-    FontVariantValue.TABULAR_NUMS: "figure-spacing",
+    FontVariantValue.LINING_NUMS: "numeral-case",
+    FontVariantValue.OLDSTYLE_NUMS: "numeral-case",
+    FontVariantValue.PROPORTIONAL_NUMS: "numeral-spacing",
+    FontVariantValue.TABULAR_NUMS: "numeral-spacing",
     FontVariantValue.DIAGONAL_FRACTIONS: "fractions",
     FontVariantValue.STACKED_FRACTIONS: "fractions",
     FontVariantValue.ORDINAL: "position", FontVariantValue.SUPER: "position",
@@ -295,6 +298,53 @@ type TextStyleFont = str | TypefaceFont
 
 class TextStyleError(PybersError, ValueError):
     """A style's text or properties state something its kind of style cannot."""
+
+
+# The OpenType tag each numeral keyword requests, the one map from one to the other.
+numeralTags: frozendict[FontVariantValue, str] = frozendict({
+    FontVariantValue.LINING_NUMS: "lnum", FontVariantValue.OLDSTYLE_NUMS: "onum",
+    FontVariantValue.PROPORTIONAL_NUMS: "pnum", FontVariantValue.TABULAR_NUMS: "tnum",
+})
+
+
+def checkNumeralsDrawn(style: TextStyleBase, stated: TextStyleBase) -> None:
+    """Refuse numerals `style` shows that its font does not draw as stated.
+
+    The one place this is decided, from the font's own file on this machine, and only
+    when `stated`, what a call gives, sets a font or features. A font pybers cannot
+    find or read, or whose numerals it cannot decide, passes.
+    """
+    if stated.font is None and stated.fontVariant is None:
+        return
+    if not isinstance(style.font, str) or not isinstance(style.fontVariant, tuple):
+        return
+    numerals = [each for each in style.fontVariant if each in numeralTags]
+    if not numerals:
+        return
+    # Imported here, as reading a font loads fontTools and the selection engine.
+    from pybers.typeface._numerals import findDrawnStatements, findUndrawnNumerals
+    from pybers.typeface.typefaces import readKnownTypefaces
+
+    known = readKnownTypefaces().font(postScriptName=style.font)
+    if known is None:
+        return
+    file = Path(known.file)
+    undrawn = findUndrawnNumerals(
+        file, known.postScriptName, frozenset(numeralTags[each] for each in numerals)
+    )
+    if undrawn is UNDETERMINED or not undrawn:
+        return
+    drawn = findDrawnStatements(file, known.postScriptName)
+    # The map's order writes case before spacing, as CSS does.
+    choices = [] if drawn is UNDETERMINED else [
+        " ".join(value for value, tag in numeralTags.items() if tag in drawnTags)
+        for drawnTags in drawn
+    ]
+    raise composeChoiceRefusal(
+        WriteError, " ".join(each.value for each in numerals),
+        f"a numeral combination the typeface {quoteReferenceText(known.typeface)} "
+        "draws", choices, nothingWritten,
+    )
 
 
 def checkExplicitNone(style: TextStyleBase | None) -> None:
@@ -699,6 +749,10 @@ def countStatedProperties(style: TextStyleBase) -> int:
     # Title Case writes two fields, and a ligature value Use Default beside its pairs,
     # and Numbers counts each field (113b, 112b).
     named += style.textTransform is TextTransform.TITLE_CASE
+    # All Caps writes its capital forms, a feature list of its own (116b).
+    named += (
+        style.textTransform is TextTransform.UPPERCASE and style.fontVariant is None
+    )
     named += isinstance(style.fontVariant, tuple) and any(
         isinstance(each, FontVariantValue)
         and each.group in ligaturesMenuGroups for each in style.fontVariant
@@ -801,7 +855,7 @@ __all__ = [
     "TextLineHeightMode", "TextStyleBase", "TextTransform", "TextStyleError",
     "TypefaceWeight",
     "boldWeight", "checkAppliedFollows", "checkFontVariant", "checkExplicitNone",
-    "findFontVariantConflict",
+    "findFontVariantConflict", "checkNumeralsDrawn", "numeralTags",
     "countStatedProperties",
     "findAppliedNamed", "findStyleNamed", "findFontFlags",
     "findTextOverrides", "removeTextStyleProperty", "updateFontVariant",

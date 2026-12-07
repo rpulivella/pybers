@@ -128,7 +128,7 @@ def readCellPairs(path: Path, reference: str) -> list[tuple[int, int]]:
 
 
 def createOldstyleCells(tmp_path: Path) -> Path:
-    """Return a saved created table `T` following a style with oldstyle figures."""
+    """Return a saved created table `T` following a style with oldstyle numerals."""
     document = pybers.create("en_US")
     document.sheets[0].tableAdd("T", rows=2, cols=2)
     document.paragraphStyleAdd(
@@ -139,7 +139,7 @@ def createOldstyleCells(tmp_path: Path) -> Path:
     return tmp_path / "caps.numbers"
 
 
-def testScriptSetsUppercaseKeepingTheNamedStylesFigures(tmp_path: Path) -> None:
+def testScriptSetsUppercaseKeepingTheNamedStylesNumerals(tmp_path: Path) -> None:
     path = createOldstyleCells(tmp_path)
     document = pybers.open(path)
     document.cellParagraphStyleUpdate(
@@ -150,7 +150,7 @@ def testScriptSetsUppercaseKeepingTheNamedStylesFigures(tmp_path: Path) -> None:
     assert applied == ParagraphStyleApplied(
         "Lorem", ParagraphStyle(textTransform=TextTransform.UPPERCASE)
     )
-    assert readCellPairs(path, "A1") == [(21, 0), *caseForms]
+    assert readCellPairs(path, "A1") == [(6, 0), (21, 0), *caseForms]
 
 
 def testCommandSetsUppercase(tmp_path: Path) -> None:

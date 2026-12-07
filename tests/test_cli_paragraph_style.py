@@ -68,7 +68,8 @@ def testSetNamingNoStyleTheDocumentHoldsWritesNothing(tmp_path: Path) -> None:
     assert result.exit_code == 1
     assert result.stderr == (
         "pybers set: 'Ipsum' is not a named paragraph style. The choices are "
-        "Default, pybers-base and Lorem. Nothing was written.\n"
+        "Default, pybers-base, pybers-prose, pybers-heading and Lorem. Nothing was "
+        "written.\n"
     )
     assert path.read_bytes() == before
 

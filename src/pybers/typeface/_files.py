@@ -184,17 +184,20 @@ def readFonts(
     return [base, *readInstanceFonts(ttFont, base, source, path)]
 
 
+def openFontFile(path: Path) -> TTFont | TTCollection:
+    """Return a font file opened lazily, as a collection when its first tag says so."""
+    with path.open("rb") as stream:
+        isCollection = stream.read(len(collectionTag)) == collectionTag
+    return TTCollection(path, lazy=True) if isCollection else TTFont(path, lazy=True)
+
+
 def readFileFonts(path: Path, source: TypefaceSource) -> tuple[TypefaceFont, ...]:
     """Return every font a font file offers, each PostScript name once, in file order.
 
     A file that is not a font, or one fontTools cannot parse, is refused naming it.
     """
     try:
-        with path.open("rb") as stream:
-            isCollection = stream.read(len(collectionTag)) == collectionTag
-        opened = (
-            TTCollection(path, lazy=True) if isCollection else TTFont(path, lazy=True)
-        )
+        opened = openFontFile(path)
         found: dict[str, TypefaceFont] = {}
         with opened:
             ttFonts = opened.fonts if isinstance(opened, TTCollection) else [opened]
@@ -215,4 +218,4 @@ def readFileFonts(path: Path, source: TypefaceSource) -> tuple[TypefaceFont, ...
     return tuple(found.values())
 
 
-__all__ = ["TypefaceError", "readFileFonts", "unreadableCause"]
+__all__ = ["TypefaceError", "openFontFile", "readFileFonts", "unreadableCause"]

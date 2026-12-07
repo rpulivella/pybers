@@ -96,6 +96,7 @@ from pybers.style.typography import (
     TypefaceWeight,
     checkAppliedFollows,
     checkExplicitNone,
+    checkNumeralsDrawn,
     countStatedProperties,
     findAppliedNamed,
     findStyleNamed,
@@ -657,6 +658,16 @@ class Document:
                     "through its rich text rather than through the cell",
                     notDone=nothingWritten,
                 ))
+            if paragraphStyleCompose is not UNCHANGED:
+                applied = paragraphStyleCompose(
+                    None if cell is None else cell.paragraphStyle,
+                    table._paragraphStyleInherited(address),
+                )
+                if applied is not None and applied.variation is not None:
+                    checkNumeralsDrawn(resolveParagraphStyle(
+                        findAppliedNamed(self.styles, applied).properties,
+                        applied.variation,
+                    ), applied.variation)
             writing.append((table, address, asked))
         changes: list[CellChange] = []
         for table, address, asked in writing:
@@ -946,6 +957,7 @@ class Document:
         refuseStyleName(name, [each.name for each in held], "paragraph")
         _, base = findStyleNamed(held, source, "paragraph")
         merged = updateTextStyle(base.properties, properties)
+        checkNumeralsDrawn(merged, properties)
         named = ParagraphStyleNamed(name, merged, True, _overrideCount=(
             base._overrideCount + countAddedProperties(base.properties, merged)
         ))
@@ -969,6 +981,7 @@ class Document:
         properties = self._fontBoldConfirm(properties)
         held = self.styles.characterStyles
         refuseStyleName(name, [each.name for each in held], "character")
+        checkNumeralsDrawn(properties, properties)
         named = CharacterStyleNamed(
             name, properties, True, _overrideCount=countStatedProperties(properties)
         )
@@ -993,6 +1006,7 @@ class Document:
         held = self.styles.paragraphStyles
         position, before = findStyleNamed(held, name, "paragraph")
         merged = updateTextStyle(before.properties, properties)
+        checkNumeralsDrawn(merged, properties)
         after = replace(before, properties=merged, _overrideCount=(
             before._overrideCount + countAddedProperties(before.properties, merged)
         ))
@@ -1019,6 +1033,7 @@ class Document:
         held = self.styles.characterStyles
         position, before = findStyleNamed(held, name, "character")
         merged = updateTextStyle(before.properties, properties)
+        checkNumeralsDrawn(merged, properties)
         after = replace(before, properties=merged, _overrideCount=(
             before._overrideCount + countAddedProperties(before.properties, merged)
         ))

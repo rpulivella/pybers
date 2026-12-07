@@ -119,7 +119,9 @@ def testRenameToANameTheKindHoldsIsRefused(tmp_path: Path) -> None:
 
 
 def testEditingAStyleTheDocumentLacksIsRefusedListingThem() -> None:
-    with pytest.raises(pybers.WriteError, match="choices are Default and pybers-base"):
+    with pytest.raises(pybers.WriteError, match=(
+        "choices are Default, pybers-base, pybers-prose and pybers-heading"
+    )):
         pybers.create("en_US").paragraphStyleUpdate("Body", ParagraphStyle(fontSize=9))
 
 

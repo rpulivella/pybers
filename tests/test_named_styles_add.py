@@ -80,8 +80,8 @@ def testCreatedParagraphStyleReadsBackWithWhatItStatesAndWhatItCopied(
     tmp_path: Path,
 ) -> None:
     styles = pybers.open(createSaved(tmp_path)).styles.paragraphStyles
-    base, created = styles[1].properties, styles[2].properties
-    assert (styles[2].name, styles[2].listed) == ("Heading Fira", True)
+    base, created = styles[1].properties, styles[-1].properties
+    assert (styles[-1].name, styles[-1].listed) == ("Heading Fira", True)
     assert (created.font, created.fontSize, created.textAlign) == (
         "FiraSans-SemiBold", Decimal(18), TextAlign.CENTER,
     )
@@ -90,13 +90,15 @@ def testCreatedParagraphStyleReadsBackWithWhatItStatesAndWhatItCopied(
 
 def testCreatedParagraphStyleIsKeyedAndListedAsNumbersListsOne(tmp_path: Path) -> None:
     path = createSaved(tmp_path)
-    assert readStylesheetKeys(path)["text-1-paragraphstyle"] == "Heading Fira"
-    assert readPresetNames(path)[0] == ["pybers-base", "Heading Fira"]
+    assert readStylesheetKeys(path)["text-3-paragraphstyle"] == "Heading Fira"
+    assert readPresetNames(path)[0] == [
+        "pybers-base", "pybers-prose", "pybers-heading", "Heading Fira",
+    ]
 
 
 def testCreatedParagraphStyleKeepsTheCountItCopied(tmp_path: Path) -> None:
     styles = pybers.open(createSaved(tmp_path)).styles.paragraphStyles
-    assert styles[2]._overrideCount == styles[1]._overrideCount == 57
+    assert styles[-1]._overrideCount == styles[1]._overrideCount == 57
 
 
 def testCreatedThemeListsNoneFirstAndKeysLink(tmp_path: Path) -> None:
@@ -105,7 +107,9 @@ def testCreatedThemeListsNoneFirstAndKeysLink(tmp_path: Path) -> None:
     assert (keys["character-style-null"], keys["character-style-hyperlink"]) == (
         "None", "Link",
     )
-    assert readPresetNames(path)[1] == ["None", "Book Title"]
+    assert readPresetNames(path)[1] == [
+        "None", "Book Title", "pybers-all-caps", "pybers-small-caps",
+    ]
 
 
 def testFirstCharacterStyleBringsNoneAndLinkWhereTheDocumentLacksThem(
@@ -124,7 +128,7 @@ def testFirstCharacterStyleBringsNoneAndLinkWhereTheDocumentLacksThem(
 
 def testCreatedCharacterStyleStatesOnlyWhatItWasGiven(tmp_path: Path) -> None:
     characters = pybers.open(createSaved(tmp_path)).styles.characterStyles
-    assert (characters[2].properties, characters[2]._overrideCount) == (bookTitle, 1)
+    assert (characters[-1].properties, characters[-1]._overrideCount) == (bookTitle, 1)
 
 
 def testCharacterStyleIsListedAfterTheFirstAsNumbersPlacesIt(tmp_path: Path) -> None:
@@ -151,7 +155,9 @@ def testSavingAgainCreatesNothingTwice(tmp_path: Path) -> None:
     document.save(tmp_path / "styles.numbers")
     names = [each.name for each in pybers.open(tmp_path / "styles.numbers")
              .styles.characterStyles]
-    assert names == ["None", "Link", "Book Title"]
+    assert names == [
+        "None", "Link", "pybers-all-caps", "pybers-small-caps", "Book Title",
+    ]
 
 
 def testNameTheKindHoldsIsRefusedAndNothingChanges() -> None:
@@ -169,7 +175,9 @@ def testNameOfTheOtherKindIsFree() -> None:
 
 
 def testCopyingFromAStyleTheDocumentLacksIsRefusedListingThem() -> None:
-    with pytest.raises(pybers.WriteError, match="choices are Default and pybers-base"):
+    with pytest.raises(pybers.WriteError, match=(
+        "choices are Default, pybers-base, pybers-prose and pybers-heading"
+    )):
         pybers.create("en_US").paragraphStyleAdd("H", heading, source="Body")
 
 

@@ -15,12 +15,11 @@ and removes them, and keys and lists a new one the way Numbers does
 Private. The archive half of the style feature.
 """
 
-import functools
 import json
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, Literal, overload
+from typing import Any, Literal, overload
 
 from google.protobuf import text_format
 from google.protobuf.message import Message
@@ -90,9 +89,6 @@ from pybers.style.typography import (
     ligaturesMenuGroups,
 )
 from pybers.typeface.fonts import TypefaceSlant
-
-if TYPE_CHECKING:
-    from pybers.typeface.typefaces import Typefaces
 
 # A variation's identity in its table's pool: its parent and its serialized properties.
 type CellStyleKey = tuple[int, bytes]
@@ -434,7 +430,7 @@ def applyPooledStyle(
     return applySlotValue(raw, slot, pool.keyFor(key, previous))
 
 
-# The key of a person's paragraph style, numbered apart from the theme's.
+# The key of a named paragraph style pybers creates, its theme's or a person's.
 paragraphStyleKey: str = "text-{}-paragraphstyle"
 # The two character styles every Numbers document keys, added with the first one a
 # person makes in a document holding none, as 106b-created-character-style-added shows.
@@ -487,14 +483,6 @@ def buildStyleIdentifierFinder(index: ArchiveIndex) -> StyleIdentifierFinder:
     return findIdentifier
 
 
-@functools.cache
-def readKnownTypefaces() -> Typefaces:
-    """Return the typefaces pybers knows, read once, to resolve a bare font name."""
-    from pybers.typeface.typefaces import openTypefaces
-
-    return openTypefaces()
-
-
 def resolveStyleFont[StyleT: (CharacterStyle, ParagraphStyle)](style: StyleT) -> StyleT:
     """Return a style whose bare font name gains both flags, or the style unchanged.
 
@@ -506,6 +494,9 @@ def resolveStyleFont[StyleT: (CharacterStyle, ParagraphStyle)](style: StyleT) ->
         style.fontWeight is not None and style.fontSlant is not None
     ):
         return style
+    # Imported here, as the typefaces load the selection engine.
+    from pybers.typeface.typefaces import readKnownTypefaces
+
     known = readKnownTypefaces().font(postScriptName=style.font)
     if known is None:
         return style
@@ -601,7 +592,7 @@ def applyCaseFeatures(
     """
     if style.fontVariant is None and inherited is not None:
         archive.font_features.extend(inherited.font_features)
-    archive.ClearField("font_features_null")
+    archive.font_features_null = False
     held = {
         (each.feature_type, each.feature_selector) for each in archive.font_features
     }
@@ -617,8 +608,8 @@ def applyFontVariant(
 ) -> None:
     """Write a style's features as the pairs Numbers stores, or as set to none.
 
-    A value and `font_features_null` contradict each other (findings-04-text.md), so
-    writing one clears the other.
+    Numbers writes `font_features_null` false beside a value and true alone
+    (findings-04-text.md), so writing one sets the flag to match.
     """
     if style.fontVariant is None:
         return
@@ -626,7 +617,7 @@ def applyFontVariant(
     if style.fontVariant is INITIAL:
         archive.font_features_null = True
         return
-    archive.ClearField("font_features_null")
+    archive.font_features_null = False
     if any(
         isinstance(each, FontVariantValue) and each.group in ligaturesMenuGroups
         for each in style.fontVariant
@@ -643,6 +634,14 @@ def applyFontVariant(
             archive.font_features.add(
                 feature_type=featureType, feature_selector=featureSelector
             )
+
+
+def findFreeParagraphStyleKey(keys: set[str]) -> str:
+    """Return the lowest-numbered paragraph style key a stylesheet does not hold."""
+    return next(
+        paragraphStyleKey.format(number) for number in range(len(keys) + 1)
+        if paragraphStyleKey.format(number) not in keys
+    )
 
 
 def composeParagraphStyleArchive(
@@ -858,10 +857,7 @@ def writeNamedStyles(
     for position, named in enumerate(paragraphs):
         if named._identifier is not None:
             continue
-        key = next(
-            paragraphStyleKey.format(number) for number in range(len(keys) + 1)
-            if paragraphStyleKey.format(number) not in keys
-        )
+        key = findFreeParagraphStyleKey(keys)
         keys.add(key)
         identifier = registry.identifierAllocate()
         created.append((identifier, composeParagraphStyleArchive(
