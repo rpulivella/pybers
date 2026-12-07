@@ -750,6 +750,10 @@ def countStatedProperties(style: TextStyleBase) -> int:
     # Title Case writes two fields, and a ligature value Use Default beside its pairs,
     # and Numbers counts each field (113b, 112b).
     named += style.textTransform is TextTransform.TITLE_CASE
+    # All Caps writes its capital forms, a feature list of its own (116b).
+    named += (
+        style.textTransform is TextTransform.UPPERCASE and style.fontVariant is None
+    )
     named += isinstance(style.fontVariant, tuple) and any(
         isinstance(each, FontVariantValue)
         and each.group in ligaturesMenuGroups for each in style.fontVariant

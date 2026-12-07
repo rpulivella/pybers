@@ -1270,7 +1270,7 @@ fillBlue: str = (
 
 namedStyleFlags: tuple[CharacterStyleCase, ...] = (
     ("Strong", pybers.parseCharacterStyle("font-weight: bold"), "font-weight: bold",
-     "the typeface's own Bold, Avenir Next Bold on this table's text"),
+     "the typeface's own Bold, Seravek Bold on this table's text"),
     ("No Shadow", pybers.CharacterStyle(
         archiveFields=frozendict({"shadow_null": "shadow_null: true"})
     ), "shadow_null: true", "no shadow, canceling any shadow the text beneath "
@@ -1475,6 +1475,25 @@ def setFontVariants(document: pybers.Document) -> None:
     )
 
 
+# Numerals in both widths, parentheses and brackets beside capitals, and ligatures,
+# so each created style and each character style applied over it shows.
+createdStyleText: str = "Office (Lorem) [IPSUM] 0123456789 1111 fjord — Dolor"
+# Each paragraph style a created theme offers, one per column.
+createdStyleCases: tuple[GoldenCase, ...] = tuple(
+    composeParagraphCase(shown, text=createdStyleText)
+    for shown in ("pybers-base", "pybers-prose", "pybers-heading")
+)
+
+
+def setCreatedStyles(document: pybers.Document) -> None:
+    """Give one cell per case a paragraph style the created theme offers."""
+    buildCaseTable(document, "Created", createdStyleCases)
+    # The case text wraps, so each style shows across a narrow column.
+    document.cellStyleUpdate(
+        f"::Created::A1:{pybers.toColumnLetter(len(createdStyleCases))}1",
+        pybers.CellStyle(textWrap=pybers.CellStyleTextWrap.WRAP),
+    )
+
 def setCellParagraphStyles(document: pybers.Document) -> None:
     """Give one cell per case its paragraph style, its text form labeled beneath."""
     addLoremStyle(document)
@@ -1619,6 +1638,8 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-cell-paragraph-styles-set-by-pybers", None,
                   setCellParagraphStyles, labeled=True),
     GoldenBuilder("00-created-font-variants-set-by-pybers", None, setFontVariants,
+                  labeled=True),
+    GoldenBuilder("00-created-text-styles-set-by-pybers", None, setCreatedStyles,
                   labeled=True),
     GoldenBuilder("00-created-cell-paragraph-styles-updated-by-pybers", None,
                   updateCellParagraphStyles, labeled=True),

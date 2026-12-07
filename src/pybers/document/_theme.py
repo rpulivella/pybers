@@ -38,17 +38,26 @@ from ..color._archive import composeColor
 from ..color.colors import Color, ColorSpace
 from ..style._read import readCharacterStyle, readParagraphStyle
 from ..style._write import (
+    applyFontVariant,
+    applyTextStyle,
     composeCellProperties,
     composeCellStyleArchive,
+    composeCharacterStyleArchive,
     composeNumbersCharacterStyles,
 )
 from ..style.cells import createdCellStyle
 from ..style.typography import (
+    CharacterStyle,
     CharacterStyleNamed,
     DocumentStyles,
+    FontVariantValue,
+    ParagraphStyle,
     ParagraphStyleNamed,
+    TextTransform,
+    countStatedProperties,
 )
 from ..table._reset import (
+    baseNumerals,
     baseStyleName,
     composeBaseStyle,
     composeResetText,
@@ -65,12 +74,31 @@ listStyleKey: str = "text-0-liststyle-None"
 sheetStyleKey: str = "sheet-0-sheetStyle"
 dropCapStyleKey: str = "drop-cap-style-default"
 defaultParagraphKey: str = "paragraph-style-default"
-# What `Default` states as `pybers-base` does: font, size, color, spacing and indents.
+# What `Default` states as `pybers-base` does: font, size, color, spacing and indents,
+# beside its numerals.
 defaultCharacterFields: tuple[str, ...] = (
     "font_name", "font_size", "font_color", "tsd_fill",
 )
 defaultParagraphFields: tuple[str, ...] = (
     "line_spacing", "first_line_indent", "left_indent", "right_indent",
+)
+
+# The paragraph styles a created theme offers beside `pybers-base`, each its text with
+# these features in place of its numerals, and the character styles it offers.
+createdParagraphStyles: tuple[tuple[str, tuple[FontVariantValue, ...]], ...] = (
+    ("pybers-prose", (
+        FontVariantValue.OLDSTYLE_NUMS, FontVariantValue.PROPORTIONAL_NUMS,
+        FontVariantValue.COMMON_LIGATURES,
+    )),
+    ("pybers-heading", (
+        FontVariantValue.LINING_NUMS, FontVariantValue.PROPORTIONAL_NUMS,
+    )),
+)
+createdCharacterStyles: tuple[tuple[str, CharacterStyle], ...] = (
+    ("pybers-all-caps", CharacterStyle(textTransform=TextTransform.UPPERCASE)),
+    ("pybers-small-caps", CharacterStyle(
+        fontVariant=[FontVariantValue.ALL_SMALL_CAPS]
+    )),
 )
 
 # The lengths of the chart preset's lists in Numbers' Blank theme, kept in case a chart
@@ -177,6 +205,9 @@ def composeKeyedStyle(
                     getattr(stated, name).CopyFrom(value)
                 else:
                     setattr(stated, name, value)
+        applyFontVariant(
+            ParagraphStyle(fontVariant=baseNumerals), paragraph.char_properties
+        )
 
     references = cast(tuple[tuple[tuple[str, ...], str], ...], entry["references"])
     for path, target in references:
@@ -185,6 +216,32 @@ def composeKeyedStyle(
             holder = getattr(holder, name)
         holder.identifier = styleIds.get(target, baseStyle)
     return style
+
+
+def composeCreatedParagraphStyles(
+    stylesheet: int, listStyle: int
+) -> list[tswp.ParagraphStyleArchive]:
+    """Return the created theme's paragraph styles after `pybers-base`, each keyed."""
+    styles: list[tswp.ParagraphStyleArchive] = []
+    for number, (name, fontVariant) in enumerate(createdParagraphStyles, start=1):
+        style = composeBaseStyle(namedStyleKey.format(number), stylesheet, listStyle)
+        style.super.name = name
+        applyFontVariant(ParagraphStyle(fontVariant=fontVariant), style.char_properties)
+        styles.append(style)
+    return styles
+
+
+def composeCreatedCharacterStyles(stylesheet: int) -> list[tswp.CharacterStyleArchive]:
+    """Return the created theme's character styles after `None`, as a person's are."""
+    styles: list[tswp.CharacterStyleArchive] = []
+    for name, properties in createdCharacterStyles:
+        style = composeCharacterStyleArchive(
+            name, countStatedProperties(properties), stylesheet
+        )
+        # These state no archive field, so no style is ever looked up.
+        applyTextStyle(properties, style.char_properties, lambda kind, key: None)
+        styles.append(style)
+    return styles
 
 
 def composeChartText(stylesheet: int, listStyle: int) -> tswp.ParagraphStyleArchive:
@@ -285,6 +342,11 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
         "base",
         composeBaseStyle(namedStyleKey.format(0), stylesheet, composed.listStyle),
     )
+    paragraphs = [composed.baseStyle] + [
+        styleAdd(f"paragraph{number}", style) for number, style in enumerate(
+            composeCreatedParagraphStyles(stylesheet, composed.listStyle), start=1
+        )
+    ]
     composed.styles += [
         (styleIds[key],
          composeKeyedStyle(key, stylesheet, styleIds, composed.baseStyle))
@@ -295,6 +357,10 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
     (noneKey, none), (linkKey, link) = composeNumbersCharacterStyles(stylesheet)
     styleIds[noneKey] = styleAdd("character", none)
     styleIds[linkKey] = styleAdd("characterLink", link)
+    characters = [styleIds[noneKey]] + [
+        styleAdd(f"character{number}", style)
+        for number, style in enumerate(composeCreatedCharacterStyles(stylesheet), 1)
+    ]
     for name, styleClass in (
         ("line", tswp.ShapeStyleArchive),
         ("shape", tswp.ShapeStyleArchive),
@@ -327,11 +393,15 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
     for identifier, _ in sorted(composed.styles, key=lambda each: each[0]):
         sheet.styles.add(identifier=identifier)
     styleIds |= {drawingLineStyle: styleIds["drawingLine"],
-                 svgImportStyle: styleIds["svgImport"],
-                 namedStyleKey.format(0): composed.baseStyle}
+                 svgImportStyle: styleIds["svgImport"]}
+    styleIds |= {
+        namedStyleKey.format(number): identifier
+        for number, identifier in enumerate(paragraphs)
+    }
+    paragraphKeys = [namedStyleKey.format(each) for each in range(len(paragraphs))]
     maps = {key: "identifier_to_style_map"
-            for key in (drawingLineStyle, svgImportStyle, namedStyleKey.format(0),
-                        noneKey, linkKey)}
+            for key in (drawingLineStyle, svgImportStyle, noneKey, linkKey,
+                        *paragraphKeys)}
     maps |= {key: cast(str, entry["map"])
              for key, entry in keyedStyles.items() if entry["map"] is not None}
     for key in sorted(maps):
@@ -377,8 +447,10 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
         presets.add(identifier=styleIds[name])
     text = theme.super.Extensions[tswp.ThemePresetsArchive.extension]
     text.list_style_presets.add(identifier=composed.listStyle)
-    text.character_style_presets.add(identifier=styleIds["character"])
-    text.paragraph_style_presets.add(identifier=composed.baseStyle)
+    for identifier in characters:
+        text.character_style_presets.add(identifier=identifier)
+    for identifier in paragraphs:
+        text.paragraph_style_presets.add(identifier=identifier)
     text.dropcap_style_presets.add(identifier=styleIds[dropCapStyleKey])
     theme.super.Extensions[tsch.ChartPresetsArchive.extension].chart_presets.add(
         identifier=chartPreset
@@ -397,9 +469,8 @@ def readCreatedStyles() -> DocumentStyles:
     """Return the named styles a created document's theme holds, as `open` reads them.
 
     They are composed apart from the theme, whose chart preset draws a UUID and
-    would shift every UUID drawn after it. `pybers-base` is the only paragraph
-    preset, so Numbers lists it and not `Default`. `None` is the only character
-    preset, so Numbers lists it and not `Link`.
+    would shift every UUID drawn after it. Only pybers' own styles and `None` are
+    presets, so Numbers lists them and not `Default` or `Link`.
     """
     listStyle = cast(tswp.ListStyleArchive, composeKeyedStyle(listStyleKey, 0, {}, 0))
     listId, baseId = 1, 2
@@ -415,6 +486,7 @@ def readCreatedStyles() -> DocumentStyles:
             )
             for archive, listed in (
                 (cast(tswp.ParagraphStyleArchive, default), False), (base, True),
+                *((each, True) for each in composeCreatedParagraphStyles(0, listId)),
             )
         ),
         characterStyles=tuple(
@@ -422,7 +494,10 @@ def readCreatedStyles() -> DocumentStyles:
                 each.super.name, readCharacterStyle(each, names.get), listed,
                 _overrideCount=each.override_count,
             )
-            for each, listed in ((none, True), (link, False))
+            for each, listed in (
+                (none, True), (link, False),
+                *((each, True) for each in composeCreatedCharacterStyles(0)),
+            )
         ),
     )
 

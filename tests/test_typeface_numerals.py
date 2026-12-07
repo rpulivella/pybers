@@ -187,8 +187,9 @@ def testAVariationAvenirNextCannotDrawLeavesTheCellUnwritten() -> None:
     document = pybers.create("en_US")
     document.sheets[0].tableAdd("T", rows=2, cols=2)
     with pytest.raises(pybers.WriteError):
-        document.cellSet("Sheet 1::T::A1", "0123456789",
-                         paragraphStyle=ParagraphStyle(fontVariant=[proportional]))
+        document.cellSet("Sheet 1::T::A1", "0123456789", paragraphStyle=ParagraphStyle(
+            font="AvenirNext-Regular", fontVariant=[proportional],
+        ))
     assert document.sheets[0].table("T").cell("A1").value is None
 
 

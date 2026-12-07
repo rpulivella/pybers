@@ -27,8 +27,14 @@ from .._persistence.types import findArchiveTypeId, readArchiveTypeId
 from ..color._archive import composeColor
 from ..color.colors import Color
 from ..errors import WriteError, composeRefusal, nothingWritten
-from ..style._write import addStyles, composeCellProperties, composeCellStyleArchive
+from ..style._write import (
+    addStyles,
+    applyFontVariant,
+    composeCellProperties,
+    composeCellStyleArchive,
+)
 from ..style.cells import resetCellStyle
+from ..style.typography import FontVariantValue, ParagraphStyle
 from ._tablestyle import composeTableStyleVariation, readThemeTableStyle
 from .tablestyle import applyTableReset, resetParagraphStyleName
 
@@ -36,6 +42,10 @@ baseStyleName: str = resetParagraphStyleName
 namedStyleKey: str = "text-{}-paragraphstyle"
 
 baseStyleOverrides: int = 57
+# Seravek's own numerals are proportional, and numerals in a column must align.
+baseNumerals: tuple[FontVariantValue, ...] = (
+    FontVariantValue.LINING_NUMS, FontVariantValue.TABULAR_NUMS,
+)
 
 character = tswp.CharacterStylePropertiesArchive
 paragraph = tswp.ParagraphStylePropertiesArchive
@@ -130,7 +140,7 @@ def composeBaseStyle(
 
 
 def composeResetText(stylesheet: int, listStyle: int) -> tswp.ParagraphStyleArchive:
-    """Return the reset's text, unnamed: Avenir Next 11 pt on exact 15.5 pt lines.
+    """Return the reset's text, unnamed: Seravek 11 pt on exact 15.5 pt lines.
 
     Numbers resolves every property of a named root style, so all 57 are stated, as
     `53-paragraph-style-named` holds them. See docs/decisions.md.
@@ -141,7 +151,7 @@ def composeResetText(stylesheet: int, listStyle: int) -> tswp.ParagraphStyleArch
     chars.bold = False
     chars.italic = False
     chars.font_size = 11.0
-    chars.font_name = "AvenirNext-Regular"
+    chars.font_name = "Seravek"
     chars.font_color.CopyFrom(composeColor(Color.black))
     chars.language_null = True
     chars.superscript = character.kNoScript
@@ -160,7 +170,6 @@ def composeResetText(stylesheet: int, listStyle: int) -> tswp.ParagraphStyleArch
     chars.underline_width = 1.0
     chars.word_strikethru = False
     chars.word_underline = False
-    chars.font_features_null = True
     chars.writing_direction = tswp.kWritingDirectionNatural
     chars.emphasis_marks_null = True
     chars.compatibility_font_name_null = True
@@ -200,6 +209,7 @@ def composeResetText(stylesheet: int, listStyle: int) -> tswp.ParagraphStyleArch
     paras.show_in_toc_navigator = False
     paras.border_positions = 0
     paras.rounded_corners = False
+    applyFontVariant(ParagraphStyle(fontVariant=baseNumerals), chars)
     style.override_count = baseStyleOverrides
     return style
 

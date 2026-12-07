@@ -110,10 +110,11 @@ def testVariationIsNoNamedStyle() -> None:
     assert "" not in names
 
 
-def testCreatedDocumentListsNoneAndHoldsLinkUnlisted() -> None:
+def testCreatedDocumentListsNoneAndItsOwnAndHoldsLinkUnlisted() -> None:
     styles = pybers.create("en_US").styles.characterStyles
     assert [(each.name, each.listed) for each in styles] == [
-        ("None", True), ("Link", False),
+        ("None", True), ("Link", False), ("pybers-all-caps", True),
+        ("pybers-small-caps", True),
     ]
 
 
@@ -123,10 +124,11 @@ def testCreatedDocumentReportsTheStylesItsSaveWrites(tmp_path: Path) -> None:
     assert pybers.open(tmp_path / "created.numbers").styles == created.styles
 
 
-def testCreatedDocumentListsPybersBaseAndNotDefault() -> None:
+def testCreatedDocumentListsItsOwnStylesAndNotDefault() -> None:
     styles = pybers.create("en_US").styles.paragraphStyles
     assert [(each.name, each.listed) for each in styles] == [
-        ("Default", False), ("pybers-base", True),
+        ("Default", False), ("pybers-base", True), ("pybers-prose", True),
+        ("pybers-heading", True),
     ]
 
 
@@ -176,6 +178,6 @@ def testNumbersKeepsWhatACreatedDefaultStates() -> None:
     saved = pybers.open(findDocumentPath("99b-created-document-saved-unedited"))
     default = findParagraphStyle(saved, "Default").properties
     assert (default.font, default.lineHeight) == (
-        "AvenirNext-Regular",
+        "Seravek",
         pybers.TextLineHeight(pybers.TextLineHeightMode.EXACTLY, Decimal("15.5")),
     )

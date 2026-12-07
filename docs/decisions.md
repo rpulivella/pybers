@@ -126,8 +126,9 @@ background is the theme's sheet style, which fills white: a sheet without a fill
 intent, and Numbers cannot make one, so pybers does not write one either.
 
 A created **table** has no gridlines and no border, no header rows, columns or footer, and
-no title or caption. Its text is Avenir Next Regular at 11 pt on exactly 15.5 pt, a font
-every Mac and iPad carries, with wrapping off so written output never reflows a row. Cells
+no title or caption. Its text is Seravek Regular at 11 pt on exactly 15.5 pt with lining
+tabular numerals, a typeface every Mac, iPad and iPhone carries although no font menu
+lists it (findings-04-text.md), with wrapping off so written output never reflows a row. Cells
 keep Numbers' 4 pt padding, rows are 24 pt, one exact line plus the padding with half a
 point to spare, and columns are 72 pt, exactly 1 in, so a table's printed width is simple
 arithmetic.

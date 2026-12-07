@@ -107,7 +107,8 @@ def testInitialWritesFeaturesStatedAsNone() -> None:
 def testFeaturesReplaceAStoredNoneOfTheirOwn() -> None:
     archive = tswp.CharacterStylePropertiesArchive(font_features_null=True)
     applyFontVariant(CharacterStyle(fontVariant=[oldstyle]), archive)
-    assert not archive.HasField("font_features_null")
+    assert archive.HasField("font_features_null")
+    assert not archive.font_features_null
 
 
 def testNoFeaturesGivenIsInitial() -> None:
@@ -338,12 +339,14 @@ def testHistoricalFormMadeInNumbersReadsAsHistoricalForms() -> None:
     )
 
 
-def testCreatedBaseStatesNoFeaturesInAFontWhoseNumeralsAreTabularAndLining() -> None:
+def testCreatedBaseStatesLiningTabularNumeralsInSeravek() -> None:
     base = next(
         each for each in pybers.create("en_US").styles.paragraphStyles
         if each.name == "pybers-base"
     ).properties
-    assert (base.font, base.fontVariant) == ("AvenirNext-Regular", INITIAL)
+    assert (base.font, base.fontVariant) == (
+        "Seravek", (FontVariantValue.LINING_NUMS, FontVariantValue.TABULAR_NUMS),
+    )
 
 
 def testScriptReadsTheFeaturesACellShows() -> None:

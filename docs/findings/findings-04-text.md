@@ -252,6 +252,11 @@ store the same pairs for the choices both offer.
 2. **`font_features_null` is a distinct state from an absent list.** One style in `05`
    carries `font_features_null` with no `font_features` at all, which reads as features
    explicitly cleared rather than unspecified.
+3. **Numbers writes `font_features_null: false` beside every feature list it saves.** All
+   82 lists in the documents Numbers saved carry it, and Numbers added it to each of
+   the 7 lists pybers wrote without it when it saved `99b-created-document-saved-unedited`
+   on 7 December 2026, so pybers writes it too. In the same save Numbers counted
+   All Caps with its capital forms as 2 overrides, the capitalization and the list.
 
 Callers think in features rather than pairs, so pybers names each one as CSS
 `font-variant` does and translates to AAT pairs internally.

@@ -150,7 +150,7 @@ def testScriptSetsUppercaseKeepingTheNamedStylesNumerals(tmp_path: Path) -> None
     assert applied == ParagraphStyleApplied(
         "Lorem", ParagraphStyle(textTransform=TextTransform.UPPERCASE)
     )
-    assert readCellPairs(path, "A1") == [(21, 0), *caseForms]
+    assert readCellPairs(path, "A1") == [(6, 0), (21, 0), *caseForms]
 
 
 def testCommandSetsUppercase(tmp_path: Path) -> None:

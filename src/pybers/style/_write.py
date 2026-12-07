@@ -592,7 +592,7 @@ def applyCaseFeatures(
     """
     if style.fontVariant is None and inherited is not None:
         archive.font_features.extend(inherited.font_features)
-    archive.ClearField("font_features_null")
+    archive.font_features_null = False
     held = {
         (each.feature_type, each.feature_selector) for each in archive.font_features
     }
@@ -608,8 +608,8 @@ def applyFontVariant(
 ) -> None:
     """Write a style's features as the pairs Numbers stores, or as set to none.
 
-    A value and `font_features_null` contradict each other (findings-04-text.md), so
-    writing one clears the other.
+    Numbers writes `font_features_null` false beside a value and true alone
+    (findings-04-text.md), so writing one sets the flag to match.
     """
     if style.fontVariant is None:
         return
@@ -617,7 +617,7 @@ def applyFontVariant(
     if style.fontVariant is INITIAL:
         archive.font_features_null = True
         return
-    archive.ClearField("font_features_null")
+    archive.font_features_null = False
     if any(
         isinstance(each, FontVariantValue) and each.group in ligaturesMenuGroups
         for each in style.fontVariant

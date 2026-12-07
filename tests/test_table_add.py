@@ -252,7 +252,7 @@ def testEveryTextSlotButTheTitleNamesPybersBase(tmp_path: Path) -> None:
     ]
 
     assert base.super.name == "pybers-base"
-    assert base.char_properties.font_name == "AvenirNext-Regular"
+    assert base.char_properties.font_name == "Seravek"
     assert base.char_properties.font_size == 11.0
     assert base.para_properties.line_spacing.amount == 15.5
     assert {getattr(model, name).identifier for name in textSlots} == {

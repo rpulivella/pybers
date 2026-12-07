@@ -190,4 +190,5 @@ def testASelectorStartingWithTheAtMarkerCompletesToNamedStyles(
 ) -> None:
     assert listCompletions("show", str(budgetPath), "@par") == [
         "@paragraph-style::Default", "@paragraph-style::pybers-base",
+        "@paragraph-style::pybers-prose", "@paragraph-style::pybers-heading",
     ]

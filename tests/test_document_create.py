@@ -41,8 +41,8 @@ floorMembers: frozendict[str, frozendict[str, int]] = frozendict({
         "TST.TableStyleNetworkArchive": 1, "TSCH.ChartStylePreset": 1,
     }),
     "Index/DocumentStylesheet.iwa": frozendict({
-        "TSS.StylesheetArchive": 1, "TSWP.ParagraphStyleArchive": 12,
-        "TSWP.ListStyleArchive": 1, "TSWP.CharacterStyleArchive": 2,
+        "TSS.StylesheetArchive": 1, "TSWP.ParagraphStyleArchive": 14,
+        "TSWP.ListStyleArchive": 1, "TSWP.CharacterStyleArchive": 4,
         "TSWP.DropCapStyleArchive": 1, "TSWP.ShapeStyleArchive": 9,
         "TSD.MediaStyleArchive": 3, "TN.SheetStyleArchive": 1,
         "TST.TableStyleArchive": 1, "TST.CellStyleArchive": 1,
@@ -193,7 +193,9 @@ def testACreatedStylesheetIsLockedAndCullable(tmp_path: Path) -> None:
     assert stylesheet.can_cull_styles
 
 
-def testACreatedThemeOffersOnePresetOfEachKindAPersonAdds(tmp_path: Path) -> None:
+def testACreatedThemeOffersOnePresetOfEachKindButItsTextStyles(
+    tmp_path: Path,
+) -> None:
     theme = readBodies(readPackage(createSaved(tmp_path)))["TN.ThemeArchive"]
 
     assert isinstance(theme, tn.ThemeArchive)
@@ -205,10 +207,12 @@ def testACreatedThemeOffersOnePresetOfEachKindAPersonAdds(tmp_path: Path) -> Non
     assert offered == dict.fromkeys((
         "line_style_presets", "shape_style_presets", "textbox_style_presets",
         "image_style_presets", "movie_style_presets", "drawing_line_style_presets",
-        "list_style_presets", "character_style_presets", "paragraph_style_presets",
-        "dropcap_style_presets", "chart_presets", "table_style_presets",
-        "caption_style_presets", "svg_import_style_presets",
-    ), 1) | {"gradient_fill_presets": 6, "shadow_presets": 8}
+        "list_style_presets", "dropcap_style_presets", "chart_presets",
+        "table_style_presets", "caption_style_presets", "svg_import_style_presets",
+    ), 1) | {
+        "character_style_presets": 3, "paragraph_style_presets": 3,
+        "gradient_fill_presets": 6, "shadow_presets": 8,
+    }
 
 
 def findPresetNetwork(path: Path) -> tuple[ArchiveIndex, tst.TableStyleNetworkArchive]:
@@ -427,7 +431,11 @@ def testTheShowCommandReadsACreatedDocument(tmp_path: Path) -> None:
     assert parts == [
         "Locale: en_US", "", "▌Sheets", "Sheet: Sheet 1", "",
         "▌Named styles", "Paragraph style: @paragraph-style::pybers-base", "",
+        "Paragraph style: @paragraph-style::pybers-prose", "",
+        "Paragraph style: @paragraph-style::pybers-heading", "",
         "Character style: @character-style::None", "",
+        "Character style: @character-style::pybers-all-caps", "",
+        "Character style: @character-style::pybers-small-caps", "",
         "Paragraph style: @paragraph-style::Default  UNLISTED ", "",
         "Character style: @character-style::Link  UNLISTED ",
     ]
