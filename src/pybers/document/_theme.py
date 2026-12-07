@@ -44,6 +44,7 @@ from ..style._write import (
     composeCellStyleArchive,
     composeCharacterStyleArchive,
     composeNumbersCharacterStyles,
+    paragraphStyleKey,
 )
 from ..style.cells import createdCellStyle
 from ..style.typography import (
@@ -61,7 +62,6 @@ from ..table._reset import (
     baseStyleName,
     composeBaseStyle,
     composeResetText,
-    namedStyleKey,
 )
 from ..table._tablestyle import applyTableStyle
 from ..table.tablestyle import resetTableStyle
@@ -224,7 +224,9 @@ def composeCreatedParagraphStyles(
     """Return the created theme's paragraph styles after `pybers-base`, each keyed."""
     styles: list[tswp.ParagraphStyleArchive] = []
     for number, (name, fontVariant) in enumerate(createdParagraphStyles, start=1):
-        style = composeBaseStyle(namedStyleKey.format(number), stylesheet, listStyle)
+        style = composeBaseStyle(
+            paragraphStyleKey.format(number), stylesheet, listStyle
+        )
         style.super.name = name
         applyFontVariant(ParagraphStyle(fontVariant=fontVariant), style.char_properties)
         styles.append(style)
@@ -340,7 +342,7 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
     composed.sheetStyle = styleIds[sheetStyleKey]
     composed.baseStyle = styleAdd(
         "base",
-        composeBaseStyle(namedStyleKey.format(0), stylesheet, composed.listStyle),
+        composeBaseStyle(paragraphStyleKey.format(0), stylesheet, composed.listStyle),
     )
     paragraphs = [composed.baseStyle] + [
         styleAdd(f"paragraph{number}", style) for number, style in enumerate(
@@ -395,10 +397,10 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
     styleIds |= {drawingLineStyle: styleIds["drawingLine"],
                  svgImportStyle: styleIds["svgImport"]}
     styleIds |= {
-        namedStyleKey.format(number): identifier
+        paragraphStyleKey.format(number): identifier
         for number, identifier in enumerate(paragraphs)
     }
-    paragraphKeys = [namedStyleKey.format(each) for each in range(len(paragraphs))]
+    paragraphKeys = [paragraphStyleKey.format(each) for each in range(len(paragraphs))]
     maps = {key: "identifier_to_style_map"
             for key in (drawingLineStyle, svgImportStyle, noneKey, linkKey,
                         *paragraphKeys)}
@@ -476,7 +478,7 @@ def readCreatedStyles() -> DocumentStyles:
     listId, baseId = 1, 2
     names = {listId: listStyle.super.name, baseId: baseStyleName}
     default = composeKeyedStyle(defaultParagraphKey, 0, {listStyleKey: listId}, baseId)
-    base = composeBaseStyle(namedStyleKey.format(0), 0, listId)
+    base = composeBaseStyle(paragraphStyleKey.format(0), 0, listId)
     (_, none), (_, link) = composeNumbersCharacterStyles(0)
     return DocumentStyles(
         paragraphStyles=tuple(

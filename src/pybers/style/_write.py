@@ -430,7 +430,7 @@ def applyPooledStyle(
     return applySlotValue(raw, slot, pool.keyFor(key, previous))
 
 
-# The key of a person's paragraph style, numbered apart from the theme's.
+# The key of a named paragraph style pybers creates, its theme's or a person's.
 paragraphStyleKey: str = "text-{}-paragraphstyle"
 # The two character styles every Numbers document keys, added with the first one a
 # person makes in a document holding none, as 106b-created-character-style-added shows.
@@ -634,6 +634,14 @@ def applyFontVariant(
             archive.font_features.add(
                 feature_type=featureType, feature_selector=featureSelector
             )
+
+
+def findFreeParagraphStyleKey(keys: set[str]) -> str:
+    """Return the lowest-numbered paragraph style key a stylesheet does not hold."""
+    return next(
+        paragraphStyleKey.format(number) for number in range(len(keys) + 1)
+        if paragraphStyleKey.format(number) not in keys
+    )
 
 
 def composeParagraphStyleArchive(
@@ -849,10 +857,7 @@ def writeNamedStyles(
     for position, named in enumerate(paragraphs):
         if named._identifier is not None:
             continue
-        key = next(
-            paragraphStyleKey.format(number) for number in range(len(keys) + 1)
-            if paragraphStyleKey.format(number) not in keys
-        )
+        key = findFreeParagraphStyleKey(keys)
         keys.add(key)
         identifier = registry.identifierAllocate()
         created.append((identifier, composeParagraphStyleArchive(

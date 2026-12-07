@@ -32,6 +32,7 @@ from ..style._write import (
     applyFontVariant,
     composeCellProperties,
     composeCellStyleArchive,
+    findFreeParagraphStyleKey,
 )
 from ..style.cells import resetCellStyle
 from ..style.typography import FontVariantValue, ParagraphStyle
@@ -39,7 +40,6 @@ from ._tablestyle import composeTableStyleVariation, readThemeTableStyle
 from .tablestyle import applyTableReset, resetParagraphStyleName
 
 baseStyleName: str = resetParagraphStyleName
-namedStyleKey: str = "text-{}-paragraphstyle"
 
 baseStyleOverrides: int = 57
 # Seravek's own numerals are proportional, and numerals in a column must align.
@@ -263,11 +263,7 @@ def createResetStyles(
     textStyle = existing
     if textStyle is None:
         keys = {entry.identifier for entry in stylesheet.identifier_to_style_map}
-        key = next(
-            namedStyleKey.format(number)
-            for number in range(len(keys) + 1)
-            if namedStyleKey.format(number) not in keys
-        )
+        key = findFreeParagraphStyleKey(keys)
         bodyText = index.resolve(network.body_text_style, tswp.ParagraphStyleArchive)
         textStyle = registry.identifierAllocate()
         created.append((textStyle, composeBaseStyle(
@@ -314,7 +310,6 @@ __all__ = [
     "composeResetText",
     "ResetStyles",
     "createResetStyles",
-    "namedStyleKey",
     "findDocumentStyles",
     "findSlotStyle",
 ]
