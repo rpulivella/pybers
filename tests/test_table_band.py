@@ -78,7 +78,7 @@ def testTurningBandingOnStatesOnlyThatAsNumbersDoes(tmp_path: Path) -> None:
     assert readOverrides(tmp_path / "on.numbers", "Bands") == ["banded_rows"]
 
 
-def testABandKeepsItsColorThroughASaveAndWhenTurnedOff(tmp_path: Path) -> None:
+def testABandKeepsItsColorThroughASaveAndWhenHidden(tmp_path: Path) -> None:
     document = pybers.create("en_US")
     table = document.sheet().tableAdd("Bands", rows=4, cols=2)
     table.tableStyleSet(bandedRows=TableBand(True, yellow))

@@ -42,12 +42,12 @@ def openOnlyTable(name: str) -> pybers.Table:
 
 # ── AC 1: every document opens ────────────────────────────────────────────────
 
-def test_thereAreDocumentsToReadAtAll() -> None:
+def testThereAreDocumentsToReadAtAll() -> None:
     """Guard the parametrization: an empty glob would make every case vacuous."""
     assert len(allDocuments) >= 62
 
 
-def test_aDocumentInNeitherDirectoryFailsRatherThanSkipping(
+def testADocumentInNeitherDirectoryFailsRatherThanSkipping(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(conftest, "documentDirectories", (tmp_path,))
@@ -55,7 +55,7 @@ def test_aDocumentInNeitherDirectoryFailsRatherThanSkipping(
         findDocumentPath("00-baseline")
 
 
-def test_aDocumentInBothDirectoriesFails(
+def testADocumentInBothDirectoriesFails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     origins, measurements = tmp_path / "fixtures", tmp_path / "measurements"
@@ -68,14 +68,14 @@ def test_aDocumentInBothDirectoriesFails(
 
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
-def test_everyDocumentOpensWithoutRaising(path: Path) -> None:
+def testEveryDocumentOpensWithoutRaising(path: Path) -> None:
     document = openSharedDocument(path)
     assert document.sheets, f"{path.name} produced no sheets"
 
 
 # ── AC 2: sheets in document order, carrying the name Numbers shows ──────────
 
-def test_sheetsComeBackInOrderWithTheirTabNames() -> None:
+def testSheetsComeBackInOrderWithTheirTabNames() -> None:
     """`26-multi-sheets` names its three tabs, and two say what they are."""
     document = openDocument("26-multi-sheets")
     names = [sheet.name for sheet in document.sheets]
@@ -88,20 +88,20 @@ def test_sheetsComeBackInOrderWithTheirTabNames() -> None:
 
 # ── AC 3: tables in the sheet's own drawable order ───────────────────────────
 
-def test_aSheetYieldsEveryTableItHolds() -> None:
+def testASheetYieldsEveryTableItHolds() -> None:
     """`25-multi-tables` puts three tables on one sheet."""
     sheet = openDocument("25-multi-tables").sheets[0]
     assert len(sheet.tables) == 3
 
 
-def test_aSheetWithNoTableYieldsNone() -> None:
+def testASheetWithNoTableYieldsNone() -> None:
     """`34-shape` holds only drawables that are not tables, and must not invent one."""
     assert openDocument("34-shape").sheets[0].tables == []
 
 
 # ── AC 4: addressing, and an absent cell reading as empty ────────────────────
 
-def test_anAbsentCellReadsAsEmptyRatherThanRaising() -> None:
+def testAnAbsentCellReadsAsEmptyRatherThanRaising() -> None:
     """J1 is the one cell inside this table's declared 2 by 10 grid that holds
     nothing, so it is absent from the archive without being outside the table."""
     table = openOnlyTable("11-value-types-noformats")
@@ -109,7 +109,7 @@ def test_anAbsentCellReadsAsEmptyRatherThanRaising() -> None:
     assert table.cell("J1").value is None
 
 
-def test_aCellOutsideTheDeclaredGridIsRefused() -> None:
+def testACellOutsideTheDeclaredGridIsRefused() -> None:
     """A Numbers table is a fixed number of rows and columns, unlike a sheet in
     Excel, so an address beyond it selects nothing rather than an empty cell."""
     table = openOnlyTable("11-value-types-noformats")
@@ -118,14 +118,14 @@ def test_aCellOutsideTheDeclaredGridIsRefused() -> None:
         table.cell("AN400")
 
 
-def test_readingAnAbsentCellDoesNotDisturbItsNeighbors() -> None:
+def testReadingAnAbsentCellDoesNotDisturbItsNeighbors() -> None:
     table = openOnlyTable("11-value-types-noformats")
     before = table.cell("A1").value
     table.cell("J1")
     assert table.cell("A1").value == before
 
 
-def test_rowsAndColumnsCountFromOne() -> None:
+def testRowsAndColumnsCountFromOne() -> None:
     """A1 is the first cell, and the Python instinct of zero fails loudly."""
     table = openOnlyTable("11-value-types-noformats")
     assert table.cell("A1") is table.cell(CellReference(1, 1))
@@ -133,7 +133,7 @@ def test_rowsAndColumnsCountFromOne() -> None:
         CellReference(0, 0)
 
 
-def test_columnLabelsAndNumbersAgreeAcrossTheBase26Boundary() -> None:
+def testColumnLabelsAndNumbersAgreeAcrossTheBase26Boundary() -> None:
     assert toColumnLetter(1) == "A"
     assert toColumnLetter(26) == "Z"
     assert toColumnLetter(27) == "AA"
@@ -142,7 +142,7 @@ def test_columnLabelsAndNumbersAgreeAcrossTheBase26Boundary() -> None:
         assert toColumnNumber(toColumnLetter(col)) == col
 
 
-def test_aLockedReferenceAddressesTheSameCellAndIsNotTheSameReference() -> None:
+def testALockedReferenceAddressesTheSameCellAndIsNotTheSameReference() -> None:
     """`$A$1` and `A1` name one cell, and a table stores it once either way.
 
     They still compare unequal, because locking is part of what was written. AC 2
@@ -153,14 +153,14 @@ def test_aLockedReferenceAddressesTheSameCellAndIsNotTheSameReference() -> None:
     assert table.cell("$A$1") is table.cell("A1")
 
 
-def test_aCellKnowsItsOwnReference() -> None:
+def testACellKnowsItsOwnReference() -> None:
     table = openOnlyTable("11-value-types-noformats")
     assert table.cell("I1").address == CellAddress(1, 9)
 
 
 # ── AC 5: every value type the persistence layer reads ───────────────────────
 
-def test_everyValueTypeDecodesAsTheMeasurementLabelsIt() -> None:
+def testEveryValueTypeDecodesAsTheMeasurementLabelsIt() -> None:
     """Row 1 holds the values; row 2 labels each one in the measurement's own words."""
     table = openOnlyTable("11-value-types-noformats")
     labels = {
@@ -178,20 +178,20 @@ def test_everyValueTypeDecodesAsTheMeasurementLabelsIt() -> None:
     assert table.cell("I1").value == "Item 1"
 
 
-def test_aCurrencyAmountReadsAsAnExactDecimal() -> None:
+def testACurrencyAmountReadsAsAnExactDecimal() -> None:
     table = openOnlyTable("12-number-currency")
     assert isinstance(table.cell("A1").value, Decimal)
 
 
 # AC 5.a
-def test_numbersAreDecimalAndNeverFloat() -> None:
+def testNumbersAreDecimalAndNeverFloat() -> None:
     table = openOnlyTable("11-value-types-noformats")
     value = table.cell("A1").value
     assert isinstance(value, Decimal)
     assert not isinstance(value, float)
 
 
-def test_aValueRoundTripsThroughStringWithNoDigitsGainedOrLost() -> None:
+def testAValueRoundTripsThroughStringWithNoDigitsGainedOrLost() -> None:
     """The reason `Decimal` is not a preference: `float` fails this."""
     table = openOnlyTable("11-value-types-noformats")
     value = table.cell("A1").value
@@ -200,7 +200,7 @@ def test_aValueRoundTripsThroughStringWithNoDigitsGainedOrLost() -> None:
 
 
 # AC 5.b
-def test_aFormulaCellExposesItsCachedResult() -> None:
+def testAFormulaCellExposesItsCachedResult() -> None:
     """`18-formula-literals` labels each formula in the row beneath its result."""
     table = openOnlyTable("18-formula-literals")
     assert table.cell("A2").value == "1+1"
@@ -213,7 +213,7 @@ def test_aFormulaCellExposesItsCachedResult() -> None:
 
 # ── AC 6: merges read from the merge store ───────────────────────────────────
 
-def test_mergesComeBackFromTheMergeStore() -> None:
+def testMergesComeBackFromTheMergeStore() -> None:
     """`22-merge-2x2` carries five merged pairs across row 1, per findings-03."""
     table = openOnlyTable("22-merge-2x2")
     anchors = sorted(merge.anchor.asRowColumn() for merge in table.mergeRanges)
@@ -224,12 +224,12 @@ def test_mergesComeBackFromTheMergeStore() -> None:
     )
 
 
-def test_theUnmergedTwinReportsNoMerges() -> None:
+def testTheUnmergedTwinReportsNoMerges() -> None:
     """`22b` differs from `22` only in that the merges were undone."""
     assert openOnlyTable("22b-merge-2x2-unmerged").mergeRanges == []
 
 
-def test_aCoveredCellIsDistinguishableFromAnEmptyOne() -> None:
+def testACoveredCellIsDistinguishableFromAnEmptyOne() -> None:
     """A covered cell has NO record in the tile, so the grid alone cannot tell.
 
     B1 is covered by the merge anchored at A1, and H2 is genuinely empty. Both are
@@ -243,7 +243,7 @@ def test_aCoveredCellIsDistinguishableFromAnEmptyOne() -> None:
     assert table.mergeFind("H2") is None
 
 
-def test_aCoveredCellIsNotAddressableAndLeavesNoRecord() -> None:
+def testACoveredCellIsNotAddressableAndLeavesNoRecord() -> None:
     """`22-merge-2x2` merges A1:B1, so B1 is swallowed and only A1 addresses it."""
     table = openOnlyTable("22-merge-2x2")
     stored = len(table.cells)
@@ -256,7 +256,7 @@ def test_aCoveredCellIsNotAddressableAndLeavesNoRecord() -> None:
 # ── AC 8: every document reads, and the traps stay caught ──────────────────
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
-def test_everyCellOfEveryTableReads(path: Path) -> None:
+def testEveryCellOfEveryTableReads(path: Path) -> None:
     document = openSharedDocument(path)
     for sheet in document.sheets:
         for table in sheet.tables:
@@ -265,7 +265,7 @@ def test_everyCellOfEveryTableReads(path: Path) -> None:
                 assert cell.address == reference
 
 
-def test_aMultiTileTableKeepsItsRowsInOrder() -> None:
+def testAMultiTileTableKeepsItsRowsInOrder() -> None:
     """`27-big-table` is 2001 rows over 8 tiles, and every row labels itself.
 
     `tile_row_index` is local to its tile and the tile archives are not in row
@@ -280,7 +280,7 @@ def test_aMultiTileTableKeepsItsRowsInOrder() -> None:
     assert isinstance(table.cell("B2001").value, Decimal)
 
 
-def test_astralCharactersSurviveTheRead() -> None:
+def testAstralCharactersSurviveTheRead() -> None:
     """`36-unicode-text` exists because run indices count UTF-16 code units."""
     table = openOnlyTable("36-unicode-text")
     texts = [

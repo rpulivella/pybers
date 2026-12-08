@@ -91,7 +91,7 @@ def readBorderStrokes(stem: str, table: str) -> tuple[Stroke, ...]:
     raise AssertionError(f"{stem} holds no table named {table}")
 
 
-def test_every_solid_dashed_or_empty_stroke_composes_back_to_its_bytes() -> None:
+def testEverySolidDashedOrEmptyStrokeComposesBackToItsBytes() -> None:
     documents = [
         path for directory in documentDirectories
         for path in sorted(directory.glob("*.numbers"))
@@ -109,14 +109,14 @@ def test_every_solid_dashed_or_empty_stroke_composes_back_to_its_bytes() -> None
     assert composed > 1000
 
 
-def test_a_border_chosen_by_style_alone_takes_the_gridline_stroke() -> None:
+def testABorderChosenByStyleAloneTakesTheGridlineStroke() -> None:
     assert readBorderStrokes("100b-lines", "Table 1")[0] == Stroke(
         width=Decimal("0.35"), color=Color.black, pattern=StrokeSolid()
     )
 
 
 @pytest.mark.parametrize("width", [Decimal(1), Decimal(5)])
-def test_a_cell_border_dash_is_in_multiples_of_its_width(width: Decimal) -> None:
+def testACellBorderDashIsInMultiplesOfItsWidth(width: Decimal) -> None:
     strokes = readBorderStrokes("100b-lines", "Table 1")
     dashed = {each.pattern for each in strokes
               if each.width == width and isinstance(each.pattern, StrokeDash)}
@@ -126,20 +126,20 @@ def test_a_cell_border_dash_is_in_multiples_of_its_width(width: Decimal) -> None
     }
 
 
-def test_a_dotted_cell_border_has_a_round_cap_and_join() -> None:
+def testADottedCellBorderHasARoundCapAndJoin() -> None:
     strokes = readBorderStrokes("100b-lines", "Table 1")
     dot = StrokeDash(lengths=(Decimal("0.001"), Decimal(2)))
     dotted = {(each.cap, each.join) for each in strokes if each.pattern == dot}
     assert dotted == {(StrokeCap.ROUND, StrokeJoin.ROUND)}
 
 
-def test_a_border_color_keeps_its_alpha() -> None:
+def testABorderColorKeepsItsAlpha() -> None:
     strokes = readBorderStrokes("100b-lines", "Table 1")
     translucent = {each.color for each in strokes if each.color.alpha != 1}
     assert translucent == {Color(ColorSpace.SRGB, (1, 0, 0), Decimal("0.5"))}
 
 
-def test_a_brush_reads_by_its_name_before_its_solid_pattern() -> None:
+def testABrushReadsByItsNameBeforeItsSolidPattern() -> None:
     brushes = [
         stroke for stored in readDocumentStrokes(
             findDocumentPath("38-text-outline-shadow")
@@ -152,7 +152,7 @@ def test_a_brush_reads_by_its_name_before_its_solid_pattern() -> None:
     }
 
 
-def test_a_brush_is_carried_and_never_composed() -> None:
+def testABrushIsCarriedAndNeverComposed() -> None:
     stroke = Stroke(width=Decimal(8), color=Color.black,
                     pattern=StrokeBrush(name="Pen", seed=7), cap=StrokeCap.ROUND)
     with pytest.raises(WriteError, match="brush stroke is read and carried"):
@@ -171,7 +171,7 @@ def test_a_brush_is_carried_and_never_composed() -> None:
         ({"join": StrokeCap.ROUND}, "is not a StrokeJoin"),
     ],
 )
-def test_a_stroke_numbers_cannot_store_is_refused(
+def testAStrokeNumbersCannotStoreIsRefused(
     arguments: dict[str, object], message: str
 ) -> None:
     stated: dict[str, object] = {
@@ -189,7 +189,7 @@ def test_a_stroke_numbers_cannot_store_is_refused(
         ((Decimal(1), Decimal(-1)), "1, -1 hold a negative length"),
     ],
 )
-def test_a_dash_numbers_cannot_store_is_refused(
+def testADashNumbersCannotStoreIsRefused(
     lengths: tuple[Decimal, ...], message: str
 ) -> None:
     with pytest.raises(StrokeError, match=message):

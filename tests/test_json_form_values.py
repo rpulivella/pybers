@@ -142,7 +142,7 @@ def testAMappingKeyedByNumbersIsWrittenWithTextKeys() -> None:
     }
 
 
-def testAFieldOutsideEqualityIsLeftOut() -> None:
+def testAFieldOutsideEqualityIsOmitted() -> None:
     failure = pybers.CheckFailure("KeyError", pybers.WITHHELD, (), error=KeyError())
     assert readTree(pybers.formatJsonForm(failure)) == {
         "errorType": "KeyError", "message": "WITHHELD", "frames": []

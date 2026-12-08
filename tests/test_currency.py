@@ -125,7 +125,7 @@ def testACustomFormatHoldingACurrencyTokenReadsAsCurrency() -> None:
     assert table.cell("E1").value == CurrencyAmount(Decimal("1234.5"), "JPY")
 
 
-def testAFormulasCurrencyResultReadsAsTheAmountItCameFrom() -> None:
+def testAFormulasCurrencyResultReadsAsItsSourceAmount() -> None:
     table = readFirstTable("88-formula-currency-results")
     euros = table.cell("A1").value
     assert isinstance(euros, CurrencyAmount)

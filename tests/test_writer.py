@@ -165,13 +165,13 @@ def listArchiveDifferences(before: NumbersPackage, after: NumbersPackage) -> lis
 
 # ── AC 1: an unchanged document writes back unchanged ────────────────────────
 
-def test_thereAreDocumentsToWriteAtAll() -> None:
+def testThereAreDocumentsToWriteAtAll() -> None:
     """Guard the parametrization: an empty glob would make every case vacuous."""
     assert len(allDocuments) >= 62
 
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
-def test_everyDocumentWritesBackWithEveryArchiveUnchanged(
+def testEveryDocumentWritesBackWithEveryArchiveUnchanged(
     path: Path, tmp_path: Path
 ) -> None:
     """AC 1 and AC 1.b: open, save with no edit, and every archive is equivalent.
@@ -192,7 +192,7 @@ def test_everyDocumentWritesBackWithEveryArchiveUnchanged(
 
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
-def test_aSavedDocumentReadsBackAsTheSameDocument(path: Path, tmp_path: Path) -> None:
+def testASavedDocumentReadsBackAsTheSameDocument(path: Path, tmp_path: Path) -> None:
     """The model is equal across the round trip, which the archive check cannot see.
 
     Both fields holding archive state are excluded from equality, so this compares
@@ -205,7 +205,7 @@ def test_aSavedDocumentReadsBackAsTheSameDocument(path: Path, tmp_path: Path) ->
     assert original == pybers.open(destination)
 
 
-def test_savingWithNoPathWritesBackWhereTheDocumentCameFrom(tmp_path: Path) -> None:
+def testSavingWithNoPathWritesBackToTheDocumentsPath(tmp_path: Path) -> None:
     """`doc.save()` is in place, which is what makes the common edit a two-liner."""
     working = tmp_path / "in-place.numbers"
     shutil.copy(findDocumentPath("00-baseline"), working)
@@ -218,7 +218,7 @@ def test_savingWithNoPathWritesBackWhereTheDocumentCameFrom(tmp_path: Path) -> N
     )
 
 
-def test_savingIsRepeatableAndLeavesTheDocumentUsable(tmp_path: Path) -> None:
+def testSavingIsRepeatableAndLeavesTheDocumentUsable(tmp_path: Path) -> None:
     """There is no close and no invalidation, so a second save is an ordinary call."""
     document = pybers.open(findDocumentPath("00-baseline"))
     first = tmp_path / "first.numbers"
@@ -233,13 +233,13 @@ def test_savingIsRepeatableAndLeavesTheDocumentUsable(tmp_path: Path) -> None:
 
 # ── Refusals: a save that cannot be correct raises rather than guessing ──────
 
-def test_savingADocumentBuiltInMemoryWithNoPathIsRefused() -> None:
+def testSavingADocumentBuiltInMemoryWithNoPathIsRefused() -> None:
     """A document built in memory is created on save, which needs a path to land at."""
     with pytest.raises(WriteError, match="was not read from a file"):
         Document().save()
 
 
-def test_savingInPlaceWithNoSourcePathIsRefused() -> None:
+def testSavingInPlaceWithNoSourcePathIsRefused() -> None:
     """The package is present but the origin is not, so in place has no meaning."""
     document = pybers.open(findDocumentPath("00-baseline"))
     document._sourcePath = None
@@ -248,7 +248,7 @@ def test_savingInPlaceWithNoSourcePathIsRefused() -> None:
         document.save()
 
 
-def test_savingIntoAMissingDirectoryIsRefused(tmp_path: Path) -> None:
+def testSavingIntoAMissingDirectoryIsRefused(tmp_path: Path) -> None:
     """Named rather than left to an OSError from deep inside `zipfile`."""
     document = pybers.open(findDocumentPath("00-baseline"))
 
@@ -256,7 +256,7 @@ def test_savingIntoAMissingDirectoryIsRefused(tmp_path: Path) -> None:
         document.save(tmp_path / "no-such-folder" / "out.numbers")
 
 
-def test_aFailedSaveLeavesTheExistingFileIntact(
+def testAFailedSaveLeavesTheExistingFileIntact(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The reason the write goes to a temporary name and then replaces the target.
@@ -289,7 +289,7 @@ def test_aFailedSaveLeavesTheExistingFileIntact(
     assert not leftovers, f"a failed save left {leftovers} behind"
 
 
-def test_writeDocumentIsTheSameCallAsSave(tmp_path: Path) -> None:
+def testWriteDocumentIsTheSameCallAsSave(tmp_path: Path) -> None:
     """The function and the method are one path, so neither can drift from the other."""
     document = pybers.open(findDocumentPath("00-baseline"))
     viaFunction = tmp_path / "function.numbers"
@@ -303,7 +303,7 @@ def test_writeDocumentIsTheSameCallAsSave(tmp_path: Path) -> None:
 
 # ── AC 2, 3 and 4: a numeric edit reaches its cell and touches nothing else ──
 
-def test_aDecimalWrittenToACellIsThereWhenTheFileIsReopened(tmp_path: Path) -> None:
+def testADecimalWrittenToACellIsThereWhenTheFileIsReopened(tmp_path: Path) -> None:
     """AC 2 and AC 3 together, which is the pair a caller actually experiences."""
     working = copyDocument("11-value-types-noformats", tmp_path)
 
@@ -324,7 +324,7 @@ def test_aDecimalWrittenToACellIsThereWhenTheFileIsReopened(tmp_path: Path) -> N
         "3.141592653589793238462643383279502",
     ],
 )
-def test_noDigitsAreGainedOrLostAcrossTheRoundTrip(text: str, tmp_path: Path) -> None:
+def testNoDigitsAreGainedOrLostAcrossTheRoundTrip(text: str, tmp_path: Path) -> None:
     """AC 3 exactly: the scale survives too, so 1.50 does not come back as 1.5.
 
     A cell's trailing zeros are how Numbers shows its precision, so a value that
@@ -341,7 +341,7 @@ def test_noDigitsAreGainedOrLostAcrossTheRoundTrip(text: str, tmp_path: Path) ->
     assert str(written) == str(Decimal(text)), "the scale moved"
 
 
-def test_oneEditChangesOnlyItsTileAndTheDirtySet(tmp_path: Path) -> None:
+def testOneEditChangesOnlyItsTileAndTheDirtySet(tmp_path: Path) -> None:
     """AC 4 of #2, widened by #25 from one archive to exactly two.
 
     The record is patched in its sixteen value bytes rather than rebuilt, so the
@@ -371,7 +371,7 @@ def test_oneEditChangesOnlyItsTileAndTheDirtySet(tmp_path: Path) -> None:
     assert "type 4011" in changed, "the dirty set was not written"
 
 
-def test_aSaveThatChangesNothingWritesNoDirtySet(tmp_path: Path) -> None:
+def testASaveThatChangesNothingWritesNoDirtySet(tmp_path: Path) -> None:
     """AC 4 of #25: an unchanged round trip stays byte-for-byte unchanged.
 
     The engine is reached only when a cell actually moved, so a document read and
@@ -386,7 +386,7 @@ def test_aSaveThatChangesNothingWritesNoDirtySet(tmp_path: Path) -> None:
     assert not listArchiveDifferences(readPackage(source), readPackage(working))
 
 
-def test_theNeighborsOfAnEditedCellAreUntouched(tmp_path: Path) -> None:
+def testTheNeighborsOfAnEditedCellAreUntouched(tmp_path: Path) -> None:
     """A wrong offset here writes into the wrong cell and raises nothing."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     before = pybers.open(working).sheets[0].tables[0]
@@ -405,7 +405,7 @@ def test_theNeighborsOfAnEditedCellAreUntouched(tmp_path: Path) -> None:
         assert after.cells[reference].value == value, f"{reference} changed"
 
 
-def test_aCellsNumberFormatSurvivesAnEdit(tmp_path: Path) -> None:
+def testACellsNumberFormatSurvivesAnEdit(tmp_path: Path) -> None:
     """The trailing references carry the format, so a rebuilt record would drop it.
 
     Asserted through the archive rather than the model, because pybers does not read
@@ -437,7 +437,7 @@ def test_aCellsNumberFormatSurvivesAnEdit(tmp_path: Path) -> None:
 
 # ── AC 6 and its siblings: a write that cannot be correct raises ─────────────
 
-def test_writingOverAFormulaIsRefused(tmp_path: Path) -> None:
+def testWritingOverAFormulaIsRefused(tmp_path: Path) -> None:
     """AC 6. The formula and its cached result are separate storage.
 
     Writing only the result leaves a document whose formula and displayed value
@@ -453,7 +453,7 @@ def test_writingOverAFormulaIsRefused(tmp_path: Path) -> None:
 
 
 
-def test_textWrittenOverANumberIsSavedAndReadsBack(tmp_path: Path) -> None:
+def testTextWrittenOverANumberIsSavedAndReadsBack(tmp_path: Path) -> None:
     """What the refusal here used to guard, now that the string list is written.
 
     Superseded for #61. The refusal was correct while text could not be pooled, and
@@ -468,7 +468,7 @@ def test_textWrittenOverANumberIsSavedAndReadsBack(tmp_path: Path) -> None:
     assert pybers.open(working).sheets[0].tables[0].cell("A1").value == "not a number"
 
 
-def test_writingSomethingNeitherTextNorANumberIsStillRefused(
+def testWritingSomethingNeitherTextNorANumberIsStillRefused(
     tmp_path: Path,
 ) -> None:
     """A value no cell holds is refused as it is assigned, stating what a cell holds."""
@@ -491,7 +491,7 @@ def test_writingSomethingNeitherTextNorANumberIsStillRefused(
 
 
 
-def test_theGoldenFileHoldsWhatItClaimsTo() -> None:
+def testTheGoldenFileHoldsItsClaims() -> None:
     """Guard the guard: a golden that stopped holding the edit would pass silently.
 
     The test above compares two files this library produced. If the golden were
@@ -509,7 +509,7 @@ def test_theGoldenFileHoldsWhatItClaimsTo() -> None:
     assert table.colCount == 1
 
 
-def test_theMultiSheetGoldenHoldsWhatItClaimsTo() -> None:
+def testTheMultiSheetGoldenHoldsItsClaims() -> None:
     """Guard the guard, the same way the single-table golden is guarded.
 
     Asserted per table rather than in one sweep, because the whole point of this
@@ -539,7 +539,7 @@ def test_theMultiSheetGoldenHoldsWhatItClaimsTo() -> None:
     assert document.sheet("Sheet 2").table("Table 1").cell("A1").value == Decimal(1053)
 
 
-def test_theGoldenAsksNumbersToRecalculateTheCellsThatMoved() -> None:
+def testTheGoldenAsksNumbersToRecalculateTheCellsThatMoved() -> None:
     """The dirty set is the whole mechanism, so assert its contents, not its size.
 
     A golden that merely differed by some bytes in the calculation engine would pass
@@ -584,7 +584,7 @@ def test_theGoldenAsksNumbersToRecalculateTheCellsThatMoved() -> None:
 
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
-def test_everyTableResolvesToACalculationEngineOwnerId(path: Path) -> None:
+def testEveryTableResolvesToACalculationEngineOwnerId(path: Path) -> None:
     """The guards in `requestRecalculation` rest on this, so it is asserted.
 
     A table with no owner id cannot be marked, and the writer refuses the save rather
@@ -664,7 +664,7 @@ def readRowColumns(path: Path, row: int = 0) -> list[int]:
     return []
 
 
-def test_aMergeSurvivesASaveAndAReopen(tmp_path: Path) -> None:
+def testAMergeSurvivesASaveAndAReopen(tmp_path: Path) -> None:
     """AC 5, through this library. Numbers itself is the golden's job."""
     working = copyDocument("22b-merge-2x2-unmerged", tmp_path)
     document = pybers.open(working)
@@ -679,7 +679,7 @@ def test_aMergeSurvivesASaveAndAReopen(tmp_path: Path) -> None:
     assert reopened.cell("A1").value == "Hello"
 
 
-def test_aMergeRemovesTheRecordOfEveryCellItSwallows(tmp_path: Path) -> None:
+def testAMergeRemovesTheRecordOfEveryCellItSwallows(tmp_path: Path) -> None:
     """AC 1.i, at the only level where it can be checked.
 
     `11-value-types-noformats` holds a record in every column of row 1, so merging
@@ -698,7 +698,7 @@ def test_aMergeRemovesTheRecordOfEveryCellItSwallows(tmp_path: Path) -> None:
     assert pybers.open(working).sheet(1).table(1).cell("B1").value == Decimal(42)
 
 
-def test_unmergingEmptiesTheStoreAndKeepsIt(tmp_path: Path) -> None:
+def testUnmergingEmptiesTheStoreAndKeepsIt(tmp_path: Path) -> None:
     """AC 6, and the SPEC's measurement: `22b` still carries `merge_owner`.
 
     Deleting the owner rather than emptying it would produce something Numbers does
@@ -730,7 +730,7 @@ def test_unmergingEmptiesTheStoreAndKeepsIt(tmp_path: Path) -> None:
             assert model.merge_owner.formula_store.next_formula_index == 0
 
 
-def test_aMergeWrittenHereMatchesTheOneNumbersWrote(tmp_path: Path) -> None:
+def testAMergeWrittenHereMatchesTheOneNumbersWrote(tmp_path: Path) -> None:
     """Rebuild `22-merge-2x2`'s five merges into its unmerged twin and compare.
 
     The strongest check available without opening Numbers: the twin measurements differ
@@ -748,7 +748,7 @@ def test_aMergeWrittenHereMatchesTheOneNumbersWrote(tmp_path: Path) -> None:
     )
 
 
-def test_savingATableWhoseMergesDidNotChangeRewritesNothing(tmp_path: Path) -> None:
+def testSavingATableWhoseMergesDidNotChangeRewritesNothing(tmp_path: Path) -> None:
     """The store is compared, not rewritten, so an untouched save stays identical."""
     working = copyDocument("22-merge-2x2", tmp_path)
     source = findDocumentPath("22-merge-2x2")
@@ -758,7 +758,7 @@ def test_savingATableWhoseMergesDidNotChangeRewritesNothing(tmp_path: Path) -> N
     assert not listArchiveDifferences(readPackage(source), readPackage(working))
 
 
-def test_theMergeGoldensHoldWhatTheyClaimTo() -> None:
+def testTheMergeGoldensHoldTheirClaims() -> None:
     """Guard the guard, including the part that looks like a bug and is not.
 
     Each golden keeps the cached result from BEFORE its merge changed, because this
@@ -790,7 +790,7 @@ def test_theMergeGoldensHoldWhatTheyClaimTo() -> None:
     assert unmerged.cell("B1").value is None
 
 
-def test_editingAndSavingRepeatedlyKeepsWorking(tmp_path: Path) -> None:
+def testEditingAndSavingRepeatedlyKeepsWorking(tmp_path: Path) -> None:
     """A save rewrites the archives it read, so a second one has to see the first.
 
     The package travels with the `Document` and `messageReplace` swaps the archive in
@@ -878,7 +878,7 @@ unstoredRowCells: tuple[str, ...] = ("B1", "A2", "A3", "E10")
 
 
 @pytest.mark.parametrize("address", unstoredRowCells)
-def test_aFormulaWrittenIntoAnUnstoredRowSurvivesTheSave(
+def testAFormulaWrittenIntoAnUnstoredRowSurvivesTheSave(
     address: str, tmp_path: Path
 ) -> None:
     """The save reported success and dropped the formula, raising nothing.
@@ -898,7 +898,7 @@ def test_aFormulaWrittenIntoAnUnstoredRowSurvivesTheSave(
     assert reopened.cell(address).formulaText == "=1+1"
 
 
-def test_aRowThisSaveCreatedCountsItsOwnCellsAndKeepsRowOrder(
+def testARowThisSaveCreatedCountsItsOwnCellsAndKeepsRowOrder(
     tmp_path: Path,
 ) -> None:
     """Numbers keeps `numrows` accurate and writes zero in `numCells`, so only the
@@ -920,7 +920,7 @@ def test_aRowThisSaveCreatedCountsItsOwnCellsAndKeepsRowOrder(
     assert [row.cell_count for row in tile.rowInfos] == [1, 2, 1]
 
 
-def test_aFormulaAlreadyInAStoredRowStillWritesUnchanged(tmp_path: Path) -> None:
+def testAFormulaAlreadyInAStoredRowStillWritesUnchanged(tmp_path: Path) -> None:
     """No row is created where one exists, so an ordinary edit is untouched."""
     working = Path(
         shutil.copy(findDocumentPath("20-formula-shapes"),
@@ -934,7 +934,7 @@ def test_aFormulaAlreadyInAStoredRowStillWritesUnchanged(tmp_path: Path) -> None
     assert len(findTile(working, "Table 2").rowInfos) == before
 
 
-def test_theCreatedRowGoldenHoldsWhatItClaimsTo() -> None:
+def testTheCreatedRowGoldenHoldsItsClaims() -> None:
     """Guard the guard: an unedited copy in its place would pass silently."""
     golden = goldenDirectory / "20-formula-rows-created.numbers"
     if not golden.is_file():
@@ -1011,7 +1011,7 @@ def readRecordAt(
 # The golden's five, chosen to cover one criterion each.
 
 
-def test_theSameTextInTwoCellsIsPooledOnceWithACount(tmp_path: Path) -> None:
+def testTheSameTextInTwoCellsIsPooledOnceWithACount(tmp_path: Path) -> None:
     """AC 4. Numbers points both cells at one entry and counts them, so this must."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     document = pybers.open(working)
@@ -1026,7 +1026,7 @@ def test_theSameTextInTwoCellsIsPooledOnceWithACount(tmp_path: Path) -> None:
     assert matching[0].refcount == 2
 
 
-def test_changingOneCellSharingAnEntryLeavesTheOtherAlone(tmp_path: Path) -> None:
+def testChangingOneCellSharingAnEntryLeavesTheOtherAlone(tmp_path: Path) -> None:
     """A shared entry is split rather than overwritten, as the formula pool does."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     document = pybers.open(working)
@@ -1044,7 +1044,7 @@ def test_changingOneCellSharingAnEntryLeavesTheOtherAlone(tmp_path: Path) -> Non
     assert reopened.cell("B1").value == "shared", "the cell that did not change"
 
 
-def test_aTypeChangeMovesTheFormatIntoTheSlotItsKindUses(tmp_path: Path) -> None:
+def testATypeChangeMovesTheFormatIntoTheSlotItsKindUses(tmp_path: Path) -> None:
     """AC 5, asserted on the bytes rather than on what reads back.
 
     A format reference sits in the slot its kind uses, so a cell becoming text moves
@@ -1067,7 +1067,7 @@ def test_aTypeChangeMovesTheFormatIntoTheSlotItsKindUses(tmp_path: Path) -> None
     assert len(after.references) == len(before.references), "the count is unchanged"
 
 
-def test_aTypeChangeDropsTheControlTheOldValueWoreTypeChange(tmp_path: Path) -> None:
+def testATypeChangeDropsTheControlTheOldValueWoreTypeChange(tmp_path: Path) -> None:
     """`F1` is a star rating, and a star rating on text renders text as stars.
 
     Found by the golden on 2026-09-14, which showed the Data Format still reading
@@ -1086,7 +1086,7 @@ def test_aTypeChangeDropsTheControlTheOldValueWoreTypeChange(tmp_path: Path) -> 
     assert after.raw[8] & 0xE0 == before.raw[8] & 0xE0, "the style bits held"
 
 
-def test_aRecordShapedFromASiblingDoesNotInheritItsControl(tmp_path: Path) -> None:
+def testARecordShapedFromASiblingDoesNotInheritItsControl(tmp_path: Path) -> None:
     """`J1` had no record and took its shape from `I1`, a pop-up menu.
 
     The golden showed `J1` offering `I1`'s three menu items while holding a
@@ -1102,7 +1102,7 @@ def test_aRecordShapedFromASiblingDoesNotInheritItsControl(tmp_path: Path) -> No
 
 
 @pytest.mark.parametrize("address", ["B1", "A3", "E10"])
-def test_theFirstTextInATableOfNumbersIsWritten(
+def testTheFirstTextInATableOfNumbersIsWritten(
     address: str, tmp_path: Path
 ) -> None:
     """`Table 2` holds one number and no text, so there is no string record to copy.
@@ -1122,7 +1122,7 @@ def test_theFirstTextInATableOfNumbersIsWritten(
     assert reopened.cell("A1").value == Decimal("42"), "the shape's own cell"
 
 
-def test_writingIntoAnEmptyCellLeavesTheCellItsShapeCameFrom(
+def testWritingIntoAnEmptyCellLeavesItsShapeSourceUnchanged(
     tmp_path: Path,
 ) -> None:
     """A record created for an empty cell borrows a shape, not a claim on the pool.
@@ -1143,7 +1143,7 @@ def test_writingIntoAnEmptyCellLeavesTheCellItsShapeCameFrom(
     assert reopened.cell("I1").value == before, "the cell the shape came from"
 
 
-def test_aCreatedFormatEntryReachesTheFile(tmp_path: Path) -> None:
+def testACreatedFormatEntryReachesTheFile(tmp_path: Path) -> None:
     """An entry added to the format list reaches the file with the key cells name.
 
     Found reviewing #61. The entry was added to a throwaway, the key came back real,
@@ -1161,7 +1161,7 @@ def test_aCreatedFormatEntryReachesTheFile(tmp_path: Path) -> None:
     assert set(named) <= {key for key, _ in entries}, "no cell names a missing format"
 
 
-def test_aPlainNumericEditLeavesTheFormatListAlone(tmp_path: Path) -> None:
+def testAPlainNumericEditLeavesTheFormatListAlone(tmp_path: Path) -> None:
     """The format list is rewritten only where a written record moved a count."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     before = readFormatEntries(working, None)

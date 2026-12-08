@@ -58,7 +58,7 @@ def setAndSave(
     return changes
 
 
-def testRemovingASliderKeepsTheFormatItShowedThrough(working: Path) -> None:
+def testRemovingASliderKeepsTheFormatItShowed(working: Path) -> None:
     (change,) = setAndSave(working, "G1", control=None).changes
     assert isinstance(change.controlBefore, CellControlSlider)
     assert change.controlAfter is None

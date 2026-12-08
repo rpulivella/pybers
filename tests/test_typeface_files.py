@@ -108,7 +108,7 @@ def testLegacyFaceWithNoOs2ReadsHeadMacStyle(tmp_path: Path) -> None:
 @pytest.mark.parametrize(("family", "postScriptName"), [
     (".Hidden Sans", "HiddenSans-Regular"), ("Hidden Sans", ".HiddenSans-Regular"),
 ])
-def testHiddenFaceIsLeftOut(
+def testHiddenFaceIsOmitted(
     tmp_path: Path, family: str, postScriptName: str
 ) -> None:
     path = saveFont(buildFont(family, "Regular", postScriptName), tmp_path / "h.ttf")

@@ -71,7 +71,7 @@ def findTableArchives(
 # ── AC 2: the rows and columns asked for ─────────────────────────────────────
 
 
-def testATableIsAddedToItsSheetWithTheSizeAskedFor() -> None:
+def testATableIsAddedToItsSheetWithTheRequestedSize() -> None:
     sheet = openShapes().sheet("Sheet 2")
 
     added = sheet.tableAdd("Report", rows=4, cols=6)

@@ -589,7 +589,7 @@ def testAnOrdinaryFormulaCellIsNotReportedAsErrored() -> None:
 
 
 
-def testTheGoldenFilesHoldWhatTheyClaimTo() -> None:
+def testTheGoldenFilesHoldTheirClaims() -> None:
     """Guard the guard: a golden replaced by an unedited copy would pass silently.
 
     The two tests above compare files this library produced against each other,
@@ -771,7 +771,7 @@ def testChangingOneCellsFormulaLeavesTheRegisterAlone(tmp_path: Path) -> None:
     assert readFormulaCellRegister(working) == before
 
 
-def testTheAttachGoldenHoldsWhatItClaimsTo() -> None:
+def testTheAttachGoldenHoldsItsClaims() -> None:
     """Guard the guard: the golden holds the attach and the detach it claims."""
     table = pybers.open(
         goldenDirectory / "18-formula-attached-and-detached.numbers"

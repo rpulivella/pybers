@@ -127,7 +127,7 @@ def testAScriptChecksADocumentThroughImportPybers() -> None:
     assert check.unrecognizedCellTypes == frozendict()
 
 
-def testTheEnvironmentReportsWhatPybersRunsOn() -> None:
+def testTheEnvironmentReportsThePlatformPybersUses() -> None:
     found = pybers.checkDocument(baselinePath).environment
     assert found.pybersVersion == metadata.version("pybers")
     assert found.pythonVersion == platform.python_version()

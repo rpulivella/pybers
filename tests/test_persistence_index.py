@@ -114,7 +114,7 @@ def testALaterPassChangingTheSameFieldKeepsItsOwnValue(tmp_path: Path) -> None:
     assert saveAndReadModel(index, identifier, tmp_path).table_name == "second pass"
 
 
-def testACreatedArchiveReadsAsTheBodyItWasCreatedWith() -> None:
+def testACreatedArchiveReadsAsItsCreatedBody() -> None:
     index = ArchiveIndex(readPackage(findDocumentPath("00-baseline")))
     registry = PackageRegistry(index)
     body = tst.Tile(maxColumn=0, maxRow=0, numCells=0, numrows=0)
@@ -126,7 +126,7 @@ def testACreatedArchiveReadsAsTheBodyItWasCreatedWith() -> None:
     assert index.resolve(tsp.Reference(identifier=created), tst.Tile) is body
 
 
-def testACreatedComponentRootReadsAsTheBodyItWasCreatedWith() -> None:
+def testACreatedComponentRootReadsAsItsCreatedBody() -> None:
     index = ArchiveIndex(readPackage(findDocumentPath("00-baseline")))
     registry = PackageRegistry(index)
     identifier = registry.identifierAllocate()

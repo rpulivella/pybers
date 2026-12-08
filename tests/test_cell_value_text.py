@@ -54,7 +54,7 @@ def testAKindNoParserReadsIsRefusedListingThoseThatDo() -> None:
     datetime.timedelta(minutes=90), datetime.timedelta(seconds=-55320),
     datetime.timedelta(days=71, hours=11, milliseconds=10), datetime.timedelta(0),
 ])
-def testEveryValueReadsBackFromTheTextItIsWrittenAs(value: object) -> None:
+def testEveryValueReadsBackFromItsWrittenText(value: object) -> None:
     text = formatCellValue(value)  # type: ignore[arg-type]
     read = parseCellValue(text)
     assert (type(read), read) == (type(value), value)

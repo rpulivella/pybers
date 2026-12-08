@@ -319,7 +319,7 @@ def testCopyTakesTheArgumentsMoveTakes() -> None:
     )
 
 
-def testTheCopyGoldensHoldWhatTheyClaimTo() -> None:
+def testTheCopyGoldensHoldTheirClaims() -> None:
     """Guard the guard: a golden replaced by an unedited copy would pass above."""
     relativeTable = pybers.open(
         goldenDirectory / "64-cells-copied-relative-by-pybers.numbers"

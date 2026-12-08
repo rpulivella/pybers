@@ -439,7 +439,7 @@ def testCopyingARecordNamingAnUnidentifiedEntryIsRefused(tmp_path: Path) -> None
 
 
 
-def testTheFillGoldensHoldWhatTheyClaimTo() -> None:
+def testTheFillGoldensHoldTheirClaims() -> None:
     """Guard the guard: a golden replaced by an unedited copy would pass above."""
     relativeTable = pybers.open(
         goldenDirectory / "20-cells-filled-relative-by-pybers.numbers"
@@ -626,7 +626,7 @@ def testAFillOfThreeSeedsAndOfRichTextIsWhatNumbersDragged(tmp_path: Path) -> No
             ), (letter, row)
 
 
-def testTheSeriesGoldensHoldWhatTheyClaimTo() -> None:
+def testTheSeriesGoldensHoldTheirClaims() -> None:
     """Guard the guard: an unfilled copy of a base would pass the match above."""
     down, up, right, left = (
         pybers.open(

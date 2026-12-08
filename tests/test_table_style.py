@@ -48,7 +48,7 @@ def readTableStyleOf(stem: str, table: str) -> TableStyle:
     ("Header rows vertical", "headerRowsVerticalGridlines"),
     ("Footer rows vertical", "footerRowsVerticalGridlines"),
 ])
-def test_each_gridline_button_hides_its_one_line(table: str, field: str) -> None:
+def testEachGridlineButtonHidesItsOneLine(table: str, field: str) -> None:
     measured = readTableStyleOf("100b-lines", table)
     # Numbers shows a table's title once a second table joins its sheet.
     assert measured == replace(
@@ -57,19 +57,19 @@ def test_each_gridline_button_hides_its_one_line(table: str, field: str) -> None
     )
 
 
-def test_an_outline_style_reads_as_the_outline_stroke() -> None:
+def testAnOutlineStyleReadsAsTheOutlineStroke() -> None:
     assert readTableStyleOf("100b-lines", "Outline dashed").tableOutline == (
         TableLine(True, dashed)
     )
 
 
-def test_outline_none_hides_the_outline_and_keeps_its_stroke() -> None:
+def testOutlineNoneHidesTheOutlineAndKeepsItsStroke() -> None:
     outline = readTableStyleOf("101b-outline", "Outline then None").tableOutline
     assert not outline.visible
     assert isinstance(outline.stroke, Stroke) and outline.stroke.width == 2
 
 
-def test_outline_table_title_reads_from_the_table() -> None:
+def testOutlineTableTitleReadsFromTheTable() -> None:
     assert readTableStyleOf("100b-lines", "Outline title").tableOutlineTitle
 
 
@@ -80,7 +80,7 @@ def test_outline_table_title_reads_from_the_table() -> None:
         False, blankTableStyle.footerRowsVerticalGridlines.stroke)}),
     ("Outline dashed", {"tableOutline": TableLine(True, dashed)}),
 ])
-def test_a_line_set_writes_the_variation_numbers_wrote(
+def testALineSetWritesTheVariationNumbersWrote(
     table: str, change: dict[str, TableLine], tmp_path: Path
 ) -> None:
     document = pybers.open(findDocumentPath("100-lines-base"))
@@ -95,7 +95,7 @@ def test_a_line_set_writes_the_variation_numbers_wrote(
     )
 
 
-def test_setting_what_a_table_draws_changes_and_writes_nothing(tmp_path: Path) -> None:
+def testSettingWhatATableDrawsChangesAndWritesNothing(tmp_path: Path) -> None:
     document = pybers.open(findDocumentPath("100b-lines"))
     table = document.table("Outline dashed")
     assert not table.tableStyleSet(table.tableStyle).changed
@@ -106,7 +106,7 @@ def test_setting_what_a_table_draws_changes_and_writes_nothing(tmp_path: Path) -
     )
 
 
-def test_a_style_equal_to_the_root_names_the_root(tmp_path: Path) -> None:
+def testAStyleEqualToTheRootNamesTheRoot(tmp_path: Path) -> None:
     document = pybers.open(findDocumentPath("100b-lines"))
     document.table("Outline dashed").tableStyleSet(blankTableStyle)
     target = tmp_path / "default.numbers"
@@ -114,7 +114,7 @@ def test_a_style_equal_to_the_root_names_the_root(tmp_path: Path) -> None:
     assert readOverrides(target, "Outline dashed") == []
 
 
-def test_a_created_table_starts_from_the_reset_and_keeps_what_is_set(
+def testACreatedTableStartsFromTheResetAndKeepsWhatIsSet(
     tmp_path: Path,
 ) -> None:
     document = pybers.create("en_US")
@@ -132,7 +132,7 @@ def test_a_created_table_starts_from_the_reset_and_keeps_what_is_set(
     ({"tableOutline": "1pt solid black"}, "is not a TableLine"),
     ({"tableOutlineTitle": "yes"}, "'yes' is not a bool"),
 ])
-def test_a_line_pybers_cannot_hold_is_refused(
+def testALinePybersCannotHoldIsRefused(
     lines: dict[str, object], message: str
 ) -> None:
     table = pybers.create("en_US").sheet().tableAdd("Lines", rows=1, cols=1)
@@ -141,13 +141,13 @@ def test_a_line_pybers_cannot_hold_is_refused(
     assert table.tableStyle == resetTableStyle
 
 
-def test_the_text_form_reads_back_what_it_prints() -> None:
+def testTheTextFormReadsBackWhatItPrints() -> None:
     measured = readTableStyleOf("101b-outline", "Outline then None")
     text = "; ".join(formatTableStyle(measured))
     assert parseTableStyle(text, blankTableStyle) == measured
 
 
-def test_a_longhand_changes_one_part_of_a_line() -> None:
+def testALonghandChangesOnePartOfALine() -> None:
     red = Color.parse("#ff0000ff")
     changed = parseTableStyle("table-outline-color: #ff0000ff", blankTableStyle)
     outline = changed.tableOutline
@@ -169,7 +169,7 @@ def test_a_longhand_changes_one_part_of_a_line() -> None:
     ("table-outline-title: maybe", "'maybe' is not a table-outline-title value"),
     ("table-outline: none; table-outline: none", "table-outline is stated twice"),
 ])
-def test_text_a_table_style_lacks_is_refused(text: str, message: str) -> None:
+def testTextATableStyleLacksIsRefused(text: str, message: str) -> None:
     with pytest.raises(TableStyleError, match=message):
         parseTableStyle(text, blankTableStyle)
 
@@ -191,7 +191,7 @@ gridline = Stroke(width=Decimal("0.35"), color=Color.black, pattern=StrokeSolid(
     ("C2", CellBorderSide.RIGHT, gridline),
     ("B2", CellBorderSide.RIGHT, gridline),
 ])
-def test_an_edge_with_no_border_shows_the_table_line_for_its_section(
+def testAnEdgeWithNoBorderShowsTheTableLineForItsSection(
     address: str, side: CellBorderSide, drawn: Stroke
 ) -> None:
     table = pybers.open(findDocumentPath("100-lines-base")).table("Untouched")
@@ -207,27 +207,27 @@ def test_an_edge_with_no_border_shows_the_table_line_for_its_section(
     ("Footer rows vertical", "A4", CellBorderSide.RIGHT),
     ("Body vertical", "B2", CellBorderSide.RIGHT),
 ])
-def test_a_hidden_table_line_shows_nothing_at_its_section(
+def testAHiddenTableLineShowsNothingAtItsSection(
     table: str, address: str, side: CellBorderSide
 ) -> None:
     measured = pybers.open(findDocumentPath("100b-lines")).table(table)
     assert measured.cellBorderComputed(address, side) is None
 
 
-def test_of_two_facing_strokes_the_later_shows() -> None:
+def testOfTwoFacingStrokesTheLaterShows() -> None:
     table = pybers.open(findDocumentPath("63d-fill-border-base")).table("Table 1")
     shown = table.cellBorderComputed("C3", CellBorderSide.RIGHT)
     assert isinstance(shown, Stroke) and shown.width == 5
 
 
-def test_a_hidden_border_shows_nothing_over_the_gridline() -> None:
+def testAHiddenBorderShowsNothingOverTheGridline() -> None:
     table = pybers.open(findDocumentPath("57-structure-refusals-base")).table(
         "Borders"
     )
     assert table.cellBorderComputed("A1", CellBorderSide.BOTTOM) is None
 
 
-def test_a_line_inside_a_merge_shows_nothing() -> None:
+def testALineInsideAMergeShowsNothing() -> None:
     table = pybers.open(findDocumentPath("22-merge-2x2")).table("Table 1")
     assert table.cellBorderComputed("A1", CellBorderSide.RIGHT) is None
 
@@ -248,7 +248,7 @@ redLine = Stroke(
     ("Footer rows horizontal", "C6", CellBorderSide.BOTTOM),
     ("Footer rows horizontal", "A6", CellBorderSide.BOTTOM),
 ])
-def test_an_edge_between_two_lines_of_a_band_shows_that_bands_line(
+def testAnEdgeBetweenTwoLinesOfABandShowsThatBandsLine(
     table: str, address: str, side: CellBorderSide
 ) -> None:
     lined = pybers.open(deepBands).table(table)
@@ -259,14 +259,14 @@ def test_an_edge_between_two_lines_of_a_band_shows_that_bands_line(
     "headerRowsHorizontalGridlines", "headerColumnsVerticalGridlines",
     "footerRowsHorizontalGridlines",
 ])
-def test_a_line_no_control_hides_takes_a_stroke_but_not_none(field: str) -> None:
+def testALineNoControlHidesTakesAStrokeButNotNone(field: str) -> None:
     table = pybers.create("en_US").sheet().tableAdd("Lines", rows=4, cols=4)
     with pytest.raises(TableStyleError, match="cannot be hidden, since they show"):
         table.tableStyleSet(None, **{field: TableLine(False, gridline)})
     assert table.tableStyleSet(None, **{field: TableLine(True, redLine)}).changed
 
 
-def test_a_document_whose_theme_has_no_table_preset_still_opens(
+def testADocumentWhoseThemeHasNoTablePresetStillOpens(
     tmp_path: Path,
 ) -> None:
     source = tmp_path / "created.numbers"

@@ -292,7 +292,7 @@ def testABooleanTakesTheFormatAFormulaResultTakes(tmp_path: Path) -> None:
     assert str(entry.format).split() == ["format_type:", "1"]
 
 
-def testAChosenTextFormatGoesWithTheTextItWasChosenFor(tmp_path: Path) -> None:
+def testAChosenTextFormatStaysWithItsText(tmp_path: Path) -> None:
     working = copyDocument(baseStem, tmp_path)
     document, table = openFirstTable(working)
     table.cell("A1").textLiteralSet("=1+1")
@@ -459,7 +459,7 @@ def testAValueOfAnotherKindDropsTheControlAndReleasesIt(tmp_path: Path) -> None:
 # ── AC 6: the goldens ───────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("name", kindWrites)
-def testTheKindGoldensHoldWhatTheyClaimTo(name: str) -> None:
+def testTheKindGoldensHoldTheirClaims(name: str) -> None:
     golden = goldenDirectory / f"{name}.numbers"
     _, table = openFirstTable(golden)
     _, writes = kindWrites[name]

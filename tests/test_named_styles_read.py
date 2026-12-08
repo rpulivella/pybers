@@ -100,7 +100,7 @@ def testReferenceReadsAsTheNameOfTheStyleItSpecifies() -> None:
     assert body.archiveParagraphFields["list_style"] == 'list_style: "None"'
 
 
-def testDeletedStyleLeftInTheStylesheetIsPassedOver() -> None:
+def testDeletedStyleLeftInTheStylesheetIsSkipped() -> None:
     deleted = pybers.open(findDocumentPath("105e-delete-unused-para"))
     assert "Unused Para" not in {each.name for each in deleted.styles.paragraphStyles}
 

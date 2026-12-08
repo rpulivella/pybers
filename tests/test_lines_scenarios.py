@@ -51,7 +51,7 @@ def buildLinedDocument() -> pybers.Document:
     lambda table: table.mergeAdd("E5:F6"),
 ], ids=["row added", "row removed", "column added", "column removed", "moved",
         "copied", "filled", "merged"])
-def test_every_edit_keeps_a_tables_lines_through_a_save(
+def testEveryEditKeepsATablesLinesThroughASave(
     edit: Callable[[pybers.Table], object], tmp_path: Path
 ) -> None:
     document = buildLinedDocument()
@@ -66,7 +66,7 @@ def test_every_edit_keeps_a_tables_lines_through_a_save(
     assert reread.tableStyle == lines
 
 
-def test_a_script_author_draws_a_budgets_lines(tmp_path: Path) -> None:
+def testAScriptAuthorDrawsABudgetsLines(tmp_path: Path) -> None:
     document = pybers.open(copyDocument("100-lines-base", tmp_path))
     document.cellBordersSet(
         "::Untouched::B2:C3", pybers.CellBorderPosition.OUTER,
@@ -86,7 +86,7 @@ def test_a_script_author_draws_a_budgets_lines(tmp_path: Path) -> None:
     assert not reread.tableStyle.bodyVerticalGridlines.visible
 
 
-def test_a_command_draws_and_reads_a_tables_lines(tmp_path: Path) -> None:
+def testACommandDrawsAndReadsATablesLines(tmp_path: Path) -> None:
     path = str(copyDocument("100-lines-base", tmp_path))
     runner = CliRunner()
 

@@ -59,7 +59,7 @@ def findFirstTable(document: pybers.Document) -> Table:
     return document.sheets[0].tables[0]
 
 
-def testTheFixtureHoldsExactlyTheThreeMergesItWasMadeWith() -> None:
+def testTheFixtureHoldsExactlyItsThreeMadeMerges() -> None:
     """Every other check here looks a merge up, so none of them would see a fourth."""
     table = findFirstTable(pybers.open(multiRowFixture))
     assert len(table.mergeRanges) == len(extents)

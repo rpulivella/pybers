@@ -75,7 +75,7 @@ def testEveryErrorThisLibraryRaisesAnswersToOneName() -> None:
                 )
 
 
-def testAnErrorKeepsTheBuiltinItAlreadyAnsweredTo() -> None:
+def testAnErrorKeepsTheBuiltinItAlreadyAnswered() -> None:
     """Adding the root never took a base away, so an existing `except` still works."""
     assert issubclass(pybers.ReferenceError, ValueError)
     assert issubclass(pybers.SelectionError, LookupError)

@@ -58,7 +58,7 @@ def readFirstMember(name: str = "00-baseline") -> IWAFile:
 # ── The sweep: an archive stream rebuilds exactly ────────────────────────────
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
-def test_everyArchiveStreamReSerializesByteIdentically(path: Path) -> None:
+def testEveryArchiveStreamReSerializesByteIdentically(path: Path) -> None:
     """`writeArchives` is the exact inverse of `readArchives`, on real data."""
     members = readEveryMember(path)
     assert members, f"{path.name} holds no IWA members"
@@ -70,7 +70,7 @@ def test_everyArchiveStreamReSerializesByteIdentically(path: Path) -> None:
 
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
-def test_framingSurvivesTheCompressor(path: Path) -> None:
+def testFramingSurvivesTheCompressor(path: Path) -> None:
     """A payload framed and re-read gives back exactly what went in."""
     for name, data in readEveryMember(path):
         payload = decompressPayload(data)
@@ -79,7 +79,7 @@ def test_framingSurvivesTheCompressor(path: Path) -> None:
         )
 
 
-def test_framingChunksAtSixtyFourKilobytes() -> None:
+def testFramingChunksAtSixtyFourKilobytes() -> None:
     """Apple emits a frame every 64 KiB, and a rewrite matches that chunking."""
     payload = bytes(range(256)) * ((uncompressedChunkLength * 2) // 256 + 10)
     frames = splitFrames(compressPayload(payload))
@@ -89,7 +89,7 @@ def test_framingChunksAtSixtyFourKilobytes() -> None:
     assert decompressPayload(compressPayload(payload)) == payload
 
 
-def test_anEmptyPayloadStillProducesOneFrame() -> None:
+def testAnEmptyPayloadStillProducesOneFrame() -> None:
     """A member with no archives is a member, not an absent file."""
     assert len(splitFrames(compressPayload(b""))) == 1
     assert decompressPayload(compressPayload(b"")) == b""
@@ -97,14 +97,14 @@ def test_anEmptyPayloadStillProducesOneFrame() -> None:
 
 # ── The silent-discard guard ─────────────────────────────────────────────────
 
-def test_anUnmodifiedMemberReplaysItsOriginalBytes() -> None:
+def testAnUnmodifiedMemberReplaysItsOriginalBytes() -> None:
     """The exactness of the no-change round trip rests on this being a replay."""
     member = readFirstMember()
     assert member.modified is False
     assert writeIWAFile(member) == member.originalBytes
 
 
-def test_aModifiedMemberIsRebuiltRatherThanReplayed() -> None:
+def testAModifiedMemberIsRebuiltRatherThanReplayed() -> None:
     """The regression this guards: an edit written back as though it never happened.
 
     Before `modified` existed, `writeIWAFile` returned `originalBytes` whenever they
@@ -123,7 +123,7 @@ def test_aModifiedMemberIsRebuiltRatherThanReplayed() -> None:
     assert decompressPayload(rewritten) == decompressPayload(member.originalBytes)
 
 
-def test_anEditedBodyIsWhatComesBackOut() -> None:
+def testAnEditedBodyIsWhatReadsBack() -> None:
     """The edit reaches the file rather than merely setting a flag."""
     member = readFirstMember()
     target = member.archives[0]
@@ -135,7 +135,7 @@ def test_anEditedBodyIsWhatComesBackOut() -> None:
     assert found.messages[0].data == replacement
 
 
-def test_aResizedBodyUpdatesTheDeclaredLength() -> None:
+def testAResizedBodyUpdatesTheDeclaredLength() -> None:
     """The stream is length-delimited, so a stale length desynchronizes everything."""
     member = readFirstMember()
     target = member.archives[0]
@@ -149,7 +149,7 @@ def test_aResizedBodyUpdatesTheDeclaredLength() -> None:
     assert info.message_infos[0].length == len(replacement)
 
 
-def test_unmodeledArchiveInfoFieldsSurviveARewrite() -> None:
+def testUnmodeledArchiveInfoFieldsSurviveARewrite() -> None:
     """`field_infos` and `object_references` are carried, never rebuilt from scratch.
 
     Measured on 2026-09-01, 40.2% of messages carry `field_infos` and 22.3% carry
@@ -194,25 +194,25 @@ def test_unmodeledArchiveInfoFieldsSurviveARewrite() -> None:
 
 # ── Refusals ─────────────────────────────────────────────────────────────────
 
-def test_replacingAMessageOfAnUnknownArchiveIsRefused() -> None:
+def testReplacingAMessageOfAnUnknownArchiveIsRefused() -> None:
     member = readFirstMember()
     with pytest.raises(IWAError, match="no archive with identifier"):
         member.messageReplace(999_999_999, 0, b"")
 
 
-def test_replacingAMessageIndexOutOfRangeIsRefused() -> None:
+def testReplacingAMessageIndexOutOfRangeIsRefused() -> None:
     member = readFirstMember()
     with pytest.raises(IWAError, match="out of range"):
         member.messageReplace(member.archives[0].identifier, 7, b"")
 
 
-def test_aMemberWithNeitherBytesNorEditsIsRefused() -> None:
+def testAMemberWithNeitherBytesNorEditsIsRefused() -> None:
     """Building a member from scratch is not supported, and says so."""
     with pytest.raises(IWAError, match="nothing to write"):
         writeIWAFile(IWAFile(name="Index/Invented.iwa"))
 
 
-def test_anArchiveWithNoStoredInfoIsRefused() -> None:
+def testAnArchiveWithNoStoredInfoIsRefused() -> None:
     """An archive that was never read cannot be written, because its info is gone."""
     invented = Archive(
         identifier=1,

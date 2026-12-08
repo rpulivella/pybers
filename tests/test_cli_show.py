@@ -159,7 +159,7 @@ def listPresentations() -> list[pybers.CellPresentation]:
             for _, _, cell in pybers.open(findDocumentPath(stem)).cellsIterate()]
 
 
-def testEveryFormatShowsAsTheTextFormItReadsBackFrom() -> None:
+def testEveryFormatShowsAsATextFormItReadsBack() -> None:
     for presentation in listPresentations():
         shown = presentation.format
         line = formatFormat(shown)
@@ -171,7 +171,7 @@ def testEveryFormatShowsAsTheTextFormItReadsBackFrom() -> None:
             assert pybers.parseCellFormat(line) == shown, line
 
 
-def testEveryControlShowsAsTheTextFormItReadsBackFrom() -> None:
+def testEveryControlShowsAsATextFormItReadsBack() -> None:
     for presentation in listPresentations():
         control = presentation.control
         line = formatControl(control)

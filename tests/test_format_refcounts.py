@@ -153,7 +153,7 @@ def forgeDataList(
     raise AssertionError(f"{tableName!r} is not in {path.name}")
 
 
-def test_theCountedSlotsReproduceEveryFormatRefcountNumbersWrote() -> None:
+def testTheCountedSlotsReproduceEveryFormatRefcountNumbersWrote() -> None:
     """The measurement the counting rests on, run over every table in the documents."""
     checked = 0
     for path in allDocuments:
@@ -174,7 +174,7 @@ def test_theCountedSlotsReproduceEveryFormatRefcountNumbersWrote() -> None:
     assert checked >= 89
 
 
-def test_everyRecordNumbersWroteDisplaysAKindItHolds() -> None:
+def testEveryRecordNumbersWroteDisplaysAKindItHolds() -> None:
     """AC 7's measurement: byte 9 `0x10` is a position among the slots a record holds.
 
     `11-value-types-noformats` keys its number and text formats 1 and 5, the same
@@ -192,7 +192,7 @@ def test_everyRecordNumbersWroteDisplaysAKindItHolds() -> None:
     assert checked >= 11581
 
 
-def test_textWrittenIntoSeveralCellsCountsEachOne(tmp_path: Path) -> None:
+def testTextWrittenIntoSeveralCellsCountsEachOne(tmp_path: Path) -> None:
     """AC 1. Two numbers retyped and one empty cell, three references in one save."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     textKey = findFormatKeyOfType(working, "Table 1", textFormatType)
@@ -209,7 +209,7 @@ def test_textWrittenIntoSeveralCellsCountsEachOne(tmp_path: Path) -> None:
     assert after[textKey] == claims[textKey]
 
 
-def test_theFirstTextInATableCountsEveryCellItReaches(tmp_path: Path) -> None:
+def testTheFirstTextInATableCountsEveryCellItReaches(tmp_path: Path) -> None:
     """AC 1, where the text format entry is created by the same save."""
     working = copyDocument("20-formula-shapes", tmp_path)
     document = pybers.open(working)
@@ -224,7 +224,7 @@ def test_theFirstTextInATableCountsEveryCellItReaches(tmp_path: Path) -> None:
     assert declared == {key: claims[key] for key in declared}
 
 
-def test_numbersWrittenIntoACreatedTableCountEachOne(tmp_path: Path) -> None:
+def testNumbersWrittenIntoACreatedTableCountEachOne(tmp_path: Path) -> None:
     """AC 2. A created table has no record to borrow, so every cell is built fresh."""
     working = copyDocument("20-formula-shapes", tmp_path)
     document = pybers.open(working)
@@ -240,7 +240,7 @@ def test_numbersWrittenIntoACreatedTableCountEachOne(tmp_path: Path) -> None:
     assert declared == {key: claims[key] for key in declared}
 
 
-def test_aNumberBecomingTextReleasesItsNumberFormat(tmp_path: Path) -> None:
+def testANumberBecomingTextReleasesItsNumberFormat(tmp_path: Path) -> None:
     """AC 3.i. `A1` shows a plain number and `F1` a star rating, each its only user."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     numberKey = findFormatKeyOfType(working, "Table 1", numberFormatType)
@@ -258,7 +258,7 @@ def test_aNumberBecomingTextReleasesItsNumberFormat(tmp_path: Path) -> None:
     assert starKey not in after, "released to 0, so removed as Numbers removes it"
 
 
-def test_textBecomingANumberReleasesTheTextFormat(tmp_path: Path) -> None:
+def testTextBecomingANumberReleasesTheTextFormat(tmp_path: Path) -> None:
     """AC 3.ii. `A2` is a label, and the number format gains what the text loses."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     numberKey = findFormatKeyOfType(working, "Table 1", numberFormatType)
@@ -273,7 +273,7 @@ def test_textBecomingANumberReleasesTheTextFormat(tmp_path: Path) -> None:
     assert after[numberKey] == before[numberKey] + 1
 
 
-def test_aFormatNoWrittenCellNamesKeepsTheCountItHad(tmp_path: Path) -> None:
+def testAFormatNoWrittenCellNamesKeepsTheCountItHad(tmp_path: Path) -> None:
     """AC 4. A date count forged to disagree with its one cell is left disagreeing."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     dateKey = findFormatKeyOfType(working, "Table 1", dateFormatType)
@@ -302,7 +302,7 @@ def test_aFormatNoWrittenCellNamesKeepsTheCountItHad(tmp_path: Path) -> None:
     }
 
 
-def test_aCellNamingAFormatItsTableDoesNotHoldIsRefused(tmp_path: Path) -> None:
+def testACellNamingAFormatItsTableDoesNotHoldIsRefused(tmp_path: Path) -> None:
     """A copied text record refers to the text format, so its absence stops the save."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     textKey = findFormatKeyOfType(working, "Table 1", textFormatType)
@@ -325,7 +325,7 @@ def test_aCellNamingAFormatItsTableDoesNotHoldIsRefused(tmp_path: Path) -> None:
     assert working.read_bytes() == unchanged
 
 
-def test_aNewCellNamesNoFormatOfTheSiblingItIsShapedFrom(tmp_path: Path) -> None:
+def testANewCellNamesNoFormatOfItsShapingSibling(tmp_path: Path) -> None:
     """A borrowed shape takes the sibling's style alone, never its formats."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     textKey = findFormatKeyOfType(working, "Table 1", textFormatType)
@@ -346,7 +346,7 @@ def test_aNewCellNamesNoFormatOfTheSiblingItIsShapedFrom(tmp_path: Path) -> None
     assert findFormatKeyOfType(working, "Table 1", textFormatType) != textKey
 
 
-def test_aBorrowedShapeKeepsNoFormatOfTheCellItCameFrom() -> None:
+def testABorrowedShapeKeepsNoFormatOfItsSourceCell() -> None:
     """`N2` is text remembering a number, a date and a duration format as well.
 
     Every one belongs to the cell it was chosen for, and a new cell takes the
@@ -361,7 +361,7 @@ def test_aBorrowedShapeKeepsNoFormatOfTheCellItCameFrom() -> None:
     assert shaped.value == record.value
 
 
-def test_theRetypedGoldenCountsEveryFormatByItsCells() -> None:
+def testTheRetypedGoldenCountsEveryFormatByItsCells() -> None:
     """AC 5. Every count the golden stores matches its cells."""
     golden = goldenDirectory / "11-text-written-and-retyped.numbers"
     declared, claims = readFormatLedger(golden, "Table 1")
@@ -372,7 +372,7 @@ def test_theRetypedGoldenCountsEveryFormatByItsCells() -> None:
     ("address", "value", "kind"),
     [("A1", "now text", 5), ("J1", "into an empty cell", 5), ("A2", Decimal("5"), 1)],
 )
-def test_aWrittenCellDisplaysTheKindItsValueIs(
+def testAWrittenCellDisplaysTheKindItsValueIs(
     address: str, value: str | Decimal, kind: int, tmp_path: Path
 ) -> None:
     """AC 7. A retype, a borrowed shape, and text becoming a number."""
@@ -384,7 +384,7 @@ def test_aWrittenCellDisplaysTheKindItsValueIs(
     assert readDisplayedKind(readRecordAt(working, address)) == (kind, {kind})
 
 
-def test_theFirstTextInATableDisplaysAsTextWhateverItsFormatKey(tmp_path: Path) -> None:
+def testTheFirstTextInATableDisplaysAsTextWhateverItsFormatKey(tmp_path: Path) -> None:
     """AC 7. `Table 2` keys its created text format 2, which is the currency kind."""
     working = copyDocument("20-formula-shapes", tmp_path)
     document = pybers.open(working)
@@ -396,7 +396,7 @@ def test_theFirstTextInATableDisplaysAsTextWhateverItsFormatKey(tmp_path: Path) 
     assert (kind, held) == (5, {5})
 
 
-def test_aNumberInACreatedTableDisplaysAsANumberWhateverItsFormatKey(
+def testANumberInACreatedTableDisplaysAsANumberWhateverItsFormatKey(
     tmp_path: Path,
 ) -> None:
     """AC 7. `Output` keys its number format 2 once text claimed key 1 first."""
@@ -423,7 +423,7 @@ def test_aNumberInACreatedTableDisplaysAsANumberWhateverItsFormatKey(
         "22c-merged-by-pybers",
     ],
 )
-def test_aGoldenThatWroteCellsDisplaysKindsAndCountsCells(name: str) -> None:
+def testAGoldenThatWroteCellsDisplaysKindsAndCountsCells(name: str) -> None:
     """PYB-89 and PYB-92, read from the goldens themselves rather than regenerated."""
     golden = goldenDirectory / f"{name}.numbers"
     for index, model in readTableModels(golden):
@@ -448,7 +448,7 @@ def findNextFormatKey(path: Path, tableName: str) -> int:
     raise AssertionError(f"{tableName!r} is not in {path.name}")
 
 
-def test_aSpentFormatKeepsItsKeyRetired(tmp_path: Path) -> None:
+def testASpentFormatKeepsItsKeyRetired(tmp_path: Path) -> None:
     """AC 9. `54c` shows Numbers removing the entry and leaving `nextListID` alone."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     before = findNextFormatKey(working, "Table 1")
@@ -459,7 +459,7 @@ def test_aSpentFormatKeepsItsKeyRetired(tmp_path: Path) -> None:
     assert findNextFormatKey(working, "Table 1") == before
 
 
-def test_aFormatACellStillNamesIsKeptWhenItsCountSaysOtherwise(
+def testAFormatACellStillNamesIsKeptWhenItsCountSaysOtherwise(
     tmp_path: Path,
 ) -> None:
     """AC 9 against AC 4. An undercounted format released to 0 still has cells."""
@@ -481,7 +481,7 @@ def test_aFormatACellStillNamesIsKeptWhenItsCountSaysOtherwise(
     assert after[textKey] == 0, "kept, because removing it would orphan them"
 
 
-def test_aMergeReleasesTheFormatsOfTheRecordsItRemoves(tmp_path: Path) -> None:
+def testAMergeReleasesTheFormatsOfTheRecordsItRemoves(tmp_path: Path) -> None:
     """AC 10. `KJ7` holds text, and merging `KI7:KJ7` removes its record."""
     working = copyDocument("45-columns-over-255", tmp_path)
     document = pybers.open(working)
@@ -555,7 +555,7 @@ def readStringEntries(path: Path, tableName: str) -> dict[int, tuple[str, int]]:
     raise AssertionError(f"{tableName!r} is not in {path.name}")
 
 
-def test_theCountedStringsAndStylesReproduceEveryListNumbersWrote() -> None:
+def testTheCountedStringsAndStylesReproduceEveryListNumbersWrote() -> None:
     """PYB-92's measurement: strings by text record, styles by byte 8 slots."""
     checked = 0
     for path in allDocuments:
@@ -567,7 +567,7 @@ def test_theCountedStringsAndStylesReproduceEveryListNumbersWrote() -> None:
     assert checked >= 92
 
 
-def test_aMergeReleasesTheStringOfTheTextRecordItRemoves(tmp_path: Path) -> None:
+def testAMergeReleasesTheStringOfTheTextRecordItRemoves(tmp_path: Path) -> None:
     """PYB-92 AC 1. `KJ7` holds the only `r6c296`, so its entry goes with it."""
     working = copyDocument("45-columns-over-255", tmp_path)
     before = readStringEntries(working, "45-row-offsets-32bit")
@@ -582,7 +582,7 @@ def test_aMergeReleasesTheStringOfTheTextRecordItRemoves(tmp_path: Path) -> None
         assert findDisagreeingLists(index, model) == []
 
 
-def test_aMergeReleasesTheStylesOfTheRecordItRemoves(tmp_path: Path) -> None:
+def testAMergeReleasesTheStylesOfTheRecordItRemoves(tmp_path: Path) -> None:
     """PYB-92 AC 2. `M3` is a style-only record an imported merge left behind."""
     working = copyDocument("22c-merge-overpaints", tmp_path)
     before = readRecordAt(working, "M3")
@@ -595,7 +595,7 @@ def test_aMergeReleasesTheStylesOfTheRecordItRemoves(tmp_path: Path) -> None:
         assert findDisagreeingLists(index, model) == []
 
 
-def test_aStringNothingNamesIsRemovedWithItsKeyRetired(tmp_path: Path) -> None:
+def testAStringNothingNamesIsRemovedWithItsKeyRetired(tmp_path: Path) -> None:
     """PYB-92 AC 3. `A2` is the only cell labeled `plain number 1234.5`."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     before = findNextListKey(working, "Table 1", "stringTable")
@@ -608,7 +608,7 @@ def test_aStringNothingNamesIsRemovedWithItsKeyRetired(tmp_path: Path) -> None:
     assert findNextListKey(working, "Table 1", "stringTable") == before
 
 
-def test_aStringACellStillNamesIsKeptWhenItsCountSaysOtherwise(
+def testAStringACellStillNamesIsKeptWhenItsCountSaysOtherwise(
     tmp_path: Path,
 ) -> None:
     """PYB-92 AC 3 against a count Numbers wrote too low: the entry stays."""
@@ -636,7 +636,7 @@ def test_aStringACellStillNamesIsKeptWhenItsCountSaysOtherwise(
     assert readStringEntries(working, "Table 1")[key] == ("shared", 0)
 
 
-def test_textWrittenLaterInTheSaveSharesAStringReleasedEarlier(tmp_path: Path) -> None:
+def testTextWrittenLaterInTheSaveSharesAStringReleasedEarlier(tmp_path: Path) -> None:
     """PYB-92 AC 3. A release is final only when the save ends, not when it happens."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     document = pybers.open(working)
@@ -678,7 +678,7 @@ def findDisagreeingPools(path: Path) -> list[str]:
     return disagreeing
 
 
-def test_aMergeReleasesTheFormulaOfACellItCoversAndDeregistersIt(
+def testAMergeReleasesTheFormulaOfACellItCoversAndDeregistersIt(
     tmp_path: Path,
 ) -> None:
     """PYB-92 AC 5.i. `B1` holds `=2*3`, and merging `A1:B1` removes its record."""
@@ -694,7 +694,7 @@ def test_aMergeReleasesTheFormulaOfACellItCoversAndDeregistersIt(
     assert findDisagreeingPools(working) == []
 
 
-def test_aMergeReleasesTheRichTextOfACellItCovers(tmp_path: Path) -> None:
+def testAMergeReleasesTheRichTextOfACellItCovers(tmp_path: Path) -> None:
     """PYB-92 AC 5.ii. `C2` and `D2` are both rich text, and `D2` is covered."""
     working = copyDocument("30-style-align", tmp_path)
     document = pybers.open(working)
@@ -704,7 +704,7 @@ def test_aMergeReleasesTheRichTextOfACellItCovers(tmp_path: Path) -> None:
     assert findDisagreeingPools(working) == []
 
 
-def test_theMergedOverFormulaGoldenCountsItsPoolsAndDropsTheFormula() -> None:
+def testTheMergedOverFormulaGoldenCountsItsPoolsAndDropsTheFormula() -> None:
     """PYB-92 AC 5.i, its counts read directly from the file Numbers opened."""
     golden = goldenDirectory / "18-merged-over-a-formula.numbers"
     assert findDisagreeingPools(golden) == []

@@ -160,7 +160,7 @@ def testLiteralTextThatIsNotTextIsRefused() -> None:
 # ── The golden file ─────────────────────────────────────────────────────────
 
 
-def testTheLiteralGoldenHoldsWhatItClaimsTo() -> None:
+def testTheLiteralGoldenHoldsItsClaims() -> None:
     golden = goldenDirectory / "11-text-literal-written.numbers"
     table = pybers.open(golden).sheets[0].tables[0]
 

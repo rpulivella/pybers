@@ -133,7 +133,7 @@ def testASumOfLiteralsParsesToTheIndexedCallNumbersWrote() -> None:
     assert parsed.nodes[-1].content == FormulaFunctionCall(index=168, argumentCount=3)
 
 
-def testTheLeadingEqualsIsOptionalOnTheWayIn() -> None:
+def testTheLeadingEqualsIsOptionalWhenParsing() -> None:
     """A person types the equals sign or does not, and both mean one formula."""
     assert reduceFormulaShape(parseFormula("=1+1", "A1")) == reduceFormulaShape(
         parseFormula("1+1", "A1")
@@ -154,7 +154,7 @@ def testAssigningFormulaTextStoresTheFormulaAgainstThatCell() -> None:
 # ── AC 2: a stored formula renders to what Numbers displays ──────────────────
 
 
-def testAStoredFormulaRendersAsTheTextItWasTypedFrom() -> None:
+def testAStoredFormulaRendersAsItsTypedText() -> None:
     """Row 11 of `20-formula-shapes`, against what row 12 says was typed into it.
 
     The strongest assertion in this file that does not need Numbers open. Each
@@ -747,7 +747,7 @@ def testTheNodeArrayIsWhatIsStoredAndTheTextIsNeverWritten() -> None:
 
 # The three formulas the golden was authored from, as text, in the order a reader
 # of `tests/golden/README.md` will find them described.
-def testTheAuthoredGoldenHoldsWhatItClaimsTo() -> None:
+def testTheAuthoredGoldenHoldsItsClaims() -> None:
     """Guard the guard: a golden replaced by an unedited copy would pass silently.
 
     The cross-table reference is asserted structurally as well, because a written
@@ -904,7 +904,7 @@ def testABracketTheTreeNeedsIsWrittenWithNoListNodeToRecordIt() -> None:
     assert formatFormula(withoutTheNode, "H22") == "=F22/(C22/1000)"
 
 
-def testAListNodeEnclosingMoreThanOneValueIsRefusedRatherThanGuessedAt() -> None:
+def testAListNodeEnclosingMoreThanOneValueIsRefusedRatherThanGuessed() -> None:
     """Every one of the 4364 measured encloses a single value, so a wider one is new."""
     stored = Formula(nodes=(
         FormulaNode(nodeType=numberNodeType, content=Decimal("1")),
@@ -921,7 +921,7 @@ def testAListNodeEnclosingMoreThanOneValueIsRefusedRatherThanGuessedAt() -> None
     ["=22+(3/12)", "=(1+2)*3", "=(5)", "=1-(2-3)", "=(2799+(6899*2)+4500)*1.05",
      "=$D2*(1-$E2)"],
 )
-def testBracketedTextParsesBackToTheNodesItRenderedFrom(text: str) -> None:
+def testBracketedTextParsesBackToItsSourceNodes(text: str) -> None:
     """AC 2. Both directions, so a bracket is neither invented nor lost."""
     formula = parseFormula(text, "B3")
 
@@ -949,7 +949,7 @@ def testAListNodeCarriesItsOwnCountThroughTheArchive() -> None:
 
 # ── PYB-67: the golden, which is the only test Numbers itself confirmed ──────
 
-def testTheBracketGoldenHoldsWhatItClaimsTo() -> None:
+def testTheBracketGoldenHoldsItsClaims() -> None:
     """Guard the guard: an unedited copy in its place would pass silently."""
     golden = goldenDirectory / "20-formula-brackets.numbers"
     if not golden.is_file():

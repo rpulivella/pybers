@@ -125,14 +125,14 @@ def testATableLocalReferenceTargetsTheTableHoldingIt() -> None:
     assert findLocationAt(document, "A11").target is document.sheet(1).table("Table 1")
 
 
-def testTableForFindsATableByTheIdentityAFormulaNamesItBy() -> None:
+def testTableFindFindsATableByTheIdentityAFormulaSpecifies() -> None:
     """AC 1. The reverse of `tableIdentities`, and what a location resolves through."""
     document = openShapes()
     table = document.sheet("Sheet 1").table("Table 2")
     assert document.tableFind(table.identifier) is table
 
 
-def testTableForRaisesNamingAnIdentityTheDocumentDoesNotHold() -> None:
+def testTableFindRaisesNamingAnIdentityTheDocumentDoesNotHold() -> None:
     """AC 1. A miss says which identity failed rather than returning nothing."""
     with pytest.raises(pybers.SelectionError, match="ff" * 16):
         openShapes().tableFind("ff" * 16)
@@ -392,7 +392,7 @@ def testTheGoldensRetargetMovesSixReferences() -> None:
     assert relocateTableReferences(document) == 6
 
 
-def testTheRetargetGoldenHoldsWhatItClaimsTo() -> None:
+def testTheRetargetGoldenHoldsItsClaims() -> None:
     """Guard the guard: a golden replaced by an unedited copy would pass silently.
 
     The two cross-table formulas are asserted structurally as well, because a
@@ -428,7 +428,7 @@ def testTheGoldensAnchoredReferencesRecordWhichAxisMoved() -> None:
 # ── AC 5: identity outlives a name ───────────────────────────────────────────
 
 
-def testACrossTableReferenceSurvivesRenamingTheTableItPointsAt() -> None:
+def testACrossTableReferenceSurvivesRenamingItsTable() -> None:
     """AC 5. The archive stores the identity, so a rename is a display change."""
     document = openShapes()
     location = findLocationAt(document, "G11")
@@ -493,7 +493,7 @@ def testACliReportsBrokenReferencesAndTheirCount() -> None:
     assert [str(location.cell.address) for location in broken] == ["C1"]
 
 
-def testATuiFollowsAReferenceToTheCellItPointsAt() -> None:
+def testATuiFollowsAReferenceToItsCell() -> None:
     """The reveal-target action: from the reference under the cursor to its cell."""
     document = openShapes()
     location = findLocationAt(document, "G11")
@@ -552,7 +552,7 @@ def testShiftingReturnsTheSameObjectWhenNothingCanMove() -> None:
     assert reference.shifted() is reference
 
 
-def testShiftingKeepsTheTableAReferencePointsAt() -> None:
+def testShiftingKeepsTheTableAReferenceSelects() -> None:
     """A retarget moves where inside a table, never which table."""
     identity = "ab" * 16
     moved = FormulaReference(
