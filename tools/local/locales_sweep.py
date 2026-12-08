@@ -47,11 +47,11 @@ import pybers
 from pybers._generated.locales import locales as localeTable
 from tools.local.lib.golden_confirm import (
     GoldenConfirmError,
-    checkHelperCanRun,
     findDocument,
     holdDisplayAwake,
     readProblems,
     requestHelper,
+    validateHelperCanRun,
 )
 from tools.local.lib.icudata import Icu, decimalStyle
 from tools.workflow.lib.shared import RichHelpFormatter, repositoryRoot
@@ -98,7 +98,7 @@ def buildExpectations(icu: Icu, identifier: str) -> dict[str, str]:
     }
 
 
-def checkShown(cell: str, shown: str, expected: str) -> bool:
+def isExpectedShown(cell: str, shown: str, expected: str) -> bool:
     """Report whether a cell shows what is expected, H1 only needing its currency.
 
     `DOLLAR` places the symbol and its marks as Numbers does, so its result passes when
@@ -154,7 +154,7 @@ def checkLocale(icu: Icu, identifier: str, base: Path) -> dict[str, Any]:
         cells[cell] = {
             "expected": expected[cell],
             "shown": shown,
-            "passed": checkShown(cell, shown, expected[cell]),
+            "passed": isExpectedShown(cell, shown, expected[cell]),
         }
     problems = [f"{each.kind}: {each.detail}" for each in readProblems(result)]
     opened = result.get("openOutcome") == "opened" and not result.get("alertText")
@@ -212,7 +212,7 @@ def main() -> int:
     )
     wanted = arguments.locales or list(pybers.locales)
     try:
-        checkHelperCanRun()
+        validateHelperCanRun()
         icu = Icu()
         base = findDocument(baseStem)
         with holdDisplayAwake():

@@ -60,7 +60,7 @@ def formatPoints(length: Decimal) -> str:
     return f"{length}pt"
 
 
-def checkFlagsAgree(style: TextStyleBase, font: TypefaceFont) -> bool:
+def isFontFlagsMatched(style: TextStyleBase, font: TypefaceFont) -> bool:
     """Return whether a style's bold and italic flags match its font's own traits."""
     weightAgrees = style.fontWeight is None or (
         (style.fontWeight is TypefaceWeight.BOLD) == (font.weight >= boldWeight)
@@ -103,7 +103,7 @@ def formatFontDeclarations(
     if style.font is INITIAL:
         return [f"font: {initialKeyword}", *flags]
     chosen = findChosenFont(style.font, typefaces)
-    if chosen is None or not checkFlagsAgree(style, chosen):
+    if chosen is None or not isFontFlagsMatched(style, chosen):
         return [f"font: {style.font}", *flags]
     return [
         f"font-family: {chosen.typeface}", f"font-weight: {chosen.weight}",

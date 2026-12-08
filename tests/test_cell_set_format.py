@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 from test_cell_value_kinds import readFormatEntry
 from test_cli_set import runSetCommand
-from test_writer import listArchiveDifferences, readRecordAt
+from test_writer import listArchiveDifferences, readCellRecord
 
 import pybers
 from conftest import copyDocument, readPlainText
@@ -47,7 +47,7 @@ def working(tmp_path: Path) -> Path:
 
 def readOtherParts(path: Path, address: str) -> dict[tuple[int, int], int | None]:
     """Return every reference a saved record holds beside its format and control."""
-    record = readRecordAt(path, address)
+    record = readCellRecord(path, address)
     shown = {*countedFormatSlots, displayedKindSlot, controlSlot}
     return {slot: findSlotValue(record, slot)
             for slot in listReferenceSlots(record.raw) if slot not in shown}
@@ -257,10 +257,10 @@ def testAValueAloneLeavesTheCellsStyle(
 
 
 def testAValueOfTheSameKindKeepsTheFormatAPersonChose(working: Path) -> None:
-    before = findSlotValue(readRecordAt(working, "B1"), countedFormatSlots[0])
+    before = findSlotValue(readCellRecord(working, "B1"), countedFormatSlots[0])
     setAndSave(working, "B1", Decimal("0.5"))
     assert readFormat(working, "B1") == CellFormatPercent()
-    assert findSlotValue(readRecordAt(working, "B1"), countedFormatSlots[0]) == before
+    assert findSlotValue(readCellRecord(working, "B1"), countedFormatSlots[0]) == before
 
 
 def testAValueOfAnotherKindTakesTheAutomaticFormatOfItsKind(working: Path) -> None:
@@ -354,7 +354,7 @@ def testAFormatAFormulasResultDoesNotFitWaitsInItsSlot(tmp_path: Path) -> None:
     document.save()
     cell = pybers.open(working).sheet("Sheet 1").table("Table 1").cell("A11")
     assert cell.presentation.format == CellFormatAutomatic(CellFormatNumber())
-    record = readRecordAt(working, "A11", "Table 1")
+    record = readCellRecord(working, "A11", "Table 1")
     assert findSlotValue(record, durationFormatSlot) is not None
     assert record.raw[6] & 0x04
 

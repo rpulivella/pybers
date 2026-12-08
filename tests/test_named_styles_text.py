@@ -174,11 +174,11 @@ def testStatedBoldFlagIsNeverReplacedByTheDocument() -> None:
 
 
 def testTextNamingNoFontReadsNoTypefaces() -> None:
-    def refuseReading() -> pybers.Typefaces:
+    def raiseReading() -> pybers.Typefaces:
         raise AssertionError("the typefaces were read")
 
     style = pybers.parseParagraphStyle(
-        "font-weight: bold; font-size: 12pt", refuseReading
+        "font-weight: bold; font-size: 12pt", raiseReading
     )
     assert style.fontSize == Decimal(12)
 

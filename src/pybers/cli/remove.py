@@ -19,14 +19,14 @@ from pybers.cli._common import (
     listSelectorCompletions,
     outputOption,
     previewOption,
-    reportPybersErrors,
+    showPybersErrors,
 )
 from pybers.cli._console import showProgress
-from pybers.cli._formats import OutputFormat, outputFormatOption, printStatus
+from pybers.cli._formats import OutputFormat, outputFormatOption, showStatus
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import composeMatchSkip, findAmbiguousSkip
 from pybers.cli._report import composeOutcome
-from pybers.cli.set import printCellChanges
+from pybers.cli.set import showCellChanges
 from pybers.cli.show import ShownPart
 
 
@@ -88,7 +88,7 @@ def runRemove(
         )
     cellProperty = cellStyleProperty is not None or paragraphStyleProperty is not None
     target = findSaveTarget(file, output, preview)
-    with reportPybersErrors(context), showProgress() as onProgress:
+    with showPybersErrors(context), showProgress() as onProgress:
         document = pybers.open(file, onProgress=onProgress)
         matches = document.select(selector)
         changes = pybers.CellChanges(())
@@ -134,11 +134,11 @@ def runRemove(
         changed = changes.changed or bool(removed)
         if target is not None and changed:
             document.save(target, onProgress=onProgress)
-    printCellChanges(
+    showCellChanges(
         document, pybers.CellChanges(changes.changes, tuple(skipped)), removed,
         outputFormat, reassigned,
     )
-    printStatus(composeOutcome(changed, target, "already clear"))
+    showStatus(composeOutcome(changed, target, "already clear"))
 
 
 __all__ = ["runRemove"]

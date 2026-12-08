@@ -60,7 +60,7 @@ failedExitCode: int = 1
 
 def runCollect(arguments: argparse.Namespace) -> int:
     """Gather the branch's own facts into the file the reporting half reads."""
-    facts = checks.collectBranchFacts(
+    facts = checks.listBranchFacts(
         arguments.base, arguments.pull_request,
         branch=arguments.branch or "", headSha=arguments.head_sha or "",
     )
@@ -90,7 +90,7 @@ def runCheck(arguments: argparse.Namespace) -> int:
     stored["results"] = checks.encodeResults(results)
     stored["checkedAt"] = moment.isoformat()
     Path(arguments.results).write_text(json.dumps(stored, indent=1))
-    presenter.reportResults(console, results, verdict)
+    presenter.showResults(console, results, verdict)
     writeWorkflowOutput(results, body)
     console.print(f"wrote the report to {arguments.comment}")
     return failedExitCode if verdict == checks.failed else 0
@@ -120,7 +120,7 @@ def runReport(arguments: argparse.Namespace) -> int:
         console.print(body, markup=False, highlight=False)
         return 0
     token = github.resolveToken()
-    posting.confirmCheckedPullRequest(token, number, arguments.head_sha)
+    posting.validateCheckedPullRequest(token, number, arguments.head_sha)
     console.print(f"{posting.postReportComment(token, number, body)} the report on "
                   f"{formatPullRequestRef(number)}")
     return 0

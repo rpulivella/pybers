@@ -23,7 +23,7 @@ from pybers.absence import UNDETERMINED
 from pybers.interchange import formatJsonForm, parseJsonForm
 from pybers.style.cells import findOverrides
 from pybers.table._form import CellForm, buildCellForm
-from pybers.table._records import refuseUncreatableCell
+from pybers.table._records import validateCellCreatable
 
 
 def saveCreated(tmp_path: Path) -> Path:
@@ -131,7 +131,7 @@ def testEveryDocumentSavedThroughItsJsonFormKeepsEveryCellOrIsRefused(
             buildCellForm(cell),
             None if (other := writtenTable.cells.get(address)) is None
             else buildCellForm(other),
-            writtenTable._cellStyleInherited(address),
+            writtenTable._cellStyleInheritedFind(address),
         )) is not None
     ]
     assert lost == []
@@ -161,27 +161,27 @@ def testACellHoldingRichTextIsRefused() -> None:
     cell = findFixtureCell("22c-merge-overpaints", "Sheet 1", "Table 1", "A3")
 
     with pytest.raises(pybers.WriteError, match="Sheet 1::Table 1::A3 holds rich text"):
-        refuseUncreatableCell(cell)
+        validateCellCreatable(cell)
 
 
 def testACellHoldingAFormatAndNoValueIsAccepted() -> None:
     cell = findFixtureCell("22c-merge-overpaints", "Sheet 1", "Table 1", "I5")
 
-    refuseUncreatableCell(cell)
+    validateCellCreatable(cell)
 
 
 def testACellHoldingAFormatTheBuilderDoesNotWriteIsRefused() -> None:
     cell = findFixtureCell("68-series-kinds-base", "Sheet1", "Table 1", "A2")
 
     with pytest.raises(pybers.WriteError, match="holds a percent format"):
-        refuseUncreatableCell(cell)
+        validateCellCreatable(cell)
 
 
 def testACellHoldingTheFormatTheBuilderWritesIsAccepted(tmp_path: Path) -> None:
     document = pybers.open(saveCreated(tmp_path))
     cell = document.sheet(1).table(1).cell("A1")
 
-    refuseUncreatableCell(cell)
+    validateCellCreatable(cell)
 
 
 def testADocumentNamingNoRegionIsRefused(tmp_path: Path) -> None:
@@ -193,7 +193,7 @@ def testADocumentNamingNoRegionIsRefused(tmp_path: Path) -> None:
 
 def testADocumentHoldingNoSheetIsRefused(tmp_path: Path) -> None:
     document = pybers.Document()
-    document._localeAssign("en_US")
+    document._localeSet("en_US")
 
     with pytest.raises(pybers.WriteError, match="holds no sheet"):
         document.save(tmp_path / "refused.numbers")

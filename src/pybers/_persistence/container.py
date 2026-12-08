@@ -33,7 +33,7 @@ from ..errors import (
     nothingRead,
     nothingWritten,
 )
-from ..status import ProgressListener, composeProgressCount, dropProgress
+from ..status import ProgressListener, composeProgressCount, removeProgress
 from .iwa import Archive, IWAFile, readIWAFile, writeIWAFile
 
 # Members under this prefix, with this suffix, are the document. Everything else
@@ -106,7 +106,7 @@ class NumbersPackage:
     otherMembers: list[StoredMember] = field(default_factory=list)
     members: list[MemberInfo] = field(default_factory=list)
 
-    def iwaFile(self, name: str) -> IWAFile:
+    def iwaFileFind(self, name: str) -> IWAFile:
         """Return one IWA member by its full member name, or raise."""
         for candidate in self.iwaFiles:
             if candidate.name == name:
@@ -175,7 +175,7 @@ numbersCreateVersion: int = 62
 numbersExtractVersion: int = 20
 
 
-def composeMemberInfo(
+def buildMemberInfo(
     name: str, moment: tuple[int, int, int, int, int, int]
 ) -> MemberInfo:
     """Return the zip header Numbers writes for a member saved at a moment."""
@@ -199,7 +199,7 @@ def isDocumentMember(name: str) -> bool:
 
 
 def readPackage(
-    path: Path, onProgress: ProgressListener = dropProgress
+    path: Path, onProgress: ProgressListener = removeProgress
 ) -> NumbersPackage:
     """Read a `.numbers` file into its members.
 
@@ -278,7 +278,7 @@ def toZipInfo(member: MemberInfo) -> zipfile.ZipInfo:
 
 
 def writePackage(
-    package: NumbersPackage, path: Path, onProgress: ProgressListener = dropProgress
+    package: NumbersPackage, path: Path, onProgress: ProgressListener = removeProgress
 ) -> None:
     """Write a package back to a `.numbers` file.
 

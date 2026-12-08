@@ -41,7 +41,7 @@ from .._persistence import NumbersPackage, readPackage
 from .._persistence.index import ArchiveIndex, findRoot
 from .._persistence.types import findArchiveTypeId
 from ..errors import ReadError
-from ..status import ProgressListener, composeProgressCount, dropProgress
+from ..status import ProgressListener, composeProgressCount, removeProgress
 from ..style._read import readDocumentStyles
 from ..style.typography import ParagraphStyleApplied
 from ..table._read import readTable
@@ -62,7 +62,7 @@ def listTableReferences(
     tableTypeId = findArchiveTypeId(tst.TableInfoArchive)
     return [
         reference for reference in sheetArchive.drawable_infos
-        if index.typeOf(reference) == tableTypeId
+        if index.referenceTypeFind(reference) == tableTypeId
     ]
 
 
@@ -105,7 +105,7 @@ def open(  # noqa: A001
     """
     zone = toTimeZone(timeZone)
     source = Path(path)
-    report = onProgress or dropProgress
+    report = onProgress or removeProgress
     document = readDocument(readPackage(source, report), source, report)
     document.timeZone = zone
     return document
@@ -114,7 +114,7 @@ def open(  # noqa: A001
 def readDocument(
     package: NumbersPackage,
     source: Path | None,
-    onProgress: ProgressListener = dropProgress,
+    onProgress: ProgressListener = removeProgress,
 ) -> Document:
     """Build a `Document` from a package read from `source`, or created when None."""
     index = ArchiveIndex(package)
@@ -142,16 +142,16 @@ def readDocument(
     total = sum(len(listTableReferences(index, each)) for _, each in sheetArchives)
     tablesRead = itertools.count(1)
 
-    def reportTableRead() -> None:
+    def showTableRead() -> None:
         onProgress(composeProgressCount("reading the tables", next(tablesRead), total))
 
     paragraphStylesRead: dict[int, ParagraphStyleApplied] = {}
     for identifier, sheetArchive in sheetArchives:
         document.sheets.append(readSheet(
-            index, sheetArchive, identifier, source, identities, reportTableRead,
+            index, sheetArchive, identifier, source, identities, showTableRead,
             paragraphStylesRead,
         ))
-    document._ownersLink()
+    document._ownersSet()
     return document
 
 

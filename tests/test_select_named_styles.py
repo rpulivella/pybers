@@ -15,12 +15,12 @@ base = pybers.open(findDocumentPath("105-named-styles-base"))
 cased = pybers.open(findDocumentPath("105j-style-name-case"))
 
 
-def composeParagraph(name: str) -> NamedStyleReference:
+def buildParagraph(name: str) -> NamedStyleReference:
     """Return the reference to a named paragraph style."""
     return NamedStyleReference(NamedStyleKind.PARAGRAPH, name)
 
 
-def composeCharacter(name: str) -> NamedStyleReference:
+def buildCharacter(name: str) -> NamedStyleReference:
     """Return the reference to a named character style."""
     return NamedStyleReference(NamedStyleKind.CHARACTER, name)
 
@@ -35,34 +35,34 @@ def testSelectorTextReadsBackAsWritten(text: str) -> None:
 
 def testKindAloneSelectsEachNameOfItOnceInStylesheetOrder() -> None:
     names = dict.fromkeys(each.name for each in base.styles.paragraphStyles)
-    expected = tuple(composeParagraph(each) for each in names)
+    expected = tuple(buildParagraph(each) for each in names)
     assert base.select("@paragraph-style") == expected
 
 
 def testNameSelectsThatStyleAlone() -> None:
-    assert base.select("@character-style::Italic") == (composeCharacter("Italic"),)
+    assert base.select("@character-style::Italic") == (buildCharacter("Italic"),)
 
 
 def testNameMatchesWithItsCaseAsNumbersHoldsTwoStyles() -> None:
-    assert cased.select("@paragraph-style::body") == (composeParagraph("body"),)
-    assert cased.select("@paragraph-style::Body") == (composeParagraph("Body"),)
+    assert cased.select("@paragraph-style::body") == (buildParagraph("body"),)
+    assert cased.select("@paragraph-style::Body") == (buildParagraph("Body"),)
 
 
 def testListedConditionSelectsTheStylesNoMenuOffers() -> None:
     unlisted = base.select("@paragraph-style::*[listed=no]")
-    assert composeParagraph("Default") in unlisted
-    assert composeParagraph("Body") not in unlisted
+    assert buildParagraph("Default") in unlisted
+    assert buildParagraph("Body") not in unlisted
 
 
 def testExclusionAndPatternSelectByName() -> None:
     assert base.select("@paragraph-style::Heading*:not(Heading Red)") == (
-        composeParagraph("Heading"),
+        buildParagraph("Heading"),
     )
 
 
 def testGroupsMixStylesWithOtherParts() -> None:
     assert base.select("Sheet 1, @character-style::Gray") == (
-        pybers.SheetReference("Sheet 1"), composeCharacter("Gray"),
+        pybers.SheetReference("Sheet 1"), buildCharacter("Gray"),
     )
 
 
@@ -135,29 +135,29 @@ def testFontNoStyleStatesIsRefusedStatingTheClosest() -> None:
 
 def testStyleDependentsNameTheCellAndTheRunOfText() -> None:
     formatted = pybers.formatPartDependents(
-        base.dependentsFind(composeParagraph("Fixture Para"))
+        base.dependentsFind(buildParagraph("Fixture Para"))
     )
     assert formatted == [pybers.PartDependentShown("Sheet 1::Table 1::B1", True)]
     assert pybers.formatPartDependents(
-        base.dependentsFind(composeCharacter("Fixture Char"))
+        base.dependentsFind(buildCharacter("Fixture Char"))
     ) == [pybers.PartDependentShown("a run of text in Sheet 1::Table 1::C1", False)]
 
 
 def testFontDependentsIncludeEachNamedStyleStatingIt() -> None:
     dependents = base.dependentsFind(pybers.FontReference("HelveticaNeue-Bold"))
     assert pybers.PartDependent(
-        pybers.PartDependentKind.NAMED_STYLE, composeParagraph("Fixture Para")
+        pybers.PartDependentKind.NAMED_STYLE, buildParagraph("Fixture Para")
     ) in dependents
 
 
 def testStyleOfADocumentNeverSavedHasNoDependents() -> None:
     created = pybers.create("en_US")
-    assert created.dependentsFind(composeParagraph("Default")) == ()
+    assert created.dependentsFind(buildParagraph("Default")) == ()
 
 
 def testDependentsWalkReportsItsStepOnceAndThenReusesTheMap() -> None:
     document = pybers.open(findDocumentPath("105-named-styles-base"))
     heard: list[pybers.ProgressStep] = []
-    document.dependentsFind(composeParagraph("Body"), onProgress=heard.append)
-    document.dependentsFind(composeParagraph("Title"), onProgress=heard.append)
+    document.dependentsFind(buildParagraph("Body"), onProgress=heard.append)
+    document.dependentsFind(buildParagraph("Title"), onProgress=heard.append)
     assert [each.message for each in heard] == ["finding what relies on each part…"]

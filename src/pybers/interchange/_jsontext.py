@@ -75,7 +75,7 @@ def readJsonText(text: str) -> Tree:
     try:
         tree: Tree = json.loads(
             text, parse_float=Decimal, parse_int=Decimal,
-            parse_constant=refuseConstant, object_pairs_hook=refuseRepeatedKeys,
+            parse_constant=raiseConstant, object_pairs_hook=readUniqueKeys,
         )
     except json.JSONDecodeError as exc:
         raise JsonFormError(composeRefusal(
@@ -85,14 +85,14 @@ def readJsonText(text: str) -> Tree:
     return tree
 
 
-def refuseConstant(name: str) -> Decimal:
+def raiseConstant(name: str) -> Decimal:
     """Refuse NaN and the infinities, which JSON does not define."""
     raise JsonFormError(composeRefusal(
         name, "is not a number JSON defines", "Write a finite number"
     ))
 
 
-def refuseRepeatedKeys(pairs: list[tuple[str, Tree]]) -> dict[str, Tree]:
+def readUniqueKeys(pairs: list[tuple[str, Tree]]) -> dict[str, Tree]:
     """Return an object's members, refusing a key given twice."""
     read: dict[str, Tree] = {}
     for key, each in pairs:

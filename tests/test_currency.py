@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from test_cell_value_kinds import openFirstTable, readFormatEntry, writeAndReopen
 from test_cli_set import runSetCommand
-from test_writer import readRecordAt
+from test_writer import readCellRecord
 
 import pybers
 from conftest import copyDocument, findDocumentPath, listShownFields
@@ -150,7 +150,7 @@ def testWritingACurrencyAmountSetsTheAmountAndItsCurrency(tmp_path: Path) -> Non
 def testAWrittenAmountCarriesTheBitsAFormattedAmountDoes(tmp_path: Path) -> None:
     working = copyDocument("12-number-currency", tmp_path)
     writeAndReopen(working, "A1", CurrencyAmount(Decimal("99.5"), "CHF"))
-    raw = readRecordAt(working, "A1").raw
+    raw = readCellRecord(working, "A1").raw
     assert (raw[1], raw[6] & 0x02, raw[7] & 0x08) == (10, 0x02, 0x08)
 
 

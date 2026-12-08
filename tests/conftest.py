@@ -69,7 +69,7 @@ def findShownFamily(cell: pybers.Cell) -> pybers.CellFormatFamily | None:
     return shown.formatFamily
 
 
-def checkFormatChosen(cell: pybers.Cell) -> bool:
+def isReadFormatChosen(cell: pybers.Cell) -> bool:
     """Report whether a person chose a read cell's format, rather than Automatic."""
     found = cell.presentation.format
     assert found is not pybers.UNDETERMINED

@@ -26,7 +26,7 @@ from pybers._generated import TSTStylePropertyArchiving_pb2 as tstStyles
 from pybers._persistence.index import ArchiveIndex, findRoot
 from pybers._persistence.metadata import PackageRegistry
 from pybers.absence import MIXED
-from pybers.color._archive import composeColor
+from pybers.color._archive import buildColor
 from pybers.color.colors import Color
 from pybers.style._read import (
     readAppliedParagraphStyle,
@@ -38,9 +38,9 @@ from pybers.style._write import (
     ParagraphStyleKey,
     addStyles,
     applyStyleHeader,
+    buildParagraphVariation,
+    buildStroke,
     buildStyleIdentifierFinder,
-    composeParagraphVariation,
-    composeStroke,
     findParagraphStyleIdentifier,
 )
 from pybers.style.cells import CellStyle
@@ -145,7 +145,7 @@ def readTableBand(chain: list[tst.TableStyleArchive]) -> TableBand:
     return TableBand(visible, readFill(stated.banded_fill))
 
 
-def composeReadTableStyle(
+def buildReadTableStyle(
     chain: list[tst.TableStyleArchive], boxes: Mapping[str, CellStyle],
     texts: Mapping[str, ParagraphStyleApplied], title: bool, outlineTitle: bool,
 ) -> TableStyle:
@@ -172,7 +172,7 @@ def readTableStyle(
 ) -> TableStyle:
     """Return a table's lines, band and section styles, each resolved through parents.
     """
-    return composeReadTableStyle(
+    return buildReadTableStyle(
         readTableStyleChain(index, model.table_style),
         readSectionCellStyles(index, model),
         readSectionParagraphStyles(index, model, {} if read is None else read),
@@ -180,7 +180,7 @@ def readTableStyle(
     )
 
 
-def composeVariationProperties(
+def buildVariationProperties(
     wanted: TableStyle,
     root: tstStyles.TableStylePropertiesArchive,
     carried: tstStyles.TableStylePropertiesArchive,
@@ -202,7 +202,7 @@ def composeVariationProperties(
                 setattr(properties, visibleName, line.visible)
         if line.stroke is MIXED:
             continue
-        composed = composeStroke(line.stroke)
+        composed = buildStroke(line.stroke)
         for name in strokeNames:
             named.ClearField(name)
             if readStroke(getattr(root, name)) != line.stroke:
@@ -215,7 +215,7 @@ def composeVariationProperties(
     if isinstance(band.fill, Color):
         properties.ClearField("banded_fill")
         if readFill(root.banded_fill) != band.fill:
-            properties.banded_fill.color.CopyFrom(composeColor(band.fill))
+            properties.banded_fill.color.CopyFrom(buildColor(band.fill))
     return properties
 
 
@@ -229,19 +229,19 @@ def applyTableStyle(
             setattr(properties, visibleName, line.visible)
         if line.stroke is MIXED:
             continue
-        composed = composeStroke(line.stroke)
+        composed = buildStroke(line.stroke)
         for name in strokeNames:
             getattr(properties, name).CopyFrom(composed)
     properties.banded_rows = tableStyle.bandedRows.visible
     if isinstance(tableStyle.bandedRows.fill, Color):
-        properties.banded_fill.color.CopyFrom(composeColor(tableStyle.bandedRows.fill))
+        properties.banded_fill.color.CopyFrom(buildColor(tableStyle.bandedRows.fill))
 
 
 def readThemeTableStyle(
     index: ArchiveIndex, network: tst.TableStyleNetworkArchive
 ) -> TableStyle:
     """Return the table style a theme's table preset gives a table it creates."""
-    return composeReadTableStyle(
+    return buildReadTableStyle(
         readTableStyleChain(index, network.table_style),
         readSectionCellStyles(index, network),
         readSectionParagraphStyles(index, network, {}), False, False,
@@ -268,12 +268,12 @@ def readDocumentTableStyle(index: ArchiveIndex) -> TableStyle:
     return readThemeTableStyle(index, network)
 
 
-def composeTableStyleVariation(
+def buildTableStyleVariation(
     wanted: TableStyle, rootId: int, root: tst.TableStyleArchive,
     carried: tstStyles.TableStylePropertiesArchive,
 ) -> tst.TableStyleArchive | None:
     """Return a variation of a root stating what `wanted` changes, None for nothing."""
-    properties = composeVariationProperties(wanted, root.table_properties, carried)
+    properties = buildVariationProperties(wanted, root.table_properties, carried)
     stated = properties.ListFields()
     if not stated:
         return None
@@ -314,12 +314,12 @@ def writeSectionParagraphStyles(
         key = ParagraphStyleKey(
             findParagraphStyleIdentifier(index, applied), applied.variation
         )
-        getattr(model, slot).identifier = composeParagraphVariation(
+        getattr(model, slot).identifier = buildParagraphVariation(
             index, registry, key, findIdentifier
         )
         changed = True
     if changed:
-        index.archiveWrite(modelId, model, registry.referencesReconcile(modelId, model))
+        index.archiveWrite(modelId, model, registry.referencesUpdate(modelId, model))
 
 
 def writeTableStyle(
@@ -339,21 +339,21 @@ def writeTableStyle(
         current.table_properties if current.super.is_variation
         else tstStyles.TableStylePropertiesArchive()
     )
-    variation = composeTableStyleVariation(wanted, rootId, root, carried)
+    variation = buildTableStyleVariation(wanted, rootId, root, carried)
     if variation is None:
         model.table_style.identifier = rootId
     else:
-        identifier = registry.identifierAllocate()
+        identifier = registry.identifierBuild()
         addStyles(
             index, registry, root.super.stylesheet.identifier,
             [(identifier, variation)], [(rootId, identifier)],
         )
         model.table_style.identifier = identifier
-    index.archiveWrite(modelId, model, registry.referencesReconcile(modelId, model))
+    index.archiveWrite(modelId, model, registry.referencesUpdate(modelId, model))
 
 
 __all__ = [
-    "applyTableStyle", "composeTableStyleVariation", "lineFields", "readTableStyle",
+    "applyTableStyle", "buildTableStyleVariation", "lineFields", "readTableStyle",
     "readDocumentTableStyle", "readThemeTableStyle", "writeSectionParagraphStyles",
     "writeTableStyle",
 ]

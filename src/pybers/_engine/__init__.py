@@ -34,13 +34,13 @@ from .recalculation import (
     requestRecalculation,
 )
 from .registration import (
+    addFormulaCells,
     listRegisteredCells,
-    registerFormulaCells,
 )
 from .remapping import (
     StoredLineMapping,
     moveOwnerCoordinates,
-    remapOwnerCoordinates,
+    moveOwnerCoordinatesByLines,
 )
 
 __all__ = [
@@ -58,8 +58,8 @@ __all__ = [
     "readTableIdentities",
     "readTableOwnerEntries",
     "readTableOwnerIds",
-    "registerFormulaCells",
+    "addFormulaCells",
     "moveOwnerCoordinates",
-    "remapOwnerCoordinates",
+    "moveOwnerCoordinatesByLines",
     "requestRecalculation",
 ]

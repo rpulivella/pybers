@@ -25,9 +25,9 @@ from typing import overload, override
 from pybers.addressing.text import (
     ReferenceError,
     atMarker,
-    composeReferenceText,
     escapeSelectorName,
-    quoteReferenceText,
+    formatQuotedReferenceText,
+    formatReferenceText,
     readReferenceName,
     splitReferenceText,
 )
@@ -167,15 +167,16 @@ class CellAddress:
         reference = CellReference.parse(text)
         if reference.table is not None:
             raise ReferenceError(composeRefusal(
-                quoteReferenceText(text), "selects a table, and an address is a "
+                formatQuotedReferenceText(text), "selects a table, and an address is a "
                 "position alone", f"Write it as {reference.address}, or parse a "
                 "`CellReference` to keep the table",
             ))
         if reference.rowAbsolute or reference.colAbsolute:
             raise ReferenceError(composeRefusal(
-                quoteReferenceText(text), "carries a `$` lock, and an address is a "
-                "position alone", f"Write it as {reference.address}, or parse a "
-                "`CellReference` to keep the lock",
+                formatQuotedReferenceText(text),
+                "carries a `$` lock, and an address is a position alone",
+                f"Write it as {reference.address}, or parse a `CellReference` to keep "
+                "the lock",
             ))
         return reference.address
 
@@ -260,7 +261,7 @@ class SheetReference:
         parts = splitReferenceText(text)
         if len(parts) != 1:
             raise ReferenceError(composeRefusal(
-                quoteReferenceText(text), "selects more than a sheet",
+                formatQuotedReferenceText(text), "selects more than a sheet",
                 "Write a `::` inside a name as `\\:\\:`",
             ))
         return cls(readReferenceName(parts[0], text))
@@ -291,7 +292,7 @@ class NamedStyleReference:
         kinds = [f"{atMarker}{each}" for each in NamedStyleKind]
         if len(parts) != 2 or parts[0].strip() not in kinds:
             raise ReferenceError(composeRefusal(
-                quoteReferenceText(text), "specifies no named style",
+                formatQuotedReferenceText(text), "specifies no named style",
                 "Write one as '@paragraph-style::Body' or '@character-style::Italic'",
             ))
         kind = NamedStyleKind(parts[0].strip().removeprefix(atMarker))
@@ -299,7 +300,7 @@ class NamedStyleReference:
 
     @override
     def __str__(self) -> str:
-        return composeReferenceText(
+        return formatReferenceText(
             f"{atMarker}{self.kind}", escapeSelectorName(self.name)
         )
 
@@ -312,7 +313,7 @@ class FontReference:
 
     @override
     def __str__(self) -> str:
-        return composeReferenceText(
+        return formatReferenceText(
             f"{atMarker}font", escapeSelectorName(self.postScriptName)
         )
 
@@ -337,7 +338,8 @@ class TableReference:
         parts = splitReferenceText(text)
         if len(parts) > 2:
             raise ReferenceError(composeRefusal(
-                quoteReferenceText(text), "selects more than a sheet and a table",
+                formatQuotedReferenceText(text),
+                "selects more than a sheet and a table",
                 "Write a `::` inside a name as `\\:\\:`",
             ))
         return buildTableReference(parts, text)
@@ -347,7 +349,7 @@ class TableReference:
         name = escapeSelectorName(self.name)
         if self.sheet is None:
             return name
-        return composeReferenceText(str(self.sheet), name)
+        return formatReferenceText(str(self.sheet), name)
 
 
 def buildTableReference(parts: list[str], text: str) -> TableReference:
@@ -363,7 +365,8 @@ def splitTableName(text: str) -> tuple[TableReference | None, str]:
     parts = splitReferenceText(text.strip())
     if len(parts) > 3:
         raise ReferenceError(composeRefusal(
-            quoteReferenceText(text), "selects more than a sheet, a table and a cell",
+            formatQuotedReferenceText(text),
+            "selects more than a sheet, a table and a cell",
             "Write a `::` inside a name as `\\:\\:`",
         ))
     table = buildTableReference(parts[:-1], text) if len(parts) > 1 else None
@@ -411,7 +414,7 @@ class CellReference:
         match = cellPattern.match(cellText.strip())
         if match is None:
             raise ReferenceError(composeRefusal(
-                quoteReferenceText(reference), "is not a cell reference",
+                formatQuotedReferenceText(reference), "is not a cell reference",
                 "Write it as `B3`, `Q3::B3` or `Budget::Q3::B3`",
             ))
         colMarker, letters, rowMarker, digits = match.groups()
@@ -419,8 +422,9 @@ class CellReference:
         # which would report row 0 without saying that `A0` is where it came from.
         if int(digits) < firstRow:
             raise ReferenceError(composeRefusal(
-                quoteReferenceText(reference), f"selects row {int(digits)}, which "
-                "does not exist, since rows count from one",
+                formatQuotedReferenceText(reference),
+                f"selects row {int(digits)}, which does not exist, since rows count "
+                "from one",
             ))
         return cls(
             int(digits),
@@ -446,7 +450,7 @@ class CellReference:
         """Return the written form, qualified by its table when it names one."""
         if self.table is None:
             return self.asReference()
-        return composeReferenceText(str(self.table), self.asReference())
+        return formatReferenceText(str(self.table), self.asReference())
 
 
 # What a caller may hand to anything that addresses one cell. The string form is

@@ -62,7 +62,7 @@ def openFirstTable(name: str) -> pybers.Table:
     return pybers.open(findDocumentPath(name)).sheets[0].tables[0]
 
 
-def collectCalls(table: pybers.Table) -> list[FormulaFunctionCall]:
+def listCalls(table: pybers.Table) -> list[FormulaFunctionCall]:
     """Return every function call in a table's formulas, in cell iteration order."""
     return [
         node.content
@@ -86,7 +86,7 @@ def testEveryKnownPairMatchesTheMeasurementThatEstablishedIt() -> None:
 
 def testFormulaLiteralsMeasurementNamesItsCalls() -> None:
     """18 carries SUM, ROUND twice and IF, which is what the map must report."""
-    named = sorted(call.name or str(call.index) for call in collectCalls(openFirstTable(
+    named = sorted(call.name or str(call.index) for call in listCalls(openFirstTable(
         "18-formula-literals"
     )))
     assert named == ["IF", "ROUND", "ROUND", "SUM"]
@@ -94,7 +94,7 @@ def testFormulaLiteralsMeasurementNamesItsCalls() -> None:
 
 def testFormulaShapesMeasurementNamesItsCalls() -> None:
     """20 adds SUMIFS over ranges, so the map covers more than the arithmetic ones."""
-    named = sorted(call.name or str(call.index) for call in collectCalls(openFirstTable(
+    named = sorted(call.name or str(call.index) for call in listCalls(openFirstTable(
         "20-formula-shapes"
     )))
     assert named == ["IF", "SUM", "SUM", "SUM", "SUM", "SUMIFS"]

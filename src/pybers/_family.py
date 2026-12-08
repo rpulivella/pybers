@@ -6,7 +6,7 @@ A closed family of frozen dataclasses: an abstract base and the union a `match` 
 The base gives every member its behavior, and the union is what mypy checks a `match`
 against for exhaustiveness. Each member names itself by a class attribute the base
 declares, its discriminator, which the JSON form writes beside its fields.
-`checkFamily` runs once at import, so a member that is not a frozen, slotted
+`validateFamily` runs once at import, so a member that is not a frozen, slotted
 dataclass, that the union forgets, or whose discriminator is missing or repeated,
 stops the import.
 
@@ -52,7 +52,7 @@ def listFamilyMembers(declared: object) -> tuple[type, ...]:
     return tuple(member for each in arguments for member in listFamilyMembers(each))
 
 
-def checkFamily(
+def validateFamily(
     base: type[FamilyMember], union: TypeAliasType, discriminator: str
 ) -> None:
     """Refuse a family whose members and union disagree, or whose member is mutable."""
@@ -94,5 +94,5 @@ def findFamilyDiscriminator(member: type) -> str | None:
 
 
 __all__ = [
-    "FamilyMember", "checkFamily", "familyDiscriminators", "findFamilyDiscriminator",
+    "FamilyMember", "validateFamily", "familyDiscriminators", "findFamilyDiscriminator",
 ]

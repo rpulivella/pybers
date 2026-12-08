@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import ClassVar, final
 
-from pybers._family import FamilyMember, checkFamily
+from pybers._family import FamilyMember, validateFamily
 from pybers.absence import UNDETERMINED
 
 
@@ -186,7 +186,7 @@ class CellFormatAutomatic(CellFormatBase):
 
 type CellFormat = CellFormatShown | CellFormatAutomatic
 
-checkFamily(CellFormatBase, CellFormat, "formatFamily")
+validateFamily(CellFormatBase, CellFormat, "formatFamily")
 
 
 def findFormatShown(

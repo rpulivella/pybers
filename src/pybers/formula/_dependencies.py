@@ -35,7 +35,7 @@ def resolveFormulaDependencies(
     twelve rows was registered as reading rows 7 to 12.
     """
 
-    def owner(identity: str | None) -> int:
+    def findOwner(identity: str | None) -> int:
         if identity is None:
             return hostOwner
         found = ownerIds.get(identity)
@@ -47,8 +47,8 @@ def resolveFormulaDependencies(
             ))
         return found
 
-    def size(identity: str | None) -> tuple[int, int]:
-        owner(identity)
+    def findOwnerSize(identity: str | None) -> tuple[int, int]:
+        findOwner(identity)
         found = extents.get(identity)
         if found is None:
             raise WriteError(composeFault(
@@ -64,7 +64,10 @@ def resolveFormulaDependencies(
             CellEdge(
                 row=precedent.row,
                 column=precedent.column,
-                owner=None if precedent.tableId is None else owner(precedent.tableId),
+                owner=(
+                    None if precedent.tableId is None
+                    else findOwner(precedent.tableId)
+                ),
             )
             for precedent in reads.cells
         ),
@@ -72,9 +75,9 @@ def resolveFormulaDependencies(
             RangeEdge(
                 top=extent.top,
                 left=extent.left,
-                bottom=min(extent.bottom, size(extent.tableId)[0] - 1),
-                right=min(extent.right, size(extent.tableId)[1] - 1),
-                owner=owner(extent.tableId),
+                bottom=min(extent.bottom, findOwnerSize(extent.tableId)[0] - 1),
+                right=min(extent.right, findOwnerSize(extent.tableId)[1] - 1),
+                owner=findOwner(extent.tableId),
             )
             for extent in reads.ranges
         ),
@@ -83,7 +86,7 @@ def resolveFormulaDependencies(
                 begin=span.begin,
                 end=span.end,
                 columns=span.columns,
-                owner=owner(span.tableId),
+                owner=findOwner(span.tableId),
             )
             for span in reads.spans
         ),

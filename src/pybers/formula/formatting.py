@@ -62,6 +62,7 @@ from pybers.formula.syntax import (
     booleanTexts,
     brokenReferenceText,
     cosmeticNodeTypes,
+    formatString,
     formulaMarker,
     formulaQualifierSeparator,
     lambdaName,
@@ -69,7 +70,6 @@ from pybers.formula.syntax import (
     operatorPrecedence,
     operatorSymbols,
     percentSymbol,
-    quoteString,
     thunkNodeTypes,
 )
 
@@ -90,7 +90,7 @@ class FormulaTextPart:
         return f"({self.text})" if self.precedence < within else self.text
 
 
-def collectBoundNames(formula: Formula) -> dict[int, str]:
+def listBoundNames(formula: Formula) -> dict[int, str]:
     """Return the name every symbol in a formula carries, from its own bindings.
 
     Read in one pass up front because a use comes before its `LAMBDA` in stored
@@ -108,7 +108,7 @@ def collectBoundNames(formula: Formula) -> dict[int, str]:
     return names
 
 
-def checkOutsideTable(
+def isOutsideTable(
     row: int | None, column: int | None, size: tuple[int, int] | None
 ) -> bool:
     """Report whether a resolved cell lies beyond its table's rows or columns."""
@@ -137,7 +137,7 @@ def formatAddress(
         row = content.row
         resolvedRow = None if row is None else row.resolve(host.row)
         resolvedColumn = None if column is None else column.resolve(host.col)
-        if checkOutsideTable(resolvedRow, resolvedColumn,
+        if isOutsideTable(resolvedRow, resolvedColumn,
                              (sizes or {}).get(content.tableId)):
             return brokenReferenceText
         body = formatEndpoint(
@@ -228,7 +228,7 @@ class FormulaFormatter:
 
     def format(self) -> str:
         """Walk every node, and return the one piece a whole formula leaves behind."""
-        self.symbols = dict(collectBoundNames(self.formula))
+        self.symbols = dict(listBoundNames(self.formula))
         for node in self.formula:
             self.step(node)
         if len(self.stack) != 1:
@@ -254,31 +254,31 @@ class FormulaFormatter:
             case Decimal():
                 self.stack.append(FormulaTextPart(formatFormulaNumber(content)))
             case str():
-                self.stack.append(FormulaTextPart(quoteString(content)))
+                self.stack.append(FormulaTextPart(formatString(content)))
             case FormulaReference() | FormulaRange():
                 address = formatAddress(node, self.host, self.names, self.sizes)
                 self.stack.append(FormulaTextPart(address))
             case FormulaGroup():
-                self.stepGroup(content)
+                self.groupWrite(content)
             case FormulaFunctionCall():
-                self.stepCall(content)
+                self.callWrite(content)
             case FormulaUnknownCall():
                 self.stack.append(
                     formatFormulaCall(content.name, self.pop(content.argumentCount))
                 )
             case FormulaVariable():
-                self.stepVariable(content)
+                self.variableWrite(content)
             case FormulaBinding():
                 value = self.pop(1)[0]
                 self.bindings.append((content.name, value.text, content.continuation))
             case FormulaLambda():
-                self.stepLambda(content)
+                self.lambdaWrite(content)
             case None:
-                self.stepBare(kind)
+                self.bareNodeWrite(kind)
             case _:
                 assert_never(content)
 
-    def stepBare(self, kind: int) -> None:
+    def bareNodeWrite(self, kind: int) -> None:
         """Take a node that holds nothing, whose type alone says what it does."""
         # Type 23 is the second spelling of an argument that is not there, and it
         # writes the same nothing. Reading it back gives type 22, the only one of
@@ -287,16 +287,16 @@ class FormulaFormatter:
         if kind in (emptyArgumentNodeType, tokenNodeType):
             self.stack.append(FormulaTextPart(""))
         elif kind == endScopeNodeType:
-            self.stepEndScope()
+            self.endScopeWrite()
         elif kind in operatorPrecedence:
-            self.stepOperator(kind)
+            self.operatorWrite(kind)
         else:
             raise FormulaError(composeRefusal(
                 f"Node type {kind}", "has no written form, so a formula holding it "
                 "is kept as it is and cannot be shown as text",
             ))
 
-    def stepGroup(self, group: FormulaGroup) -> None:
+    def groupWrite(self, group: FormulaGroup) -> None:
         """Bracket the piece on top of the stack, as the author bracketed it.
 
         The result scores as an atom, so an operator enclosing it adds no second
@@ -312,7 +312,7 @@ class FormulaFormatter:
             ))
         self.stack.append(FormulaTextPart(f"({self.pop(1)[0].text})"))
 
-    def stepCall(self, call: FormulaFunctionCall) -> None:
+    def callWrite(self, call: FormulaFunctionCall) -> None:
         """Write one indexed call, refusing an index nothing names."""
         if call.name is None:
             raise FormulaError(composeFault(
@@ -321,7 +321,7 @@ class FormulaFormatter:
             ))
         self.stack.append(formatFormulaCall(call.name, self.pop(call.argumentCount)))
 
-    def stepVariable(self, variable: FormulaVariable) -> None:
+    def variableWrite(self, variable: FormulaVariable) -> None:
         """Write one use of a bound name, refusing a number nothing bound."""
         name = self.symbols.get(variable.symbol)
         if name is None:
@@ -331,7 +331,7 @@ class FormulaFormatter:
             ))
         self.stack.append(FormulaTextPart(name))
 
-    def stepEndScope(self) -> None:
+    def endScopeWrite(self) -> None:
         """Write the `LET` whose bindings have been collected, and its body."""
         body = self.pop(1)[0]
         taken: list[tuple[str, str, bool]] = []
@@ -348,7 +348,7 @@ class FormulaFormatter:
         pieces.append(body.text)
         self.stack.append(FormulaTextPart(f"{letName}({argumentSeparator.join(pieces)})"))
 
-    def stepLambda(self, lambdaNode: FormulaLambda) -> None:
+    def lambdaWrite(self, lambdaNode: FormulaLambda) -> None:
         """Write one `LAMBDA`, its parameter names ahead of the body they serve."""
         body = self.pop(1)[0]
         pieces = [*lambdaNode.names, body.text]
@@ -356,7 +356,7 @@ class FormulaFormatter:
             FormulaTextPart(f"{lambdaName}({argumentSeparator.join(pieces)})")
         )
 
-    def stepOperator(self, kind: int) -> None:
+    def operatorWrite(self, kind: int) -> None:
         """Write one operator, bracketing an operand only where the tree needs it."""
         level = operatorPrecedence[kind]
         if kind == percentNodeType:

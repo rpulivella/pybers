@@ -40,7 +40,7 @@ allSmallCaps = FontVariantValue.ALL_SMALL_CAPS
 cells: str = "Sheet 1::T::A1:B1"
 
 
-def composeFeatures(*pairs: tuple[int, int]) -> tswp.CharacterStylePropertiesArchive:
+def buildFeatures(*pairs: tuple[int, int]) -> tswp.CharacterStylePropertiesArchive:
     """Return character properties storing these feature pairs in this order."""
     archive = tswp.CharacterStylePropertiesArchive()
     for featureType, featureSelector in pairs:
@@ -71,19 +71,19 @@ def testThemeStylesStatingNoFeaturesReadAsInitial() -> None:
 
 
 def testPairNamingNoValueReadsAsItsTypeAndSelector() -> None:
-    assert readFontVariant(composeFeatures((99, 0), (21, 0))) == (
+    assert readFontVariant(buildFeatures((99, 0), (21, 0))) == (
         FontVariantAat(99, 0), oldstyle,
     )
 
 
 def testBothSmallCapitalPairsReadAsOneValueInEitherOrder() -> None:
-    assert readFontVariant(composeFeatures((37, 1), (6, 1), (38, 1))) == (
+    assert readFontVariant(buildFeatures((37, 1), (6, 1), (38, 1))) == (
         allSmallCaps, proportional,
     )
 
 
 def testPairContradictingAnEarlierValueReadsAsItsTypeAndSelector() -> None:
-    assert readFontVariant(composeFeatures((21, 0), (21, 1))) == (
+    assert readFontVariant(buildFeatures((21, 0), (21, 1))) == (
         oldstyle, FontVariantAat(21, 1),
     )
 
@@ -99,7 +99,7 @@ def testAllSmallCapsWritesBothPairsAsNumbersStoresThem() -> None:
 
 
 def testInitialWritesFeaturesStatedAsNone() -> None:
-    archive = composeFeatures((21, 0))
+    archive = buildFeatures((21, 0))
     applyFontVariant(CharacterStyle(fontVariant=INITIAL), archive)
     assert list(archive.font_features) == [] and archive.font_features_null
 
@@ -310,7 +310,7 @@ def testRareLigaturesWithCommonOffWriteBothPairsUnderUseDefault() -> None:
 
 
 def testUseNoneOverridesHistoricalLigaturesAsNumbersDrawsThem() -> None:
-    archive = composeFeatures((1, 20))
+    archive = buildFeatures((1, 20))
     archive.ligatures = tswp.CharacterStylePropertiesArchive.kRequiredLigatures
     assert readDrawnLigatures(archive, readFontVariant(archive)) == (
         FontVariantValue.NO_COMMON_LIGATURES,
@@ -318,7 +318,7 @@ def testUseNoneOverridesHistoricalLigaturesAsNumbersDrawsThem() -> None:
 
 
 def testUseNoneOverrulesARareLigaturePairAsNumbersDrawsIt() -> None:
-    archive = composeFeatures((1, 4))
+    archive = buildFeatures((1, 4))
     archive.ligatures = tswp.CharacterStylePropertiesArchive.kRequiredLigatures
     assert readDrawnLigatures(archive, readFontVariant(archive)) == (
         FontVariantValue.NO_COMMON_LIGATURES,
@@ -326,7 +326,7 @@ def testUseNoneOverrulesARareLigaturePairAsNumbersDrawsIt() -> None:
 
 
 def testUseAllOverrulesACommonLigaturesOffPairAsNumbersDrawsIt() -> None:
-    archive = composeFeatures((21, 0), (1, 3))
+    archive = buildFeatures((21, 0), (1, 3))
     archive.ligatures = tswp.CharacterStylePropertiesArchive.kAllLigatures
     assert readDrawnLigatures(archive, readFontVariant(archive)) == (
         oldstyle, FontVariantValue.DISCRETIONARY_LIGATURES,
@@ -334,7 +334,7 @@ def testUseAllOverrulesACommonLigaturesOffPairAsNumbersDrawsIt() -> None:
 
 
 def testHistoricalFormMadeInNumbersReadsAsHistoricalForms() -> None:
-    assert readFontVariant(composeFeatures((40, 0))) == (
+    assert readFontVariant(buildFeatures((40, 0))) == (
         FontVariantValue.HISTORICAL_FORMS,
     )
 
@@ -431,6 +431,6 @@ def testAPairBeyondWhatNumbersStoresIsRefused(text: str) -> None:
 
 
 def testRareLigaturesWithCommonOffMadeInNumbersReadAsBoth() -> None:
-    assert readFontVariant(composeFeatures((1, 3), (1, 4))) == (
+    assert readFontVariant(buildFeatures((1, 3), (1, 4))) == (
         FontVariantValue.NO_COMMON_LIGATURES, FontVariantValue.DISCRETIONARY_LIGATURES,
     )

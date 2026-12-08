@@ -34,18 +34,18 @@ from .._persistence import (
 from .._persistence.index import ArchiveIndex, findRoot
 from .._persistence.types import findArchiveTypeId
 from ..errors import WriteError, composeRefusal, nothingWritten
-from ..status import ProgressListener, composeProgressCount, dropProgress
+from ..status import ProgressListener, composeProgressCount, removeProgress
 from ..style._read import readDocumentStyles
 from ..style._write import writeNamedStyles
 from ..style.typography import DocumentStyles
 from ..table._write import TableSave, openTableSave
 from ..table.cells import Table
-from ._create import composeModelPackage, createSheets
+from ._create import buildModelPackage, createSheets
 from ._locale import writeLocale
 from .sheets import Document, Sheet
 
 
-def checkNewStyleApplied(document: Document, index: ArchiveIndex) -> bool:
+def isNewStyleApplied(document: Document, index: ArchiveIndex) -> bool:
     """Report whether a cell or a section asks for a style no archive holds yet."""
     held = {each.name for each in readDocumentStyles(index).paragraphStyles}
     return any(
@@ -66,7 +66,7 @@ def applyDocumentEdits(
     index = ArchiveIndex(package)
     registry = PackageRegistry(index)
     createSheets(document, registry)
-    if checkNewStyleApplied(document, index):
+    if isNewStyleApplied(document, index):
         # A cell names a style by its archive, so one created in this save comes first.
         document.styles = writeNamedStyles(document.styles, [], index, registry)
     tables = openTableSave(document, registry)
@@ -81,7 +81,7 @@ def applyDocumentEdits(
         sheetArchive = index.resolve(reference, tn.SheetArchive)
         tableReferences = [
             drawable for drawable in sheetArchive.drawable_infos
-            if index.typeOf(drawable) == tableInfoTypeId
+            if index.referenceTypeFind(drawable) == tableInfoTypeId
         ]
         if len(sheet.tables) != len(tableReferences):
             raise WriteError(composeRefusal(
@@ -96,7 +96,7 @@ def applyDocumentEdits(
 
     if writeLocale(document, index):
         for table, identifier in written:
-            tables.formulasMark(table, identifier)
+            tables.formulasSet(table, identifier)
     requestRecalculation(index, tables.written)
     styles = writeNamedStyles(
         document.styles, document._styleRemovals, index, registry
@@ -165,7 +165,7 @@ def listIdentifiable(document: Document) -> list[Sheet | Table]:
 def writeDocument(
     document: Document,
     path: Path | str | None = None,
-    onProgress: ProgressListener = dropProgress,
+    onProgress: ProgressListener = removeProgress,
 ) -> None:
     """Write a document back to a `.numbers` package.
 
@@ -177,7 +177,7 @@ def writeDocument(
     # A document built in memory, from its JSON form among others, is created on save.
     created = document._package is None
     if created:
-        document._package = composeModelPackage(document)
+        document._package = buildModelPackage(document)
     package = document._package
     assert package is not None
     # Created sheets and tables change both the package and the model's identifiers,

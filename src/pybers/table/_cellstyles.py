@@ -27,8 +27,8 @@ from ..style._write import (
     StyleKey,
     addStyles,
     applyCellStyle,
-    composeCellProperties,
-    composeCellStyleArchive,
+    buildCellProperties,
+    buildCellStyleArchive,
 )
 from ..style.cells import CellStyle, findOverrides, numbersCellStyle, updateCellStyles
 from .headers import TableSection
@@ -177,16 +177,16 @@ def writeSectionCellStyles(
             else tstStyles.CellStylePropertiesArchive()
         )
         stylesheetId = int(root.super.stylesheet.identifier)
-        identifier = registry.identifierAllocate()
-        variation = composeCellStyleArchive(
-            stylesheetId, composeCellProperties(overrides, carried), parent=rootId
+        identifier = registry.identifierBuild()
+        variation = buildCellStyleArchive(
+            stylesheetId, buildCellProperties(overrides, carried), parent=rootId
         )
         addStyles(index, registry, stylesheetId, [(identifier, variation)],
                   [(rootId, identifier)])
         getattr(model, slot).identifier = identifier
     if not changed:
         return
-    index.archiveWrite(modelId, model, registry.referencesReconcile(modelId, model))
+    index.archiveWrite(modelId, model, registry.referencesUpdate(modelId, model))
     for address, cell in table.cells.items():
         section = table.headers.sectionFind(address, table.rowCount)
         if section in changed and cell._cellStyleAsked is UNCHANGED:

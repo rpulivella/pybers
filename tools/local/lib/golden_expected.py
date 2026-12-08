@@ -186,7 +186,7 @@ def readStatedAlignments(
     for reference in findRoot(index).sheets:
         sheet = index.resolve(reference, tn.SheetArchive)
         for drawable in sheet.drawable_infos:
-            if index.typeOf(drawable) != tableInfo:
+            if index.referenceTypeFind(drawable) != tableInfo:
                 continue
             info = index.resolve(drawable, tst.TableInfoArchive)
             model = index.resolve(info.tableModel, tst.TableModelArchive)

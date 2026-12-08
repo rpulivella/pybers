@@ -20,10 +20,10 @@ from pybers.cli._common import (
     listSelectorCompletions,
     outputOption,
     previewOption,
-    reportPybersErrors,
+    showPybersErrors,
 )
 from pybers.cli._console import showProgress
-from pybers.cli._formats import OutputFormat, outputFormatOption, printStatus
+from pybers.cli._formats import OutputFormat, outputFormatOption, showStatus
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import (
     composeMatchSkip,
@@ -33,7 +33,7 @@ from pybers.cli._named import (
     updateNamedStyle,
 )
 from pybers.cli._report import composeOutcome
-from pybers.cli.set import printCellChanges
+from pybers.cli.set import showCellChanges
 from pybers.cli.show import ShownPart
 
 
@@ -110,7 +110,7 @@ def runUpdate(
             pybers.nothingWritten,
         )
     target = findSaveTarget(file, output, preview)
-    with reportPybersErrors(context), showProgress() as onProgress:
+    with showPybersErrors(context), showProgress() as onProgress:
         document = pybers.open(file, onProgress=onProgress)
         matches = document.select(selector)
         changes = pybers.CellChanges(())
@@ -169,11 +169,11 @@ def runUpdate(
         changed = changes.changed or bool(shown)
         if target is not None and changed:
             document.save(target, onProgress=onProgress)
-    printCellChanges(
+    showCellChanges(
         document, pybers.CellChanges(changes.changes, tuple(skipped)), shown,
         outputFormat,
     )
-    printStatus(composeOutcome(changed, target, "already set"))
+    showStatus(composeOutcome(changed, target, "already set"))
 
 
 __all__ = ["runUpdate"]

@@ -10,10 +10,10 @@ from tools.workflow import preflight
 
 
 def testEveryGateIsTimedEvenWhenItCannotRun(monkeypatch: pytest.MonkeyPatch) -> None:
-    def refuse() -> preflight.GateResult:
+    def raiseBinary() -> preflight.GateResult:
         raise preflight.PreflightError("no binary")
 
-    monkeypatch.setitem(preflight.gates, "ruff", refuse)
+    monkeypatch.setitem(preflight.gates, "ruff", raiseBinary)
     result = preflight.runGates(["ruff"])[0]
     assert not result.passed
     assert result.seconds >= 0

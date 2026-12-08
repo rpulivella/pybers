@@ -27,9 +27,9 @@ from pybers.formula.relocation import (
     FormulaBlockMove,
     FormulaReferenceRelocation,
     clampFormulaRanges,
-    relocateFormula,
+    moveFormula,
 )
-from pybers.table.bounds import refuseRangeOutside
+from pybers.table.bounds import validateRangeInside
 
 if TYPE_CHECKING:
     from pybers.table.cell import Cell
@@ -97,7 +97,7 @@ def isCellOccupied(cell: Cell) -> bool:
     )
 
 
-def refuseMergeCut(table: Table, move: CellsMove, action: str) -> None:
+def validateMergesWhole(table: Table, move: CellsMove, action: str) -> None:
     """Refuse a block cutting a merge, or landing on one it does not carry."""
     source, destination = move.source, move.destination
     for merge in table.mergeRanges:
@@ -115,7 +115,7 @@ def refuseMergeCut(table: Table, move: CellsMove, action: str) -> None:
             ))
 
 
-def refuseOccupied(table: Table, move: CellsMove, action: str) -> None:
+def validateDestinationEmpty(table: Table, move: CellsMove, action: str) -> None:
     """Refuse a destination holding anything outside the block itself."""
     for reference in move.destination:
         if move.source.covers(reference):
@@ -149,13 +149,13 @@ def findNamedCellRewrites(
         inside = host is table
         for reference, cell in host.cells.items():
             landed = move.cellMap(reference) if inside else reference
-            formula = cell.formula and relocateFormula(
+            formula = cell.formula and moveFormula(
                 cell.formula, reference, landed, blockMove, inside
             )
             conditions = cell._conditions
             if inside:
                 conditions = tuple(
-                    relocateFormula(condition, reference, landed, blockMove, True)
+                    moveFormula(condition, reference, landed, blockMove, True)
                     for condition in conditions
                 )
             if formula != cell.formula or conditions != cell._conditions:
@@ -228,15 +228,15 @@ def moveCells(
     from pybers.table.merges import MergeRange
 
     rule = toRelocationRule(references)
-    extent = table._rangeSingle(source, "move")
+    extent = table._boundedRangeResolve(source, "move")
     landing = table._addressResolve(anchor)
     startRow, startCol, _, _ = findBlockCorners(extent)
     move = CellsMove(extent, landing.row - startRow, landing.col - startCol)
-    refuseRangeOutside(table, move.destination)
+    validateRangeInside(table, move.destination)
     if move.rowShift == 0 and move.columnShift == 0:
         return []
-    refuseMergeCut(table, move, "move")
-    refuseOccupied(table, move, "move")
+    validateMergesWhole(table, move, "move")
+    validateDestinationEmpty(table, move, "move")
     named = rule is FormulaReferenceRelocation.PRESERVE_NAMED_CELL
     rewritten = findNamedCellRewrites(table, move) if named else {}
 
@@ -258,10 +258,10 @@ def moveCells(
         cell.formula = formula
         cell._conditions = conditions
     rows, columns = table._rowIdentities, table._columnIdentities
-    pairs = table._borders.facingPairsLift(
+    pairs = table._borders.facingPairsRemove(
         rows, columns, [(reference, move.cellMap(reference)) for reference in extent]
     )
-    table._borders.cellsCarry(
+    table._borders.cellBordersMove(
         [
             (
                 (rows[reference.row - 1], columns[reference.col - 1]),
@@ -286,7 +286,7 @@ __all__ = [
     "CellsMove",
     "findBlockCorners",
     "moveCells",
-    "refuseMergeCut",
-    "refuseOccupied",
+    "validateMergesWhole",
+    "validateDestinationEmpty",
     "toRelocationRule",
 ]

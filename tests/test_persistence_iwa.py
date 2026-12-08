@@ -115,7 +115,7 @@ def testAModifiedMemberIsRebuiltRatherThanReplayed() -> None:
     """
     member = readFirstMember()
     target = member.archives[0]
-    member.messageReplace(target.identifier, 0, target.messages[0].data + b"")
+    member.messageSet(target.identifier, 0, target.messages[0].data + b"")
 
     rewritten = writeIWAFile(member)
     assert member.modified is True
@@ -128,7 +128,7 @@ def testAnEditedBodyIsWhatReadsBack() -> None:
     member = readFirstMember()
     target = member.archives[0]
     replacement = b"\x08\x2a"
-    member.messageReplace(target.identifier, 0, replacement)
+    member.messageSet(target.identifier, 0, replacement)
 
     rebuilt = readArchives(decompressPayload(writeIWAFile(member)))
     found = next(a for a in rebuilt if a.identifier == target.identifier)
@@ -140,7 +140,7 @@ def testAResizedBodyUpdatesTheDeclaredLength() -> None:
     member = readFirstMember()
     target = member.archives[0]
     replacement = target.messages[0].data + b"\x00" * 32
-    member.messageReplace(target.identifier, 0, replacement)
+    member.messageSet(target.identifier, 0, replacement)
 
     payload = decompressPayload(writeIWAFile(member))
     infoLength, offset = readVarint(payload, 0)
@@ -178,7 +178,7 @@ def testUnmodeledArchiveInfoFieldsSurviveARewrite() -> None:
     before = archiveMessages.ArchiveInfo()
     before.ParseFromString(carrier.infoBytes)
 
-    member.messageReplace(carrier.identifier, 0, carrier.messages[0].data + b"\x00")
+    member.messageSet(carrier.identifier, 0, carrier.messages[0].data + b"\x00")
     rebuilt = readArchives(decompressPayload(writeIWAFile(member)))
     found = next(a for a in rebuilt if a.identifier == carrier.identifier)
 
@@ -197,13 +197,13 @@ def testUnmodeledArchiveInfoFieldsSurviveARewrite() -> None:
 def testReplacingAMessageOfAnUnknownArchiveIsRefused() -> None:
     member = readFirstMember()
     with pytest.raises(IWAError, match="no archive with identifier"):
-        member.messageReplace(999_999_999, 0, b"")
+        member.messageSet(999_999_999, 0, b"")
 
 
 def testReplacingAMessageIndexOutOfRangeIsRefused() -> None:
     member = readFirstMember()
     with pytest.raises(IWAError, match="out of range"):
-        member.messageReplace(member.archives[0].identifier, 7, b"")
+        member.messageSet(member.archives[0].identifier, 7, b"")
 
 
 def testAMemberWithNeitherBytesNorEditsIsRefused() -> None:

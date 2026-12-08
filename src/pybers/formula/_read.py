@@ -24,7 +24,7 @@ from typing import cast
 from .._generated import TSCEArchives_pb2 as tsce
 from .._generated import TSPMessages_pb2 as tsp
 from .._generated import TSTArchives_pb2 as tst
-from .._persistence import carriesFormula
+from .._persistence import isFormulaBacked
 from .._persistence.cells import CellRecord, findFormulaKeySlot
 from .._persistence.decimal128 import Decimal128
 from .._persistence.index import (
@@ -332,7 +332,7 @@ def resolveFormula(
     47-formula-cell-attributes, and 416 across one real document. Refusing to read
     is recoverable and silently deleting a person's work is not.
     """
-    if not carriesFormula(record):
+    if not isFormulaBacked(record):
         return None
     slot = findFormulaKeySlot(record)
     if len(record.references) <= slot:

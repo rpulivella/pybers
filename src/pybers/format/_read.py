@@ -8,13 +8,13 @@ Private. Part of the format feature's archive half.
 
 from .._persistence.cells import (
     CellRecord,
-    carriesChosenFormat,
     chosenFormatBits,
     chosenFormatOffset,
     controlSlot,
     countedFormatSlots,
     displayedKindSlot,
     findSlotValue,
+    isFormatChosen,
 )
 from .controls import CellControl
 from .formats import (
@@ -102,7 +102,7 @@ def readRecordFormat(
         if 1 <= displayed <= len(countedFormatSlots) else None
     )
     shown = findFormatOfType(None if key is None else formatTypes.get(key))
-    return shown if carriesChosenFormat(record) else CellFormatAutomatic(shown)
+    return shown if isFormatChosen(record) else CellFormatAutomatic(shown)
 
 
 def readRecordControl(

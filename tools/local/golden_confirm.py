@@ -54,9 +54,8 @@ from tools.local.lib.golden_confirm import (
     HelperProblem,
     buildHelper,
     checkDamagedCopies,
-    checkHelperCanRun,
+    checkGolden,
     checkPermissions,
-    confirmGolden,
     findDocument,
     findGolden,
     findSigningIdentity,
@@ -70,6 +69,7 @@ from tools.local.lib.golden_confirm import (
     readTicketKey,
     reportRoot,
     requestHelper,
+    validateHelperCanRun,
 )
 
 # Internal on purpose: pybers exposes no archives, and round-trip tests share this.
@@ -104,10 +104,10 @@ def runGoldenConfirm(golden: Path, preview: bool) -> GoldenRun:
         return run
 
     with holdDisplayAwake():
-        return confirmGolden(golden, run)
+        return checkGolden(golden, run)
 
 
-def reportProblems(problems: list[HelperProblem]) -> None:
+def showProblems(problems: list[HelperProblem]) -> None:
     """Print each problem with the place a developer fixes it."""
     for problem in problems:
         console.print(f"[red]{escape(problem.kind)}[/]: {escape(problem.detail)}")
@@ -131,7 +131,7 @@ def runPermissions(arguments: argparse.Namespace) -> int:
     if not problems:
         console.print("[green]the helper holds every permission it needs[/]")
         return 0
-    reportProblems(problems)
+    showProblems(problems)
     return 1
 
 
@@ -148,7 +148,7 @@ def runMeasure(arguments: argparse.Namespace) -> int:
             console.print(f"  document {position}: {escape(source.name)}")
         console.print(f"  {len(recipe.steps)} steps")
         return 0
-    checkHelperCanRun()
+    validateHelperCanRun()
     with (
         holdDisplayAwake(),
         tempfile.TemporaryDirectory(prefix="pybers-measure-") as work,
@@ -178,7 +178,7 @@ def runMeasure(arguments: argparse.Namespace) -> int:
                 f"[red]stopped after {result.get('stepsDone', 0)} of "
                 f"{len(recipe.steps)} steps[/]"
             )
-            reportProblems(problems)
+            showProblems(problems)
             return 1
         shutil.copyfile(saved, target)
         if recipe.pdf:
@@ -212,7 +212,7 @@ def runRun(arguments: argparse.Namespace) -> int:
         console.print(f"  {run.captureCount} screenshots into "
                       f"{escape(str(run.outputDirectory))}")
         return 0
-    reportProblems(run.problems)
+    showProblems(run.problems)
     counts = {status: sum(1 for c in run.checks if c.status == status)
               for status in ("passed", "failed", "qa")}
     for check in run.checks:

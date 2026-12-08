@@ -85,7 +85,7 @@ def readSavedCells(path: Path) -> dict[SavedAddress, SavedCell]:
     for sheetReference in findRoot(index).sheets:
         sheetArchive = index.resolve(sheetReference, tn.SheetArchive)
         for drawable in sheetArchive.drawable_infos:
-            if index.typeOf(drawable) != tableInfoTypeId:
+            if index.referenceTypeFind(drawable) != tableInfoTypeId:
                 continue
             info = index.resolve(drawable, tst.TableInfoArchive)
             model = index.resolve(info.tableModel, tst.TableModelArchive)

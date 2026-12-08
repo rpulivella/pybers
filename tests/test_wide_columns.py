@@ -36,7 +36,7 @@ from pybers._persistence.index import ArchiveIndex
 from pybers._persistence.types import findArchiveTypeId
 from pybers.addressing.reference import CellReference, originOffset
 from pybers.errors import ReadError, WriteError
-from pybers.table._tiles import rewriteRow
+from pybers.table._tiles import updateRow
 
 wideFixture: Path = findDocumentPath("45-columns-over-255")
 narrowMeasurement: Path = findDocumentPath("11-value-types-noformats")
@@ -140,7 +140,7 @@ def testARowWhoseOffsetsFallOutsideItsBufferNamesWhereItIs(tmp_path: Path) -> No
             tile.ParseFromString(archive.messages[0].data)
             for rowInfo in tile.rowInfos:
                 rowInfo.has_wide_offsets = True
-            iwaFile.messageReplace(archive.identifier, 0, tile.SerializeToString())
+            iwaFile.messageSet(archive.identifier, 0, tile.SerializeToString())
 
     target = tmp_path / "mislabeled.numbers"
     writePackage(package, target)
@@ -157,7 +157,7 @@ def testRewritingAWideRowScalesTheOffsetsItWrites() -> None:
     """A rebuilt wide row states positions in words, as the row it replaced did."""
     offsets = b"\x00\x00\x03\x00"
     buffer = alignedRecord * 2
-    rebuiltOffsets, rebuiltBuffer = rewriteRow(offsets, buffer, offsetUnitWord, {})
+    rebuiltOffsets, rebuiltBuffer = updateRow(offsets, buffer, offsetUnitWord, {})
     assert rebuiltOffsets == offsets
     assert rebuiltBuffer == buffer
 
@@ -166,7 +166,7 @@ def testRewritingANarrowRowStillNamesPositionsInBytes() -> None:
     """The same rebuild on a byte-counting row, which must not be rescaled."""
     offsets = b"\x00\x00\x0c\x00"
     buffer = alignedRecord * 2
-    rebuiltOffsets, rebuiltBuffer = rewriteRow(offsets, buffer, offsetUnitByte, {})
+    rebuiltOffsets, rebuiltBuffer = updateRow(offsets, buffer, offsetUnitByte, {})
     assert rebuiltOffsets == offsets
     assert rebuiltBuffer == buffer
 
@@ -176,7 +176,7 @@ def testARecordTheOffsetUnitCannotNameIsRefused() -> None:
     after it, so the write refuses rather than producing a row that reads back
     as different values."""
     with pytest.raises(WriteError, match="not a multiple of the 4-byte"):
-        rewriteRow(
+        updateRow(
             b"\x00\x00\x03\x00",
             alignedRecord * 2,
             offsetUnitWord,
@@ -188,7 +188,7 @@ def testARecordTheOffsetUnitCannotNameIsRefused() -> None:
 def widelyMerged(tmp_path: Path) -> Path:
     """The wide fixture with one merge past column 255, written and closed.
 
-    A merge reaches `rewriteRow` here without changing any cell, since every cell is
+    A merge reaches `updateRow` here without changing any cell, since every cell is
     text and a value write refuses. Measured 2026-09-08 for #53.
     """
     target = Path(shutil.copy(wideFixture, tmp_path / "45-merged.numbers"))

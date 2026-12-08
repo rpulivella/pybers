@@ -15,7 +15,7 @@ from pathlib import Path
 
 from pybers.typeface._files import readFileFonts
 from pybers.typeface.fonts import TypefaceSource, fontSuffixes
-from tools.local.lib.licenseheader import composeLicenseHeader
+from tools.local.lib.licenseheader import buildLicenseHeader
 
 # What macOS installs, which is every Mac's whatever Font Book has turned off.
 systemFonts: Path = Path("/System/Library/Fonts")
@@ -91,7 +91,7 @@ def readSystemRows() -> tuple[list[FontRow], list[str]]:
 def formatModule(rows: list[FontRow], macOS: str, destination: Path) -> str:
     """Return the module holding the catalog."""
     lines = [
-        composeLicenseHeader(destination).rstrip("\n"),
+        buildLicenseHeader(destination).rstrip("\n"),
         '"""\\',
         "Every font macOS installs, by typeface. Machine output, do not edit.",
         "",

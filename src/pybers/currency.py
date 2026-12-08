@@ -114,7 +114,7 @@ class CurrencyAmount:
     def __str__(self) -> str:
         return f"{self.amount} {self.currency}"
 
-    def _currencyMatchCheck(self, other: CurrencyAmount, operation: str) -> None:
+    def _currencyMatchValidate(self, other: CurrencyAmount, operation: str) -> None:
         """Refuse to combine two currencies, since no rate converts between them."""
         if other.currency != self.currency:
             raise CurrencyError(composeRefusal(
@@ -125,13 +125,13 @@ class CurrencyAmount:
     def __add__(self, other: object) -> CurrencyAmount:
         if not isinstance(other, CurrencyAmount):
             return NotImplemented
-        self._currencyMatchCheck(other, "added")
+        self._currencyMatchValidate(other, "added")
         return CurrencyAmount(self.amount + other.amount, self.currency)
 
     def __sub__(self, other: object) -> CurrencyAmount:
         if not isinstance(other, CurrencyAmount):
             return NotImplemented
-        self._currencyMatchCheck(other, "subtracted")
+        self._currencyMatchValidate(other, "subtracted")
         return CurrencyAmount(self.amount - other.amount, self.currency)
 
     def __mul__(self, factor: object) -> CurrencyAmount:
@@ -155,7 +155,7 @@ class CurrencyAmount:
     def __lt__(self, other: object) -> bool:
         if not isinstance(other, CurrencyAmount):
             return NotImplemented
-        self._currencyMatchCheck(other, "compared")
+        self._currencyMatchValidate(other, "compared")
         return self.amount < other.amount
 
 

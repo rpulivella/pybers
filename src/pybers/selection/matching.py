@@ -35,7 +35,7 @@ from pybers.addressing.reference import (
 from pybers.addressing.text import (
     ReferenceError,
     escapeSelectorName,
-    quoteReferenceText,
+    formatQuotedReferenceText,
     readEscapedText,
 )
 from pybers.document.sheets import Document, SelectionError, Sheet
@@ -52,13 +52,13 @@ from pybers.selection.conditions import (
     positionNames,
 )
 from pybers.selection.resolver import (
+    formatQuotedChoices,
     listPresent,
     matchConditions,
     matchName,
     matchNoPseudoClass,
-    placeComponents,
-    quoteChoices,
-    refuseExactMiss,
+    setComponents,
+    validateExactMatch,
 )
 from pybers.selection.scheme import SelectorNameMatch, SelectorScheme
 from pybers.selection.selector import (
@@ -232,7 +232,7 @@ def formatTablesPlace(
     if len(sheets) == 1 and (isinstance(owner, Sheet) or (
         component is not None and component.exact
     )):
-        return quoteReferenceText(str(SheetReference(sheets[0].name)))
+        return formatQuotedReferenceText(str(SheetReference(sheets[0].name)))
     if component is None or component.pattern in ("", "*"):
         return "this document"
     return "the sheets selected"
@@ -292,9 +292,9 @@ def matchAtRule(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     if not matched and component is not None:
         names = list(dict.fromkeys(name for name, _ in found))
         closest = difflib.get_close_matches(component.pattern, names, n=1)
-        refuseExactMiss(
+        validateExactMatch(
             component, kind, "this document",
-            f"The closest is {quoteReferenceText(str(compose(closest[0])))}"
+            f"The closest is {formatQuotedReferenceText(str(compose(closest[0])))}"
             if closest else listPresent(kind, [str(compose(each)) for each in names]),
         )
     return [
@@ -308,7 +308,7 @@ def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     """Return what one group matches within an owner, in the owner's order."""
     if group.atRule is not None:
         return matchAtRule(owner, group)
-    placed, depth = placeComponents(
+    placed, depth = setComponents(
         group, positionNames, findPositions(owner), type(owner).__name__.lower()
     )
     if isinstance(owner, Table):
@@ -318,7 +318,7 @@ def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     else:
         sheets = selectNamed(owner.sheets, placed[0], SelectorNameMatch.EXACT)
         if not sheets:
-            refuseExactMiss(
+            validateExactMatch(
                 placed[0], "sheet", "this document", listPresent(
                     "sheet", [str(SheetReference(each.name)) for each in owner.sheets]
                 ),
@@ -331,7 +331,7 @@ def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     ]
     if sheets and not tables:
         within = formatTablesPlace(owner, placed[0], sheets)
-        refuseExactMiss(
+        validateExactMatch(
             placed[1], "table", within, listPresent("table", [
                 str(TableReference(
                     sheet=None if len(sheets) == 1 else SheetReference(sheet.name),
@@ -345,7 +345,7 @@ def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     return matchCells(tables, placed[2], group)
 
 
-def refuseSharedSheetName(
+def raiseSharedSheetName(
     document: Document, sheets: list[Sheet], remedy: str
 ) -> NoReturn:
     """Refuse a name several sheets carry, giving each one's position, then a remedy."""
@@ -354,7 +354,7 @@ def refuseSharedSheetName(
         if any(each is sheet for sheet in sheets)
     )
     raise SelectionError(composeRefusal(
-        quoteReferenceText(str(SheetReference(sheets[0].name))),
+        formatQuotedReferenceText(str(SheetReference(sheets[0].name))),
         f"names {len(sheets)} sheets in this document, at positions {positions}",
         remedy,
     ))
@@ -372,14 +372,14 @@ def selectParts(owner: SelectionOwner, selector: SelectorLike) -> list[PartMatch
             held = matches.setdefault(part.reference, part)
             if held.sheet is not part.sheet and isinstance(owner, Document):
                 assert held.sheet is not None and part.sheet is not None
-                refuseSharedSheetName(
+                raiseSharedSheetName(
                     owner, [held.sheet, part.sheet],
                     "Rename one, since a selector reaches a sheet by its name",
                 )
     return list(matches.values())
 
 
-def selectWithin(
+def selectOwnerReferences(
     owner: SelectionOwner, selector: SelectorLike
 ) -> tuple[SelectionMatch, ...]:
     """Return what a selector matches within an owner, as references."""
@@ -405,9 +405,9 @@ def findSheet(document: Document, name: str | SheetReference | None) -> Sheet:
         present = [str(SheetReference(each.name)) for each in document.sheets]
         raise SelectionError(composeRefusal(
             "This document", f"holds {len(sheets)} sheets, and no sheet was named",
-            f"Name one of the sheets, {quoteChoices(present)}",
+            f"Name one of the sheets, {formatQuotedChoices(present)}",
         ))
-    refuseSharedSheetName(document, sheets, "Reach one by its position instead")
+    raiseSharedSheetName(document, sheets, "Reach one by its position instead")
 
 
 def buildTableGroup(
@@ -420,12 +420,12 @@ def buildTableGroup(
     name = SelectorComponent(escapeSelectorName(reference.name))
     if isinstance(owner, Sheet):
         if reference.sheet is not None and reference.sheet.name != owner.name:
+            wanted = formatQuotedReferenceText(str(reference.sheet))
             raise SelectionError(composeRefusal(
-                quoteReferenceText(str(reference)),
-                f"selects a table on sheet {quoteReferenceText(str(reference.sheet))}, "
-                "and this is sheet "
-                f"{quoteReferenceText(str(SheetReference(owner.name)))}",
-                f"Look it up on {quoteReferenceText(str(reference.sheet))} instead",
+                formatQuotedReferenceText(str(reference)),
+                f"selects a table on sheet {wanted}, and this is sheet "
+                f"{formatQuotedReferenceText(str(SheetReference(owner.name)))}",
+                f"Look it up on {wanted} instead",
             ))
         return SelectorGroup((name,))
     if reference.sheet is None:
@@ -452,7 +452,7 @@ def findTable(owner: Document | Sheet, name: str | TableReference | None) -> Tab
     ]
     within = (
         "This document" if isinstance(owner, Document)
-        else quoteReferenceText(str(SheetReference(owner.name)))
+        else formatQuotedReferenceText(str(SheetReference(owner.name)))
     )
     if name is None:
         if not found:
@@ -461,11 +461,11 @@ def findTable(owner: Document | Sheet, name: str | TableReference | None) -> Tab
             )
         raise SelectionError(composeRefusal(
             within, f"holds {len(found)} tables, and no table was named",
-            f"Name one of the tables, {quoteChoices(qualified)}",
+            f"Name one of the tables, {formatQuotedChoices(qualified)}",
         ))
     raise SelectionError(composeRefusal(
-        quoteReferenceText(str(name)), "selects a table on more than one sheet",
-        f"Name its sheet as well, as {quoteChoices(qualified)} do",
+        formatQuotedReferenceText(str(name)), "selects a table on more than one sheet",
+        f"Name its sheet as well, as {formatQuotedChoices(qualified)} do",
     ))
 
 
@@ -519,7 +519,7 @@ def findBlockTarget(
         CellRange.fromReferences(cells, cells) if isinstance(cells, CellAddress)
         else cells
     )
-    return table, table._rangeSingle(block, action)
+    return table, table._boundedRangeResolve(block, action)
 
 
 def findExtendTarget(
@@ -537,7 +537,7 @@ def findExtendTarget(
             "one cell",
             "Select one cell, such as `Sheet 1::Table 1::B30`", nothingWritten,
         ))
-    placed, depth = placeComponents(
+    placed, depth = setComponents(
         group, positionNames, len(positionNames), "document"
     )
     component = placed[2]
@@ -577,5 +577,5 @@ __all__ = [
     "findSheet",
     "findTable",
     "selectParts",
-    "selectWithin",
+    "selectOwnerReferences",
 ]

@@ -27,8 +27,8 @@ from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence import chooseOffsetUnit, decodeRow, readPackage
 from pybers._persistence.cells import (
     CellRecord,
-    carriesFormula,
     findFormulaKeySlot,
+    isFormulaBacked,
 )
 from pybers._persistence.difference import listPackageDifferences
 from pybers._persistence.index import ArchiveIndex, findRoot
@@ -94,7 +94,7 @@ def readRecords(path: Path, tableName: str) -> dict[tuple[int, int], CellRecord]
 
 def listFormulaClaims(record: CellRecord) -> list[int]:
     """Return the formula key a record names, if it carries one."""
-    if not carriesFormula(record):
+    if not isFormulaBacked(record):
         return []
     return [record.references[findFormulaKeySlot(record)]]
 

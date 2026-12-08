@@ -29,7 +29,7 @@ from pybers import (
     CellFormatFamily,
     CurrencyAmount,
 )
-from pybers._family import FamilyMember, checkFamily
+from pybers._family import FamilyMember, validateFamily
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers.format._controls import readControl
 
@@ -138,7 +138,7 @@ def testAFamilyMissingAMemberStopsTheImport() -> None:
 
     type ShapeAny = Square
     with pytest.raises(TypeError, match="disagree on .*Circle"):
-        checkFamily(Shape, ShapeAny, "shapeType")
+        validateFamily(Shape, ShapeAny, "shapeType")
 
 
 def testAMutableMemberStopsTheImport() -> None:
@@ -151,7 +151,7 @@ def testAMutableMemberStopsTheImport() -> None:
 
     type ShapeAny = Square
     with pytest.raises(TypeError, match="Square is not a frozen, slotted dataclass"):
-        checkFamily(Shape, ShapeAny, "shapeType")
+        validateFamily(Shape, ShapeAny, "shapeType")
 
 
 class ShapeType(StrEnum):
@@ -171,7 +171,7 @@ def testAMemberNamingNoTypeStopsTheImport() -> None:
 
     type ShapeAny = Square
     with pytest.raises(TypeError, match="leaves shapeType unset"):
-        checkFamily(Shape, ShapeAny, "shapeType")
+        validateFamily(Shape, ShapeAny, "shapeType")
 
 
 def testTwoMembersNamingOneTypeStopTheImport() -> None:
@@ -190,7 +190,7 @@ def testTwoMembersNamingOneTypeStopTheImport() -> None:
 
     type ShapeAny = Square | Box
     with pytest.raises(TypeError, match="share a shapeType"):
-        checkFamily(Shape, ShapeAny, "shapeType")
+        validateFamily(Shape, ShapeAny, "shapeType")
 
 
 def testEachControlNamesItsOwnType() -> None:

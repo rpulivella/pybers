@@ -227,7 +227,7 @@ def removeSpentRichText(
     payloads = {int(entry.key): entry.rich_text_payload.identifier
                 for entry in pool.dataList.entries}
     for key in pool.spentRemove(tiles, listRichTextClaims):
-        held = registry.strongReferencesOf(storages[key])
+        held = registry.strongReferencesRead(storages[key])
         registry.archiveRemove(payloads[key])
         registry.archiveRemove(storages[key])
         for target in held:

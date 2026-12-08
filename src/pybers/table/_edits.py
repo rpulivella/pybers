@@ -18,12 +18,12 @@ from .._persistence import decodeRecord
 from .._persistence.cells import (
     CellRecord,
     buildEmptyRecord,
-    carriesChosenFormat,
-    carriesFormula,
     controlSlot,
     emptyOffset,
     findFormulaKeySlot,
     findSlotValue,
+    isFormatChosen,
+    isFormulaBacked,
     offsetWidth,
 )
 from .._persistence.index import ArchiveIndex
@@ -34,12 +34,12 @@ from ..absence import UNCHANGED
 from ..addressing.reference import CellAddress, originOffset
 from ..format._controls import readControls
 from ..formula._write import (
-    attachFormulaKey,
+    applyFormulaKey,
     buildFormulaRecord,
     classifyFormulaEdit,
-    detachFormulaKey,
-    patchFormulaKey,
     readFormulaPool,
+    removeFormulaKey,
+    setFormulaKey,
 )
 from ..formula.nodes import Formula
 from ..style._write import applyCellParagraphStyle, readStylePool, writeStylePool
@@ -56,11 +56,11 @@ from ._records import (
     applyAskedFormat,
     applyAutomaticFormat,
     applyChosenFormat,
+    applyRichTextKey,
     buildWrittenRecord,
     findFormatKey,
     findTemplateRecord,
     findWrittenTypeByte,
-    patchRichTextKey,
     plainNumberRecord,
     removeSlots,
 )
@@ -90,7 +90,7 @@ from ._tiles import (
     createRowStorage,
     moveGridRecords,
     narrowRowSlots,
-    rewriteRow,
+    updateRow,
     writeTileRange,
 )
 from .cell import Cell, isSameValue
@@ -109,7 +109,7 @@ def findRowsNeedingStorage(
     wanted = set()
     for reference, cell in table.cells.items():
         row = reference.row - originOffset
-        if not cell._storageCheck() or row in present:
+        if not cell._isStorageNeeded() or row in present:
             continue
         if firstRow <= row < firstRow + tileSize:
             wanted.add(row)
@@ -147,15 +147,15 @@ def applyFormulaEdit(
     """
     if edit == "attach":
         assert cell.formula is not None
-        return attachFormulaKey(raw, record, pool.keyFor(cell.formula))
+        return setFormulaKey(raw, record, pool.keySet(cell.formula))
     if edit == "detach":
         pool.release(record.references[findFormulaKeySlot(record)])
-        return detachFormulaKey(raw, record)
+        return removeFormulaKey(raw, record)
     assert cell.formula is not None
-    return patchFormulaKey(
+    return applyFormulaKey(
         raw,
         record,
-        pool.keyFor(cell.formula, record.references[findFormulaKeySlot(record)]),
+        pool.keySet(cell.formula, record.references[findFormulaKeySlot(record)]),
     )
 
 
@@ -207,7 +207,7 @@ def applyTableEdits(
     )
     controls = readControls(index, store)
 
-    def formatFor(wanted: tsk.FormatStructArchive) -> int | None:
+    def findCachedFormatKey(wanted: tsk.FormatStructArchive) -> int | None:
         """Return the key specifying exactly this format, caching the lookup."""
         if formatPool is None:
             return None
@@ -216,28 +216,29 @@ def applyTableEdits(
             formatKeys[cached] = findFormatKey(formatPool, wanted)
         return formatKeys[cached]
 
-    def formatOf(key: int) -> tsk.FormatStructArchive | None:
+    def findKeyFormat(key: int) -> tsk.FormatStructArchive | None:
         """Return the format entry a key names, or None when the table names none."""
         entry = None if formatPool is None else formatPool.entryFind(key)
         return None if entry is None else entry.format
 
-    def formatsCount(
+    def countFormats(
         before: bytes | None, after: bytes | None, where: CellAddress
     ) -> None:
         """Move the format refcounts one written or removed record changed."""
         if formatPool is not None:
             moveFormatReferences(formatPool, before, after, str(where))
 
-    def formatFinish(raw: bytes, cell: Cell) -> bytes:
+    def applyRecordFormat(raw: bytes, cell: Cell) -> bytes:
         """Return a record carrying its cell's format, the one asked for or its bit."""
         asked = cell._formatAsked
         if asked is None:
             return applyChosenFormat(raw, cell)
         return applyAskedFormat(
-            raw, asked, cell.value, cell.formula is None, formatFor, formatOf
+            raw, asked, cell.value, cell.formula is None, findCachedFormatKey,
+            findKeyFormat,
         )
 
-    def styleFinish(raw: bytes, cell: Cell) -> bytes:
+    def applyRecordStyles(raw: bytes, cell: Cell) -> bytes:
         """Return a record specifying the styles its cell wants, or as it was."""
         raw = writeAskedCellStyle(index, stylePool, variations, table, raw, cell)
         asked = cell._paragraphStyleAsked
@@ -247,7 +248,7 @@ def applyTableEdits(
 
     def releaseRecord(record: CellRecord, reference: CellAddress) -> bool:
         """Release every list entry a removed record names, reporting a formula."""
-        formatsCount(record.raw, None, reference)
+        countFormats(record.raw, None, reference)
         claimed = (
             (textPool, listStringClaims(record)),
             (stylePool, listStyleClaims(record)),
@@ -258,7 +259,7 @@ def applyTableEdits(
             if listPool is not None:
                 for key in keys:
                     listPool.release(key)
-        if pool is not None and carriesFormula(record):
+        if pool is not None and isFormulaBacked(record):
             pool.release(record.references[findFormulaKeySlot(record)])
             return True
         return False
@@ -276,13 +277,13 @@ def applyTableEdits(
             for key in listRichTextClaims(record):
                 richTextPool.release(key)
 
-    def dropUnshownControl(raw: bytes, cell: Cell) -> bytes:
+    def removeUnshownControl(raw: bytes, cell: Cell) -> bytes:
         """Return the record without a control that cannot show the cell's value."""
         control = findSlotValue(decodeRecord(0, raw), controlSlot)
         shown = None if control is None else controls.get(control)
         if shown is None or shown.showsValue(cell.value):
             return raw
-        return applyAutomaticFormat(raw, cell.value, formatFor)
+        return applyAutomaticFormat(raw, cell.value, findCachedFormatKey)
 
     def listControlClaims(record: CellRecord) -> list[int]:
         """Return the control key a record names, if it names one."""
@@ -292,7 +293,7 @@ def applyTableEdits(
     def claimRecord(record: CellRecord, reference: CellAddress) -> bytes:
         """Claim every list entry a duplicated record names, and return it to place."""
         raw = record.raw
-        formatsCount(None, raw, reference)
+        countFormats(None, raw, reference)
         claimed = (
             (textPool, listStringClaims(record)),
             (stylePool, listStyleClaims(record)),
@@ -302,12 +303,12 @@ def applyTableEdits(
             if listPool is not None:
                 for key in keys:
                     listPool.claim(key)
-        if pool is not None and carriesFormula(record):
+        if pool is not None and isFormulaBacked(record):
             pool.claim(record.references[findFormulaKeySlot(record)])
         if richTextPool is not None:
             for key in listRichTextClaims(record):
                 duplicate = copyRichText(registry, richTextPool, key)
-                raw = patchRichTextKey(raw, duplicate)
+                raw = applyRichTextKey(raw, duplicate)
                 # The tile pass reads values through this table, so it learns the copy.
                 richText[duplicate] = richText[key]
                 richTextPool.touched = True
@@ -335,14 +336,14 @@ def applyTableEdits(
         # never drops to zero.
         copied = applyCellCopies(index, registry, store, copies, claimRecord)
         for (row, column), record in copied.placed.items():
-            if carriesFormula(record):
+            if isFormulaBacked(record):
                 formulaAdded.append((row, column))
         for (row, column), record in copied.displaced.items():
             released = releaseRecord(
                 record, CellAddress(row + originOffset, column + originOffset)
             )
             placed = copied.placed.get((row, column))
-            if released and (placed is None or not carriesFormula(placed)):
+            if released and (placed is None or not isFormulaBacked(placed)):
                 formulaRemoved.append((row, column))
         applyConditionChanges(index, registry, store, table)
         written.extend(sorted(copies.records))
@@ -353,13 +354,13 @@ def applyTableEdits(
     absentTiles = {
         (reference.row - originOffset) // tileSize
         for reference, cell in table.cells.items()
-        if cell._storageCheck()
+        if cell._isStorageNeeded()
     } - {entry.tileid for entry in store.tiles.tiles}
     tilesCreated = bool(absentTiles)
     if tilesCreated:
         tileRange = buildTileRange(index, registry, store)
         for tileid in sorted(absentTiles):
-            tileRange.tileFor(tileid)
+            tileRange.tileRead(tileid)
         writeTileRange(registry, store, tileRange.tiles, set())
 
     for entry in store.tiles.tiles:
@@ -405,7 +406,7 @@ def applyTableEdits(
                 )
                 edit = classifyFormulaEdit(cell.formula, record, pool)
                 chosenChanged = (
-                    cell._formatChosenCheck() != carriesChosenFormat(record)
+                    cell._isFormatChosen() != isFormatChosen(record)
                 )
                 asked = (
                     cell._formatAsked is not None or cell._controlAsked is not UNCHANGED
@@ -419,14 +420,14 @@ def applyTableEdits(
                 # refuses here rather than being masked by the formula edit below.
                 # Attaching a formula is a different act and is allowed.
                 if valueChanged:
-                    patched = dropUnshownControl(
+                    patched = removeUnshownControl(
                         buildWrittenRecord(
-                            cell, record, textPool, formatFor=formatFor,
-                            formatOf=formatOf,
+                            cell, record, textPool, formatFor=findCachedFormatKey,
+                            formatOf=findKeyFormat,
                         ),
                         cell,
                     )
-                    formatsCount(record.raw, patched, reference)
+                    countFormats(record.raw, patched, reference)
                     releaseReplaced(record, patched)
                 if pool is not None and edit != "none":
                     patched = applyFormulaEdit(edit, patched, record, cell, pool)
@@ -438,9 +439,9 @@ def applyTableEdits(
                     removed = removeSlots(patched, {controlSlot})
                     releaseReplaced(decodeRecord(record.column, patched), removed)
                     patched = removed
-                finished = formatFinish(patched, cell)
-                formatsCount(patched, finished, reference)
-                replacements[record.column] = styleFinish(finished, cell)
+                finished = applyRecordFormat(patched, cell)
+                countFormats(patched, finished, reference)
+                replacements[record.column] = applyRecordStyles(finished, cell)
             present = frozenset(record.column for record in walked.records)
             # A cell the model gave a formula to but the file has no record for.
             # The loop above cannot see these: it walks records, and these have
@@ -455,18 +456,20 @@ def applyTableEdits(
                     if cell is None:
                         continue
                     if cell.formula is not None:
-                        replacements[column] = formatFinish(
-                            buildFormulaRecord(pool.keyFor(cell.formula)), cell
+                        replacements[column] = applyRecordFormat(
+                            buildFormulaRecord(pool.keySet(cell.formula)), cell
                         )
-                        formatsCount(None, replacements[column], reference)
-                        replacements[column] = styleFinish(replacements[column], cell)
+                        countFormats(None, replacements[column], reference)
+                        replacements[column] = applyRecordStyles(
+                            replacements[column], cell
+                        )
                         formulaAdded.append((row, column))
                         continue
                     if cell.value is None:
-                        if cell._storageCheck():
-                            built = formatFinish(buildEmptyRecord(), cell)
-                            formatsCount(None, built, reference)
-                            replacements[column] = styleFinish(built, cell)
+                        if cell._isStorageNeeded():
+                            built = applyRecordFormat(buildEmptyRecord(), cell)
+                            countFormats(None, built, reference)
+                            replacements[column] = applyRecordStyles(built, cell)
                         continue
                     # A value needs a record shaped like one this table already
                     # holds, since its trailing references are keys into the
@@ -476,20 +479,21 @@ def applyTableEdits(
                     )
                     if shape is None:
                         shape = decodeRecord(column, plainNumberRecord)
-                    replacements[column] = formatFinish(
+                    replacements[column] = applyRecordFormat(
                         buildWrittenRecord(
-                            cell, shape, textPool, borrowed=True, formatFor=formatFor,
-                            formatOf=formatOf,
+                            cell, shape, textPool, borrowed=True,
+                            formatFor=findCachedFormatKey,
+                            formatOf=findKeyFormat,
                         ),
                         cell,
                     )
-                    formatsCount(None, replacements[column], reference)
+                    countFormats(None, replacements[column], reference)
                     claimStyles(stylePool, replacements[column], str(reference))
-                    replacements[column] = styleFinish(replacements[column], cell)
+                    replacements[column] = applyRecordStyles(replacements[column], cell)
             dropped = removals & present
             if not replacements and not dropped:
                 continue
-            rowInfo.cell_offsets, rowInfo.cell_storage_buffer = rewriteRow(
+            rowInfo.cell_offsets, rowInfo.cell_storage_buffer = updateRow(
                 rowInfo.cell_offsets,
                 rowInfo.cell_storage_buffer,
                 offsetUnit,
@@ -531,7 +535,7 @@ def applyTableEdits(
         richTextId = store.rich_text_table.identifier
         index.archiveWrite(
             richTextId, richTextPool.dataList,
-            registry.referencesReconcile(richTextId, richTextPool.dataList),
+            registry.referencesUpdate(richTextId, richTextPool.dataList),
         )
 
     if controlPool is not None and controlPool.touched:

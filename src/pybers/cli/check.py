@@ -17,9 +17,9 @@ from rich.console import Group, RenderableType
 from rich.text import Text
 
 import pybers
-from pybers.cli._common import findCommandSettings, reportPybersErrors
+from pybers.cli._common import findCommandSettings, showPybersErrors
 from pybers.cli._console import TreeCompact, showProgress
-from pybers.cli._formats import OutputFormat, outputFormatOption, printResult
+from pybers.cli._formats import OutputFormat, outputFormatOption, showResult
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._report import (
     BadgeLevel,
@@ -187,9 +187,9 @@ def runCheck(
     context: click.Context, file: Path, names: bool, outputFormat: OutputFormat
 ) -> None:
     """Report whether pybers can read a document, and what it is running on."""
-    with reportPybersErrors(context), showProgress() as onProgress:
+    with showPybersErrors(context), showProgress() as onProgress:
         check = pybers.checkDocument(file, names=names, onProgress=onProgress)
-    printResult(check, outputFormat, formatCheck)
+    showResult(check, outputFormat, formatCheck)
     if check.failure is not None:
         if findCommandSettings(context).debug and check.failure.error is not None:
             raise check.failure.error

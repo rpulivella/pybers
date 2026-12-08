@@ -127,7 +127,7 @@ minimumMatchLength: int = 4
 matchStrideLength: int = 16
 
 
-def emitLiteral(out: bytearray, data: bytes, start: int, end: int) -> None:
+def addLiteral(out: bytearray, data: bytes, start: int, end: int) -> None:
     """Append the bytes from `start` to `end` as one literal run.
 
     Taken as offsets rather than as a slice because the caller already holds the
@@ -146,7 +146,7 @@ def emitLiteral(out: bytearray, data: bytes, start: int, end: int) -> None:
     out += data[start:end]
 
 
-def emitCopy(out: bytearray, offset: int, length: int) -> None:
+def addCopy(out: bytearray, offset: int, length: int) -> None:
     """Append one back-reference of `length` bytes reaching `offset` bytes back.
 
     A run longer than a single tag can state is split rather than truncated. The
@@ -227,10 +227,10 @@ def compressRaw(data: bytes) -> bytes:
             position += 1
             continue
         length = measureMatchLength(data, candidate, position, limit)
-        emitLiteral(out, data, literalStart, position)
-        emitCopy(out, position - candidate, length)
+        addLiteral(out, data, literalStart, position)
+        addCopy(out, position - candidate, length)
         position += length
         literalStart = position
 
-    emitLiteral(out, data, literalStart, limit)
+    addLiteral(out, data, literalStart, limit)
     return bytes(out)

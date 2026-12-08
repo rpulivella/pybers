@@ -627,7 +627,7 @@ def testTheGoldenFilesHoldTheirClaims() -> None:
 def readFormulaRecords(path: Path, name: str) -> list[tuple[int, int, int]]:
     """Return (row, column, formula key) for every formula-backed cell of a table."""
     from pybers._generated import TSTArchives_pb2 as tst
-    from pybers._persistence import carriesFormula, chooseOffsetUnit, decodeRow
+    from pybers._persistence import chooseOffsetUnit, decodeRow, isFormulaBacked
     from pybers._persistence.cells import findFormulaKeySlot
     from pybers._persistence.index import ArchiveIndex
     from pybers._persistence.types import parseArchive, readArchiveTypeId
@@ -652,7 +652,7 @@ def readFormulaRecords(path: Path, name: str) -> list[tuple[int, int, int]]:
                 row = entry.tileid * store.tiles.tile_size + rowInfo.tile_row_index
                 for record in decodeRow(rowInfo.cell_offsets,
                                         rowInfo.cell_storage_buffer, unit):
-                    if carriesFormula(record):
+                    if isFormulaBacked(record):
                         found.append(
                             (row, record.column,
                              record.references[findFormulaKeySlot(record)])

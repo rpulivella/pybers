@@ -82,8 +82,8 @@ from tools.local.lib.functiontable import (
 )
 from tools.local.lib.machoreader import MachOError
 from tools.local.lib.numbersapp import (
+    findNumbers,
     formatApplication,
-    locateNumbers,
 )
 from tools.workflow.lib.shared import RichHelpFormatter, repositoryRoot
 
@@ -205,7 +205,7 @@ def main() -> int:
     arguments = parser.parse_args()
 
     try:
-        application = locateNumbers(
+        application = findNumbers(
             Path(arguments.numbers) if arguments.numbers else None
         )
         table = buildTable(application)

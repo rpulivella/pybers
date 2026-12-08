@@ -34,16 +34,16 @@ from .._generated import TSTStylePropertyArchiving_pb2 as tstStyles
 from .._generated import TSWPArchives_pb2 as tswp
 from .._generated.themestyles import drawablePresets, keyedStyles, themeStyles
 from .._persistence.types import archiveTypes
-from ..color._archive import composeColor
+from ..color._archive import buildColor
 from ..color.colors import Color, ColorSpace
 from ..style._read import readCharacterStyle, readParagraphStyle
 from ..style._write import (
     applyFontVariant,
     applyTextStyle,
-    composeCellProperties,
-    composeCellStyleArchive,
-    composeCharacterStyleArchive,
-    composeNumbersCharacterStyles,
+    buildCellProperties,
+    buildCellStyleArchive,
+    buildCharacterStyleArchive,
+    buildNumbersCharacterStyles,
     paragraphStyleKey,
 )
 from ..style.cells import createdCellStyle
@@ -60,8 +60,8 @@ from ..style.typography import (
 from ..table._reset import (
     baseNumerals,
     baseStyleName,
-    composeBaseStyle,
-    composeResetText,
+    buildBaseStyle,
+    buildResetText,
 )
 from ..table._tablestyle import applyTableStyle
 from ..table.tablestyle import resetTableStyle
@@ -131,7 +131,7 @@ class ComposedTheme:
     styles: list[tuple[int, Message]] = field(default_factory=list)
 
 
-def composeStyle[StyleT: Message](styleClass: type[StyleT], stylesheet: int) -> StyleT:
+def buildStyle[StyleT: Message](styleClass: type[StyleT], stylesheet: int) -> StyleT:
     """Return a style referring to its stylesheet and nothing else, at any depth."""
     style = styleClass()
     holder: Message = style
@@ -168,16 +168,16 @@ def applyStyleValues(message: Message, values: Mapping[str, object]) -> None:
             applyStyleValues(target, cast(Mapping[str, object], value))
 
 
-def composeRootStyle[StyleT: Message](
+def buildRootStyle[StyleT: Message](
     styleClass: type[StyleT], stylesheet: int, role: str
 ) -> StyleT:
     """Return a root style stating what Numbers states on every one of its type."""
-    style = composeStyle(styleClass, stylesheet)
+    style = buildStyle(styleClass, stylesheet)
     applyStyleValues(style, themeStyles[role])
     return style
 
 
-def composeKeyedStyle(
+def buildKeyedStyle(
     key: str, stylesheet: int, styleIds: Mapping[str, int], baseStyle: int
 ) -> Message:
     """Return a style Numbers looks up by key, valued as the Blank theme's.
@@ -186,14 +186,14 @@ def composeKeyedStyle(
     chose when it composed these styles itself, findings-10-creation.md.
     """
     entry = keyedStyles[key]
-    style = composeStyle(archiveTypes[cast(int, entry["type"])], stylesheet)
+    style = buildStyle(archiveTypes[cast(int, entry["type"])], stylesheet)
     applyStyleValues(style, cast(Mapping[str, object], entry["values"]))
     if key == defaultParagraphKey:
         # Numbers clears it on opening, measured 2026-11-16.
         paragraph = cast(tswp.ParagraphStyleArchive, style)
         paragraph.para_properties.show_in_bookmarks_list = False
         # Text with no style of its own then looks like text in a pybers table.
-        reset = composeResetText(stylesheet, 0)
+        reset = buildResetText(stylesheet, 0)
         copied: tuple[tuple[Message, Message, tuple[str, ...]], ...] = (
             (paragraph.char_properties, reset.char_properties, defaultCharacterFields),
             (paragraph.para_properties, reset.para_properties, defaultParagraphFields),
@@ -218,13 +218,13 @@ def composeKeyedStyle(
     return style
 
 
-def composeCreatedParagraphStyles(
+def buildCreatedParagraphStyles(
     stylesheet: int, listStyle: int
 ) -> list[tswp.ParagraphStyleArchive]:
     """Return the created theme's paragraph styles after `pybers-base`, each keyed."""
     styles: list[tswp.ParagraphStyleArchive] = []
     for number, (name, fontVariant) in enumerate(createdParagraphStyles, start=1):
-        style = composeBaseStyle(
+        style = buildBaseStyle(
             paragraphStyleKey.format(number), stylesheet, listStyle
         )
         style.super.name = name
@@ -233,11 +233,11 @@ def composeCreatedParagraphStyles(
     return styles
 
 
-def composeCreatedCharacterStyles(stylesheet: int) -> list[tswp.CharacterStyleArchive]:
+def buildCreatedCharacterStyles(stylesheet: int) -> list[tswp.CharacterStyleArchive]:
     """Return the created theme's character styles after `None`, as a person's are."""
     styles: list[tswp.CharacterStyleArchive] = []
     for name, properties in createdCharacterStyles:
-        style = composeCharacterStyleArchive(
+        style = buildCharacterStyleArchive(
             name, countStatedProperties(properties), stylesheet
         )
         # These state no archive field, so no style is ever looked up.
@@ -246,19 +246,19 @@ def composeCreatedCharacterStyles(stylesheet: int) -> list[tswp.CharacterStyleAr
     return styles
 
 
-def composeChartText(stylesheet: int, listStyle: int) -> tswp.ParagraphStyleArchive:
+def buildChartText(stylesheet: int, listStyle: int) -> tswp.ParagraphStyleArchive:
     """Return the reset's text centered, out of bookmarks, as Numbers sets chart text.
 
     Numbers rewrites the text style a chart preset refers to on opening a document, so a
     chart sharing `pybers-base` centered every table, findings-10-creation.md.
     """
-    style = composeResetText(stylesheet, listStyle)
+    style = buildResetText(stylesheet, listStyle)
     style.para_properties.alignment = tswp.ParagraphStylePropertiesArchive.TATvalue2
     style.para_properties.show_in_bookmarks_list = False
     return style
 
 
-def composeThemeColor(hue: str, toward: float, amount: float) -> Color:
+def buildThemeColor(hue: str, toward: float, amount: float) -> Color:
     """Return an sRGB color mixed from a hex hue toward white (1) or black (0)."""
     channels = (int(hue[start:start + 2], 16) / 255 for start in range(0, 6, 2))
     mixed = tuple(each + (toward - each) * amount for each in channels)
@@ -270,17 +270,17 @@ def listThemeColors() -> list[Color]:
     grays = [Color.gray(level, 1.0) for level in themeGrays]
     tones = ((1.0, themeTintToWhite), (0.0, 0.0), (0.0, themeShadeToBlack))
     return grays + [
-        composeThemeColor(hue, toward, amount)
+        buildThemeColor(hue, toward, amount)
         for toward, amount in tones for hue in themeHues
     ]
 
 
-def composeColorSlots(theme: tn.ThemeArchive) -> None:
+def writeColorSlots(theme: tn.ThemeArchive) -> None:
     """Fill a theme's 30 color slots with the pybers palette."""
-    theme.super.color_presets.extend(composeColor(each) for each in listThemeColors())
+    theme.super.color_presets.extend(buildColor(each) for each in listThemeColors())
 
 
-def composeTableNetwork(
+def buildTableNetwork(
     tableStyle: int, cellStyle: int, textStyle: int, nameShapeStyle: int
 ) -> tst.TableStyleNetworkArchive:
     """Return a network referring to one table, cell and text style in every slot."""
@@ -300,7 +300,7 @@ def composeTableNetwork(
     return network
 
 
-def composeChartPreset(
+def buildChartPreset(
     chart: int, legend: int, axis: int, series: int, referenceLine: int, text: int
 ) -> tsch.ChartStylePreset:
     """Return a chart preset with Numbers' list lengths, one style shared along each."""
@@ -320,12 +320,12 @@ def composeChartPreset(
     return preset
 
 
-def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
+def buildTheme(identifiers: Iterator[int]) -> ComposedTheme:
     """Return a theme of 30 color slots and one preset of each kind, with its styles."""
     stylesheet = next(identifiers)
     styleIds: dict[str, int] = {}
 
-    def styleAdd(name: str, body: Message) -> int:
+    def addStyle(name: str, body: Message) -> int:
         identifier = next(identifiers)
         styleIds[name] = identifier
         composed.styles.append((identifier, body))
@@ -340,28 +340,28 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
         styleIds[key] = next(identifiers)
     composed.listStyle = styleIds[listStyleKey]
     composed.sheetStyle = styleIds[sheetStyleKey]
-    composed.baseStyle = styleAdd(
+    composed.baseStyle = addStyle(
         "base",
-        composeBaseStyle(paragraphStyleKey.format(0), stylesheet, composed.listStyle),
+        buildBaseStyle(paragraphStyleKey.format(0), stylesheet, composed.listStyle),
     )
     paragraphs = [composed.baseStyle] + [
-        styleAdd(f"paragraph{number}", style) for number, style in enumerate(
-            composeCreatedParagraphStyles(stylesheet, composed.listStyle), start=1
+        addStyle(f"paragraph{number}", style) for number, style in enumerate(
+            buildCreatedParagraphStyles(stylesheet, composed.listStyle), start=1
         )
     ]
     composed.styles += [
         (styleIds[key],
-         composeKeyedStyle(key, stylesheet, styleIds, composed.baseStyle))
+         buildKeyedStyle(key, stylesheet, styleIds, composed.baseStyle))
         for key in keyedStyles
     ]
-    styleAdd("chartText", composeChartText(stylesheet, composed.listStyle))
+    addStyle("chartText", buildChartText(stylesheet, composed.listStyle))
     # Numbers' own themes list `None` first and key `Link` without listing it.
-    (noneKey, none), (linkKey, link) = composeNumbersCharacterStyles(stylesheet)
-    styleIds[noneKey] = styleAdd("character", none)
-    styleIds[linkKey] = styleAdd("characterLink", link)
+    (noneKey, none), (linkKey, link) = buildNumbersCharacterStyles(stylesheet)
+    styleIds[noneKey] = addStyle("character", none)
+    styleIds[linkKey] = addStyle("characterLink", link)
     characters = [styleIds[noneKey]] + [
-        styleAdd(f"character{number}", style)
-        for number, style in enumerate(composeCreatedCharacterStyles(stylesheet), 1)
+        addStyle(f"character{number}", style)
+        for number, style in enumerate(buildCreatedCharacterStyles(stylesheet), 1)
     ]
     for name, styleClass in (
         ("line", tswp.ShapeStyleArchive),
@@ -371,7 +371,7 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
         ("drawingLine", tswp.ShapeStyleArchive),
         ("svgImport", tswp.ShapeStyleArchive),
     ):
-        styleAdd(name, composeStyle(styleClass, stylesheet))
+        addStyle(name, buildStyle(styleClass, stylesheet))
     rootStyles: tuple[tuple[str, type[Message], str], ...] = (
         ("image", tsd.MediaStyleArchive, "media"),
         ("movie", tsd.MediaStyleArchive, "media"),
@@ -382,11 +382,11 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
         ("referenceLine", tschStyles.ReferenceLineStyleArchive, "referenceLine"),
     )
     for name, rootClass, role in rootStyles:
-        styleAdd(name, composeRootStyle(rootClass, stylesheet, role))
-    tableStyle = composeRootStyle(tst.TableStyleArchive, stylesheet, "table")
+        addStyle(name, buildRootStyle(rootClass, stylesheet, role))
+    tableStyle = buildRootStyle(tst.TableStyleArchive, stylesheet, "table")
     applyTableStyle(tableStyle.table_properties, resetTableStyle)
-    styleAdd("table", tableStyle)
-    styleAdd("cell", composeCellStyleArchive(stylesheet, composeCellProperties(
+    addStyle("table", tableStyle)
+    addStyle("cell", buildCellStyleArchive(stylesheet, buildCellProperties(
         createdCellStyle, tstStyles.CellStylePropertiesArchive()
     )))
 
@@ -420,14 +420,14 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
     tablePreset = next(identifiers)
     chartPreset = next(identifiers)
     composed.document += [
-        (network, composeTableNetwork(
+        (network, buildTableNetwork(
             styleIds["table"], styleIds["cell"], composed.baseStyle,
             styleIds["tableName"],
         )),
         (tablePreset, tstStyles.TableStylePresetArchive(
             style_network=tsp.Reference(identifier=network)
         )),
-        (chartPreset, composeChartPreset(
+        (chartPreset, buildChartPreset(
             styleIds["chart"], styleIds["legend"], styleIds["axis"], styleIds["series"],
             styleIds["referenceLine"], styleIds["chartText"],
         )),
@@ -435,7 +435,7 @@ def composeTheme(identifiers: Iterator[int]) -> ComposedTheme:
 
     theme = tn.ThemeArchive()
     theme.super.document_stylesheet.identifier = stylesheet
-    composeColorSlots(theme)
+    writeColorSlots(theme)
     drawables = theme.super.Extensions[tsd.ThemePresetsArchive.extension]
     applyStyleValues(drawables, drawablePresets)
     for presets, name in (
@@ -474,12 +474,12 @@ def readCreatedStyles() -> DocumentStyles:
     would shift every UUID drawn after it. Only pybers' own styles and `None` are
     presets, so Numbers lists them and not `Default` or `Link`.
     """
-    listStyle = cast(tswp.ListStyleArchive, composeKeyedStyle(listStyleKey, 0, {}, 0))
+    listStyle = cast(tswp.ListStyleArchive, buildKeyedStyle(listStyleKey, 0, {}, 0))
     listId, baseId = 1, 2
     names = {listId: listStyle.super.name, baseId: baseStyleName}
-    default = composeKeyedStyle(defaultParagraphKey, 0, {listStyleKey: listId}, baseId)
-    base = composeBaseStyle(paragraphStyleKey.format(0), 0, listId)
-    (_, none), (_, link) = composeNumbersCharacterStyles(0)
+    default = buildKeyedStyle(defaultParagraphKey, 0, {listStyleKey: listId}, baseId)
+    base = buildBaseStyle(paragraphStyleKey.format(0), 0, listId)
+    (_, none), (_, link) = buildNumbersCharacterStyles(0)
     return DocumentStyles(
         paragraphStyles=tuple(
             ParagraphStyleNamed(
@@ -488,7 +488,7 @@ def readCreatedStyles() -> DocumentStyles:
             )
             for archive, listed in (
                 (cast(tswp.ParagraphStyleArchive, default), False), (base, True),
-                *((each, True) for each in composeCreatedParagraphStyles(0, listId)),
+                *((each, True) for each in buildCreatedParagraphStyles(0, listId)),
             )
         ),
         characterStyles=tuple(
@@ -498,10 +498,10 @@ def readCreatedStyles() -> DocumentStyles:
             )
             for each, listed in (
                 (none, True), (link, False),
-                *((each, True) for each in composeCreatedCharacterStyles(0)),
+                *((each, True) for each in buildCreatedCharacterStyles(0)),
             )
         ),
     )
 
 
-__all__ = ["ComposedTheme", "composeTheme", "readCreatedStyles"]
+__all__ = ["ComposedTheme", "buildTheme", "readCreatedStyles"]

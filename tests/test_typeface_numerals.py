@@ -65,7 +65,7 @@ def buildNumeralFont(
     return path
 
 
-def composeSubstitution(tag: str, source: str, target: str) -> str:
+def buildSubstitution(tag: str, source: str, target: str) -> str:
     """Return a feature substituting every digit with its suffixed form, in feaLib."""
     rules = " ".join(
         f"sub {name}{source} by {name}.{target};" for name in digitNames
@@ -76,18 +76,18 @@ def composeSubstitution(tag: str, source: str, target: str) -> str:
 def buildAvenirLike(path: Path) -> Path:
     """Write a font drawing lining tabular, and only proportional oldstyle numerals."""
     return buildNumeralFont(
-        path, {"osf": proportionalWidths}, composeSubstitution("onum", "", "osf")
+        path, {"osf": proportionalWidths}, buildSubstitution("onum", "", "osf")
     )
 
 
 def buildComplete(path: Path) -> Path:
     """Write a font drawing all four numeral combinations."""
     features = " ".join([
-        composeSubstitution("onum", "", "tosf"),
+        buildSubstitution("onum", "", "tosf"),
         "feature onum { "
         + " ".join(f"sub {name}.lf by {name}.osf;" for name in digitNames)
         + " } onum;",
-        composeSubstitution("pnum", "", "lf"),
+        buildSubstitution("pnum", "", "lf"),
         "feature pnum { "
         + " ".join(f"sub {name}.tosf by {name}.osf;" for name in digitNames)
         + " } pnum;",

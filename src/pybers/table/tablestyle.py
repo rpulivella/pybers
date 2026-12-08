@@ -184,7 +184,7 @@ def buildTableStyle(
         ]:
             continue
         if name in [each.paragraphStyle for each in sectionFields.values()]:
-            refuseSectionParagraphStyle(name, value)
+            validateSectionParagraphStyle(name, value)
             continue
         if name in flagNames.values():
             if not isinstance(value, bool):
@@ -202,8 +202,8 @@ def buildTableStyle(
             ))
     update: dict[str, Any] = dict(parts)
     built = replace(base, **update)
-    refuseBand(built.bandedRows, held.bandedRows)
-    refuseSectionBoxes(built, held)
+    validateBand(built.bandedRows, held.bandedRows)
+    validateSectionBoxes(built, held)
     hidden = sorted(name for name in alwaysShown if not getattr(built, name).visible)
     if hidden:
         raise TableStyleError(composeRefusal(
@@ -214,7 +214,7 @@ def buildTableStyle(
     return built
 
 
-def refuseSectionParagraphStyle(name: str, value: object) -> None:
+def validateSectionParagraphStyle(name: str, value: object) -> None:
     """Refuse a section paragraph style that is not a named style and its variation."""
     if not isinstance(value, ParagraphStyleApplied) or not isinstance(
         value.name, str
@@ -225,7 +225,7 @@ def refuseSectionParagraphStyle(name: str, value: object) -> None:
         ))
 
 
-def refuseSectionBoxes(built: TableStyle, held: TableStyle) -> None:
+def validateSectionBoxes(built: TableStyle, held: TableStyle) -> None:
     """Refuse a section box that states less than every property or cannot be written.
 
     A box the table already holds is carried as it is, a fill pybers only reads
@@ -247,7 +247,7 @@ def refuseSectionBoxes(built: TableStyle, held: TableStyle) -> None:
             raise TableStyleError(refusal)
 
 
-def refuseBand(value: object, held: TableBand) -> None:
+def validateBand(value: object, held: TableBand) -> None:
     """Refuse a band that is not a visibility and a color, unless the table holds it.
 
     Numbers' Alternating Row Color offers only a color, so a band of another fill is
@@ -293,7 +293,7 @@ def findComputedCellStyle(table: Table, where: CellAddress) -> CellStyle:
     """
     where = findShownAddress(table, where)
     cell = table.cells.get(where)
-    inherited = table._cellStyleInherited(where)
+    inherited = table._cellStyleInheritedFind(where)
     own = None if cell is None else cell.cellStyle
     resolved = inherited if own is None else updateCellStyles(own, inherited)
     return replace(resolved, background=findComputedFill(table, where))
@@ -310,7 +310,7 @@ def findComputedParagraphStyle(table: Table, where: CellAddress) -> ParagraphSty
     cell = table.cells.get(where)
     applied = None if cell is None else cell.paragraphStyle
     if applied is None:
-        applied = table._paragraphStyleInherited(where)
+        applied = table._paragraphStyleInheritedFind(where)
     if table.document is None:
         raise TextStyleError(composeRefusal(
             f"The table {table.name!r}", "belongs to no document, so the named "
@@ -342,7 +342,7 @@ def findComputedFill(table: Table, where: CellAddress) -> Fill:
     )
     if banded:
         return band.fill
-    return own or table._cellStyleInherited(where).background or FillNone()
+    return own or table._cellStyleInheritedFind(where).background or FillNone()
 
 
 def findTableLine(

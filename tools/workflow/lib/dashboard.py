@@ -72,9 +72,9 @@ def parseBoard(text: str) -> Dashboard:
 
 def sortTasks(tasks: list[str]) -> list[str]:
     """Return tasks in state order, keeping each state's own order."""
-    def rank(task: str) -> int:
+    def sortTask(task: str) -> int:
         return stateOrder.index(task[0]) if task[:1] in stateOrder else len(stateOrder)
-    return sorted(tasks, key=rank)
+    return sorted(tasks, key=sortTask)
 
 
 def formatStage(openPullRequest: bool, draft: bool, boardStatus: str) -> str:
@@ -112,16 +112,19 @@ def readBlockers(line: str) -> list[str]:
     return []
 
 
-def recordMerge(board: Dashboard, key: str, pullRequest: int) -> None:
+def moveMergedTicket(board: Dashboard, key: str, pullRequest: int) -> None:
     """Move a merged ticket into the recent list, clear it as a blocker and as focus."""
     if readStatusKey(board.status) == key:
         board.status = noTicket
-    def clear(line: str) -> str:
+    def removeBlockerNote(line: str) -> str:
         return setBlockers(line, [name for name in readBlockers(line) if name != key])
     board.tasks = [
-        clear(line) for line in board.tasks if key not in line.split(noteSeparator)[0]
+        removeBlockerNote(line) for line in board.tasks
+        if key not in line.split(noteSeparator)[0]
     ]
-    board.queue = [clear(line) for line in board.queue if readStatusKey(line) != key]
+    board.queue = [
+        removeBlockerNote(line) for line in board.queue if readStatusKey(line) != key
+    ]
     entry = f"{key} merged as PR #{pullRequest}"
     if entry not in board.completed:
         board.completed = [entry, *board.completed][:recentLimit]

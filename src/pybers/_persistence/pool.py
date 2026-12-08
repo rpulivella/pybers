@@ -71,7 +71,7 @@ class EntryPool[Value]:
                 return key
         return None
 
-    def keyFor(self, value: Value, previous: int | None = None) -> int:
+    def keySet(self, value: Value, previous: int | None = None) -> int:
         """Return the key a cell should name, sharing an entry when one matches.
 
         **Sharing is the only path, and that is what makes filling a column correct.**

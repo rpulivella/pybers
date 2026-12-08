@@ -36,7 +36,7 @@ from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
 from ._conditions import (
     ConditionalPlan,
     buildInheritedRecord,
-    rewriteConditionalRecord,
+    updateConditionalRecord,
 )
 from ._lines import GridMaps, LineMap, findDisplacedLine, listAddedLines
 from .cells import Table
@@ -96,7 +96,7 @@ def createRowStorage(
     return created
 
 
-def rewriteRow(
+def updateRow(
     offsets: bytes,
     buffer: bytes,
     offsetUnit: int,
@@ -193,10 +193,10 @@ def moveGridRecords(
         # Rules first, while each record still sits where it was stored, since a
         # relative rule is worked out from the cell it colors.
         if plan is not None:
-            rewriteConditionalRow(stored, plan)
+            updateConditionalRow(stored, plan)
         rowInfo = stored.info
         if maps.columns.changed:
-            rowInfo.cell_offsets, rowInfo.cell_storage_buffer = rewriteRowColumns(
+            rowInfo.cell_offsets, rowInfo.cell_storage_buffer = updateRowColumns(
                 rowInfo.cell_offsets, rowInfo.cell_storage_buffer, stored.unit,
                 maps.columns, table.colCount,
             )
@@ -208,7 +208,7 @@ def moveGridRecords(
     }
     for row, rowInfo in moved:
         # A row carries its own offset width, so it may sit in any tile.
-        tileRange.tileFor(row // tileSize)
+        tileRange.tileRead(row // tileSize)
         copies.setdefault(row // tileSize, [])
         copy = tst.TileRowInfo()
         copy.CopyFrom(rowInfo)
@@ -228,16 +228,16 @@ def moveGridRecords(
     }
 
 
-def rewriteConditionalRow(stored: TileRow, plan: ConditionalPlan) -> None:
+def updateConditionalRow(stored: TileRow, plan: ConditionalPlan) -> None:
     """Point every record of one stored row at the rule its old rule became."""
     replacements = {}
     for record in stored.records:
-        rewritten = rewriteConditionalRecord(record, stored.row, plan)
+        rewritten = updateConditionalRecord(record, stored.row, plan)
         if rewritten is not None:
             replacements[record.column] = rewritten
     if replacements:
         rowInfo = stored.info
-        rowInfo.cell_offsets, rowInfo.cell_storage_buffer = rewriteRow(
+        rowInfo.cell_offsets, rowInfo.cell_storage_buffer = updateRow(
             rowInfo.cell_offsets, rowInfo.cell_storage_buffer, stored.unit,
             replacements,
         )
@@ -266,7 +266,7 @@ def addInheritedRecords(
             column = maps.columns.storedLineMap(record.column)
             if key is not None and column is not None:
                 inherited[(row, column)] = buildInheritedRecord(
-                    plan.keyFor(key, displaced, record.column)[0]
+                    plan.keyMove(key, displaced, record.column)[0]
                 )
     for column in listAddedLines(maps.columns):
         displaced = findDisplacedLine(maps.columns, column)
@@ -280,15 +280,15 @@ def addInheritedRecords(
                 key = findSlotValue(record, conditionalSlot)
                 if record.column == displaced and key is not None:
                     inherited[(movedRow, column)] = buildInheritedRecord(
-                        plan.keyFor(key, stored, displaced)[0]
+                        plan.keyMove(key, stored, displaced)[0]
                     )
     byRow: dict[int, dict[int, bytes]] = {}
     for (row, column), raw in inherited.items():
         byRow.setdefault(row, {})[column] = raw
     for row, placed in sorted(byRow.items()):
-        target = tileRange.rowFor(row)
+        target = tileRange.rowRead(row)
         rowInfo = target.info
-        rowInfo.cell_offsets, rowInfo.cell_storage_buffer = rewriteRow(
+        rowInfo.cell_offsets, rowInfo.cell_storage_buffer = updateRow(
             rowInfo.cell_offsets, rowInfo.cell_storage_buffer, target.unit, placed
         )
         rowInfo.cell_count = len(target.records)
@@ -314,10 +314,10 @@ class TileRange:
         """Return the tiles held now, to walk row by row."""
         return StoredTiles(self.store.tiles.tile_size, tuple(self.tiles.items()))
 
-    def rowFor(self, row: int) -> TileRow:
+    def rowRead(self, row: int) -> TileRow:
         """Return a row's storage, creating its tile or the row when absent."""
         tileSize = self.store.tiles.tile_size
-        tile = self.tileFor(row // tileSize)
+        tile = self.tileRead(row // tileSize)
         if not any(held.tile_row_index == row % tileSize for held in tile.rowInfos):
             createRowStorage(tile, row % tileSize)
         # Found after creation, because a repeated field stores a copy of its input.
@@ -325,7 +325,7 @@ class TileRange:
             held for held in tile.rowInfos if held.tile_row_index == row % tileSize
         ))
 
-    def tileFor(self, tileid: int) -> tst.Tile:
+    def tileRead(self, tileid: int) -> tst.Tile:
         """Return the tile holding a block of rows, creating it if the file lacks it."""
         if tileid in self.tiles:
             return self.tiles[tileid]
@@ -395,7 +395,7 @@ def writeTileRange(
         registry.archiveRemove(identifiers[tileid])
 
 
-def rewriteRowColumns(
+def updateRowColumns(
     offsets: bytes, buffer: bytes, unit: int, columns: LineMap, colCount: int
 ) -> tuple[bytes, bytes]:
     """Rebuild one row with each record in its new column and removed ones dropped.
@@ -418,7 +418,7 @@ def rewriteRowColumns(
             ))
         placed[column] = record.raw
     empty = emptyOffset.to_bytes(offsetWidth, "little") * slots
-    return rewriteRow(empty, b"", unit, placed)
+    return updateRow(empty, b"", unit, placed)
 
 
 __all__ = [
@@ -427,6 +427,6 @@ __all__ = [
     "createRowStorage",
     "moveGridRecords",
     "narrowRowSlots",
-    "rewriteRow",
+    "updateRow",
     "writeTileRange",
 ]

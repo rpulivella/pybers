@@ -117,7 +117,7 @@ def compareSchemas(
     )
 
 
-def generatePythonModules(schemaSource: Path, outputDirectory: Path) -> int:
+def buildPythonModules(schemaSource: Path, outputDirectory: Path) -> int:
     """Compile the schemas to Python and make their cross-imports package-relative.
 
     protoc writes a flat `import TSTArchives_pb2` at the top of each module, which

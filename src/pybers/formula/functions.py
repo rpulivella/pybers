@@ -110,7 +110,8 @@ class NumbersFunction:
 # call site would silently rename a function everywhere.
 functionsByName: Final[frozendict[str, NumbersFunction]] = frozendict({
     name: NumbersFunction(
-        name, index, minimum, maximum, repeating, FunctionAvailability(availability)
+        name, index, minimum, maximum, repeating,
+        FunctionAvailability(availability),
     )
     for name, (index, minimum, maximum, repeating, availability)
     in generatedFunctions.items()

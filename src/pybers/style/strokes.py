@@ -16,7 +16,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import ClassVar, final
 
-from pybers._family import FamilyMember, checkFamily
+from pybers._family import FamilyMember, validateFamily
 from pybers.color.colors import (
     Color,
     ColorError,
@@ -166,7 +166,7 @@ type StrokePattern = (
     | StrokePatterned
 )
 
-checkFamily(StrokePatternBase, StrokePattern, "patternType")
+validateFamily(StrokePatternBase, StrokePattern, "patternType")
 
 
 @dataclass(frozen=True, slots=True)

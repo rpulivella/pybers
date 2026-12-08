@@ -15,16 +15,16 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from test_format_refcounts import forgeDataList, readTableModels
-from test_writer import readRecordAt
+from test_format_refcounts import buildDataList, readTableModels
+from test_writer import readCellRecord
 
 import pybers
 from conftest import (
     allDocuments,
-    checkFormatChosen,
     copyDocument,
     findDocumentPath,
     findShownFamily,
+    isReadFormatChosen,
 )
 from pybers import CellFormatFamily, CellKind, FormulaReferenceRelocation
 from pybers._generated import TSTArchives_pb2 as tst
@@ -76,7 +76,7 @@ def readStoredTypes(path: Path) -> list[dict[tuple[int, int], int]]:
     return tables
 
 
-def forgeRecordType(path: Path, row: int, column: int, typeByte: int) -> None:
+def buildRecordType(path: Path, row: int, column: int, typeByte: int) -> None:
     """Rewrite one record's type byte in a working copy, as a file pybers never saw."""
     package = readPackage(path)
     index = ArchiveIndex(package)
@@ -99,7 +99,7 @@ def forgeRecordType(path: Path, row: int, column: int, typeByte: int) -> None:
                 if any(archive.identifier == entry.tile.identifier
                        for archive in iwaFile.archives)
             )
-            owner.messageReplace(entry.tile.identifier, 0, tile.SerializeToString())
+            owner.messageSet(entry.tile.identifier, 0, tile.SerializeToString())
             writePackage(package, path)
             return
     raise AssertionError(f"Row {row} of {path.name} stores nothing.")
@@ -194,7 +194,7 @@ def testAnUnmeasuredTypeReportsUnknown(tmp_path: Path) -> None:
     """AC 2."""
     working = copyDocument("65-series-base", tmp_path)
     row, column = findFirstEmptyRecord(working)
-    forgeRecordType(working, row, column, unmeasuredTypeByte)
+    buildRecordType(working, row, column, unmeasuredTypeByte)
 
     cell = pybers.open(working).sheets[0].tables[0].cell(row=row, col=column)
     assert (cell.kind, cell.value) == (CellKind.UNKNOWN, None)
@@ -204,9 +204,9 @@ def testAnUnmeasuredTypeSurvivesASaveUnchanged(tmp_path: Path) -> None:
     """AC 2, the round trip, with another cell of the same table edited."""
     working = copyDocument("65-series-base", tmp_path)
     row, column = findFirstEmptyRecord(working)
-    forgeRecordType(working, row, column, unmeasuredTypeByte)
+    buildRecordType(working, row, column, unmeasuredTypeByte)
     address = f"{pybers.toColumnLetter(column)}{row}"
-    before = readRecordAt(working, address).raw
+    before = readCellRecord(working, address).raw
 
     document = pybers.open(working)
     table = document.sheets[0].tables[0]
@@ -217,7 +217,7 @@ def testAnUnmeasuredTypeSurvivesASaveUnchanged(tmp_path: Path) -> None:
     edited.value = Decimal("99")
     document.save()
 
-    assert readRecordAt(working, address).raw == before
+    assert readCellRecord(working, address).raw == before
     reopened = pybers.open(working).sheets[0].tables[0].cell(address)
     assert reopened.kind is CellKind.UNKNOWN
 
@@ -226,12 +226,12 @@ def testAnUnmeasuredFormatTypeReportsAnUnknownFormat(tmp_path: Path) -> None:
     """AC 2 for the format: a family not measured is reported unknown, never guessed."""
     working = copyDocument("13-number-percent", tmp_path)
 
-    def forgePercent(formats: tst.TableDataList) -> None:
+    def buildPercent(formats: tst.TableDataList) -> None:
         for entry in formats.entries:
             if entry.format.format_type == 258:
                 entry.format.format_type = 999
 
-    forgeDataList(working, "Table 1", forgePercent)
+    buildDataList(working, "Table 1", buildPercent)
     cell = pybers.open(working).sheets[0].tables[0].cell("B1")
     assert (cell.kind, cell.presentation.format) == (
         CellKind.NUMBER, pybers.CellFormatUnknown(999)
@@ -440,4 +440,4 @@ def testAFormatIsChosenByTheBitOfTheSlotItShows(
     document: str, address: str, chosen: bool
 ) -> None:
     """findings-11-formats.md: byte 6 holds one chosen bit per format slot."""
-    assert checkFormatChosen(openFirstTable(document).cell(address)) is chosen
+    assert isReadFormatChosen(openFirstTable(document).cell(address)) is chosen

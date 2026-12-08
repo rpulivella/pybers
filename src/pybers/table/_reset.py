@@ -24,19 +24,19 @@ from .._generated import TSWPArchives_pb2 as tswp
 from .._persistence.index import ArchiveIndex, findRoot
 from .._persistence.metadata import PackageRegistry
 from .._persistence.types import findArchiveTypeId, readArchiveTypeId
-from ..color._archive import composeColor
+from ..color._archive import buildColor
 from ..color.colors import Color
 from ..errors import WriteError, composeRefusal, nothingWritten
 from ..style._write import (
     addStyles,
     applyFontVariant,
-    composeCellProperties,
-    composeCellStyleArchive,
+    buildCellProperties,
+    buildCellStyleArchive,
     findFreeParagraphStyleKey,
 )
 from ..style.cells import resetCellStyle
 from ..style.typography import FontVariantValue, ParagraphStyle
-from ._tablestyle import composeTableStyleVariation, readThemeTableStyle
+from ._tablestyle import buildTableStyleVariation, readThemeTableStyle
 from .tablestyle import applyTableReset, resetParagraphStyleName
 
 baseStyleName: str = resetParagraphStyleName
@@ -112,7 +112,7 @@ def findNamedStyle(index: ArchiveIndex, stylesheetId: int) -> int | None:
     return None
 
 
-def composeTableStyle(
+def buildResetTableStyle(
     index: ArchiveIndex, network: tst.TableStyleNetworkArchive
 ) -> tst.TableStyleArchive:
     """Return the reset's table style, a variation of a theme's table style.
@@ -122,24 +122,24 @@ def composeTableStyle(
     """
     root = index.resolve(network.table_style, tst.TableStyleArchive)
     wanted = applyTableReset(readThemeTableStyle(index, network))
-    style = composeTableStyleVariation(
+    style = buildTableStyleVariation(
         wanted, network.table_style.identifier, root,
         tstStyles.TableStylePropertiesArchive(),
     )
     return style if style is not None else tst.TableStyleArchive()
 
 
-def composeBaseStyle(
+def buildBaseStyle(
     key: str, stylesheet: int, listStyle: int
 ) -> tswp.ParagraphStyleArchive:
     """Return `pybers-base`, the reset's text named and keyed."""
-    style = composeResetText(stylesheet, listStyle)
+    style = buildResetText(stylesheet, listStyle)
     style.super.name = baseStyleName
     style.super.style_identifier = key
     return style
 
 
-def composeResetText(stylesheet: int, listStyle: int) -> tswp.ParagraphStyleArchive:
+def buildResetText(stylesheet: int, listStyle: int) -> tswp.ParagraphStyleArchive:
     """Return the reset's text, unnamed: Seravek 11 pt on exact 15.5 pt lines.
 
     Numbers resolves every property of a named root style, so all 57 are stated, as
@@ -152,7 +152,7 @@ def composeResetText(stylesheet: int, listStyle: int) -> tswp.ParagraphStyleArch
     chars.italic = False
     chars.font_size = 11.0
     chars.font_name = "Seravek"
-    chars.font_color.CopyFrom(composeColor(Color.black))
+    chars.font_color.CopyFrom(buildColor(Color.black))
     chars.language_null = True
     chars.superscript = character.kNoScript
     chars.underline = character.kNoUnderline
@@ -176,7 +176,7 @@ def composeResetText(stylesheet: int, listStyle: int) -> tswp.ParagraphStyleArch
     chars.is_named_point_size = False
     chars.capitalization_uses_linguistics = False
     chars.tsd_stroke_null = True
-    chars.tsd_fill.color.CopyFrom(composeColor(Color.black))
+    chars.tsd_fill.color.CopyFrom(buildColor(Color.black))
     chars.tsd_fill_should_fill_text_container = False
     paras = style.para_properties
     paras.alignment = paragraph.TATvalue4
@@ -214,7 +214,7 @@ def composeResetText(stylesheet: int, listStyle: int) -> tswp.ParagraphStyleArch
     return style
 
 
-def checkRestates(parent: Message, variation: Message) -> bool:
+def isParentRestated(parent: Message, variation: Message) -> bool:
     """Report whether a variation restates only its parent, which Numbers drops.
 
     Measured 2026-11-16 in a created document, findings-10-creation.md.
@@ -236,10 +236,10 @@ def createResetStyles(
     )
     tableParent = network.table_style.identifier
     cellParent = network.body_cell_style.identifier
-    tableStyle = composeTableStyle(index, network)
-    cellStyle = composeCellStyleArchive(
+    tableStyle = buildResetTableStyle(index, network)
+    cellStyle = buildCellStyleArchive(
         styles.stylesheet,
-        composeCellProperties(resetCellStyle, tstStyles.CellStylePropertiesArchive()),
+        buildCellProperties(resetCellStyle, tstStyles.CellStylePropertiesArchive()),
         cellParent,
     )
     created: list[tuple[int, Message]] = []
@@ -252,10 +252,10 @@ def createResetStyles(
          tableStyle.table_properties),
         (cellParent, cellStyle, cellRoot.cell_properties, cellStyle.cell_properties),
     ):
-        if checkRestates(properties, variation):
+        if isParentRestated(properties, variation):
             chosen.append(parent)
             continue
-        identifier = registry.identifierAllocate()
+        identifier = registry.identifierBuild()
         created.append((identifier, body))
         children.append((parent, identifier))
         chosen.append(identifier)
@@ -265,8 +265,8 @@ def createResetStyles(
         keys = {entry.identifier for entry in stylesheet.identifier_to_style_map}
         key = findFreeParagraphStyleKey(keys)
         bodyText = index.resolve(network.body_text_style, tswp.ParagraphStyleArchive)
-        textStyle = registry.identifierAllocate()
-        created.append((textStyle, composeBaseStyle(
+        textStyle = registry.identifierBuild()
+        created.append((textStyle, buildBaseStyle(
             key, styles.stylesheet, bodyText.para_properties.list_style.identifier
         )))
         stylesheet.identifier_to_style_map.add(
@@ -281,9 +281,9 @@ def createResetStyles(
         themeId, theme = findTheme(index)
         presets = theme.super.Extensions[tswp.ThemePresetsArchive.extension]
         presets.paragraph_style_presets.add(identifier=reset.textStyle)
-        themeReferences = registry.strongReferencesOf(themeId)
+        themeReferences = registry.strongReferencesRead(themeId)
         themeReferences.append(reset.textStyle)
-        registry.archiveReplace(themeId, theme, themeReferences)
+        registry.archiveSet(themeId, theme, themeReferences)
     return reset
 
 
@@ -306,8 +306,8 @@ def findSlotStyle(slot: str, styles: DocumentStyles, reset: ResetStyles) -> int:
 
 __all__ = [
     "DocumentStyles",
-    "composeBaseStyle",
-    "composeResetText",
+    "buildBaseStyle",
+    "buildResetText",
     "ResetStyles",
     "createResetStyles",
     "findDocumentStyles",

@@ -20,7 +20,7 @@ from pybers.addressing.ranges import CellRange, CellRangeLike
 from pybers.addressing.reference import CellAddress
 from pybers.addressing.text import ReferenceError
 from pybers.errors import composeChoiceRefusal, composeRefusal, nothingWritten
-from pybers.formula.relocation import FormulaReferenceRelocation, relocateFormula
+from pybers.formula.relocation import FormulaReferenceRelocation, moveFormula
 from pybers.table.bounds import listRangePositions
 from pybers.table.kinds import CellKind
 from pybers.table.relocation import findBlockCorners, toRelocationRule
@@ -56,7 +56,7 @@ def toValueRule(values: str) -> CellValueFill:
     return rule
 
 
-def refuseMergeInBlock(table: Table, extent: CellRange) -> None:
+def validateBlockUnmerged(table: Table, extent: CellRange) -> None:
     """Refuse a source block holding any part of a merge, which a fill cannot copy."""
     for merge in table.mergeRanges:
         if any(extent.covers(reference) for reference in merge.extent):
@@ -131,11 +131,11 @@ def copyCellContent(target: Cell, source: Cell, namedCell: bool) -> None:
     target._storedValue = source._storedValue
     formula, conditions = source.formula, source._conditions
     if namedCell:
-        formula = formula and relocateFormula(
+        formula = formula and moveFormula(
             formula, source.address, target.address, None, True
         )
         conditions = tuple(
-            relocateFormula(condition, source.address, target.address, None, True)
+            moveFormula(condition, source.address, target.address, None, True)
             for condition in conditions
         )
     target.formula = formula
@@ -157,8 +157,8 @@ def fillCells(
         toRelocationRule(references) is FormulaReferenceRelocation.PRESERVE_NAMED_CELL
     )
     rule = toValueRule(values)
-    extent = table._rangeSingle(source, "fill")
-    refuseMergeInBlock(table, extent)
+    extent = table._boundedRangeResolve(source, "fill")
+    validateBlockUnmerged(table, extent)
     targets = [
         position for position in listRangePositions(table, through)
         if not extent.covers(position)

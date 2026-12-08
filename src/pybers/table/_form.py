@@ -115,7 +115,7 @@ def buildCellForm(cell: Cell) -> CellForm:
     """Return a cell's form, its nodes carried only when its text would lose them."""
     text, stored = cell.formulaText, cell.formula
     formula: Formula | WITHHELD | None = stored
-    if stored is not None and text is not None and checkParsesBack(
+    if stored is not None and text is not None and isTextRoundTripped(
         text, cell.address, cell.tableNames, stored
     ):
         formula = WITHHELD
@@ -144,7 +144,7 @@ def findModeledParagraphStyle(cell: Cell) -> ParagraphStyle | None:
     )
 
 
-def checkParsesBack(
+def isTextRoundTripped(
     text: str, address: CellAddress, names: Mapping[str, str], formula: Formula
 ) -> bool:
     """Report whether a formula's text parses back to its nodes, given these names."""
@@ -155,7 +155,7 @@ def checkParsesBack(
 
 
 def buildTable(form: TableForm, path: str) -> Table:
-    """Return the table a form describes, its formulas left for `assignFormulas`."""
+    """Return the table a form describes, its formulas left for `setFormulas`."""
     table = Table(
         name=form.name, rowCount=form.rowCount, colCount=form.colCount,
         mergeRanges=list(form.mergeRanges), identifier=form.identifier,
@@ -241,7 +241,7 @@ def addCell(table: Table, form: CellForm, path: str) -> None:
         cell._paragraphStyleAsked = form.paragraphStyle
 
 
-def assignFormulas(table: Table, form: TableForm, path: str) -> None:
+def setFormulas(table: Table, form: TableForm, path: str) -> None:
     """Give each cell its formula, once the table can name every table it reaches.
 
     Nodes the form carries are used when they render as its text, and text alone
@@ -284,5 +284,5 @@ __all__ = [
     "buildCellForm",
     "buildTable",
     "buildTableForm",
-    "assignFormulas",
+    "setFormulas",
 ]

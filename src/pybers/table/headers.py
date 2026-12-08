@@ -89,7 +89,7 @@ def formatHeaderName(field: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", " ", field).lower()
 
 
-def refuseHeadersUnfit(
+def validateHeaderCounts(
     headers: TableHeaders, rowCount: int, colCount: int, action: str
 ) -> None:
     """Refuse headers Numbers would not allow in a grid this size, stating the action.
@@ -117,13 +117,13 @@ def refuseHeadersUnfit(
             ))
 
 
-def checkHeadersFit(table: Table, headers: TableHeaders) -> None:
+def validateHeadersFit(table: Table, headers: TableHeaders) -> None:
     """Refuse headers a table's grid cannot hold, or that would move a stored cell.
 
     A cell carrying a record from a file may carry a style its header or footer
     parents, which pybers does not re-parent, so moving one is refused.
     """
-    refuseHeadersUnfit(
+    validateHeaderCounts(
         headers, table.rowCount, table.colCount,
         f"Setting the headers of {table.reference}",
     )
@@ -162,6 +162,6 @@ def mapHeaders(headers: TableHeaders, edit: GridEdit, held: int) -> TableHeaders
 
 
 __all__ = [
-    "TableHeaders", "TableSection", "checkHeadersFit", "headerLimit", "mapHeaders",
-    "refuseHeadersUnfit",
+    "TableHeaders", "TableSection", "validateHeadersFit", "headerLimit", "mapHeaders",
+    "validateHeaderCounts",
 ]

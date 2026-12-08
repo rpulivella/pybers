@@ -79,7 +79,7 @@ def findRenderingChanges(before: str, after: str) -> list[str]:
     ]
 
 
-def refuseRenderingChange(before: str, after: str, action: str) -> None:
+def validateRenderingUnchanged(before: str, after: str, action: str) -> None:
     """Raise, listing the lines, when two renderings of one body disagree."""
     changes = findRenderingChanges(before, after)
     if not changes:
@@ -105,7 +105,7 @@ def listBreakLines(text: str) -> list[int]:
     return lines
 
 
-def convertBodyForEditing(body: str) -> str:
+def formatBodyForEditing(body: str) -> str:
     """Return a GitHub body as a file means it, with each break GitHub shows kept.
 
     A line already ending in a backslash or two spaces is a break in both, and is
@@ -120,7 +120,7 @@ def convertBodyForEditing(body: str) -> str:
             continue
         lines[number] = content + "\\" + line[len(content):]
     converted = "".join(lines)
-    refuseRenderingChange(
+    validateRenderingUnchanged(
         renderHtml(body, breaks=True), renderHtml(converted, breaks=False),
         "Exporting this body",
     )
@@ -137,7 +137,7 @@ def formatBodyForPosting(text: str) -> PostedBody:
     formatted = mdformat.text(
         text, options=formatOptions, extensions=formatExtensions
     )
-    refuseRenderingChange(
+    validateRenderingUnchanged(
         renderHtml(text, breaks=False), renderHtml(formatted, breaks=True),
         "Posting this body",
     )
@@ -151,7 +151,7 @@ def formatBodyForPosting(text: str) -> PostedBody:
 __all__ = [
     "BodyRenderingError",
     "PostedBody",
-    "convertBodyForEditing",
+    "formatBodyForEditing",
     "formatBodyForPosting",
     "renderHtml",
 ]

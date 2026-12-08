@@ -130,7 +130,7 @@ class IcuVersions:
     coreFoundation: str
 
 
-def assignSignatures(library: ctypes.CDLL, signatures: tuple[Signature, ...]) -> None:
+def setSignatures(library: ctypes.CDLL, signatures: tuple[Signature, ...]) -> None:
     """Give each call a library exports its result and argument types."""
     for name, result, arguments in signatures:
         call = getattr(library, name)
@@ -150,9 +150,9 @@ class Icu:
             self.objectiveC = ctypes.CDLL(str(objectiveCPath))
         except OSError as exc:
             raise IcuError(f"macOS's ICU could not be opened: {exc}.") from exc
-        assignSignatures(self.library, icuSignatures)
-        assignSignatures(self.foundation, foundationSignatures)
-        assignSignatures(self.objectiveC, objectiveCSignatures)
+        setSignatures(self.library, icuSignatures)
+        setSignatures(self.foundation, foundationSignatures)
+        setSignatures(self.objectiveC, objectiveCSignatures)
         self.currencies = self.currenciesList()
 
     def textRead(self, call: Any, *arguments: object) -> str:
@@ -326,7 +326,7 @@ class Icu:
         self.library.unumsys_close(handle)
         return name
 
-    def symbolsCompose(self, identifier: str) -> dict[str, Field]:
+    def symbolsBuild(self, identifier: str) -> dict[str, Field]:
         """Return every field of a region's formatting symbols, keyed by its name."""
         locale = identifier.encode()
         found: dict[str, Field] = {

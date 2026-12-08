@@ -74,7 +74,7 @@ def listDrawnSides(
     """Return the sides a position draws of a cell on the block's given outer lines.
 
     An inner line is drawn once, as the bottom or right of the cell before it, and
-    `edgesDraw` gives the facing cell its side.
+    `edgesSet` gives the facing cell its side.
     """
     outer = {
         CellBorderSide.TOP: top, CellBorderSide.BOTTOM: bottom,
@@ -180,7 +180,7 @@ def applyBlockBorders(
         # A line inside a merge is never drawn, as Numbers draws a merge whole.
         if not isMergeInterior(table, row, column, side)
     ]
-    if not table._borders.edgesDraw(
+    if not table._borders.edgesSet(
         table._rowIdentities, table._columnIdentities, sides, stroke
     ):
         return []

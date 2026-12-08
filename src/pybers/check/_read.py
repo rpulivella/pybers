@@ -32,7 +32,7 @@ from ..addressing.reference import FontReference
 from ..document._read import readDocument
 from ..document.sheets import Document
 from ..errors import PybersError
-from ..status import ProgressListener, dropProgress
+from ..status import ProgressListener, removeProgress
 from ..style.typography import CharacterStyleNamed, ParagraphStyleNamed
 from ..table.cells import Table
 from ..typeface.typefaces import openTypefaces
@@ -204,7 +204,7 @@ def checkDocument(
     `onProgress` hears each step. Raises `ContainerError` for a file
     that is missing, unreadable or not a Numbers document.
     """
-    report = onProgress or dropProgress
+    report = onProgress or removeProgress
     source = Path(path)
     package = readPackage(source, report)
     opened = openForCheck(package, source, report)

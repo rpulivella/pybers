@@ -71,7 +71,7 @@ def readDeclaredPackages() -> list[str]:
     ]
 
 
-def summarizeAlert(raw: dict[str, Any]) -> DependencyAlert:
+def renderAlert(raw: dict[str, Any]) -> DependencyAlert:
     """Return the fields of one alert a review reports."""
     patched = raw["security_vulnerability"].get("first_patched_version") or {}
     return DependencyAlert(
@@ -104,7 +104,7 @@ def readOpenAlerts(token: str) -> list[DependencyAlert]:
                 f"or alerts are off. {exc}"
             ) from exc
         raise
-    return [summarizeAlert(item) for item in raw]
+    return [renderAlert(item) for item in raw]
 
 
 def readNewestRelease(name: str) -> str:

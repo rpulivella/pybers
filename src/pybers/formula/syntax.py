@@ -240,18 +240,18 @@ class Token:
     qualifier: str = ""
 
 
-def unquote(text: str) -> str:
+def parseLiteral(text: str) -> str:
     """Return a quoted literal's own text, with each doubled quote read as one."""
     return text[1:-1].replace('""', '"')
 
 
-def quoteString(text: str) -> str:
+def formatString(text: str) -> str:
     """Return a string literal as Numbers writes it, doubling any quote inside."""
     escaped = text.replace('"', '""')
     return f'"{escaped}"'
 
 
-def tokenize(text: str, tables: Sequence[str] = ()) -> list[Token]:
+def parseTokens(text: str, tables: Sequence[str] = ()) -> list[Token]:
     """Return the tokens of one formula, each carrying the offset it began at.
 
     Addresses are recognized here rather than in the parser, because a qualified
@@ -509,4 +509,4 @@ def buildRange(
     return FormulaRange(columns=columns, rows=rows, tableId=tableId)
 
 
-__all__ = ["FormulaSyntaxError", "Token", "tokenize"]
+__all__ = ["FormulaSyntaxError", "Token", "parseTokens"]

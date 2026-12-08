@@ -30,7 +30,7 @@ from tools.workflow.lib.shared import RichHelpFormatter, errorExitCode
 console = Console()
 
 
-def reportAlerts() -> bool:
+def showAlerts() -> bool:
     """Print every open Dependabot alert, and return whether they could be read."""
     try:
         alerts = readOpenAlerts(github.resolveToken())
@@ -52,7 +52,7 @@ def reportAlerts() -> bool:
     return True
 
 
-def reportOutdated() -> bool:
+def showOutdated() -> bool:
     """Print each declared package with a newer release, and whether pip answered."""
     try:
         outdated = readOutdatedPackages()
@@ -74,8 +74,8 @@ def reportOutdated() -> bool:
 
 def runReport(arguments: argparse.Namespace) -> int:
     """Print both reports, each answered even when the other could not be."""
-    alertsRead = reportAlerts()
-    outdatedRead = reportOutdated()
+    alertsRead = showAlerts()
+    outdatedRead = showOutdated()
     return 0 if alertsRead and outdatedRead else errorExitCode
 
 

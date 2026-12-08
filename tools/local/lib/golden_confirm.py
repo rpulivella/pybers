@@ -48,8 +48,8 @@ from pybers._persistence.difference import listPackageDifferences
 from pybers.formula.syntax import (
     FormulaSyntaxError,
     formulaMarker,
+    parseTokens,
     percentSymbol,
-    tokenize,
 )
 from tools.local.lib.golden_expected import (
     ExpectedCell,
@@ -83,7 +83,7 @@ def formatSpacedFormula(text: str) -> str:
     """
     body = text.removeprefix(formulaMarker)
     try:
-        tokens = tokenize(body)
+        tokens = parseTokens(body)
     except FormulaSyntaxError:
         return text
     pieces: list[str] = []
@@ -317,7 +317,7 @@ def buildHelper(identity: str, preview: bool) -> HelperBuild:
     return HelperBuild(identity, sourceHash, helperBundle, installed=True)
 
 
-def checkHelperCurrent() -> None:
+def validateHelperCurrent() -> None:
     """Refuse a run whose helper is missing or was built from other source (AC 14)."""
     installed = readInstalledHelperHash()
     if installed is None:
@@ -343,7 +343,7 @@ def requestHelper(
     request: dict[str, Any], deadlineSeconds: float, logPath: Path = Path("/dev/null")
 ) -> dict[str, Any]:
     """Start the helper on one request and return its result, failing without one."""
-    checkHelperCurrent()
+    validateHelperCurrent()
     with tempfile.TemporaryDirectory(prefix="pybers-golden-confirm-") as exchange:
         requestPath = Path(exchange) / "request.json"
         resultPath = Path(exchange) / "result.json"
@@ -366,7 +366,7 @@ def requestHelper(
                 # `open` can fail to start waiting, which leaves the helper never run.
                 if opened.returncode == 0 or resultPath.is_file():
                     break
-                if attempt == openAttempts - 1 or checkHelperRunning():
+                if attempt == openAttempts - 1 or isHelperRunning():
                     raise GoldenConfirmError(
                         f"open could not start the helper: {opened.stderr.strip()}"
                     )
@@ -384,7 +384,7 @@ def requestHelper(
     return result
 
 
-def checkHelperRunning() -> bool:
+def isHelperRunning() -> bool:
     """Report whether a helper is still running, which a retried launch would double."""
     executable = str(helperBundle / "Contents" / "MacOS" / helperName)
     found = subprocess.run(["pgrep", "-f", executable], capture_output=True)
@@ -404,7 +404,7 @@ def checkPermissions() -> list[HelperProblem]:
     return readProblems(result)
 
 
-def checkHelperCanRun() -> None:
+def validateHelperCanRun() -> None:
     """Refuse a run the helper cannot make, allowing a closed Numbers it launches."""
     problems = [p for p in checkPermissions() if p.kind != numbersNotRunningKind]
     if problems:
@@ -642,12 +642,12 @@ def listInspectorSettings(cell: ExpectedCell) -> dict[str, str]:
     return settings
 
 
-def checkNeedsInspector(cell: ExpectedCell) -> bool:
+def isInspectorNeeded(cell: ExpectedCell) -> bool:
     """Report whether a cell holds a setting only the inspector shows."""
     return cell.control is not None or cell.currencyMenu is not None
 
 
-def checkValue(expected: pybers.CellValue, reading: dict[str, str]) -> bool:
+def isValueMatching(expected: pybers.CellValue, reading: dict[str, str]) -> bool:
     """Compare a value pybers read with what Numbers read, region-free."""
     kind, text = reading["kind"], reading["text"]
     match expected:
@@ -742,7 +742,7 @@ def checkTableGrid(
                 continue
             cell = filled.get(name)
             value = None if cell is None else cell.value
-            matched = checkValue(value, fact["value"])
+            matched = isValueMatching(value, fact["value"])
             # pybers stores the result Numbers last cached and evaluates nothing, so a
             # formula's recalculated value is a person's to judge.
             if cell is not None and cell.formula is not None and not matched:
@@ -918,7 +918,7 @@ def listInspectedCells(
 ) -> list[tuple[ExpectedTable, ExpectedCell]]:
     """Return every cell whose settings only the inspector shows, with its table."""
     return [(table, cell) for table in expected.tables for cell in table.cells
-            if checkNeedsInspector(cell)]
+            if isInspectorNeeded(cell)]
 
 
 def findInspectDeadline(expected: ExpectedValues) -> float:
@@ -927,12 +927,12 @@ def findInspectDeadline(expected: ExpectedValues) -> float:
     return inspectDeadlineSeconds + gridSecondsPerCell * gridCells
 
 
-def confirmGolden(golden: Path, run: GoldenRun) -> GoldenRun:
+def checkGolden(golden: Path, run: GoldenRun) -> GoldenRun:
     """Drive the helper over one golden, with the display held awake around it."""
     expected = buildExpectedValues(golden)
     inspected = listInspectedCells(expected)
     outputDirectory = run.outputDirectory
-    checkHelperCanRun()
+    validateHelperCanRun()
     if outputDirectory.exists():
         shutil.rmtree(outputDirectory)
     outputDirectory.mkdir(parents=True)
@@ -1042,7 +1042,7 @@ def confirmGolden(golden: Path, run: GoldenRun) -> GoldenRun:
     return run
 
 
-def summarizeChecks(status: str, count: int, checked: int) -> str:
+def renderChecks(status: str, count: int, checked: int) -> str:
     """Return the line under a heading, as the merge-readiness comment reads.
 
     A QA check is not one Numbers answered, so it is counted on its own rather
@@ -1077,7 +1077,7 @@ def writeReport(run: GoldenRun) -> Path:
             continue
         lines += [
             "", f"## {heading}", "",
-            summarizeChecks(status, len(chosen), checked), "",
+            renderChecks(status, len(chosen), checked), "",
         ]
         for check in chosen:
             link = f" [{check.evidence}]({check.evidence})" if check.evidence else ""
@@ -1117,7 +1117,7 @@ def writeDamagedCopies(golden: Path, work: Path) -> dict[str, Path]:
 def checkDamagedCopies(golden: Path) -> list[Check]:
     """Open each damaged copy and check that the run fails and says why (AC 3)."""
     ticket = readTicketKey()
-    checkHelperCanRun()
+    validateHelperCanRun()
     outputDirectory = reportRoot / ticket / "damage-check"
     if outputDirectory.exists():
         shutil.rmtree(outputDirectory)

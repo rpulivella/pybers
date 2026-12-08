@@ -93,7 +93,7 @@ def testCreationAndAStructuralEditWriteTheUidMapTheSameWay(module: str) -> None:
         node.module
         for node in ast.walk(tree)
         if isinstance(node, ast.ImportFrom)
-        and any(alias.name == "assignUids" for alias in node.names)
+        and any(alias.name == "setUids" for alias in node.names)
     }
 
     assert sources == {"_lines"}

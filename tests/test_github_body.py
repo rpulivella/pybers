@@ -32,7 +32,7 @@ def readBody(path: Path) -> str:
 def runRoundTrip(body: str) -> str:
     """Return a GitHub body as it posts back after an unedited export."""
     return github_body.formatBodyForPosting(
-        github_body.convertBodyForEditing(body)
+        github_body.formatBodyForEditing(body)
     ).text
 
 
@@ -52,14 +52,14 @@ def testAnExportedBodyPostsBackRenderingAsItDid(path: Path) -> None:
 def testAnExportDiffersOnlyByABackslashOnEachBreak(path: Path) -> None:
     """PYB-134 AC 9: the same bytes, save a backslash where GitHub shows a break."""
     body = readBody(path)
-    exported = github_body.convertBodyForEditing(body)
+    exported = github_body.formatBodyForEditing(body)
     assert exported.replace("\\\r\n", "\r\n").replace("\\\n", "\n") == body
 
 
 def testABodyWithNoBreakInAParagraphExportsUnchanged() -> None:
     """PYB-134 AC 9, on a body this repository's tools wrote."""
     body = "Intro paragraph on one line.\n\n## Heading\n\n- item\n\n_Closes #1_\n"
-    assert github_body.convertBodyForEditing(body) == body
+    assert github_body.formatBodyForEditing(body) == body
 
 
 def testAPostedBodyIsStableThroughASecondRoundTrip() -> None:
@@ -89,7 +89,7 @@ def testAHardWrappedDraftPostsOneParagraphPerLine() -> None:
 def testABreakTypedOnGitHubSurvivesAnEditElsewhere() -> None:
     """PYB-134 AC 3: export, change another paragraph, post."""
     body = "Steps\nOpen the file\nMove B2:D5\n\nAn old sentence.\n"
-    edited = github_body.convertBodyForEditing(body).replace("old", "new")
+    edited = github_body.formatBodyForEditing(body).replace("old", "new")
     posted = github_body.formatBodyForPosting(edited).text
     assert renderOnGitHub(posted) == renderOnGitHub(body.replace("old", "new"))
 
@@ -99,7 +99,7 @@ def testARenderingChangeIsRefusedNamingTheLines() -> None:
     with pytest.raises(
         github_body.BodyRenderingError, match=r"\+<p>after</p>"
     ):
-        github_body.refuseRenderingChange(
+        github_body.validateRenderingUnchanged(
             "<p>before</p>", "<p>after</p>", "Posting"
         )
 

@@ -65,7 +65,7 @@ def composeProgressCount(phrase: str, completed: int, total: int) -> ProgressSte
     return ProgressStep(composeProgressStep(phrase).message, completed, total)
 
 
-def dropProgress(step: ProgressStep) -> None:
+def removeProgress(step: ProgressStep) -> None:
     """Hear a step and do nothing, for a call given no listener."""
 
 
@@ -91,5 +91,5 @@ __all__ = [
     "ProgressStep",
     "composeProgressCount",
     "composeProgressStep",
-    "dropProgress",
+    "removeProgress",
 ]

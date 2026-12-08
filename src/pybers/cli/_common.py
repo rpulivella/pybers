@@ -37,7 +37,7 @@ def findCommandSettings(context: click.Context) -> CommandSettings:
 
 
 @contextmanager
-def reportPybersErrors(context: click.Context) -> Generator[None]:
+def showPybersErrors(context: click.Context) -> Generator[None]:
     """Turn a pybers error into one line on stderr and status 1, unless debugging."""
     try:
         yield
@@ -158,5 +158,5 @@ __all__ = [
     "formatRefusalText",
     "outputOption",
     "previewOption",
-    "reportPybersErrors",
+    "showPybersErrors",
 ]

@@ -54,7 +54,7 @@ def readValues(table: pybers.Table) -> list[Any]:
     return [cell["value"] for cell in tree["table"]["cells"]]
 
 
-def editCell(text: str, **changes: Any) -> str:
+def updateCell(text: str, **changes: Any) -> str:
     """Return a cell's JSON form with some of its cell's keys changed or removed."""
     tree = readTree(text)
     cell = tree["table"]["cells"][0]
@@ -174,17 +174,19 @@ def testNoFrontEndBuildsJsonItself() -> None:
 
 def testAValueCachedContradictingTheFormulaIsRefused() -> None:
     with pytest.raises(pybers.JsonFormError, match="valueCached is false"):
-        pybers.parseJsonForm(editCell(writeFormulaCell(), valueCached=False))
+        pybers.parseJsonForm(updateCell(writeFormulaCell(), valueCached=False))
 
 
 def testAValueCachedLeftOutIsReadFromTheFormula() -> None:
-    readBack = pybers.parseJsonForm(editCell(writeFormulaCell(), drop_valueCached=None))
+    readBack = pybers.parseJsonForm(
+        updateCell(writeFormulaCell(), drop_valueCached=None)
+    )
     assert isinstance(readBack, pybers.Cell) and readBack.valueCached
 
 
 def testAFormulaGivenNoValueIsHeldUncalculated() -> None:
     readBack = pybers.parseJsonForm(
-        editCell(writeFormulaCell(), value=None, kind="error")
+        updateCell(writeFormulaCell(), value=None, kind="error")
     )
     assert isinstance(readBack, pybers.Cell)
     assert (readBack.value, readBack.formulaText) == (None, "=SUM(A1:A10)")
@@ -192,7 +194,7 @@ def testAFormulaGivenNoValueIsHeldUncalculated() -> None:
 
 def testFormulaTextThatDoesNotParseIsRefusedNamingTheCell() -> None:
     with pytest.raises(pybers.JsonFormError, match=r"cells\[0\]\.formulaText"):
-        pybers.parseJsonForm(editCell(writeFormulaCell(), formulaText="=SUM(A1:"))
+        pybers.parseJsonForm(updateCell(writeFormulaCell(), formulaText="=SUM(A1:"))
 
 
 def testNodesDisagreeingWithTheTextAreRefused() -> None:
@@ -201,13 +203,13 @@ def testNodesDisagreeingWithTheTextAreRefused() -> None:
                 if cell.formula is not None
                 and {32, 33} & {node.nodeType for node in cell.formula.nodes})
     with pytest.raises(pybers.JsonFormError, match="its nodes show"):
-        pybers.parseJsonForm(editCell(pybers.formatJsonForm(cell), formulaText="=1"))
+        pybers.parseJsonForm(updateCell(pybers.formatJsonForm(cell), formulaText="=1"))
 
 
 def testAValueOfTheWrongKindIsRefusedNamingWhatItMustBe() -> None:
     text = pybers.formatJsonForm(buildTable("words"))
     with pytest.raises(pybers.JsonFormError, match="must be a string or null"):
-        pybers.parseJsonForm(editCell(text, value=5))
+        pybers.parseJsonForm(updateCell(text, value=5))
 
 
 @pytest.mark.parametrize(("text", "refusal"), [

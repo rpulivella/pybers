@@ -29,8 +29,8 @@ from tools.workflow.lib import github
 from tools.workflow.lib.dashboard import (
     Dashboard,
     DashboardError,
+    moveMergedTicket,
     readDashboard,
-    recordMerge,
     renderBoard,
     updateDashboard,
     writeDashboard,
@@ -81,7 +81,7 @@ def runFocus(arguments: argparse.Namespace) -> int:
 def runMerged(arguments: argparse.Namespace) -> int:
     """Record a merged ticket at the top of the recent list."""
     board = readDashboard()
-    recordMerge(board, arguments.key, arguments.pullRequest)
+    moveMergedTicket(board, arguments.key, arguments.pullRequest)
     saveDashboard(board, arguments.preview)
     return 0
 

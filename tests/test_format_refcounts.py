@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 from test_formula_nodes import readFormulaCellRegister
-from test_writer import readRecordAt
+from test_writer import readCellRecord
 
 import pybers
 from conftest import (
@@ -29,18 +29,18 @@ from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence import CellRecord, decodeRecord, readPackage, writePackage
 from pybers._persistence.cells import (
-    carriesFormula,
     chooseOffsetUnit,
     countedFormatSlots,
     decodeRow,
     displayedKindSlot,
     findFormulaKeySlot,
+    isFormulaBacked,
     listReferenceSlots,
 )
 from pybers._persistence.index import ArchiveIndex, findRoot
 from pybers._persistence.types import findArchiveTypeId
 from pybers.errors import WriteError
-from pybers.table._records import borrowShape
+from pybers.table._records import copyShape
 from pybers.table._refcounts import (
     countedStyleSlots,
     countFormatClaims,
@@ -66,7 +66,7 @@ def readTableModels(path: Path) -> list[tuple[ArchiveIndex, tst.TableModelArchiv
         ))
         for sheet in findRoot(index).sheets
         for drawable in index.resolve(sheet, tn.SheetArchive).drawable_infos
-        if index.typeOf(drawable) == tableInfoTypeId
+        if index.referenceTypeFind(drawable) == tableInfoTypeId
     ]
 
 
@@ -127,7 +127,7 @@ def findFormatKeyOfType(path: Path, tableName: str, formatType: int) -> int:
     raise AssertionError(f"{tableName!r} in {path.name} holds no {formatType} format")
 
 
-def forgeDataList(
+def buildDataList(
     path: Path,
     tableName: str,
     change: Callable[[tst.TableDataList], None],
@@ -147,7 +147,7 @@ def forgeDataList(
             if any(archive.identifier == reference.identifier
                    for archive in iwaFile.archives)
         )
-        owner.messageReplace(reference.identifier, 0, formats.SerializeToString())
+        owner.messageSet(reference.identifier, 0, formats.SerializeToString())
         writePackage(package, path)
         return
     raise AssertionError(f"{tableName!r} is not in {path.name}")
@@ -278,12 +278,12 @@ def testAFormatNoWrittenCellNamesKeepsTheCountItHad(tmp_path: Path) -> None:
     working = copyDocument("11-value-types-noformats", tmp_path)
     dateKey = findFormatKeyOfType(working, "Table 1", dateFormatType)
 
-    def forgeDateCount(formats: tst.TableDataList) -> None:
+    def buildDateCount(formats: tst.TableDataList) -> None:
         for entry in formats.entries:
             if entry.key == dateKey:
                 entry.refcount = 9
 
-    forgeDataList(working, "Table 1", forgeDateCount)
+    buildDataList(working, "Table 1", buildDateCount)
     before, _ = readFormatLedger(working, "Table 1")
     document = pybers.open(working)
     table = document.sheets[0].tables[0]
@@ -312,7 +312,7 @@ def testACellNamingAFormatItsTableDoesNotHoldIsRefused(tmp_path: Path) -> None:
         del formats.entries[:]
         formats.entries.extend(kept)
 
-    forgeDataList(working, "Table 1", removeTextFormat)
+    buildDataList(working, "Table 1", removeTextFormat)
     unchanged = working.read_bytes()
     document = pybers.open(working)
     document.sheets[0].tables[0].cellsCopy(
@@ -335,7 +335,7 @@ def testANewCellNamesNoFormatOfItsShapingSibling(tmp_path: Path) -> None:
         del formats.entries[:]
         formats.entries.extend(kept)
 
-    forgeDataList(working, "Table 1", removeTextFormat)
+    buildDataList(working, "Table 1", removeTextFormat)
     document = pybers.open(working)
     document.sheets[0].tables[0].cell("J1").value = "into an empty cell"
     document.save()
@@ -352,8 +352,8 @@ def testABorrowedShapeKeepsNoFormatOfItsSourceCell() -> None:
     Every one belongs to the cell it was chosen for, and a new cell takes the
     Automatic format of its own kind.
     """
-    record = readRecordAt(findDocumentPath("15-number-duration-formats"), "N2")
-    shaped = decodeRecord(record.column, borrowShape(record))
+    record = readCellRecord(findDocumentPath("15-number-duration-formats"), "N2")
+    shaped = decodeRecord(record.column, copyShape(record))
 
     assert len(listReferenceSlots(record.raw)) == 5, "the cell remembers formats"
     assert listReferenceSlots(shaped.raw) == []
@@ -381,7 +381,7 @@ def testAWrittenCellDisplaysTheKindItsValueIs(
     document.sheets[0].tables[0].cell(address).value = value
     document.save()
 
-    assert readDisplayedKind(readRecordAt(working, address)) == (kind, {kind})
+    assert readDisplayedKind(readCellRecord(working, address)) == (kind, {kind})
 
 
 def testTheFirstTextInATableDisplaysAsTextWhateverItsFormatKey(tmp_path: Path) -> None:
@@ -392,7 +392,7 @@ def testTheFirstTextInATableDisplaysAsTextWhateverItsFormatKey(tmp_path: Path) -
     document.save()
 
     assert findFormatKeyOfType(working, "Table 2", textFormatType) == 2
-    kind, held = readDisplayedKind(readRecordAt(working, "B1", table="Table 2"))
+    kind, held = readDisplayedKind(readCellRecord(working, "B1", table="Table 2"))
     assert (kind, held) == (5, {5})
 
 
@@ -408,7 +408,7 @@ def testANumberInACreatedTableDisplaysAsANumberWhateverItsFormatKey(
     document.save()
 
     numberKey = findFormatKeyOfType(working, "Output", numberFormatType)
-    kind, held = readDisplayedKind(readRecordAt(working, "B2", table="Output"))
+    kind, held = readDisplayedKind(readCellRecord(working, "B2", table="Output"))
     assert numberKey != 1, "the key differs from the kind, or this proves nothing"
     assert (kind, held) == (1, {1})
 
@@ -466,12 +466,12 @@ def testAFormatACellStillNamesIsKeptWhenItsCountSaysOtherwise(
     working = copyDocument("11-value-types-noformats", tmp_path)
     textKey = findFormatKeyOfType(working, "Table 1", textFormatType)
 
-    def forgeTextCount(formats: tst.TableDataList) -> None:
+    def buildTextCount(formats: tst.TableDataList) -> None:
         for entry in formats.entries:
             if entry.key == textKey:
                 entry.refcount = 1
 
-    forgeDataList(working, "Table 1", forgeTextCount)
+    buildDataList(working, "Table 1", buildTextCount)
     document = pybers.open(working)
     document.sheets[0].tables[0].cell("A2").value = Decimal("5")
     document.save()
@@ -585,7 +585,7 @@ def testAMergeReleasesTheStringOfTheTextRecordItRemoves(tmp_path: Path) -> None:
 def testAMergeReleasesTheStylesOfTheRecordItRemoves(tmp_path: Path) -> None:
     """PYB-92 AC 2. `M3` is a style-only record an imported merge left behind."""
     working = copyDocument("22c-merge-overpaints", tmp_path)
-    before = readRecordAt(working, "M3")
+    before = readCellRecord(working, "M3")
     document = pybers.open(working)
     document.sheets[0].tables[0].mergeAdd("L3:M3")
     document.save()
@@ -623,12 +623,12 @@ def testAStringACellStillNamesIsKeptWhenItsCountSaysOtherwise(
         if text == "shared"
     )
 
-    def forgeSharedCount(strings: tst.TableDataList) -> None:
+    def buildSharedCount(strings: tst.TableDataList) -> None:
         for entry in strings.entries:
             if entry.key == key:
                 entry.refcount = 1
 
-    forgeDataList(working, "Table 1", forgeSharedCount, "stringTable")
+    buildDataList(working, "Table 1", buildSharedCount, "stringTable")
     document = pybers.open(working)
     document.sheets[0].tables[0].cell("A1").value = Decimal("5")
     document.save()
@@ -660,7 +660,7 @@ def findDisagreeingPools(path: Path) -> list[str]:
         records = readTableRecords(index, model)
         formulas = Counter(
             record.references[findFormulaKeySlot(record)]
-            for record in records if carriesFormula(record)
+            for record in records if isFormulaBacked(record)
         )
         richText = Counter(
             *listRichTextClaims(record) for record in records

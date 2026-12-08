@@ -58,7 +58,7 @@ def testEveryStrongExternalReferenceIsWhatTheArchivesReference(path: Path) -> No
             for reference in component.external_references
             if not reference.is_weak
         }
-        assert found.strongReferencesDerive(identifier) == stored, component.locator
+        assert found.strongReferencesList(identifier) == stored, component.locator
 
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
@@ -80,8 +80,8 @@ def testAnAllocatedIdentifierIsNewAndTheNextIsHigher() -> None:
     found = readRegistry()
     used = set(found.index.byIdentifier) | {found.metadata.last_object_identifier}
 
-    first = found.identifierAllocate()
-    second = found.identifierAllocate()
+    first = found.identifierBuild()
+    second = found.identifierBuild()
 
     assert first > max(used)
     assert second == first + 1
@@ -89,7 +89,7 @@ def testAnAllocatedIdentifierIsNewAndTheNextIsHigher() -> None:
 
 def testACreatedComponentSurvivesBeingWrittenAndRead(tmp_path: Path) -> None:
     found = readRegistry()
-    identifier = found.identifierAllocate()
+    identifier = found.identifierBuild()
     root = createArchive(buildTileInfo(identifier, [documentComponent]), [b""])
 
     found.componentAdd(root, "Tables/Tile")
@@ -102,7 +102,7 @@ def testACreatedComponentSurvivesBeingWrittenAndRead(tmp_path: Path) -> None:
     assert component.locator == f"Tables/Tile-{identifier}"
     assert reread.componentFind(identifier) == identifier
     assert reread.metadata.last_object_identifier == identifier
-    assert reread.strongReferencesDerive(identifier) == {(documentComponent, 0)}
+    assert reread.strongReferencesList(identifier) == {(documentComponent, 0)}
     assert [
         (reference.component_identifier, reference.object_identifier)
         for reference in component.external_references
@@ -112,7 +112,7 @@ def testACreatedComponentSurvivesBeingWrittenAndRead(tmp_path: Path) -> None:
 def testCreatingAComponentLeavesEveryOtherArchiveUnchanged(tmp_path: Path) -> None:
     source = findDocumentPath("00-baseline")
     found = readRegistry()
-    root = createArchive(buildTileInfo(found.identifierAllocate(), []), [b""])
+    root = createArchive(buildTileInfo(found.identifierBuild(), []), [b""])
 
     found.componentAdd(root, "Tables/Tile")
     found.save()
@@ -137,7 +137,7 @@ def testAnArchiveAddedToAnExistingComponentIsRegisteredThere() -> None:
         identifier for identifier, component in found.components.items()
         if component.preferred_locator == "CalculationEngine"
     )
-    identifier = found.identifierAllocate()
+    identifier = found.identifierBuild()
     tile = next(
         identifier for identifier, component in found.components.items()
         if component.preferred_locator == "Tables/Tile"
@@ -186,7 +186,7 @@ def testAReferenceToAnObjectNoComponentHoldsIsRefused() -> None:
 
 def testAnArchiveIdentifierAlreadyHeldIsRefused() -> None:
     found = readRegistry()
-    held = found.componentMember(documentComponent).archives[0].identifier
+    held = found.componentMemberFind(documentComponent).archives[0].identifier
 
     with pytest.raises(IWAError, match="already holds"):
         found.archiveAdd(

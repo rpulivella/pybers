@@ -165,20 +165,20 @@ def findPageAddress(word: int, address: int) -> int:
     return (address & ~0xFFF) + (immediate << 12)
 
 
-def indexFromClasses(image: Image) -> dict[str, int]:
+def readClassIndices(image: Image) -> dict[str, int]:
     """Return every function name and index Numbers declares on its own classes.
 
     Each `TSCEFunction_<NAME>` class implements `+functionIndex` as one immediate
     move and a return, so the value is a declaration rather than an inference.
     """
     found: dict[str, int] = {}
-    for name, objectiveClass in image.objectiveCClasses().items():
+    for name, objectiveClass in image.objectiveCClassesRead().items():
         if not name.startswith(functionClassPrefix):
             continue
         implementation = objectiveClass.classMethods.get(indexSelector)
         if implementation is None:
             continue
-        offset = image.fileOffset(implementation)
+        offset = image.fileOffsetFind(implementation)
         if offset is None or offset + 8 > len(image.data):
             continue
         word, following = struct.unpack_from("<2I", image.data, offset)
@@ -195,7 +195,7 @@ def indexFromClasses(image: Image) -> dict[str, int]:
     return found
 
 
-def indexInBody(
+def readBodyIndex(
     image: Image, address: int, end: int, helpers: set[int], builders: set[int]
 ) -> int | None:
     """Return the index one authoring method loads, across its three shapes."""
@@ -227,7 +227,7 @@ def indexInBody(
     return fromClosure
 
 
-def indexFromAuthoringMethods(image: Image) -> dict[str, int]:
+def readAuthoringIndices(image: Image) -> dict[str, int]:
     """Return the indices the authoring helper class carries, for corroboration.
 
     Reaches fewer functions than the classes do, and exists so that two readings
@@ -257,7 +257,7 @@ def indexFromAuthoringMethods(image: Image) -> dict[str, int]:
             if position + 1 < len(ordered)
             else text.address + text.size
         )
-        found = indexInBody(image, address, end, helpers, builders)
+        found = readBodyIndex(image, address, end, helpers, builders)
         if found is not None:
             emitted.setdefault(name, set()).add(found)
     # A name emitting several indices is an internal helper that builds one of
@@ -289,8 +289,8 @@ def findSpecFactories(image: Image) -> dict[int, bool]:
             base = pages.get((word >> 5) & 0x1F)
             if base is None:
                 continue
-            selector = image.stringAt(
-                image.pointerAt(base + (((word >> 10) & 0xFFF) * 8))
+            selector = image.stringRead(
+                image.pointerRead(base + (((word >> 10) & 0xFFF) * 8))
             )
             if selector and selector.startswith(specSelectorPrefix):
                 # Every stub is one aligned block, so masking the address gives
@@ -319,12 +319,12 @@ def findSpecRegistry(image: Image, factories: dict[int, bool]) -> tuple[int, int
         address = text.address + step
         if findBranchTarget(word, address) not in factories:
             continue
-        bounds = image.functionBounds(address)
+        bounds = image.functionBoundsFind(address)
         if bounds is not None:
             counts[bounds[0]] += 1
     if not counts:
         raise ExtractionError("Nothing in this binary constructs a function spec.")
-    bounds = image.functionBounds(counts.most_common(1)[0][0])
+    bounds = image.functionBoundsFind(counts.most_common(1)[0][0])
     if bounds is None:
         raise ExtractionError("The spec registry has no readable extent.")
     return bounds
@@ -367,7 +367,7 @@ def readArityFromRegistry(image: Image) -> dict[str, tuple[int, int, int]]:
         target = findBranchTarget(word, address)
         if target is None or target not in factories:
             continue
-        name = image.constantStringAt(pages.get(nameRegister, 0))
+        name = image.constantStringRead(pages.get(nameRegister, 0))
         minimum = registers.get(minimumRegister)
         maximum = registers.get(maximumRegister)
         if name is None or minimum is None or maximum is None:
@@ -391,11 +391,11 @@ def formatDisplayName(symbolName: str) -> str:
 
 def buildTable(application: NumbersApplication) -> FunctionTable:
     """Extract the function table, validated against Numbers' own name list."""
-    image = Image(application.frameworkBinary(frameworkName))
-    declared = indexFromClasses(image)
-    corroborant = indexFromAuthoringMethods(image)
+    image = Image(application.frameworkBinaryFind(frameworkName))
+    declared = readClassIndices(image)
+    corroborant = readAuthoringIndices(image)
     arities = readArityFromRegistry(image)
-    known = set(application.localizedStrings(stringsTableName))
+    known = set(application.localizedStringsRead(stringsTableName))
 
     # The two sources spell an internal function differently, the class calling
     # it SPILL and the registry __SPILL, so specs are also indexed by the name

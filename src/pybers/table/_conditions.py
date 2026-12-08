@@ -32,11 +32,11 @@ from .._generated import TSCEArchives_pb2 as tsce
 from .._generated import TSTArchives_pb2 as tst
 from .._persistence.cells import (
     CellRecord,
+    applySlotValue,
     conditionalSlot,
     findSlotValue,
     matchSlot,
     noMatch,
-    patchSlotValue,
 )
 from .._persistence.index import ArchiveIndex
 from .._persistence.metadata import PackageRegistry, createSiblingArchive
@@ -81,7 +81,7 @@ class ConditionalPlan:
     siblings: dict[int, int] = field(default_factory=dict)
     shared: dict[tuple[int, bytes], int] = field(default_factory=dict)
 
-    def keyFor(self, key: int, row: int, column: int) -> tuple[int, bool]:
+    def keyMove(self, key: int, row: int, column: int) -> tuple[int, bool]:
         """Return the key the cell stored at `row` and `column` holds after the edit.
 
         Also says whether its rule broke, since a broken rule caches no match.
@@ -99,7 +99,7 @@ class ConditionalPlan:
             self.shared[result] = self.entryCreate(changed, self.siblings[key])
         return self.shared[result], False
 
-    def keyForConditions(self, key: int, conditions: tuple[Formula, ...]) -> int:
+    def conditionsKeySet(self, key: int, conditions: tuple[Formula, ...]) -> int:
         """Return the key of a rule set holding these conditions, sharing equal ones."""
         changed = tst.ConditionalStyleSetArchive()
         changed.CopyFrom(self.rules[key])
@@ -124,7 +124,7 @@ class ConditionalPlan:
                     for old, new in zip(stored.nodes, condition.nodes, strict=True)
                 ))
                 formula.AST_node_array.CopyFrom(encodeFormula(placed).AST_node_array)
-        rewriteRuleOperands(changed)
+        updateRuleOperands(changed)
         result = (key, changed.SerializeToString(deterministic=True))
         if result not in self.shared:
             self.shared[result] = self.entryCreate(changed, self.siblings[key])
@@ -179,7 +179,7 @@ def mapRuleSet(
         elif outcome == "same":
             outcome = "moved"
     if outcome != "same":
-        rewriteRuleOperands(changed)
+        updateRuleOperands(changed)
     return outcome, changed
 
 
@@ -195,7 +195,7 @@ def copyBrokenLocks(formula: tsce.FormulaArchive) -> None:
             node.AST_tract_list.sticky_bits.CopyFrom(node.AST_sticky_bits)
 
 
-def rewriteRuleOperands(rules: tst.ConditionalStyleSetArchive) -> None:
+def updateRuleOperands(rules: tst.ConditionalStyleSetArchive) -> None:
     """Give each cell operand of every rule the coordinates of the node it indexes.
 
     The pre-pivot copy of a rule indexes, for each operand, the formula node that
@@ -305,7 +305,7 @@ def buildInheritedRecord(key: int) -> bytes:
     )
 
 
-def rewriteConditionalRecord(
+def updateConditionalRecord(
     record: CellRecord, row: int, plan: ConditionalPlan
 ) -> bytes | None:
     """Return a record specifying the rule its old one became, or None when unchanged.
@@ -318,12 +318,12 @@ def rewriteConditionalRecord(
     # A record on a removed column goes with it, so it specifies no rule afterward.
     if key is None or plan.maps.columns.storedLineMap(record.column) is None:
         return None
-    moved, broken = plan.keyFor(key, row, record.column)
+    moved, broken = plan.keyMove(key, row, record.column)
     if moved == key:
         return None
-    raw = patchSlotValue(record.raw, conditionalSlot, moved)
+    raw = applySlotValue(record.raw, conditionalSlot, moved)
     if broken and findSlotValue(record, matchSlot) is not None:
-        raw = patchSlotValue(raw, matchSlot, noMatch)
+        raw = applySlotValue(raw, matchSlot, noMatch)
     return raw
 
 
@@ -362,6 +362,6 @@ __all__ = [
     "readConditionalPlan",
     "buildInheritedRecord",
     "buildConditionalPlan",
-    "rewriteConditionalRecord",
+    "updateConditionalRecord",
     "writeConditionalCounts",
 ]

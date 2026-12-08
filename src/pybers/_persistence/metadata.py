@@ -91,7 +91,7 @@ class PackageRegistry:
         member = self.index.owners.get(identifier)
         return None if member is None else self.componentsByMember.get(member.name)
 
-    def componentRequire(self, identifier: int) -> int:
+    def component(self, identifier: int) -> int:
         """Return the component holding an archive, or refuse."""
         componentId = self.componentFind(identifier)
         if componentId is None:
@@ -100,21 +100,21 @@ class PackageRegistry:
             ))
         return componentId
 
-    def identifierAllocate(self) -> int:
+    def identifierBuild(self) -> int:
         """Return an object identifier no archive in this package has used."""
         highest = max(self.metadata.last_object_identifier, *self.index.byIdentifier)
         self.metadata.last_object_identifier = highest + 1
         self.changed = True
         return self.metadata.last_object_identifier
 
-    def componentMember(self, identifier: int) -> IWAFile:
+    def componentMemberFind(self, identifier: int) -> IWAFile:
         """Return the IWA member holding a component."""
         component = self.components.get(identifier)
         if component is None:
             raise MetadataError(composeFault(
                 "The document", f"holds no component {identifier}", nothingWritten
             ))
-        return self.package.iwaFile(
+        return self.package.iwaFileFind(
             findMemberName(component.locator or component.preferred_locator)
         )
 
@@ -151,18 +151,18 @@ class PackageRegistry:
         self, componentId: int, archive: Archive, body: Message | None = None
     ) -> None:
         """Place a created archive in a component's member, `body` its message."""
-        self.index.archiveAdd(self.componentMember(componentId), archive, body)
+        self.index.archiveAdd(self.componentMemberFind(componentId), archive, body)
         self.gained.add(componentId)
         self.changed = True
 
     def archiveRemove(self, identifier: int) -> None:
         """Remove an archive nothing points at any more, from the member holding it."""
-        componentId = self.componentRequire(identifier)
+        componentId = self.component(identifier)
         self.index.archiveRemove(identifier)
         self.gained.add(componentId)
         self.changed = True
 
-    def componentNamed(self, preferredLocator: str) -> int:
+    def locatorComponentFind(self, preferredLocator: str) -> int:
         """Return the one component a preferred locator specifies, or refuse."""
         found = [
             identifier for identifier, component in self.components.items()
@@ -175,7 +175,7 @@ class PackageRegistry:
             ))
         return found[0]
 
-    def archiveReplace(
+    def archiveSet(
         self, identifier: int, body: Message, references: list[int] | None = None
     ) -> None:
         """Replace an existing archive's body, and its strong references if given.
@@ -183,19 +183,19 @@ class PackageRegistry:
         The component holding it is re-derived on `save`, since a body gaining a
         reference into another component has to be registered there.
         """
-        componentId = self.componentRequire(identifier)
+        componentId = self.component(identifier)
         self.index.archiveWrite(identifier, body, references)
         self.gained.add(componentId)
         self.changed = True
 
-    def strongReferencesOf(self, identifier: int) -> list[int]:
+    def strongReferencesRead(self, identifier: int) -> list[int]:
         """Return the strong references an existing archive declares."""
-        self.componentRequire(identifier)
+        self.component(identifier)
         info = tspArchive.ArchiveInfo()
         info.ParseFromString(self.index.archive(identifier).infoBytes)
         return list(info.message_infos[0].object_references)
 
-    def referencesReconcile(self, identifier: int, body: Message) -> list[int]:
+    def referencesUpdate(self, identifier: int, body: Message) -> list[int]:
         """Return what an archive should declare once its body points elsewhere.
 
         A reference the body gained is added, after the ones it kept in their
@@ -223,7 +223,7 @@ class PackageRegistry:
 
     def weakReferenceAdd(self, componentId: int, target: int) -> None:
         """Record a weak reference from a component to an object in another."""
-        self.referenceRecord(componentId, target, weak=True)
+        self.referenceAdd(componentId, target, weak=True)
 
     def objectUuidAdd(self, componentId: int, objectId: int, uuid: tsp.UUID) -> None:
         """Record the UUID an object is known by across saves."""
@@ -232,23 +232,23 @@ class PackageRegistry:
         entry.uuid.CopyFrom(uuid)
         self.changed = True
 
-    def strongReferencesDerive(self, componentId: int) -> set[tuple[int, int]]:
+    def strongReferencesList(self, componentId: int) -> set[tuple[int, int]]:
         """Return the external references a component's archives make, as stored.
 
         Each is (component, object), the object 0 when it is that component's root.
         A target in no component is refused, since nothing could resolve it.
         """
         derived: set[tuple[int, int]] = set()
-        for archive in self.componentMember(componentId).archives:
+        for archive in self.componentMemberFind(componentId).archives:
             info = tspArchive.ArchiveInfo()
             info.ParseFromString(archive.infoBytes)
             for target in (
                 *message.object_references for message in info.message_infos
             ):
-                derived.add(self.externalFor(target))
+                derived.add(self.externalReferenceFind(target))
         return {pair for pair in derived if pair[0] != componentId}
 
-    def externalFor(self, target: int) -> tuple[int, int]:
+    def externalReferenceFind(self, target: int) -> tuple[int, int]:
         """Return how another component specifies an object, as (component, object)."""
         targetComponent = self.componentFind(target)
         if targetComponent is None:
@@ -258,13 +258,13 @@ class PackageRegistry:
             ))
         return (targetComponent, 0 if target == targetComponent else target)
 
-    def referenceRecord(self, componentId: int, target: int, weak: bool) -> None:
+    def referenceAdd(self, componentId: int, target: int, weak: bool) -> None:
         """Add one external reference to a component unless it is already listed."""
-        pair = self.externalFor(target)
+        pair = self.externalReferenceFind(target)
         if pair[0] != componentId:
-            self.referencePairRecord(componentId, pair, weak)
+            self.referencePairAdd(componentId, pair, weak)
 
-    def referencePairRecord(
+    def referencePairAdd(
         self, componentId: int, pair: tuple[int, int], weak: bool
     ) -> None:
         """Add a (component, object) reference, making a weak one strong if need be."""
@@ -291,13 +291,13 @@ class PackageRegistry:
         if not self.changed:
             return
         for componentId in sorted(self.gained):
-            for pair in sorted(self.strongReferencesDerive(componentId)):
-                self.referencePairRecord(componentId, pair, weak=False)
+            for pair in sorted(self.strongReferencesList(componentId)):
+                self.referencePairAdd(componentId, pair, weak=False)
         self.gained.clear()
         self.index.archiveWrite(self.metadataIdentifier, self.metadata)
 
 
-def composeArchive(
+def buildArchive(
     identifier: int,
     body: Message,
     weak: Collection[int] = (),
@@ -330,10 +330,10 @@ def createSiblingArchive(
     """
     info = tspArchive.ArchiveInfo()
     info.ParseFromString(registry.index.archive(sibling).infoBytes)
-    info.identifier = registry.identifierAllocate()
+    info.identifier = registry.identifierBuild()
     del info.message_infos[1:]
     archive = createArchive(info, [body.SerializeToString()])
-    registry.archiveAdd(registry.componentRequire(sibling), archive, body)
+    registry.archiveAdd(registry.component(sibling), archive, body)
     return archive.identifier
 
 
@@ -358,7 +358,7 @@ def listMessageReferences(message: Message) -> list[int]:
 __all__ = [
     "MetadataError",
     "PackageRegistry",
-    "composeArchive",
+    "buildArchive",
     "createSiblingArchive",
     "findMemberName",
     "listMessageReferences",

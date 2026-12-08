@@ -61,14 +61,14 @@ from rich.markup import escape
 
 from tools.local.lib.numbersapp import (
     NumbersApplication,
+    findNumbers,
     formatApplication,
-    locateNumbers,
 )
 from tools.local.lib.protos import (
     SchemaComparison,
+    buildPythonModules,
     compareSchemas,
     defaultProtodumpPath,
-    generatePythonModules,
     normalizeSchemaNames,
     resolveProtodumpPath,
 )
@@ -152,7 +152,7 @@ def showComparison(comparison: SchemaComparison) -> None:
 def runExtract(arguments: argparse.Namespace) -> int:
     """Dump the schemas, compare them with the reference set, and optionally
     commit them."""
-    application = locateNumbers(Path(arguments.numbers) if arguments.numbers else None)
+    application = findNumbers(Path(arguments.numbers) if arguments.numbers else None)
     protodumpPath = resolveProtodumpPath(
         Path(arguments.protodump) if arguments.protodump else None
     )
@@ -205,7 +205,7 @@ def runExtract(arguments: argparse.Namespace) -> int:
         )
 
         with console.status("compiling schemas to Python with protoc"):
-            moduleCount = generatePythonModules(schemaDirectory, generatedDirectory)
+            moduleCount = buildPythonModules(schemaDirectory, generatedDirectory)
         console.print(
             f"[green]Generated[/] {moduleCount} modules in "
             f"{escape(str(generatedDirectory))}"

@@ -101,7 +101,7 @@ def runCreate(arguments: argparse.Namespace) -> int:
     if posted is None:
         return 1
     body = posted.text
-    github.reportTidying(posted)
+    github.showTidying(posted)
 
     if arguments.preview:
         console.print("[yellow]Preview. Nothing was filed.[/]")
@@ -127,7 +127,7 @@ def runCreate(arguments: argparse.Namespace) -> int:
     )
 
     nodeId = github.readIssueNodeId(token, summary.number)
-    itemId = github.placeOnBoard(token, coordinates, nodeId)
+    itemId = github.setOnBoard(token, coordinates, nodeId)
     github.setBoardStatus(token, coordinates, itemId, arguments.status)
     console.print(f"[green]On the board[/] with Status [cyan]{arguments.status}[/]")
     console.print(summary.url)
@@ -162,7 +162,7 @@ def runExportAsSource(arguments: argparse.Namespace) -> int:
     if arguments.body:
         return 0 if github.writeBodyForEditing(summary.body) else 1
     else:
-        commands.printTitleAsRawString(summary.title)
+        commands.showTitleAsRawString(summary.title)
     return 0
 
 
@@ -180,11 +180,11 @@ def runStart(arguments: argparse.Namespace) -> int:
         console.print("would set Status to [cyan]In Progress[/]")
         return 0
 
-    github.assignTicket(token, arguments.number, arguments.assignee)
+    github.setTicket(token, arguments.number, arguments.assignee)
     coordinates = github.readBoardCoordinates(token)
     itemId = github.findBoardItem(token, coordinates, arguments.number)
     if itemId is None:
-        itemId = github.placeOnBoard(
+        itemId = github.setOnBoard(
             token, coordinates, github.readIssueNodeId(token, arguments.number)
         )
         console.print("[yellow]Ticket was not on the board; added it.[/]")
@@ -218,7 +218,7 @@ def runEdit(arguments: argparse.Namespace) -> int:
         if posted is None:
             return 1
         body = posted.text
-        github.reportTidying(posted)
+        github.showTidying(posted)
 
     if arguments.preview:
         console.print("[yellow]Preview. Nothing was changed.[/]")
@@ -237,7 +237,7 @@ def runEdit(arguments: argparse.Namespace) -> int:
         return 0
 
     token = github.resolveToken()
-    github.editTicket(token, arguments.number, arguments.title, body, arguments.label)
+    github.updateTicket(token, arguments.number, arguments.title, body, arguments.label)
 
     # Read the ticket back and confirm what landed. `edit` replaces the WHOLE body
     # and GitHub offers no conflict detection, so a revision drafted against a copy
@@ -486,14 +486,14 @@ def runBlock(arguments: argparse.Namespace) -> int:
         if blocker == number:
             console.print("[red]A ticket cannot block itself.[/]")
             return 1
-        github.addBlockedBy(token, number, blocker)
+        github.addBlocker(token, number, blocker)
         console.print(
             f"[green]{github.formatTicketRef(number)}[/] is now blocked by "
             f"[bold cyan]{github.formatTicketRef(blocker)}[/]"
         )
 
     for blocker in arguments.unblock:
-        github.removeBlockedBy(token, number, blocker)
+        github.removeBlocker(token, number, blocker)
         console.print(
             f"[green]{github.formatTicketRef(number)}[/] no longer blocked by "
             f"[bold cyan]{github.formatTicketRef(blocker)}[/]"

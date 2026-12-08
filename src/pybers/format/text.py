@@ -91,7 +91,7 @@ def splitDeclarations(text: str) -> tuple[str, list[tuple[str, str]]]:
     ]
 
 
-def refuseSetting[ErrorType: PybersError](
+def composeSettingRefusal[ErrorType: PybersError](
     errorType: type[ErrorType], given: str, owner: str, settings: list[str]
 ) -> ErrorType:
     """Return the refusal of a setting a format or a control does not take."""
@@ -158,7 +158,9 @@ def parseCellFormatShown(text: str) -> CellFormatShown:
     shown = member()
     if declarations:
         settings = [formatSettingName(each.name) for each in dataclasses.fields(shown)]
-        raise refuseSetting(CellFormatError, declarations[0][0], family, settings)
+        raise composeSettingRefusal(
+            CellFormatError, declarations[0][0], family, settings
+        )
     return shown
 
 
@@ -246,7 +248,7 @@ def parseCellControl(text: str) -> CellControl | None:
     for setting, value in declarations:
         field = settings.get(setting)
         if field is None:
-            raise refuseSetting(CellControlError, setting, name, list(settings))
+            raise composeSettingRefusal(CellControlError, setting, name, list(settings))
         given[field] = parseControlSetting(f"{name} {setting}", hints[field], value)
     missing = [setting for setting, field in settings.items() if field not in given]
     if missing:

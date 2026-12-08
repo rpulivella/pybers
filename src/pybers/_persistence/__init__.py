@@ -21,11 +21,11 @@ thing it does, which keeps the boundary a module apart rather than absent.
 from .cells import (
     CellDecodeError,
     CellRecord,
-    carriesFormula,
     chooseOffsetUnit,
     decodeCellValue,
     decodeRecord,
     decodeRow,
+    isFormulaBacked,
 )
 from .compression import SnappyError, compressRaw, decompressRaw
 from .container import (
@@ -33,7 +33,7 @@ from .container import (
     MemberInfo,
     NumbersPackage,
     StoredMember,
-    composeMemberInfo,
+    buildMemberInfo,
     isDocumentMember,
     readPackage,
     toZipInfo,
@@ -55,14 +55,14 @@ from .iwa import (
     writeArchives,
     writeIWAFile,
 )
-from .metadata import MetadataError, PackageRegistry, composeArchive, findMemberName
+from .metadata import MetadataError, PackageRegistry, buildArchive, findMemberName
 from .varint import VarintError, readVarint, writeVarint
 
 __all__ = [
-    "carriesFormula",
+    "isFormulaBacked",
     "Archive",
-    "composeArchive",
-    "composeMemberInfo",
+    "buildArchive",
+    "buildMemberInfo",
     "createArchive",
     "MetadataError",
     "PackageRegistry",

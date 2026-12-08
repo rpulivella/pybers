@@ -21,7 +21,7 @@ repositoryRoot: Path = Path(__file__).resolve().parent.parent
 sameSecond: str = "2026-10-06T17:18:19Z"
 
 
-def loadPrScript() -> ModuleType:
+def readPrScript() -> ModuleType:
     """Return the pull request tool, imported the way its own tests import it."""
     return importlib.import_module("tools.workflow.pr")
 
@@ -83,17 +83,17 @@ def testARealRunStillInProgressIsReportedOverItsSkippedTwin() -> None:
 
 
 def testALoneSkippedRunReportsSkippedAndIsNoPass() -> None:
-    pr = loadPrScript()
+    pr = readPrScript()
     runs = pullRequest.chooseLatestRuns([buildRun("readiness", "skipped")])
     assert [run.conclusion for run in runs] == ["skipped"]
-    assert pr.confirmChecksPassed(runs) is False
+    assert pr.isEveryCheckPassed(runs) is False
 
 
 @pytest.mark.parametrize("ordering", [list, lambda runs: list(reversed(runs))])
 def testAMergeRefusesAFailureTiedWithASkippedRun(
     monkeypatch: pytest.MonkeyPatch, ordering: Any,
 ) -> None:
-    pr = loadPrScript()
+    pr = readPrScript()
     merged: list[int] = []
     payload = {
         "number": 174, "title": "[PYB-155] A change", "html_url": "https://x/174",
@@ -105,7 +105,7 @@ def testAMergeRefusesAFailureTiedWithASkippedRun(
     monkeypatch.setattr(pr.github, "resolveToken", lambda: "token")
     monkeypatch.setattr(
         pr, "readPullRequest",
-        lambda token, number: pullRequest.summarizePullRequest(payload),
+        lambda token, number: pullRequest.renderPullRequest(payload),
     )
     monkeypatch.setattr(
         pr.github, "requestJson",
@@ -136,11 +136,11 @@ def testACheckRunSpellsHowLongItTook(completed: str | None, duration: str) -> No
     assert pullRequest.formatRunDuration(run) == duration
 
 
-def runReadyAgainst(
+def runReadyCommand(
     monkeypatch: pytest.MonkeyPatch, reads: list[list[dict[str, Any]]],
 ) -> tuple[int, list[str]]:
     """Return `pr ready`'s exit code and the order it read runs and promoted."""
-    pr = loadPrScript()
+    pr = readPrScript()
     payload = {
         "number": 286, "title": "[PYB-264] A change", "html_url": "https://x/286",
         "state": "open", "draft": True, "node_id": "PR_1",
@@ -155,18 +155,18 @@ def runReadyAgainst(
         current = reads.pop(0) if len(reads) > 1 else reads[0]
         return pullRequest.chooseLatestRuns(current)
 
-    def markReady(token: str, nodeId: str) -> bool:
+    def setReady(token: str, nodeId: str) -> bool:
         steps.append("promote")
         return True
 
     monkeypatch.setattr(pr.github, "resolveToken", lambda: "token")
     monkeypatch.setattr(
         pr, "readPullRequest",
-        lambda token, number: pullRequest.summarizePullRequest(payload),
+        lambda token, number: pullRequest.renderPullRequest(payload),
     )
     monkeypatch.setattr(pullRequest, "readCheckRuns", readRuns)
     monkeypatch.setattr(pullRequest, "checkRunPauseSeconds", 0.0)
-    monkeypatch.setattr(pr, "markReadyForReview", markReady)
+    monkeypatch.setattr(pr, "setReadyForReview", setReady)
     arguments = pr.buildParser().parse_args(["ready", "286"])
     return pr.runReady(arguments), steps
 
@@ -177,7 +177,7 @@ def testAPromotionWaitsForThePushToRegisterARun(
     skipped = [buildRun("preflight", "skipped")]
     real = [buildRun("preflight", None)]
 
-    code, steps = runReadyAgainst(monkeypatch, [[], [], skipped, real])
+    code, steps = runReadyCommand(monkeypatch, [[], [], skipped, real])
 
     assert code == 0
     assert steps == ["read", "read", "read", "promote", "read"]
@@ -186,9 +186,9 @@ def testAPromotionWaitsForThePushToRegisterARun(
 def testAPromotionThatStartsNoRealRunFailsLoudly(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    code, steps = runReadyAgainst(
+    code, steps = runReadyCommand(
         monkeypatch, [[buildRun("preflight", "skipped")]]
     )
 
-    assert code == loadPrScript().errorExitCode
+    assert code == readPrScript().errorExitCode
     assert "promote" in steps

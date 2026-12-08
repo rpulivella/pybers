@@ -186,7 +186,7 @@ def findFormulaKeySlot(record: CellRecord) -> int:
     return preceding.bit_count() + alsoPreceding.bit_count()
 
 
-def carriesFormula(record: CellRecord) -> bool:
+def isFormulaBacked(record: CellRecord) -> bool:
     """Report whether a cell record is backed by a formula."""
     return (
         len(record.raw) > formulaFlagOffset
@@ -205,7 +205,7 @@ def findChosenBit(raw: bytes) -> int:
     return chosenFormatBits[displayed - 1]
 
 
-def carriesChosenFormat(record: CellRecord) -> bool:
+def isFormatChosen(record: CellRecord) -> bool:
     """Report whether a cell record displays with a format a person chose."""
     return (
         len(record.raw) > chosenFormatOffset
@@ -286,14 +286,6 @@ def findSlotValue(record: CellRecord, slot: tuple[int, int]) -> int | None:
     if slot not in slots:
         return None
     return int(record.references[slots.index(slot)])
-
-
-def patchSlotValue(raw: bytes, slot: tuple[int, int], value: int) -> bytes:
-    """Return a record with one filled slot holding a different reference."""
-    slots = listReferenceSlots(raw)
-    at = len(raw) - (len(slots) - slots.index(slot)) * referenceWidth
-    encoded = value.to_bytes(referenceWidth, "little")
-    return raw[:at] + encoded + raw[at + referenceWidth:]
 
 
 def applySlotValue(raw: bytes, slot: tuple[int, int], value: int | None) -> bytes:

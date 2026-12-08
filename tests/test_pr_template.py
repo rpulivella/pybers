@@ -20,7 +20,7 @@ from tools.workflow.lib import pull_request as pullRequest
 repositoryRoot: Path = Path(__file__).resolve().parent.parent
 
 
-def loadPrTool() -> ModuleType:
+def readPrTool() -> ModuleType:
     """Return tools/workflow/pr.py as a module, which is where the checks live."""
     return importlib.import_module("tools.workflow.pr")
 
@@ -167,11 +167,11 @@ def testABodyUnderTheCeilingIsAccepted(template: str) -> None:
 
 
 def testAMergeSubjectNamesItsTicket() -> None:
-    assert loadPrTool().readTicketFromSubject("[76] feat: a thing") == 76
+    assert readPrTool().readTicketFromSubject("[76] feat: a thing") == 76
 
 
 def testAHotfixSubjectNamesNoTicketToReopen() -> None:
-    assert loadPrTool().readTicketFromSubject("[hotfix] docs: a fix") is None
+    assert readPrTool().readTicketFromSubject("[hotfix] docs: a fix") is None
 
 
 # ── One entry per check, whatever history a commit carries ──────────────────

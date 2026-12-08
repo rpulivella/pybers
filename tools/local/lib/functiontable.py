@@ -10,7 +10,7 @@ import ast
 from dataclasses import dataclass
 from pathlib import Path
 
-from tools.local.lib.licenseheader import composeLicenseHeader
+from tools.local.lib.licenseheader import buildLicenseHeader
 
 
 @dataclass(frozen=True)
@@ -134,7 +134,7 @@ def formatModule(table: FunctionTable, destination: Path) -> str:
         for _name, function in sorted(table.functions.items())
     )
     total = len(table.functions) + len(table.uncovered)
-    return composeLicenseHeader(destination) + f'''"""\\
+    return buildLicenseHeader(destination) + f'''"""\\
 Numbers formula functions, by index. Machine output, do not edit.
 
 Written by tools/local/functions_extract.py from Numbers {table.version}

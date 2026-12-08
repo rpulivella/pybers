@@ -43,7 +43,7 @@ def buildValidator() -> jsonschema.Draft202012Validator:
     plainRef = jsonschema.Draft202012Validator.VALIDATORS["$ref"]
     validParts: set[tuple[str, str]] = set()
 
-    def validateRef(
+    def listSchemaErrors(
         validator: jsonschema.Draft202012Validator, ref: str, instance: object,
         schema: dict[str, object],
     ) -> Iterator[jsonschema.ValidationError]:
@@ -55,7 +55,7 @@ def buildValidator() -> jsonschema.Draft202012Validator:
             yield from errors
 
     remembering = jsonschema.validators.extend(  # type: ignore[no-untyped-call]
-        jsonschema.Draft202012Validator, {"$ref": validateRef}
+        jsonschema.Draft202012Validator, {"$ref": listSchemaErrors}
     )
     return cast(jsonschema.Draft202012Validator,
                 remembering(json.loads(schemaPath.read_text())))

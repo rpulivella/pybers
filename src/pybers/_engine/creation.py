@@ -13,7 +13,7 @@ Measured 2026-11-02 in findings-10-creation.md.
 from .._generated import TNArchives_pb2 as tn
 from .._generated import TSCEArchives_pb2 as tsce
 from .._persistence.index import findRootIdentifier
-from .._persistence.metadata import PackageRegistry, composeArchive
+from .._persistence.metadata import PackageRegistry, buildArchive
 
 engineLocator: str = "CalculationEngine"
 
@@ -21,20 +21,20 @@ engineLocator: str = "CalculationEngine"
 def createCalculationEngine(registry: PackageRegistry) -> int:
     """Create an engine holding no owner, name it from the root, and return its id."""
     index = registry.index
-    engineId = registry.identifierAllocate()
-    dirtyId = registry.identifierAllocate()
+    engineId = registry.identifierBuild()
+    dirtyId = registry.identifierBuild()
     engine = tsce.CalculationEngineArchive()
     engine.dependency_tracker.SetInParent()
     engine.refs_to_dirty.identifier = dirtyId
     dirty = tsce.ReferencesToDirtyArchive()
-    registry.componentAdd(composeArchive(engineId, engine), engineLocator, engine)
-    registry.archiveAdd(engineId, composeArchive(dirtyId, dirty), dirty)
+    registry.componentAdd(buildArchive(engineId, engine), engineLocator, engine)
+    registry.archiveAdd(engineId, buildArchive(dirtyId, dirty), dirty)
 
     rootId = findRootIdentifier(index)
     root = index.identifierResolve(rootId, tn.DocumentArchive)
     root.super.calculation_engine.identifier = engineId
-    registry.archiveReplace(
-        rootId, root, [*registry.strongReferencesOf(rootId), engineId]
+    registry.archiveSet(
+        rootId, root, [*registry.strongReferencesRead(rootId), engineId]
     )
     return engineId
 

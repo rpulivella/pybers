@@ -55,7 +55,7 @@ def composeDefinitionFault(declared: object) -> JsonFormDefinitionError:
     )
 
 
-def unwrapAlias(declared: object) -> object:
+def resolveAlias(declared: object) -> object:
     """Return what a `type` alias stands for, or the type itself."""
     while isinstance(declared, TypeAliasType):
         declared = declared.__value__
@@ -64,7 +64,7 @@ def unwrapAlias(declared: object) -> object:
 
 def listUnionMembers(declared: object) -> tuple[object, ...]:
     """Return a declared type's union members, each alias unwrapped, or the type."""
-    declared = unwrapAlias(declared)
+    declared = resolveAlias(declared)
     if typing.get_origin(declared) in (Union, types.UnionType):
         return tuple(
             member for each in typing.get_args(declared)
@@ -298,7 +298,7 @@ def decodeUnion(tree: Tree, members: tuple[object, ...], path: str) -> Any:
         for member in members:
             if isinstance(member, sentinel) and tree == repr(member):
                 return member
-    candidates = [member for member in members if checkTreeFits(tree, member)]
+    candidates = [member for member in members if isTreeReadable(tree, member)]
     if isinstance(tree, dict):
         candidates = selectDataclasses(tree, candidates)
     if len(candidates) == 1:
@@ -331,7 +331,7 @@ def formatMemberKind(member: object) -> str:
     return "a string"
 
 
-def checkTreeFits(tree: Tree, member: object) -> bool:
+def isTreeReadable(tree: Tree, member: object) -> bool:
     """Report whether a union member could be read from a tree of this JSON kind."""
     if isinstance(member, sentinel) or member is type(None):
         return False
@@ -392,5 +392,5 @@ __all__ = [
     "jsonFormReadOnly",
     "listFormFields",
     "listUnionMembers",
-    "unwrapAlias",
+    "resolveAlias",
 ]

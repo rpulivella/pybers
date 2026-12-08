@@ -22,17 +22,17 @@ from typing import TYPE_CHECKING
 from .._engine import (
     FormulaDependencies,
     TableOwner,
+    addFormulaCells,
     createCalculationEngine,
     findCalculationEngine,
     findCalculationEngineHeld,
     findOwnerEntry,
     listRegisteredCells,
     moveOwnerCoordinates,
+    moveOwnerCoordinatesByLines,
     readTableIdentities,
     readTableOwnerEntries,
     readTableOwnerIds,
-    registerFormulaCells,
-    remapOwnerCoordinates,
 )
 from .._generated import TSPMessages_pb2 as tsp
 from .._generated import TSTArchives_pb2 as tst
@@ -49,7 +49,7 @@ from ._edits import applyTableEdits
 from ._lines import buildGridMaps
 from ._merges import applyMerges, listSwallowedPositions
 from ._read import updateCellStorage
-from ._records import refuseUncreatableCell
+from ._records import validateCellCreatable
 from ._relocation import (
     findCellCopies,
     findCellMoves,
@@ -81,7 +81,7 @@ def applyHeaders(table: Table, model: tst.TableModelArchive) -> bool:
     return changed
 
 
-def collectFormulaDependencies(
+def listFormulaDependencies(
     table: Table,
     hostOwner: int,
     added: list[tuple[int, int]],
@@ -137,7 +137,7 @@ class TableSave:
         # A cell read from the file or copied keeps its record and all it holds.
         for cell in table.cells.values():
             if cell._origin is None and cell._copiedFrom is None:
-                refuseUncreatableCell(cell)
+                validateCellCreatable(cell)
         self.saved.append((table, reference))
 
         # Before the merges are compared, since a merge the edit only moved must
@@ -151,7 +151,7 @@ class TableSave:
                 index, self.registry, table, tableInfo,
                 reference.identifier, model, maps,
             )
-            remapOwnerCoordinates(
+            moveOwnerCoordinatesByLines(
                 entry.dependencies, maps.rows, maps.columns, table.name
             )
         moves = findCellMoves(table, maps)
@@ -184,7 +184,7 @@ class TableSave:
             # buckets, which the model has to declare as it points at them.
             index.archiveWrite(
                 modelIdentifier, model,
-                self.registry.referencesReconcile(modelIdentifier, model)
+                self.registry.referencesUpdate(modelIdentifier, model)
                 if reshaped else None,
             )
         # The engine's register of formula-bearing cells, which is a separate
@@ -196,11 +196,11 @@ class TableSave:
         if maps.changed:
             added = listModelFormulas(table)
             removed = registered + removed
-        registerFormulaCells(
+        addFormulaCells(
             index,
             self.registry,
             entry,
-            collectFormulaDependencies(
+            listFormulaDependencies(
                 table, entry.dependencies.internal_formula_owner_id,
                 added, self.ownerIds, self.extents,
             ),
@@ -212,7 +212,7 @@ class TableSave:
                 edits.written + sorted(moved) + recalculated
             )
 
-    def formulasMark(self, table: Table, identifier: int) -> None:
+    def formulasSet(self, table: Table, identifier: int) -> None:
         """Mark every formula of a table for recalculation, as a region change needs."""
         formulas = listModelFormulas(table)
         if formulas:

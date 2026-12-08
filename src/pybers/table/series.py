@@ -124,11 +124,11 @@ def findNumberedTextContinuation(seeds: Sequence[str]) -> SeriesContinuation | N
         return None
     prefix, width = parts[0][0], len(parts[0][1])
 
-    def continueText(offset: int) -> str:
+    def buildText(offset: int) -> str:
         number = numbers[0] + step * offset
         return f"{prefix}{number:0{width}d}" if number >= 0 else f"{prefix}{number}"
 
-    return continueText
+    return buildText
 
 
 def findTextContinuation(seeds: Sequence[str]) -> SeriesContinuation | None:

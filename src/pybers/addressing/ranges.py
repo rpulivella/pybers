@@ -39,7 +39,7 @@ from pybers.addressing.reference import (
     toColumnLetter,
     toColumnNumber,
 )
-from pybers.addressing.text import ReferenceError, composeReferenceText
+from pybers.addressing.text import ReferenceError, formatReferenceText
 from pybers.errors import composeRefusal
 
 rangeSeparator: str = ":"
@@ -117,7 +117,7 @@ def parseEndpoint(text: str, whole: str) -> RangeEndpoint:
     return endpoint
 
 
-def orderAxis(one: AxisBound, other: AxisBound) -> tuple[AxisBound, AxisBound]:
+def sortAxis(one: AxisBound, other: AxisBound) -> tuple[AxisBound, AxisBound]:
     """Return two bounds on one axis in ascending order, each keeping its marker.
 
     An unbounded axis passes through untouched, since there is nothing to order.
@@ -260,8 +260,8 @@ class CellRange:
         opposite ones as top-left and bottom-right. Locking travels with the coordinate
         it was written against, and both other constructors end here.
         """
-        low, high = orderAxis(*rows)
-        left, right = orderAxis(*cols)
+        low, high = sortAxis(*rows)
+        left, right = sortAxis(*cols)
         return cls(
             low[0],
             left[0],
@@ -397,7 +397,7 @@ class CellRange:
         """Return the written form, qualified by its table when it names one."""
         if self.table is None:
             return self.asReference()
-        return composeReferenceText(str(self.table), self.asReference())
+        return formatReferenceText(str(self.table), self.asReference())
 
 
 @dataclass(frozen=True, slots=True)

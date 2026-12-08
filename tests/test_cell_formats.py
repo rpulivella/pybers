@@ -37,7 +37,7 @@ from pybers import (
     CellFormatText,
     CellFormatUnknown,
 )
-from pybers._family import FamilyMember, checkFamily, listFamilyMembers
+from pybers._family import FamilyMember, listFamilyMembers, validateFamily
 
 percentPath = findDocumentPath("13-number-percent")
 
@@ -134,7 +134,7 @@ def testAFamilyHoldingAnotherAliasIsCheckedThroughIt() -> None:
     type ShapeFlat = Square
     type ShapeAny = ShapeFlat
     with pytest.raises(TypeError, match="disagree on .*Circle"):
-        checkFamily(Shape, ShapeAny, "shapeType")
+        validateFamily(Shape, ShapeAny, "shapeType")
 
 
 def testAScriptFindsEveryCellShownAsAPercentage() -> None:

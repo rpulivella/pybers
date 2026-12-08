@@ -17,7 +17,7 @@ from tools.workflow.lib import pull_request as pullRequest
 
 repositoryRoot: Path = Path(__file__).resolve().parent.parent
 
-def loadPrScript() -> ModuleType:
+def readPrScript() -> ModuleType:
     """Return the pull request tool, imported the way its own tests import it."""
     return importlib.import_module("tools.workflow.pr")
 
@@ -29,15 +29,15 @@ def buildRun(
     return {"id": runId, "name": name, "conclusion": conclusion, "created_at": created}
 
 
-def runRerunOf(
+def runRerunCommand(
     monkeypatch: pytest.MonkeyPatch, runs: list[dict[str, Any]], *extra: str,
     failure: Exception | None = None,
 ) -> tuple[int, list[int]]:
     """Re-run a pull request's runs with GitHub stood in for, returning the restarts."""
-    pr = loadPrScript()
+    pr = readPrScript()
     restarted: list[int] = []
 
-    def restartStandIn(token: str, runId: int) -> None:
+    def runStandIn(token: str, runId: int) -> None:
         if failure is not None:
             raise failure
         restarted.append(runId)
@@ -55,7 +55,7 @@ def runRerunOf(
         pr.github, "requestJson",
         lambda url, token, **options: {"workflow_runs": runs},
     )
-    monkeypatch.setattr(pr, "restartWorkflowRun", restartStandIn)
+    monkeypatch.setattr(pr, "runWorkflowRun", runStandIn)
     arguments = pr.buildParser().parse_args(["rerun", "167", *extra])
     return pr.runRerun(arguments), restarted
 
@@ -73,7 +73,7 @@ def testCanceledAndFailedRunsRestartAndPassingOnesDoNot(
         buildRun(2, "readiness", "failure", "2026-10-05T01:00:00Z"),
         buildRun(3, "merge-readiness", "success", "2026-10-05T01:00:00Z"),
     ]
-    code, restarted = runRerunOf(monkeypatch, runs)
+    code, restarted = runRerunCommand(monkeypatch, runs)
     assert code == 0
     assert restarted == [1, 2]
 
@@ -83,7 +83,7 @@ def testOnlyTheNewestRunOfAWorkflowCounts(monkeypatch: pytest.MonkeyPatch) -> No
         buildRun(2, "preflight", "success", "2026-10-05T02:00:00Z"),
         buildRun(1, "preflight", "cancelled", "2026-10-05T01:00:00Z"),
     ]
-    _, restarted = runRerunOf(monkeypatch, runs)
+    _, restarted = runRerunCommand(monkeypatch, runs)
     assert restarted == []
 
 
@@ -91,14 +91,14 @@ def testNothingToRerunSaysSoAndRestartsNothing(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     runs = [buildRun(1, "preflight", "success", "2026-10-05T01:00:00Z")]
-    code, restarted = runRerunOf(monkeypatch, runs)
+    code, restarted = runRerunCommand(monkeypatch, runs)
     assert (code, restarted) == (0, [])
     assert "Nothing to re-run" in readOutput(capsys)
 
 
 def testARunStillInProgressIsNotRestarted(monkeypatch: pytest.MonkeyPatch) -> None:
     runs = [buildRun(1, "preflight", None, "2026-10-05T01:00:00Z")]
-    _, restarted = runRerunOf(monkeypatch, runs)
+    _, restarted = runRerunCommand(monkeypatch, runs)
     assert restarted == []
 
 
@@ -106,7 +106,7 @@ def testAPreviewNamesTheRunsAndRestartsNone(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     runs = [buildRun(1, "preflight", "cancelled", "2026-10-05T01:00:00Z")]
-    code, restarted = runRerunOf(monkeypatch, runs, "--preview")
+    code, restarted = runRerunCommand(monkeypatch, runs, "--preview")
     assert (code, restarted) == (0, [])
     assert "would restart preflight" in readOutput(capsys)
 
@@ -114,8 +114,8 @@ def testAPreviewNamesTheRunsAndRestartsNone(
 def testARefusedRestartFailsNamingTheRunAndTheReason(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    pr = loadPrScript()
+    pr = readPrScript()
     refusal = pr.github.GitHubHttpError(403, "GitHub returned HTTP 403: not accessible")
     runs = [buildRun(1, "preflight", "cancelled", "2026-10-05T01:00:00Z")]
     with pytest.raises(RuntimeError, match="Could not restart preflight.*403"):
-        runRerunOf(monkeypatch, runs, failure=refusal)
+        runRerunCommand(monkeypatch, runs, failure=refusal)

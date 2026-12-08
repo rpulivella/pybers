@@ -28,7 +28,7 @@ def listRangePositions(table: Table, address: CellRangeLike) -> list[CellAddress
             if extent is None:
                 continue
             item = item.resolve(extent)
-        refuseRangeOutside(table, item)
+        validateRangeInside(table, item)
         items.append(item)
     return [
         position for item in items for position in item if table.isAddressable(position)
@@ -69,7 +69,7 @@ def findCellsMiss(table: Table, cells: CellAddress | CellRange) -> str | None:
     return None
 
 
-def refuseRangeOutside(table: Table, item: CellRange) -> None:
+def validateRangeInside(table: Table, item: CellRange) -> None:
     """Refuse a range with a corner outside a table's declared grid."""
     miss = findCellsMiss(table, item)
     if miss is not None:

@@ -193,7 +193,7 @@ def readGoldenConfirmations() -> set[str]:
     return confirmed
 
 
-def collectBranchFacts(
+def listBranchFacts(
     base: str, pullRequest: int, branch: str = "", headSha: str = "",
 ) -> BranchFacts:
     """Gather everything the checking half needs, from the branch it may not run.

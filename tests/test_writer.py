@@ -88,7 +88,7 @@ def readNumericRecords(path: Path) -> list[CellRecord]:
     return records
 
 
-def checkMessagesEquivalent(typeId: int, before: bytes, after: bytes) -> bool:
+def isMessageEquivalent(typeId: int, before: bytes, after: bytes) -> bool:
     """Report whether two message bodies of the same type carry the same fields.
 
     Identical bytes settle it without parsing anything, which is the case for every
@@ -151,7 +151,7 @@ def listArchiveDifferences(before: NumbersPackage, after: NumbersPackage) -> lis
             for index, (beforeMessage, afterMessage) in enumerate(
                 zip(beforeArchive.messages, afterArchive.messages, strict=True)
             ):
-                if not checkMessagesEquivalent(
+                if not isMessageEquivalent(
                     beforeMessage.typeId, beforeMessage.data, afterMessage.data
                 ):
                     differences.append(
@@ -271,13 +271,13 @@ def testAFailedSaveLeavesTheExistingFileIntact(
 
     document = pybers.open(working)
 
-    def failWritePackage(
+    def raiseWritePackage(
         package: NumbersPackage, path: Path, onProgress: object
     ) -> None:
         path.write_bytes(b"half a zip")
         raise OSError("the disk filled up half way through")
 
-    monkeypatch.setattr("pybers.document._write.writePackage", failWritePackage)
+    monkeypatch.setattr("pybers.document._write.writePackage", raiseWritePackage)
 
     with pytest.raises(OSError, match="disk filled up"):
         document.save()
@@ -608,7 +608,7 @@ def testEveryTableResolvesToACalculationEngineOwnerId(path: Path) -> None:
     for sheetReference in findRoot(index).sheets:
         sheet = index.resolve(sheetReference, tn.SheetArchive)
         for reference in sheet.drawable_infos:
-            if index.typeOf(reference) != tableInfoTypeId:
+            if index.referenceTypeFind(reference) != tableInfoTypeId:
                 continue
             assert reference.identifier in ownerIds, (
                 f"table archive {reference.identifier} has no owner id"
@@ -623,7 +623,7 @@ def readStoredMerges(path: Path) -> list[str]:
     for sheetReference in findRoot(index).sheets:
         sheet = index.resolve(sheetReference, tn.SheetArchive)
         for reference in sheet.drawable_infos:
-            if index.typeOf(reference) != tableInfoTypeId:
+            if index.referenceTypeFind(reference) != tableInfoTypeId:
                 continue
             model = index.resolve(
                 index.resolve(reference, tst.TableInfoArchive).tableModel,
@@ -643,7 +643,7 @@ def readRowColumns(path: Path, row: int = 0) -> list[int]:
     for sheetReference in findRoot(index).sheets:
         sheet = index.resolve(sheetReference, tn.SheetArchive)
         for reference in sheet.drawable_infos:
-            if index.typeOf(reference) != tableInfoTypeId:
+            if index.referenceTypeFind(reference) != tableInfoTypeId:
                 continue
             model = index.resolve(
                 index.resolve(reference, tst.TableInfoArchive).tableModel,
@@ -718,7 +718,7 @@ def testUnmergingEmptiesTheStoreAndKeepsIt(tmp_path: Path) -> None:
     for sheetReference in findRoot(index).sheets:
         sheet = index.resolve(sheetReference, tn.SheetArchive)
         for reference in sheet.drawable_infos:
-            if index.typeOf(reference) != tableInfoTypeId:
+            if index.referenceTypeFind(reference) != tableInfoTypeId:
                 continue
             model = index.resolve(
                 index.resolve(reference, tst.TableInfoArchive).tableModel,
@@ -793,7 +793,7 @@ def testTheMergeGoldensHoldTheirClaims() -> None:
 def testEditingAndSavingRepeatedlyKeepsWorking(tmp_path: Path) -> None:
     """A save rewrites the archives it read, so a second one has to see the first.
 
-    The package travels with the `Document` and `messageReplace` swaps the archive in
+    The package travels with the `Document` and `messageSet` swaps the archive in
     place, so a second save indexes the already-edited archives. Nothing else asserts
     that, and a stale index would write the second edit on top of the original bytes.
     """
@@ -830,7 +830,7 @@ def readFormatEntries(
     index = ArchiveIndex(readPackage(path))
     for reference in findRoot(index).sheets:
         for drawable in index.resolve(reference, tn.SheetArchive).drawable_infos:
-            if index.typeOf(drawable) != tableInfoTypeId:
+            if index.referenceTypeFind(drawable) != tableInfoTypeId:
                 continue
             info = index.resolve(drawable, tst.TableInfoArchive)
             model = index.resolve(info.tableModel, tst.TableModelArchive)
@@ -855,7 +855,7 @@ def findTile(path: Path, tableName: str) -> tst.Tile:
     for reference in findRoot(index).sheets:
         sheetArchive = index.resolve(reference, tn.SheetArchive)
         for drawable in sheetArchive.drawable_infos:
-            if index.typeOf(drawable) != tableInfoTypeId:
+            if index.referenceTypeFind(drawable) != tableInfoTypeId:
                 continue
             info = index.resolve(drawable, tst.TableInfoArchive)
             model = index.resolve(info.tableModel, tst.TableModelArchive)
@@ -961,7 +961,7 @@ def readStringEntries(
     for reference in findRoot(index).sheets:
         sheetArchive = index.resolve(reference, tn.SheetArchive)
         for drawable in sheetArchive.drawable_infos:
-            if index.typeOf(drawable) != tableInfoTypeId:
+            if index.referenceTypeFind(drawable) != tableInfoTypeId:
                 continue
             info = index.resolve(drawable, tst.TableInfoArchive)
             model = index.resolve(info.tableModel, tst.TableModelArchive)
@@ -972,7 +972,7 @@ def readStringEntries(
     raise AssertionError(f"{tableName!r} is not in {path.name}")
 
 
-def readRecordAt(
+def readCellRecord(
     path: Path, address: str, table: str | None = None
 ) -> CellRecord:
     """Return the raw cell record at an address, in the first table or a named one."""
@@ -982,7 +982,7 @@ def readRecordAt(
     index = ArchiveIndex(readPackage(path))
     for reference in findRoot(index).sheets:
         for drawable in index.resolve(reference, tn.SheetArchive).drawable_infos:
-            if index.typeOf(drawable) != tableInfoTypeId:
+            if index.referenceTypeFind(drawable) != tableInfoTypeId:
                 continue
             info = index.resolve(drawable, tst.TableInfoArchive)
             model = index.resolve(info.tableModel, tst.TableModelArchive)
@@ -1054,11 +1054,11 @@ def testATypeChangeMovesTheFormatIntoTheSlotItsKindUses(tmp_path: Path) -> None:
     findings-01-values.md.
     """
     working = copyDocument("11-value-types-noformats", tmp_path)
-    before = readRecordAt(working, "A1")
+    before = readCellRecord(working, "A1")
     document = pybers.open(working)
     document.sheets[0].tables[0].cell("A1").value = "now text"
     document.save()
-    after = readRecordAt(working, "A1")
+    after = readCellRecord(working, "A1")
 
     assert after.typeByte == 3, "the cell became text"
     assert after.raw[8] & 0x0F == 0x08, "byte 8's low nibble specifies a pooled key"
@@ -1075,11 +1075,11 @@ def testATypeChangeDropsTheControlTheOldValueWoreTypeChange(tmp_path: Path) -> N
     built for, so it does not survive that value being replaced.
     """
     working = copyDocument("11-value-types-noformats", tmp_path)
-    before = readRecordAt(working, "F1")
+    before = readCellRecord(working, "F1")
     document = pybers.open(working)
     document.sheets[0].tables[0].cell("F1").value = "now text"
     document.save()
-    after = readRecordAt(working, "F1")
+    after = readCellRecord(working, "F1")
 
     assert before.raw[9] & 0x04, "the measurement cell wears a control"
     assert not after.raw[9] & 0x04, "and the cell that became text does not"
@@ -1097,8 +1097,8 @@ def testARecordShapedFromASiblingDoesNotInheritItsControl(tmp_path: Path) -> Non
     document.sheets[0].tables[0].cell("J1").value = "into an empty cell"
     document.save()
 
-    assert not readRecordAt(working, "J1").raw[9] & 0x04, "no control was inherited"
-    assert readRecordAt(working, "I1").raw[9] & 0x04, "and the sibling kept its own"
+    assert not readCellRecord(working, "J1").raw[9] & 0x04, "no control was inherited"
+    assert readCellRecord(working, "I1").raw[9] & 0x04, "and the sibling kept its own"
 
 
 @pytest.mark.parametrize("address", ["B1", "A3", "E10"])
@@ -1157,7 +1157,7 @@ def testACreatedFormatEntryReachesTheFile(tmp_path: Path) -> None:
 
     entries = readFormatEntries(working, "Table 2")
     assert 260 in {kind for _, kind in entries}, "the text format reached the file"
-    named = countFormatClaims(readRecordAt(working, "B1", table="Table 2").raw)
+    named = countFormatClaims(readCellRecord(working, "B1", table="Table 2").raw)
     assert set(named) <= {key for key, _ in entries}, "no cell names a missing format"
 
 

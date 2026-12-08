@@ -35,10 +35,10 @@ from pybers._persistence.index import ArchiveIndex
 from pybers._persistence.types import archiveTypes, readArchiveTypeId
 from pybers.errors import WriteError
 from pybers.style._read import readStroke
-from pybers.style._write import composeStroke
+from pybers.style._write import buildStroke
 
 
-def walkStrokes(message: Message) -> Iterator[tsd.StrokeArchive]:
+def iterateStrokes(message: Message) -> Iterator[tsd.StrokeArchive]:
     """Yield every stroke a message holds, at any depth."""
     if isinstance(message, tsd.StrokeArchive):
         yield message
@@ -49,7 +49,7 @@ def walkStrokes(message: Message) -> Iterator[tsd.StrokeArchive]:
         values = value if field.is_repeated else [value]
         for each in values:
             if isinstance(each, Message):
-                yield from walkStrokes(each)
+                yield from iterateStrokes(each)
 
 
 @cache
@@ -60,7 +60,7 @@ def readDocumentStrokes(path: Path) -> tuple[tsd.StrokeArchive, ...]:
         stroke
         for identifier, archive in index.byIdentifier.items()
         if readArchiveTypeId(archive) in archiveTypes
-        for stroke in walkStrokes(
+        for stroke in iterateStrokes(
             index.identifierResolve(
                 identifier, archiveTypes[readArchiveTypeId(archive)]
             )
@@ -102,7 +102,7 @@ def testEverySolidDashedOrEmptyStrokeComposesBackToItsBytes() -> None:
             stroke = readStroke(stored)
             if not isinstance(stroke.pattern, StrokeSolid | StrokeDash | StrokeEmpty):
                 continue
-            assert composeStroke(stroke).SerializeToString(
+            assert buildStroke(stroke).SerializeToString(
                 deterministic=True
             ) == stored.SerializeToString(deterministic=True), path.name
             composed += 1
@@ -156,7 +156,7 @@ def testABrushIsCarriedAndNeverComposed() -> None:
     stroke = Stroke(width=Decimal(8), color=Color.black,
                     pattern=StrokeBrush(name="Pen", seed=7), cap=StrokeCap.ROUND)
     with pytest.raises(WriteError, match="brush stroke is read and carried"):
-        composeStroke(stroke)
+        buildStroke(stroke)
 
 
 @pytest.mark.parametrize(

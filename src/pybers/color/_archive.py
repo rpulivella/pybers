@@ -33,7 +33,7 @@ def readColor(archive: tsp.Color) -> Color:
             )
 
 
-def composeColor(color: Color) -> tsp.Color:
+def buildColor(color: Color) -> tsp.Color:
     """Return the archive a color is stored as, its alpha and headroom always stated."""
     match color.colorSpace:
         case ColorSpace.DEVICE_CMYK:
@@ -57,4 +57,4 @@ def composeColor(color: Color) -> tsp.Color:
             )
 
 
-__all__ = ["composeColor", "readColor"]
+__all__ = ["buildColor", "readColor"]

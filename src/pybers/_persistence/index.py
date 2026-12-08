@@ -124,7 +124,7 @@ class ArchiveIndex:
         """
         return self.identifierResolve(reference.identifier, expected)
 
-    def typeOf(self, reference: tsp.Reference) -> int:
+    def referenceTypeFind(self, reference: tsp.Reference) -> int:
         """Return a reference target's type without parsing it.
 
         Needed for the drawable list, which mixes tables with shapes, images and
@@ -142,7 +142,7 @@ class ArchiveIndex:
         gaining or losing one has to state.
         """
         self.archive(identifier)
-        self.byIdentifier[identifier] = self.owners[identifier].messageReplace(
+        self.byIdentifier[identifier] = self.owners[identifier].messageSet(
             identifier, 0, body.SerializeToString(), references
         )
         self.parsed[identifier] = body
@@ -171,13 +171,13 @@ def readUuidValue(message: tsp.UUID) -> int:
     return (message.upper << halfBits) | message.lower
 
 
-def assignUuid(message: tsp.UUID, value: int) -> None:
+def setUuid(message: tsp.UUID, value: int) -> None:
     """Set a UUID's two halves from a value."""
     message.lower = value & halfMask
     message.upper = value >> halfBits
 
 
-def assignUuidWords(message: tsp.CFUUIDArchive, value: int) -> None:
+def setUuidWords(message: tsp.CFUUIDArchive, value: int) -> None:
     """Set a UUID's four words from a value, the lowest word first."""
     message.uuid_w0 = value & wordMask
     message.uuid_w1 = value >> wordBits & wordMask
@@ -185,10 +185,10 @@ def assignUuidWords(message: tsp.CFUUIDArchive, value: int) -> None:
     message.uuid_w3 = value >> 3 * wordBits & wordMask
 
 
-def generateUuid() -> tsp.UUID:
+def buildUuid() -> tsp.UUID:
     """Return a random UUID in the two-halves form the file stores."""
     message = tsp.UUID()
-    assignUuid(message, uuid.uuid4().int)
+    setUuid(message, uuid.uuid4().int)
     return message
 
 
@@ -237,7 +237,7 @@ def readDataList(
 
 __all__ = [
     "ArchiveIndex",
-    "assignUuid",
+    "setUuid",
     "findRoot",
     "findRootIdentifier",
     "readDataList",

@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .._generated import TSTArchives_pb2 as tst
-from .._persistence.index import ArchiveIndex, assignUuid
+from .._persistence.index import ArchiveIndex, setUuid
 from ..addressing.reference import originOffset
 from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
 from ._read import readLineIdentities
@@ -40,7 +40,7 @@ class LineMap:
         """Return how many lines the edit added, less how many it removed."""
         return self.count - len(self.lines)
 
-    def storedSpanCut(self, begin: int, end: int) -> bool:
+    def isStoredSpanCut(self, begin: int, end: int) -> bool:
         """Report whether the edit removes a line of a span or adds one inside it.
 
         A line added before the span's first line moves the whole span, and one
@@ -136,7 +136,7 @@ def buildGridMaps(
     )
 
 
-def assignUids(uidMap: tst.ColumnRowUIDMapArchive, table: Table) -> None:
+def setUids(uidMap: tst.ColumnRowUIDMapArchive, table: Table) -> None:
     """Write a table's row and column identities, in the order Numbers keeps.
 
     The UIDs are sorted by value, upper half first, and each index list is the
@@ -153,7 +153,7 @@ def assignUids(uidMap: tst.ColumnRowUIDMapArchive, table: Table) -> None:
         del indexForUid[:]
         del uidForIndex[:]
         for position in ordered:
-            assignUuid(sortedField.add(), uids[position])
+            setUuid(sortedField.add(), uids[position])
         indexForUid.extend(ordered)
         rank = {position: slot for slot, position in enumerate(ordered)}
         uidForIndex.extend(rank[position] for position in range(len(uids)))
@@ -177,7 +177,7 @@ __all__ = [
     "GridMaps",
     "LineMap",
     "ModelLines",
-    "assignUids",
+    "setUids",
     "buildGridMaps",
     "findDisplacedLine",
     "listAddedLines",

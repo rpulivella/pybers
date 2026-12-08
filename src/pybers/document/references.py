@@ -116,7 +116,7 @@ class ReferenceLocation:
         return True
 
 
-def indexTablesByIdentity(document: Document) -> dict[str, Table]:
+def mapTablesByIdentity(document: Document) -> dict[str, Table]:
     """Return every table in a document, keyed by the identity a formula reaches it by.
 
     A table a script constructs has no identity until a document gives it one, and one
@@ -149,7 +149,7 @@ def resolveReferenceTarget(
 
 def iterateReferences(document: Document) -> Iterator[ReferenceLocation]:
     """Yield a location for every reference and every range in every formula."""
-    tables = indexTablesByIdentity(document)
+    tables = mapTablesByIdentity(document)
     for sheet, table, cell in document.cellsIterate():
         formula = cell.formula
         if formula is None:
@@ -167,6 +167,6 @@ def iterateReferences(document: Document) -> Iterator[ReferenceLocation]:
 __all__ = [
     "ReferenceLocation",
     "iterateReferences",
-    "indexTablesByIdentity",
+    "mapTablesByIdentity",
     "resolveReferenceTarget",
 ]

@@ -36,8 +36,8 @@ from pybers.style.strokes import Stroke
 from pybers.style.typography import (
     ParagraphStyle,
     ParagraphStyleApplied,
-    checkExplicitNone,
     findAppliedNamed,
+    validateExplicitNone,
 )
 from pybers.table.borders import (
     CellBorders,
@@ -45,18 +45,18 @@ from pybers.table.borders import (
     TableBorders,
 )
 from pybers.table.bordersdraw import findCellBordersByPosition, findComputedLine
-from pybers.table.bounds import findCellsMiss, refuseRangeOutside
+from pybers.table.bounds import findCellsMiss, validateRangeInside
 from pybers.table.cell import Cell
 from pybers.table.copy import copyCells
 from pybers.table.fill import CellValueFill, fillCells
-from pybers.table.headers import TableHeaders, checkHeadersFit
+from pybers.table.headers import TableHeaders, validateHeadersFit
 from pybers.table.merges import MergeRange
 from pybers.table.relocation import moveCells
 from pybers.table.rows import TableRows
 from pybers.table.structure import (
     buildGridEdit,
-    editGrid,
-    generateLineIdentities,
+    buildLineIdentities,
+    updateGrid,
 )
 from pybers.table.tablestyle import (
     TableBand,
@@ -84,7 +84,7 @@ if TYPE_CHECKING:
 ownerBaseMask: int = ~0xFF
 
 
-def generateOwnerIdentity() -> str:
+def buildOwnerIdentity() -> str:
     """Return a fresh table identity, spelled as a formula spells it, low word first.
 
     Built from the version 4 UUID's bytes in file order, which is how every table
@@ -145,9 +145,9 @@ class Table:
     def __post_init__(self) -> None:
         """Identify every line of a table that arrived without identities."""
         if not self._rowIdentities:
-            self._rowIdentities = generateLineIdentities(self.rowCount)
+            self._rowIdentities = buildLineIdentities(self.rowCount)
         if not self._columnIdentities:
-            self._columnIdentities = generateLineIdentities(self.colCount)
+            self._columnIdentities = buildLineIdentities(self.colCount)
 
     @override
     def __eq__(self, other: object) -> bool:
@@ -163,13 +163,15 @@ class Table:
             for each in fields(self) if each.compare
         ) and findCellBordersByPosition(self) == findCellBordersByPosition(other)
 
-    def _cellStyleInherited(self, address: CellAddress) -> CellStyle:
+    def _cellStyleInheritedFind(self, address: CellAddress) -> CellStyle:
         """Return the cell style a cell at `address` inherits from its section."""
         section = self._headers.sectionFind(address, self.rowCount)
         style: CellStyle = getattr(self._tableStyle, sectionFields[section].cellStyle)
         return style
 
-    def _paragraphStyleInherited(self, address: CellAddress) -> ParagraphStyleApplied:
+    def _paragraphStyleInheritedFind(
+        self, address: CellAddress
+    ) -> ParagraphStyleApplied:
         """Return the paragraph style a cell at `address` follows from its section."""
         section = self._headers.sectionFind(address, self.rowCount)
         applied: ParagraphStyleApplied = getattr(
@@ -201,7 +203,7 @@ class Table:
             if self.document is None or applied == getattr(before, name):
                 continue
             try:
-                checkExplicitNone(applied.variation)
+                validateExplicitNone(applied.variation)
                 findAppliedNamed(self.document.styles, applied)
             except WriteError as exc:
                 raise TableStyleError(str(exc)) from exc
@@ -231,7 +233,7 @@ class Table:
             held.headerColumns if headerColumns is None else headerColumns,
             held.footerRows if footerRows is None else footerRows,
         )
-        checkHeadersFit(self, headers)
+        validateHeadersFit(self, headers)
         self._headers = headers
         return headers
 
@@ -241,7 +243,7 @@ class Table:
         Every formula in the document follows, and a range growing past `row` moves
         only its far end. A merge the rows land inside grows.
         """
-        editGrid(self, buildGridEdit(self, row, count, rows=True, removing=False))
+        updateGrid(self, buildGridEdit(self, row, count, rows=True, removing=False))
 
     def rowRemove(self, row: int, count: int = 1) -> list[Cell]:
         """Delete rows starting at `row`, and return each cell left reading `#REF!`.
@@ -249,7 +251,9 @@ class Table:
         A range losing some of its rows shrinks, and one losing all of them breaks,
         as Numbers does. A merge losing its anchor's row is refused.
         """
-        return editGrid(self, buildGridEdit(self, row, count, rows=True, removing=True))
+        return updateGrid(
+            self, buildGridEdit(self, row, count, rows=True, removing=True)
+        )
 
     def columnAdd(self, column: int | str, count: int = 1) -> None:
         """Insert empty columns so the first is `column`, a number or `"C"`.
@@ -257,14 +261,14 @@ class Table:
         Every formula in the document follows, and a merge the columns land inside
         grows, exactly as `rowAdd` does sideways.
         """
-        editGrid(self, buildGridEdit(self, column, count, rows=False, removing=False))
+        updateGrid(self, buildGridEdit(self, column, count, rows=False, removing=False))
 
     def columnRemove(self, column: int | str, count: int = 1) -> list[Cell]:
         """Delete columns starting at `column`, returning each cell left `#REF!`.
 
         The sideways counterpart of `rowRemove`, with the same refusals.
         """
-        return editGrid(
+        return updateGrid(
             self, buildGridEdit(self, column, count, rows=False, removing=True)
         )
 
@@ -344,9 +348,9 @@ class Table:
 
     def select(self, selector: SelectorLike) -> tuple[SelectionMatch, ...]:
         """Return what a selector matches in this table, read as its cells: `B2:D9`."""
-        from pybers.selection.matching import selectWithin
+        from pybers.selection.matching import selectOwnerReferences
 
-        return selectWithin(self, selector)
+        return selectOwnerReferences(self, selector)
 
     @property
     def reference(self) -> TableReference:
@@ -363,15 +367,15 @@ class Table:
         is taken from the directory it is used in.
         """
         found = toCellReference(reference)
-        self._tableNamedCheck(found.table, found)
+        self._tableNamedValidate(found.table, found)
         return found.address
 
     def _rangeResolve(self, item: CellRange) -> CellRange:
         """Return a range as this table's own, refusing one selecting another table."""
-        self._tableNamedCheck(item.table, item)
+        self._tableNamedValidate(item.table, item)
         return replace(item, table=None)
 
-    def _tableNamedCheck(self, named: TableReference | None, found: object) -> None:
+    def _tableNamedValidate(self, named: TableReference | None, found: object) -> None:
         """Refuse a reference or a range selecting a table other than this one."""
         if named is None:
             return
@@ -439,7 +443,7 @@ class Table:
         where its own merge covers (`22-merge-2x2`). A merge imported from Excel keeps
         a style-only record at each, which a save preserves.
         """
-        extent = self._rangeSingle(address, "merge")
+        extent = self._boundedRangeResolve(address, "merge")
         # Numbers offers no merge of one cell, so none is written unconfirmed.
         if extent.start == extent.end:
             raise ReferenceError(composeRefusal(
@@ -478,7 +482,7 @@ class Table:
         self.mergeRanges.remove(merge)
         return merge
 
-    def _rangeSingle(self, address: CellRangeLike, action: str) -> CellRange:
+    def _boundedRangeResolve(self, address: CellRangeLike, action: str) -> CellRange:
         """Return the one bounded rectangle an address selects, inside this table.
 
         An unbounded range is refused rather than bounded by the table, because a block
@@ -496,7 +500,7 @@ class Table:
                 str(item), f"is open on an axis, and a {action} covers a fixed block "
                 "of cells", "Bound its rows and its columns", nothingWritten,
             ))
-        refuseRangeOutside(self, item)
+        validateRangeInside(self, item)
         return item
 
     def _bordersRead(self, address: CellAddress) -> CellBorders:

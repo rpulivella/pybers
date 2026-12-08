@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 
-def loadPrScript() -> ModuleType:
+def readPrScript() -> ModuleType:
     """Return the pull request tool, imported the way its own tests import it."""
     return importlib.import_module("tools.workflow.pr")
 
@@ -28,11 +28,11 @@ def buildPullRequest(state: str) -> dict[str, Any]:
     }
 
 
-def runCloseOf(
+def runCloseCommand(
     monkeypatch: pytest.MonkeyPatch, state: str, *extra: str, after: str = "closed"
 ) -> tuple[int, list[dict[str, Any]]]:
     """Close pull request 258 with GitHub stood in for, returning what was sent."""
-    pr = loadPrScript()
+    pr = readPrScript()
     sent: list[dict[str, Any]] = []
 
     def requestStandIn(url: str, token: str, **options: Any) -> dict[str, Any]:
@@ -55,7 +55,7 @@ def readOutput(capsys: pytest.CaptureFixture[str]) -> str:
 def testAnOpenPullRequestIsClosedWithoutMerging(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code, sent = runCloseOf(monkeypatch, "open")
+    code, sent = runCloseCommand(monkeypatch, "open")
     assert (code, sent) == (0, [{"state": "closed"}])
     assert "Closed PR #258 without merging" in readOutput(capsys)
 
@@ -63,7 +63,7 @@ def testAnOpenPullRequestIsClosedWithoutMerging(
 def testAClosedPullRequestIsANoOpThatSendsNothing(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code, sent = runCloseOf(monkeypatch, "closed")
+    code, sent = runCloseCommand(monkeypatch, "closed")
     assert (code, sent) == (0, [])
     assert "PR #258 is already closed" in readOutput(capsys)
 
@@ -71,7 +71,7 @@ def testAClosedPullRequestIsANoOpThatSendsNothing(
 def testAPreviewSendsNothing(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code, sent = runCloseOf(monkeypatch, "open", "--preview")
+    code, sent = runCloseCommand(monkeypatch, "open", "--preview")
     assert (code, sent) == (0, [])
     assert "would close PR #258 without merging" in readOutput(capsys)
 
@@ -79,7 +79,7 @@ def testAPreviewSendsNothing(
 def testAPullRequestStillOpenAfterTheCloseFailsLoudly(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code, _ = runCloseOf(monkeypatch, "open", after="open")
+    code, _ = runCloseCommand(monkeypatch, "open", after="open")
     assert code != 0
     stillOpen = "PR #258 is still open after the close reported success"
     assert stillOpen in readOutput(capsys)

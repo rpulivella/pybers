@@ -71,7 +71,7 @@ class Decimal128:
 
     value: Decimal
 
-    def finiteParts(self) -> tuple[int, tuple[int, ...], int]:
+    def finitePartsSplit(self) -> tuple[int, tuple[int, ...], int]:
         """Return sign, digits and exponent, the exponent known to be a number.
 
         `Decimal.as_tuple()` types its exponent as `int` or one of the three
@@ -89,7 +89,7 @@ class Decimal128:
 
     def __post_init__(self) -> None:
         """Refuse anything decimal128 cannot hold, stating which limit was passed."""
-        _, digits, exponent = self.finiteParts()
+        _, digits, exponent = self.finitePartsSplit()
         if len(digits) > maximumSignificantDigits:
             raise Decimal128Error(composeRefusal(
                 str(self.value), f"carries {len(digits)} significant digits, and "
@@ -153,7 +153,7 @@ class Decimal128:
         Emits only the common layout. The other exists to express coefficients past
         the maximum this format may hold, so a canonical encoder never reaches for it.
         """
-        sign, digits, exponent = self.finiteParts()
+        sign, digits, exponent = self.finitePartsSplit()
         coefficient = 0
         for digit in digits:
             coefficient = coefficient * 10 + digit

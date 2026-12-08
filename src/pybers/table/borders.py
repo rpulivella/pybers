@@ -220,7 +220,7 @@ class TableBorders:
             return None
         return max(held, key=lambda edge: edge.order).stroke
 
-    def edgesDraw(
+    def edgesSet(
         self, rowIdentities: Sequence[int], columnIdentities: Sequence[int],
         sides: Iterable[tuple[int, int, CellBorderSide]], stroke: Stroke | None,
     ) -> bool:
@@ -306,7 +306,7 @@ class TableBorders:
         """Return a side's key, from its line's identity on the edited axis."""
         return (line, other, side) if rows else (other, line, side)
 
-    def facingPairsLift(
+    def facingPairsRemove(
         self, rowIdentities: Sequence[int], columnIdentities: Sequence[int],
         moves: Sequence[tuple[CellAddress, CellAddress]],
     ) -> list[tuple[BorderEdgeKey, BorderEdge]]:
@@ -319,7 +319,7 @@ class TableBorders:
         moving = {source for source, _ in moves}
         rows, columns = len(rowIdentities), len(columnIdentities)
 
-        def keyFind(
+        def findEdgeKey(
             row: int, column: int, side: CellBorderSide
         ) -> BorderEdgeKey | None:
             if not (1 <= row <= rows and 1 <= column <= columns):
@@ -336,16 +336,16 @@ class TableBorders:
                     rowIdentities[source.row - 1], columnIdentities[source.col - 1],
                     side,
                 ))
-                held = keyFind(row, column, facing)
+                held = findEdgeKey(row, column, facing)
                 if own is None or held is None or self.edges.get(held) != own:
                     continue
                 del self.edges[held]
-                landed = keyFind(target.row + down, target.col + across, facing)
+                landed = findEdgeKey(target.row + down, target.col + across, facing)
                 if landed is not None:
                     lifted.append((landed, own))
         return lifted
 
-    def cellsCarry(
+    def cellBordersMove(
         self, carries: Sequence[tuple[tuple[int, int], tuple[int, int]]], keep: bool
     ) -> None:
         """Carry each cell's four sides to another, by row and column identity.

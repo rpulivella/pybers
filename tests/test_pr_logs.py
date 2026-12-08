@@ -24,7 +24,7 @@ setupLog: str = (
 )
 
 
-def loadPrScript() -> ModuleType:
+def readPrScript() -> ModuleType:
     """Return the pull request tool, imported the way its own tests import it."""
     return importlib.import_module("tools.workflow.pr")
 
@@ -40,13 +40,13 @@ def buildApiStandIn(
     return requestStandIn
 
 
-def runLogsOf(
+def runLogsCommand(
     monkeypatch: pytest.MonkeyPatch,
     runs: list[dict[str, Any]],
     jobs: list[dict[str, Any]],
 ) -> tuple[int, list[int]]:
     """Print a pull request's failed job logs with GitHub stood in for."""
-    pr = loadPrScript()
+    pr = readPrScript()
     fetched: list[int] = []
 
     def readLogStandIn(token: str, jobId: int) -> str:
@@ -91,7 +91,7 @@ def testFailedJobPrintsItsFailedStepAndError(
 ) -> None:
     runs = [{"id": 7, "name": "readiness", "conclusion": "failure",
              "created_at": "2026-10-09T18:00:00Z"}]
-    code, fetched = runLogsOf(
+    code, fetched = runLogsCommand(
         monkeypatch, runs, [buildJob(70, "failure", "Run actions/setup-python@v6")]
     )
     output = readOutput(capsys)
@@ -108,14 +108,14 @@ def testPassingRunsFetchNoLogAndReportNothingFailed(
 ) -> None:
     runs = [{"id": 7, "name": "readiness", "conclusion": "success",
              "created_at": "2026-10-09T18:00:00Z"}]
-    code, fetched = runLogsOf(monkeypatch, runs, [])
+    code, fetched = runLogsCommand(monkeypatch, runs, [])
 
     assert (code, fetched) == (1, [])
     assert "No failed job" in readOutput(capsys)
 
 
 def testErrorExcerptsMergeWhenTheirContextOverlaps() -> None:
-    pr = loadPrScript()
+    pr = readPrScript()
     lines = [
         "a", "b", "##[error]one", "c", "##[error]two", "d", "e", "f", "##[error]three"
     ]
@@ -127,16 +127,16 @@ def testErrorExcerptsMergeWhenTheirContextOverlaps() -> None:
 
 
 def testLogWithNoErrorLineFallsBackToItsEnd() -> None:
-    pr = loadPrScript()
+    pr = readPrScript()
 
     assert pr.findErrorExcerpts(["a", "b", "c"], 2) == [["b", "c"]]
     assert pr.findErrorExcerpts([], 2) == []
 
 
 def testRunnerTimestampIsDroppedAndOtherTextKept() -> None:
-    pr = loadPrScript()
+    pr = readPrScript()
 
-    assert pr.dropLogTimestamp("2026-10-09T18:00:01.0000000Z Post job cleanup.") == (
+    assert pr.removeLogTimestamp("2026-10-09T18:00:01.0000000Z Post job cleanup.") == (
         "Post job cleanup."
     )
-    assert pr.dropLogTimestamp("  File line 3") == "  File line 3"
+    assert pr.removeLogTimestamp("  File line 3") == "  File line 3"

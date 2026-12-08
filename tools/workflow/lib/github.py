@@ -193,7 +193,7 @@ def readBodyFile(path: Path) -> github_body.PostedBody | None:
         return None
 
 
-def reportTidying(posted: github_body.PostedBody) -> None:
+def showTidying(posted: github_body.PostedBody) -> None:
     """Say how many lines formatting changed, so it is never a silent rewrite."""
     if posted.tidied:
         console.print(
@@ -211,7 +211,7 @@ def writeBodyForEditing(body: str) -> bool:
     if not isFormatterPresent():
         return False
     try:
-        sys.stdout.write(github_body.convertBodyForEditing(body))
+        sys.stdout.write(github_body.formatBodyForEditing(body))
     except github_body.BodyRenderingError as exc:
         console.print(f"[red]{escape(str(exc))}[/]")
         return False
@@ -496,7 +496,7 @@ def readOpenBlockers(token: str, number: int) -> list[int]:
     return [int(issue["number"]) for issue in issues if issue.get("state") == "open"]
 
 
-def addBlockedBy(token: str, number: int, blockerNumber: int) -> None:
+def addBlocker(token: str, number: int, blockerNumber: int) -> None:
     """Record that `number` cannot proceed until `blockerNumber` is done."""
     url = (
         f"{restRoot}/repos/{repositoryOwner}/{repositoryName}"
@@ -511,7 +511,7 @@ def addBlockedBy(token: str, number: int, blockerNumber: int) -> None:
     )
 
 
-def removeBlockedBy(token: str, number: int, blockerNumber: int) -> None:
+def removeBlocker(token: str, number: int, blockerNumber: int) -> None:
     """Drop a blocker that no longer applies."""
     blockerId = readIssueDatabaseId(token, blockerNumber)
     url = (
@@ -543,7 +543,7 @@ def createTicket(token: str, label: str, title: str, body: str) -> TicketSummary
     )
 
 
-def placeOnBoard(token: str, coordinates: BoardCoordinates, issueNodeId: str) -> str:
+def setOnBoard(token: str, coordinates: BoardCoordinates, issueNodeId: str) -> str:
     """Add an issue to the Project board and return its item identifier.
 
     The identifier comes from this mutation's own response rather than from a
@@ -663,7 +663,7 @@ def readIssueNodeId(token: str, number: int) -> str:
     return str(issue["id"])
 
 
-def editTicket(
+def updateTicket(
     token: str,
     number: int,
     title: str | None,
@@ -734,7 +734,7 @@ def moveTicketStatus(token: str, number: int, status: str) -> None:
     setBoardStatus(token, coordinates, itemId, status)
 
 
-def assignTicket(token: str, number: int, assignee: str) -> None:
+def setTicket(token: str, number: int, assignee: str) -> None:
     """Assign an issue. Assignment marks the moment work actually begins."""
     url = (
         f"{restRoot}/repos/{repositoryOwner}/{repositoryName}/issues/{number}"
@@ -743,7 +743,7 @@ def assignTicket(token: str, number: int, assignee: str) -> None:
     requestJson(url, token, method="POST", payload={"assignees": [assignee]})
 
 
-def summarizeComment(raw: dict[str, Any]) -> CommentSummary:
+def readCommentSummary(raw: dict[str, Any]) -> CommentSummary:
     """Narrow GitHub's comment payload to the fields a caller actually uses."""
     return CommentSummary(
         id=raw["id"],
@@ -760,7 +760,7 @@ def readComments(token: str, number: int) -> list[CommentSummary]:
         f"{restRoot}/repos/{repositoryOwner}/{repositoryName}"
         f"/issues/{number}/comments?per_page=100"
     )
-    return [summarizeComment(raw) for raw in requestJson(url, token)]
+    return [readCommentSummary(raw) for raw in requestJson(url, token)]
 
 
 def readComment(token: str, commentId: int) -> CommentSummary:
@@ -774,7 +774,7 @@ def readComment(token: str, commentId: int) -> CommentSummary:
         f"{restRoot}/repos/{repositoryOwner}/{repositoryName}"
         f"/issues/comments/{commentId}"
     )
-    return summarizeComment(requestJson(url, token))
+    return readCommentSummary(requestJson(url, token))
 
 
 def postComment(token: str, number: int, body: str) -> CommentSummary:
@@ -783,7 +783,7 @@ def postComment(token: str, number: int, body: str) -> CommentSummary:
         f"{restRoot}/repos/{repositoryOwner}/{repositoryName}"
         f"/issues/{number}/comments"
     )
-    return summarizeComment(
+    return readCommentSummary(
         requestJson(url, token, method="POST", payload={"body": body})
     )
 
@@ -798,12 +798,12 @@ def updateComment(token: str, commentId: int, body: str) -> CommentSummary:
         f"{restRoot}/repos/{repositoryOwner}/{repositoryName}"
         f"/issues/comments/{commentId}"
     )
-    return summarizeComment(
+    return readCommentSummary(
         requestJson(url, token, method="PATCH", payload={"body": body})
     )
 
 
-def deleteComment(token: str, commentId: int) -> None:
+def removeComment(token: str, commentId: int) -> None:
     """Remove one comment. GitHub keeps no copy, so the caller warns before calling."""
     url = (
         f"{restRoot}/repos/{repositoryOwner}/{repositoryName}"

@@ -138,7 +138,7 @@ def testTheCreatedTileFollowsTheRegistryRules(tmp_path: Path) -> None:
             for reference in component.external_references
             if not reference.is_weak
         }
-        assert registry.strongReferencesDerive(identifier) == stored
+        assert registry.strongReferencesList(identifier) == stored
     unplaced = [
         archive.identifier
         for iwaFile in registry.package.iwaFiles

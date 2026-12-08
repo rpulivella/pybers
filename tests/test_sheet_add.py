@@ -199,7 +199,7 @@ def testAnAddedSheetFollowsTheRegistryRules(tmp_path: Path) -> None:
             for reference in component.external_references
             if not reference.is_weak
         }
-        assert registry.strongReferencesDerive(identifier) == stored
+        assert registry.strongReferencesList(identifier) == stored
 
 
 # ── AC 4: everything already there is untouched ──────────────────────────────

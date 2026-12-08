@@ -21,9 +21,9 @@ from pybers._generated import TSDArchives_pb2 as tsd
 from pybers._generated import TSPMessages_pb2 as tsp
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence.index import ArchiveIndex
-from pybers._persistence.metadata import PackageRegistry, composeArchive
+from pybers._persistence.metadata import PackageRegistry, buildArchive
 from pybers.style._read import readStroke
-from pybers.style._write import composeStroke
+from pybers.style._write import buildStroke
 from pybers.table.borders import (
     BorderEdge,
     CellBorderSide,
@@ -95,7 +95,7 @@ def readTableBorders(
     return borders
 
 
-def composeWantedEdges(table: Table) -> dict[str, StoredEdges]:
+def buildWantedEdges(table: Table) -> dict[str, StoredEdges]:
     """Return what each layer list should hold, by line and position from zero."""
     rows = {identity: at for at, identity in enumerate(table._rowIdentities)}
     columns = {identity: at for at, identity in enumerate(table._columnIdentities)}
@@ -106,7 +106,7 @@ def composeWantedEdges(table: Table) -> dict[str, StoredEdges]:
         if row is None or column is None:
             continue
         byRow = side in (CellBorderSide.TOP, CellBorderSide.BOTTOM)
-        stored = edge.stored if edge.stored is not None else composeStroke(
+        stored = edge.stored if edge.stored is not None else buildStroke(
             edge.stroke
         ).SerializeToString(deterministic=True)
         key = (row, column) if byRow else (column, row)
@@ -145,13 +145,13 @@ def createStrokeSidecar(
     in the model's own member.
     """
     sidecar = tst.StrokeSidecarArchive(max_order=borderOrderInitial)
-    identifier = registry.identifierAllocate()
+    identifier = registry.identifierBuild()
     registry.archiveAdd(
-        registry.componentRequire(modelId), composeArchive(identifier, sidecar),
+        registry.component(modelId), buildArchive(identifier, sidecar),
         sidecar,
     )
     model.stroke_sidecar.identifier = identifier
-    index.archiveWrite(modelId, model, registry.referencesReconcile(modelId, model))
+    index.archiveWrite(modelId, model, registry.referencesUpdate(modelId, model))
 
 
 def writeTableBorders(
@@ -169,7 +169,7 @@ def writeTableBorders(
         createStrokeSidecar(index, registry, modelId, model)
     sidecarId = model.stroke_sidecar.identifier
     sidecar = index.resolve(model.stroke_sidecar, tst.StrokeSidecarArchive)
-    wanted = composeWantedEdges(table)
+    wanted = buildWantedEdges(table)
     sized = (sidecar.row_count, sidecar.column_count) == (
         table.rowCount, table.colCount
     )
@@ -178,7 +178,7 @@ def writeTableBorders(
         for _, name in sideLists
     ):
         return
-    componentId = registry.componentRequire(sidecarId)
+    componentId = registry.component(sidecarId)
     spent: list[int] = []
     for _, name in sideLists:
         references = listLayerReferences(sidecar, name)
@@ -201,9 +201,9 @@ def writeTableBorders(
                 identifier = held[at]
                 index.archiveWrite(identifier, layer)
             else:
-                identifier = registry.identifierAllocate()
+                identifier = registry.identifierBuild()
                 registry.archiveAdd(
-                    componentId, composeArchive(identifier, layer), layer
+                    componentId, buildArchive(identifier, layer), layer
                 )
             placed.append(identifier)
         spent.extend(held[len(lines):])

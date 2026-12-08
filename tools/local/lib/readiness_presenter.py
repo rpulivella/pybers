@@ -115,7 +115,7 @@ def renderAnnotations(results: list[CheckResult]) -> list[str]:
     return commands
 
 
-def reportResults(console: Console, results: list[CheckResult], verdict: str) -> None:
+def showResults(console: Console, results: list[CheckResult], verdict: str) -> None:
     """Print the same checks to a terminal, for a run made by hand."""
     for result in results:
         color = consoleColors.get(result.status, "dim")

@@ -27,9 +27,9 @@ from tools.workflow.lib.standards import (
     Finding,
     checkExtensions,
     checkFile,
-    collectFiles,
     console,
-    report,
+    listFiles,
+    showFindings,
 )
 
 
@@ -51,15 +51,15 @@ def main() -> int:
     if arguments.text is not None:
         pseudo = Path(f"<text>{arguments.ext}")
         checkFile(pseudo, findings, text=arguments.text)
-        return report(findings, [pseudo], warnings)
+        return showFindings(findings, [pseudo], warnings)
 
-    files = collectFiles(arguments, warnings)
+    files = listFiles(arguments, warnings)
     if not files:
         console.print("[green]PASS[/], nothing in scope to check.")
         return 0
     for path in files:
         checkFile(path, findings)
-    return report(findings, files, warnings)
+    return showFindings(findings, files, warnings)
 
 
 if __name__ == "__main__":

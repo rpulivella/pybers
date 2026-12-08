@@ -20,7 +20,7 @@ from pybers.document.locale import findLocaleSymbols
 from pybers.document.sheets import Document
 
 
-def checkLocaleChanged(document: Document, root: tn.DocumentArchive) -> bool:
+def isLocaleChanged(document: Document, root: tn.DocumentArchive) -> bool:
     """Report whether the model's region differs from the one the archive holds."""
     wanted = document.localeIdentifier
     return wanted is not None and wanted != root.super.super.locale_identifier
@@ -45,16 +45,16 @@ def writeLocale(document: Document, index: ArchiveIndex) -> bool:
     """Write the model's region into the document archive, reporting whether it did."""
     rootIdentifier = findRootIdentifier(index)
     root = index.identifierResolve(rootIdentifier, tn.DocumentArchive)
-    if not checkLocaleChanged(document, root):
+    if not isLocaleChanged(document, root):
         return False
     identifier = document.localeIdentifier
     assert identifier is not None
-    composeLocale(root, identifier)
+    setRootLocale(root, identifier)
     index.archiveWrite(rootIdentifier, root)
     return True
 
 
-def composeLocale(root: tn.DocumentArchive, identifier: str) -> None:
+def setRootLocale(root: tn.DocumentArchive, identifier: str) -> None:
     """Write a region into a document root as a person choosing it in Numbers does.
 
     The one place a region's fields are decided, for a change and a creation alike.
@@ -66,4 +66,4 @@ def composeLocale(root: tn.DocumentArchive, identifier: str) -> None:
     root.super.document_language = identifier.partition("_")[0]
 
 
-__all__ = ["buildFormattingSymbols", "composeLocale", "writeLocale"]
+__all__ = ["buildFormattingSymbols", "setRootLocale", "writeLocale"]

@@ -26,7 +26,7 @@ def testAChangedMessageBodyIsListedWithItsMemberIdentifierAndType() -> None:
     before, after = readDocument(), readDocument()
     iwaFile = next(f for f in after.iwaFiles if f.name == "Index/Document.iwa")
     archive = iwaFile.archives[0]
-    iwaFile.messageReplace(archive.identifier, 0, b"")
+    iwaFile.messageSet(archive.identifier, 0, b"")
 
     assert listPackageDifferences(before, after) == [
         PackageDifference(

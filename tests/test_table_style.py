@@ -36,7 +36,7 @@ dashed = Stroke(
 )
 
 
-def readTableStyleOf(stem: str, table: str) -> TableStyle:
+def readTableLines(stem: str, table: str) -> TableStyle:
     """Return the lines one table of a test document draws."""
     return pybers.open(findDocumentPath(stem)).table(table).tableStyle
 
@@ -49,7 +49,7 @@ def readTableStyleOf(stem: str, table: str) -> TableStyle:
     ("Footer rows vertical", "footerRowsVerticalGridlines"),
 ])
 def testEachGridlineButtonHidesItsOneLine(table: str, field: str) -> None:
-    measured = readTableStyleOf("100b-lines", table)
+    measured = readTableLines("100b-lines", table)
     # Numbers shows a table's title once a second table joins its sheet.
     assert measured == replace(
         blankTableStyle, tableTitle=True,
@@ -58,19 +58,19 @@ def testEachGridlineButtonHidesItsOneLine(table: str, field: str) -> None:
 
 
 def testAnOutlineStyleReadsAsTheOutlineStroke() -> None:
-    assert readTableStyleOf("100b-lines", "Outline dashed").tableOutline == (
+    assert readTableLines("100b-lines", "Outline dashed").tableOutline == (
         TableLine(True, dashed)
     )
 
 
 def testOutlineNoneHidesTheOutlineAndKeepsItsStroke() -> None:
-    outline = readTableStyleOf("101b-outline", "Outline then None").tableOutline
+    outline = readTableLines("101b-outline", "Outline then None").tableOutline
     assert not outline.visible
     assert isinstance(outline.stroke, Stroke) and outline.stroke.width == 2
 
 
 def testOutlineTableTitleReadsFromTheTable() -> None:
-    assert readTableStyleOf("100b-lines", "Outline title").tableOutlineTitle
+    assert readTableLines("100b-lines", "Outline title").tableOutlineTitle
 
 
 @pytest.mark.parametrize(("table", "change"), [
@@ -91,7 +91,7 @@ def testALineSetWritesTheVariationNumbersWrote(
         findDocumentPath("100b-lines"), table
     )
     assert pybers.open(target).table(table).tableStyle == (
-        readTableStyleOf("100b-lines", table)
+        readTableLines("100b-lines", table)
     )
 
 
@@ -142,7 +142,7 @@ def testALinePybersCannotHoldIsRefused(
 
 
 def testTheTextFormReadsBackWhatItPrints() -> None:
-    measured = readTableStyleOf("101b-outline", "Outline then None")
+    measured = readTableLines("101b-outline", "Outline then None")
     text = "; ".join(formatTableStyle(measured))
     assert parseTableStyle(text, blankTableStyle) == measured
 

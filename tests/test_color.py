@@ -17,7 +17,7 @@ from conftest import allDocuments, findDocumentPath, readSharedPackage
 from pybers import Color, ColorError, ColorSpace
 from pybers._generated import TSPMessages_pb2 as tsp
 from pybers._persistence.types import ArchiveTypeError, parseArchive
-from pybers.color._archive import composeColor, readColor
+from pybers.color._archive import buildColor, readColor
 
 orange: tuple[float, float, float] = (1, 0.5, 0)
 
@@ -74,7 +74,7 @@ def testAComponentIsHeldAsItsFloat32() -> None:
 
     assert color.components[0] == Decimal("0.1")
     assert float(color.components[0]) != tsp.Color(model=tsp.Color.rgb, r=0.1).r
-    assert composeColor(color).r == tsp.Color(model=tsp.Color.rgb, r=0.1).r
+    assert buildColor(color).r == tsp.Color(model=tsp.Color.rgb, r=0.1).r
 
 
 @pytest.mark.parametrize("number", [0.1, Decimal("0.1"), Decimal("0.10000000001")])
@@ -140,7 +140,7 @@ def testAHeadroomAtOrBelowZeroIsRefused(headroom: float) -> None:
 def testEveryColorInADocumentReadsAndWritesBackIdentically(path: Path) -> None:
     for stored in listDocumentColors(path):
         archive = tsp.Color.FromString(stored)
-        written = composeColor(readColor(archive)).SerializeToString(deterministic=True)
+        written = buildColor(readColor(archive)).SerializeToString(deterministic=True)
         assert written == stored, str(archive)
 
 
@@ -151,11 +151,11 @@ def testEveryColorInADocumentReadsAndWritesBackIdentically(path: Path) -> None:
               rgbspace=tsp.Color.p3, headroom=2),
 ], ids=["cmyk", "white", "p3-headroom"])
 def testAColorOfEachModelSurvivesARoundTrip(archive: tsp.Color) -> None:
-    assert composeColor(readColor(archive)) == archive
+    assert buildColor(readColor(archive)) == archive
 
 
 def testComposingAColorAlwaysStatesItsAlpha() -> None:
-    composed = composeColor(Color.white)
+    composed = buildColor(Color.white)
 
     assert composed.HasField("a") and composed.HasField("headroom")
 
@@ -182,7 +182,7 @@ def testAGrayIsStoredAsThreeEqualSrgbComponents() -> None:
     color = Color.gray(0.5, 0.25)
 
     assert color == Color(ColorSpace.SRGB, (0.5, 0.5, 0.5), 0.25)
-    assert composeColor(color) == tsp.Color(
+    assert buildColor(color) == tsp.Color(
         model=tsp.Color.rgb, r=0.5, g=0.5, b=0.5, a=0.25,
         rgbspace=tsp.Color.srgb, headroom=1,
     )
@@ -236,8 +236,8 @@ def testAComponentReadsBackToTheSameFloat32WhateverItsDigits() -> None:
     stored = tsp.Color(model=tsp.Color.white, w=0.123456789).w
     color = Color(ColorSpace.DEVICE_GRAY, (stored,), 1)
 
-    assert readColor(composeColor(color)) == color
-    assert composeColor(color).w == stored
+    assert readColor(buildColor(color)) == color
+    assert buildColor(color).w == stored
 
 
 @pytest.mark.parametrize(("text", "named"), [
@@ -326,7 +326,7 @@ def testACmykColorStillReadsPrintsAndSurvives() -> None:
     assert color.colorSpace is ColorSpace.DEVICE_CMYK
     assert str(color) == "device-cmyk(0 0 0 1 / 1)"
     assert pybers.parseJsonForm(pybers.formatJsonForm(color)) == color
-    assert readColor(composeColor(color)) == color
+    assert readColor(buildColor(color)) == color
 
 
 # ── AC 6: the JSON form carries the fields ──────────────────────────────────
@@ -433,7 +433,7 @@ def testATokenNamesAnOpaqueColorAsNumbersStoresIt(
 
 
 def testABlackTokenIsWhatTheGrayScaleSliderStores() -> None:
-    assert composeColor(Color.black) in readSliderColors()
+    assert buildColor(Color.black) in readSliderColors()
 
 
 @pytest.mark.parametrize("name", ["red", "gray", "transparent", "currentcolor"])

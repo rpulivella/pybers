@@ -286,18 +286,18 @@ class SelectorParser:
         where = self.index if index is None else index
         return SelectorError(composeTextRefusal(self.text, where, cause, fix))
 
-    def skipSpaces(self) -> None:
+    def spacesSkip(self) -> None:
         while self.index < self.end and self.text[self.index] == " ":
             self.index += 1
 
-    def startsWith(self, token: str) -> bool:
+    def matchesToken(self, token: str) -> bool:
         return self.text.startswith(token, self.index) and (
             self.index + len(token) <= self.end
         )
 
-    def findPseudoName(self) -> str | None:
+    def pseudoNameFind(self) -> str | None:
         """Return the condition name after a single colon here, or None."""
-        if not self.startsWith(":") or self.startsWith(referenceSeparator):
+        if not self.matchesToken(":") or self.matchesToken(referenceSeparator):
             return None
         found = pseudoName.match(self.text, self.index + 1, self.end)
         if found is None or found.group() not in {
@@ -308,12 +308,12 @@ class SelectorParser:
 
     def groupParse(self) -> SelectorGroup:
         """Return the group between this parser's start and end."""
-        self.skipSpaces()
+        self.spacesSkip()
         if self.index >= self.end:
             raise self.fault("is an empty group", "Remove the extra comma")
-        if self.scheme is documentScheme and self.startsWith(atMarker):
+        if self.scheme is documentScheme and self.matchesToken(atMarker):
             return self.atRuleGroupParse()
-        fromRight = self.startsWith(referenceSeparator)
+        fromRight = self.matchesToken(referenceSeparator)
         if fromRight:
             self.index += len(referenceSeparator)
         components: list[SelectorComponent] = []
@@ -328,7 +328,7 @@ class SelectorParser:
                 )
             component = self.componentParse()
             components.append(component)
-            if self.startsWith(referenceSeparator):
+            if self.matchesToken(referenceSeparator):
                 self.index += len(referenceSeparator)
                 continue
             break
@@ -361,10 +361,10 @@ class SelectorParser:
         )
         self.scheme = fontScheme if atRule == fontAtRule else namedStyleScheme
         components: tuple[SelectorComponent, ...] = ()
-        if self.startsWith(referenceSeparator):
+        if self.matchesToken(referenceSeparator):
             self.index += len(referenceSeparator)
             components = (self.componentParse(),)
-            if self.startsWith(referenceSeparator):
+            if self.matchesToken(referenceSeparator):
                 raise self.fault(
                     "begins a second name, and an at-rule selects by one",
                     "Write a `::` inside a name as `\\:\\:`",
@@ -388,10 +388,10 @@ class SelectorParser:
                 written += self.text[self.index:self.index + 2]
                 self.index += 2
                 continue
-            if self.startsWith(referenceSeparator) or character == "[":
+            if self.matchesToken(referenceSeparator) or character == "[":
                 break
-            name = self.findPseudoName()
-            if name == pseudoNegation and not self.negatesConditions():
+            name = self.pseudoNameFind()
+            if name == pseudoNegation and not self.isNegatingConditions():
                 exclusions += self.exclusionsParse()
                 continue
             if name is not None:
@@ -412,7 +412,7 @@ class SelectorParser:
             )
         return SelectorComponent(pattern, tuple(exclusions))
 
-    def negatesConditions(self) -> bool:
+    def isNegatingConditions(self) -> bool:
         """Report whether the `:not(` here holds conditions rather than names."""
         inner = self.index + len(pseudoNegation) + 2
         while inner < self.end and self.text[inner] == " ":
@@ -421,7 +421,7 @@ class SelectorParser:
 
     def parenthesesRead(self) -> tuple[int, int]:
         """Return the span inside the parentheses opening here, and move past them."""
-        if not self.startsWith("("):
+        if not self.matchesToken("("):
             raise self.fault("lacks the `(` that opens a condition's argument")
         depth = 0
         index = self.index
@@ -460,18 +460,18 @@ class SelectorParser:
         """Return the conditions from here to the group's end."""
         conditions: list[SelectorCondition] = []
         while True:
-            self.skipSpaces()
+            self.spacesSkip()
             if self.index >= self.end:
                 return tuple(conditions)
-            if self.startsWith(referenceSeparator):
+            if self.matchesToken(referenceSeparator):
                 raise self.fault(
                     "holds a `::` after a condition, and conditions follow every "
                     "component",
                     "Move the conditions to the end",
                 )
-            if self.startsWith("["):
+            if self.matchesToken("["):
                 conditions.append(self.attributeParse())
-            elif self.startsWith(":"):
+            elif self.matchesToken(":"):
                 conditions.append(self.pseudoClassParse())
             else:
                 examples = " or ".join(

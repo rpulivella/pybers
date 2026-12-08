@@ -70,7 +70,7 @@ def testASingleRepeatedByteSurvives(length: int) -> None:
     """The maximally compressible input, and the one that splits a long copy.
 
     A run this uniform is encoded as one literal and then copies that overlap
-    themselves, so it exercises both the run splitting in `emitCopy` and the
+    themselves, so it exercises both the run splitting in `addCopy` and the
     overlapping path in the decoder.
     """
     blob = b"\xa5" * length

@@ -166,7 +166,7 @@ def isSameValue(before: CellValue, after: CellValue) -> bool:
     return before == after
 
 
-def refuseValueOverFormula(where: CellReference | CellAddress) -> NoReturn:
+def raiseValueOverFormula(where: CellReference | CellAddress) -> NoReturn:
     """Refuse a value written over a cell a formula backs, which would discard it."""
     raise WriteError(composeRefusal(
         str(where), "holds a formula, so a value written there would discard it",
@@ -349,7 +349,7 @@ class Cell:
     @value.setter
     def value(self, value: CellValue | int | datetime.date) -> None:
         """Set this cell's value whatever it held, refusing a `float`."""
-        self._valueChange(value)
+        self._valueSet(value)
 
     @property
     def valueCached(self) -> bool:
@@ -362,7 +362,7 @@ class Cell:
         document = None if self.table is None else self.table.document
         return machineTimeZone if document is None else document.timeZone
 
-    def _valueChange(self, value: object) -> CellChange:
+    def _valueSet(self, value: object) -> CellChange:
         """Set this cell's value and return the change.
 
         A value of another kind takes that kind's Automatic format when saved, so
@@ -371,7 +371,7 @@ class Cell:
         """
         written = findWrittenValue(value, self.address, self.timeZone, self._value)
         if self.formula is not None:
-            refuseValueOverFormula(self.reference)
+            raiseValueOverFormula(self.reference)
         valueBefore, before = self._value, self.kind
         shownBefore = self.presentation
         formatBefore, controlBefore = shownBefore.format, shownBefore.control
@@ -379,7 +379,7 @@ class Cell:
         if not (after is before and isSameValue(valueBefore, written)):
             self._value = written
             control = self._stored.presentation.control
-            dropped = control is not None and not self._controlKept()
+            dropped = control is not None and not self._isControlKept()
             if after is not before or dropped:
                 self._formatAsked = (
                     CellFormatCurrency() if isinstance(written, CurrencyAmount)
@@ -399,7 +399,7 @@ class Cell:
         ):
             self._formatAsked = cellFormat
 
-    def _controlKept(self) -> bool:
+    def _isControlKept(self) -> bool:
         """Report whether a save keeps the stored control, which shows the value."""
         control = self._stored.presentation.control
         if control is None:
@@ -421,7 +421,7 @@ class Cell:
         ):
             self._formatAsked = CellFormatAutomatic()
 
-    def _storageCheck(self) -> bool:
+    def _isStorageNeeded(self) -> bool:
         """Report whether a save must store a record for this cell, for a style too."""
         return (
             self.formula is not None or self.value is not None
@@ -432,7 +432,7 @@ class Cell:
             )
         )
 
-    def _formatChosenCheck(self) -> bool:
+    def _isFormatChosen(self) -> bool:
         """Report whether a person chose the format this cell's save writes.
 
         A chosen format a save must choose afresh is UNDETERMINED to a caller, and
@@ -463,7 +463,7 @@ class Cell:
             CellFormatAutomatic()
             if isinstance(presentation.format, CellFormatAutomatic) else UNDETERMINED
         )
-        if presentation.control is not None and not self._controlKept():
+        if presentation.control is not None and not self._isControlKept():
             presentation = replace(presentation, control=None, format=pending)
         if self.kind is not self._stored.kind:
             presentation = replace(presentation, format=pending)
@@ -492,7 +492,7 @@ class Cell:
         writes nothing.
         """
         inherited = CellStyle() if self.table is None else (
-            self.table._cellStyleInherited(self.address)
+            self.table._cellStyleInheritedFind(self.address)
         )
         wanted = findOverrides(cellStyle, inherited)
         if wanted != findOverrides(self.cellStyle, inherited):
@@ -541,7 +541,7 @@ class Cell:
                 f"The literal text {text!r}", "is not a str", None, nothingWritten
             ))
         if self.formula is not None:
-            refuseValueOverFormula(self.reference)
+            raiseValueOverFormula(self.reference)
         self._value = text
         self._formatRequest(CellFormatText())
 
@@ -586,5 +586,5 @@ __all__ = [
     "Cell", "CellChange", "CellChanges", "CellCopy", "CellValue",
     "decimal128Context",
     "findWrittenValue",
-    "refuseValueOverFormula", "toCellValue",
+    "raiseValueOverFormula", "toCellValue",
 ]

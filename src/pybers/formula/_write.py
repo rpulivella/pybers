@@ -25,17 +25,17 @@ from .._generated import TSCEArchives_pb2 as tsce
 from .._generated import TSTArchives_pb2 as tst
 from .._persistence.cells import (
     CellRecord,
-    carriesFormula,
     decodeCellValue,
     findFormulaKeySlot,
     formulaFlagBit,
     formulaFlagOffset,
+    isFormulaBacked,
     recordStorageVersion,
     referenceWidth,
     valueOffset,
 )
 from .._persistence.decimal128 import Decimal128
-from .._persistence.index import ArchiveIndex, assignUuid
+from .._persistence.index import ArchiveIndex, setUuid
 from .._persistence.pool import EntryPool
 from ..addressing.reference import originOffset
 from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
@@ -246,9 +246,9 @@ def encodeReferenceLoss(
     archive.AST_tract_list.ClearField("tract")
     tract = archive.AST_tract_list.tract.add()
     for value in loss.columns:
-        assignUuid(tract.columnUids.uid.add(), value)
+        setUuid(tract.columnUids.uid.add(), value)
     for value in loss.rows:
-        assignUuid(tract.rowUids.uid.add(), value)
+        setUuid(tract.rowUids.uid.add(), value)
     tract.columnUids.SetInParent()
     tract.rowUids.SetInParent()
     tract.is_range_ref = loss.range
@@ -354,7 +354,7 @@ def buildFormulaRecord(key: int) -> bytes:
     return bytes(header) + key.to_bytes(referenceWidth, "little")
 
 
-def attachFormulaKey(raw: bytes, record: CellRecord, key: int) -> bytes:
+def setFormulaKey(raw: bytes, record: CellRecord, key: int) -> bytes:
     """Return a record that had no formula, now specifying one.
 
     Measured in every document 2026-09-04: a formula-backed record is the plain
@@ -382,10 +382,10 @@ def attachFormulaKey(raw: bytes, record: CellRecord, key: int) -> bytes:
     )
 
 
-def detachFormulaKey(raw: bytes, record: CellRecord) -> bytes:
+def removeFormulaKey(raw: bytes, record: CellRecord) -> bytes:
     """Return a record with its formula removed, keeping the value it last computed.
 
-    The exact inverse of `attachFormulaKey`. The cached result stays, so the cell
+    The exact inverse of `setFormulaKey`. The cached result stays, so the cell
     becomes an ordinary one holding the number the formula produced, rather than
     emptying and losing what a reader could see a moment earlier.
     """
@@ -401,7 +401,7 @@ def detachFormulaKey(raw: bytes, record: CellRecord) -> bytes:
     return bytes(patched[:at]) + bytes(patched[at + referenceWidth:])
 
 
-def patchFormulaKey(raw: bytes, record: CellRecord, key: int) -> bytes:
+def applyFormulaKey(raw: bytes, record: CellRecord, key: int) -> bytes:
     """Point a cell record at a different formula, leaving everything else alone.
 
     Four bytes in place, because the references after this one address the table's
@@ -458,7 +458,7 @@ def classifyFormulaEdit(
     if pool is None:
         return "none"
     slot = findFormulaKeySlot(record)
-    stored = carriesFormula(record) and len(record.references) > slot
+    stored = isFormulaBacked(record) and len(record.references) > slot
     if formula is not None and not stored:
         return "attach"
     if formula is None and stored:

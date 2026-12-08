@@ -167,7 +167,7 @@ def buildParsedRule(
     | type[FontVariantAat], what: str, example: str,
 ) -> LeafRule:
     """Return the rule for a type written as its own text, read by its own `parse`."""
-    def decode(
+    def decodeParsedLeaf(
         tree: Tree, path: str
     ) -> CellAddress | CellReference | CellRange | FontVariantAat:
         text = readString(tree, path, f"{what} such as {example}")
@@ -178,7 +178,9 @@ def buildParsedRule(
                 path, f"holds {text!r}, which is not {what}", f"Write it as {example}",
             ) from exc
 
-    return LeafRule(leafType, str, decode, {"type": "string", "examples": [example]})
+    return LeafRule(
+        leafType, str, decodeParsedLeaf, {"type": "string", "examples": [example]}
+    )
 
 
 leafRules: tuple[LeafRule, ...] = (

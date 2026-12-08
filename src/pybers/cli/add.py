@@ -18,14 +18,14 @@ from pybers.cli._common import (
     findSaveTarget,
     outputOption,
     previewOption,
-    reportPybersErrors,
+    showPybersErrors,
 )
 from pybers.cli._console import showProgress
 from pybers.cli._formats import (
     OutputFormat,
     outputFormatOption,
-    printResult,
-    printStatus,
+    showResult,
+    showStatus,
 )
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import openParsingTypefaces, typefacesOption
@@ -67,7 +67,7 @@ def runAdd(
     output: Path | None, preview: bool, outputFormat: OutputFormat,
 ) -> None:
     """Create the named style SELECTOR specifies."""
-    with reportPybersErrors(context):
+    with showPybersErrors(context):
         reference = pybers.NamedStyleReference.parse(selector)
     paragraph = reference.kind is pybers.NamedStyleKind.PARAGRAPH
     if (characterStyle if paragraph else paragraphStyle) is not None:
@@ -87,7 +87,7 @@ def runAdd(
             "states only what it changes", "Omit it", pybers.nothingWritten,
         )
     target = findSaveTarget(file, output, preview)
-    with reportPybersErrors(context), showProgress() as onProgress:
+    with showPybersErrors(context), showProgress() as onProgress:
         document = pybers.open(file, onProgress=onProgress)
         typefaces = openParsingTypefaces(typefacesPath)
         added: NamedStyle
@@ -106,9 +106,9 @@ def runAdd(
         if target is not None:
             document.save(target, onProgress=onProgress)
     shown: list[ShownPart] = [added]
-    printResult(shown, outputFormat,
+    showResult(shown, outputFormat,
                 lambda each: formatShownParts(each, document))
-    printStatus(composeOutcome(True, target, ""))
+    showStatus(composeOutcome(True, target, ""))
 
 
 __all__ = ["runAdd"]

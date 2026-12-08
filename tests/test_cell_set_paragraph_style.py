@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from test_cell_set_style import createTable as createEmptyTable
 from test_cell_set_style import saveAndReopen
-from test_writer import listArchiveDifferences, readRecordAt
+from test_writer import listArchiveDifferences, readCellRecord
 
 import pybers
 from conftest import copyDocument, findDocumentPath
@@ -188,7 +188,7 @@ def testAPropertyRemovalOfAnotherKindIsRefused(tmp_path: Path) -> None:
 def readParagraphKeys(path: Path, addresses: str) -> set[int | None]:
     """Return every distinct paragraph style key the records named hold."""
     return {
-        findSlotValue(readRecordAt(path, each, "T"), paragraphStyleSlot)
+        findSlotValue(readCellRecord(path, each, "T"), paragraphStyleSlot)
         for each in addresses.split()
     }
 

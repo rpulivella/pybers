@@ -36,7 +36,7 @@ from pybers.addressing.text import ReferenceError
 from pybers.errors import composeFault, composeRefusal, nothingWritten
 from pybers.formula.nodes import Formula
 from pybers.formula.restructure import FormulaRestructure, mapFormula
-from pybers.table.headers import mapHeaders, refuseHeadersUnfit
+from pybers.table.headers import mapHeaders, validateHeaderCounts
 from pybers.table.merges import MergeRange
 
 if TYPE_CHECKING:
@@ -44,7 +44,7 @@ if TYPE_CHECKING:
     from pybers.table.cells import Table
 
 
-def generateLineIdentities(count: int) -> list[int]:
+def buildLineIdentities(count: int) -> list[int]:
     """Return fresh identities for new rows or columns, as Numbers gives each one."""
     return [uuid.uuid4().int for _ in range(count)]
 
@@ -105,7 +105,7 @@ def buildGridEdit(
     edit = GridEdit(rows=rows, at=at, count=count, removing=removing)
     after = held - count if removing else held + count
     lines = axis[:-1] if count == 1 else axis
-    refuseHeadersUnfit(
+    validateHeaderCounts(
         mapHeaders(table.headers, edit, held),
         after if rows else table.rowCount,
         table.colCount if rows else after,
@@ -182,7 +182,7 @@ def countBrokenReferences(formula: Formula | None) -> int:
     return sum(1 for reference in formula.references if reference.broken)
 
 
-def editGrid(table: Table, edit: GridEdit) -> list[Cell]:
+def updateGrid(table: Table, edit: GridEdit) -> list[Cell]:
     """Apply one structural edit, and return each cell it left newly broken.
 
     The document's other tables are rewritten too, since a formula there can
@@ -213,7 +213,7 @@ def editGrid(table: Table, edit: GridEdit) -> list[Cell]:
     conditions: dict[int, tuple[Formula, ...]] = {}
     broken: list[Cell] = []
     for host in tables:
-        rows, columns = edit.axisMaps()
+        rows, columns = edit.axisMapsSplit()
         change = FormulaRestructure(
             rows=rows,
             columns=columns,
@@ -264,7 +264,7 @@ def editGrid(table: Table, edit: GridEdit) -> list[Cell]:
         table._borders.linesRemove(edit.rows, identities[start:start + edit.count])
         del identities[start:start + edit.count]
     else:
-        added = generateLineIdentities(edit.count)
+        added = buildLineIdentities(edit.count)
         table._borders.linesAdd(
             edit.rows, added,
             previous=identities[start - 1] if start > 0 else None,

@@ -7,7 +7,7 @@ The engine's register of the rectangles and whole lines each formula reads.
 from collections.abc import Mapping
 
 from .._generated import TSCEArchives_pb2 as tsce
-from .._persistence import PackageRegistry, composeArchive
+from .._persistence import PackageRegistry, buildArchive
 from .._persistence.index import ArchiveIndex
 from .dependencies import FormulaDependencies, RangeEdge
 from .owners import TableOwner
@@ -16,7 +16,7 @@ from .owners import TableOwner
 singleLine: int = 1
 
 
-def rewriteRangeDependencies(
+def updateRangeDependencies(
     index: ArchiveIndex,
     registry: PackageRegistry,
     owner: TableOwner,
@@ -44,7 +44,7 @@ def rewriteRangeDependencies(
                 cell_coord_row=row, cell_coord_column=column
             )
             fresh.internal_range_reference.owner_id = extent.owner
-            assignRange(fresh.internal_range_reference.range, extent)
+            setRange(fresh.internal_range_reference.range, extent)
 
     for spanning, columns in (
         (dependencies.spanning_column_dependencies, True),
@@ -73,10 +73,10 @@ def rewriteRangeDependencies(
                 if span.end != span.begin:
                     lines.extent_end = span.end
 
-    return rewriteRangeTiles(index, registry, owner, added, removed)
+    return updateRangeTiles(index, registry, owner, added, removed)
 
 
-def assignRange(target: tsce.RangeCoordinateArchive, extent: RangeEdge) -> None:
+def setRange(target: tsce.RangeCoordinateArchive, extent: RangeEdge) -> None:
     """Set a range coordinate from a rectangle the engine was given."""
     target.top_left_row = extent.top
     target.top_left_column = extent.left
@@ -84,7 +84,7 @@ def assignRange(target: tsce.RangeCoordinateArchive, extent: RangeEdge) -> None:
     target.bottom_right_column = extent.right
 
 
-def rewriteRangeTiles(
+def updateRangeTiles(
     index: ArchiveIndex,
     registry: PackageRegistry,
     owner: TableOwner,
@@ -108,14 +108,14 @@ def rewriteRangeTiles(
     }
     created: set[int] = set()
     for target in sorted(wanted - set(byOwner)):
-        identifier = registry.identifierAllocate()
+        identifier = registry.identifierBuild()
         tiles[identifier] = tsce.RangePrecedentsTileArchive(to_owner_id=target)
         byOwner[target] = identifier
         references.add(identifier=identifier)
         created.add(identifier)
 
     dropping = set(removed) | set(added)
-    componentId = registry.componentRequire(owner.identifier)
+    componentId = registry.component(owner.identifier)
     for identifier, tile in tiles.items():
         kept = [
             entry for entry in tile.from_to_range
@@ -145,12 +145,12 @@ def rewriteRangeTiles(
             if extent.right - extent.left + 1 != singleLine:
                 entry.refers_to_rect.size.num_columns = extent.right - extent.left + 1
         if identifier in created:
-            registry.archiveAdd(componentId, composeArchive(identifier, tile), tile)
+            registry.archiveAdd(componentId, buildArchive(identifier, tile), tile)
             continue
         index.archiveWrite(identifier, tile)
     return sorted(created)
 
 
 __all__ = [
-    "rewriteRangeDependencies",
+    "updateRangeDependencies",
 ]

@@ -129,7 +129,7 @@ def testACreatedArchiveReadsAsItsCreatedBody() -> None:
 def testACreatedComponentRootReadsAsItsCreatedBody() -> None:
     index = ArchiveIndex(readPackage(findDocumentPath("00-baseline")))
     registry = PackageRegistry(index)
-    identifier = registry.identifierAllocate()
+    identifier = registry.identifierBuild()
     body = tst.Tile(maxColumn=0, maxRow=0, numCells=0, numrows=0)
     info = tspArchive.ArchiveInfo(identifier=identifier)
     info.message_infos.add(type=tileTypeId, length=0)
@@ -167,7 +167,7 @@ def testReadingAnArchiveThisSaveRemovedRaisesNamingIt() -> None:
     with pytest.raises(ReadError, match=f"{identifier} remains after the save"):
         index.resolve(tsp.Reference(identifier=identifier), tst.Tile)
     with pytest.raises(ReadError, match=f"{identifier} remains after the save"):
-        index.typeOf(tsp.Reference(identifier=identifier))
+        index.referenceTypeFind(tsp.Reference(identifier=identifier))
 
 
 def testWritingAnArchiveThisSaveRemovedRaisesNamingIt() -> None:

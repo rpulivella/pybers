@@ -108,7 +108,7 @@ class IWAFile:
     to keep.
 
     `modified` is what decides between the two paths, and it is set only by
-    `messageReplace`, `archiveAdd` and `archiveRemove`. A save reaches those
+    `messageSet`, `archiveAdd` and `archiveRemove`. A save reaches those
     through `ArchiveIndex`, which is what keeps a later read in step with them.
     """
 
@@ -117,7 +117,7 @@ class IWAFile:
     originalBytes: bytes = b""
     modified: bool = False
 
-    def messageReplace(
+    def messageSet(
         self,
         identifier: int,
         index: int,

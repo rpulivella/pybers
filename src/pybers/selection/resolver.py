@@ -14,7 +14,7 @@ import re
 from collections.abc import Callable, Sequence
 from typing import Any, assert_never
 
-from pybers.addressing.text import escapeMarker, quoteReferenceText
+from pybers.addressing.text import escapeMarker, formatQuotedReferenceText
 from pybers.document.sheets import SelectionError
 from pybers.errors import composeRefusal, formatChoiceList
 from pybers.selection.scheme import (
@@ -87,7 +87,7 @@ def matchName(
     )
 
 
-def placeComponents(
+def setComponents(
     group: SelectorGroup, positions: tuple[str, ...], filled: int, kind: str
 ) -> tuple[list[SelectorComponent | None], int]:
     """Return a component for each position, and the deepest reached.
@@ -168,27 +168,28 @@ def listPresent(kind: str, names: Sequence[str]) -> str:
     """Return the part of a refusal listing the names present, to ask for one."""
     if not names:
         return f"It holds no {kind}s"
-    return f"The {kind}s are {quoteChoices(names)}"
+    return f"The {kind}s are {formatQuotedChoices(names)}"
 
 
-def quoteChoices(names: Sequence[str]) -> str:
+def formatQuotedChoices(names: Sequence[str]) -> str:
     """Return names as prose, each quoted as reference text."""
-    return formatChoiceList([quoteReferenceText(each) for each in names])
+    return formatChoiceList([formatQuotedReferenceText(each) for each in names])
 
 
-def refuseExactMiss(
+def validateExactMatch(
     component: SelectorComponent | None, kind: str, within: str, fix: str | None
 ) -> None:
     """Refuse a component naming one thing exactly that nothing searched carries."""
     if component is None or not component.exact:
         return
     raise SelectionError(composeRefusal(
-        quoteReferenceText(component.pattern), f"selects no {kind} in {within}", fix,
+        formatQuotedReferenceText(component.pattern), f"selects no {kind} in {within}",
+        fix,
     ))
 
 
 __all__ = [
     "buildPattern", "listPresent", "matchAttribute", "matchConditions", "matchName",
     "matchNoPseudoClass",
-    "normalizeName", "placeComponents", "quoteChoices", "refuseExactMiss",
+    "normalizeName", "setComponents", "formatQuotedChoices", "validateExactMatch",
 ]

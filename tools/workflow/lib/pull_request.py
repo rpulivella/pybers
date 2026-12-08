@@ -270,7 +270,7 @@ def readCurrentBranch() -> str:
     return head[len("ref: refs/heads/") :]
 
 
-def summarizePullRequest(payload: dict[str, Any]) -> PullRequestSummary:
+def renderPullRequest(payload: dict[str, Any]) -> PullRequestSummary:
     """Reduce GitHub's pull request payload to the fields this tool reports."""
     return PullRequestSummary(
         number=int(payload["number"]),
@@ -287,7 +287,7 @@ def summarizePullRequest(payload: dict[str, Any]) -> PullRequestSummary:
     )
 
 
-def checkHeadIsOurs(summary: PullRequestSummary) -> bool:
+def isHeadOurs(summary: PullRequestSummary) -> bool:
     """Return whether a pull request's head branch lives in this repository.
 
     A fork's branch can carry any name, one of ours included, so its name alone
@@ -357,7 +357,7 @@ def createDraftPullRequest(
         "base": base,
         "draft": True,
     }
-    return summarizePullRequest(
+    return renderPullRequest(
         github.requestJson(url, token, method="POST", payload=payload)
     )
 
@@ -398,7 +398,7 @@ def findOpenPullRequest(
             "Refusing to choose one. Close the ones that do not belong, or name the "
             "number explicitly."
         )
-    return summarizePullRequest(matches[0])
+    return renderPullRequest(matches[0])
 
 
 def findTicketPullRequest(token: str, number: int) -> PullRequestSummary | None:
@@ -409,7 +409,7 @@ def findTicketPullRequest(token: str, number: int) -> PullRequestSummary | None:
     )
     for payload in github.requestJson(url, token) or []:
         if readTicketNumber(payload.get("head", {}).get("ref", "")) == str(number):
-            return summarizePullRequest(payload)
+            return renderPullRequest(payload)
     return None
 
 
@@ -427,7 +427,7 @@ def readApprovers(token: str, number: int) -> list[str]:
     return sorted(login for login, state in latest.items() if state == "APPROVED")
 
 
-def confirmMergeApproved(
+def isMergeApproved(
     approvers: list[str], author: str, merger: str, mergerIsAdmin: bool
 ) -> bool:
     """Return whether a merge may proceed: approved, or the administrator's own."""
@@ -440,7 +440,7 @@ def readPullRequest(token: str, number: int) -> PullRequestSummary:
         f"{github.restRoot}/repos/{github.repositoryOwner}/"
         f"{github.repositoryName}/pulls/{number}"
     )
-    return summarizePullRequest(github.requestJson(url, token))
+    return renderPullRequest(github.requestJson(url, token))
 
 
 def readPullRequestBody(token: str, number: int) -> str:
@@ -472,7 +472,7 @@ def readCheckRuns(token: str, sha: str) -> list[CheckRun]:
     return chooseLatestRuns(payload.get("check_runs", []))
 
 
-def confirmCheckRunAppears(token: str, sha: str, real: bool) -> bool:
+def isCheckRunAppearing(token: str, sha: str, real: bool) -> bool:
     """Report whether a commit gains a check run, or a real one, within the wait.
 
     `pr ready` waits on both sides of a promotion. PR #286 promoted one second after
@@ -632,7 +632,7 @@ def readJobFailures(token: str, sha: str) -> list[JobFailure]:
     return failures
 
 
-def dropLogTimestamp(line: str) -> str:
+def removeLogTimestamp(line: str) -> str:
     """Drop the runner's leading timestamp, which every line carries."""
     stamp, _, rest = line.partition(" ")
     return rest if stamp[:4].isdigit() and stamp.endswith("Z") else line
@@ -659,7 +659,7 @@ def findErrorExcerpts(lines: list[str], context: int) -> list[list[str]]:
     return excerpts
 
 
-def restartWorkflowRun(token: str, runId: int) -> None:
+def runWorkflowRun(token: str, runId: int) -> None:
     """Re-run every job of one workflow run."""
     url = (
         f"{github.restRoot}/repos/{github.repositoryOwner}/"
@@ -668,7 +668,7 @@ def restartWorkflowRun(token: str, runId: int) -> None:
     github.requestJson(url, token, method="POST", apiVersion="2022-11-28")
 
 
-def confirmChecksPassed(runs: list[CheckRun]) -> bool:
+def isEveryCheckPassed(runs: list[CheckRun]) -> bool:
     """Return whether every check completed and at least one actually succeeded.
 
     Two conditions rather than one. An empty list is False, because no checks
@@ -695,12 +695,12 @@ def closePullRequest(token: str, number: int) -> PullRequestSummary:
         f"{github.restRoot}/repos/{github.repositoryOwner}/"
         f"{github.repositoryName}/pulls/{number}"
     )
-    return summarizePullRequest(
+    return renderPullRequest(
         github.requestJson(url, token, method="PATCH", payload={"state": "closed"})
     )
 
 
-def editPullRequest(
+def updatePullRequest(
     token: str, number: int, title: str | None, body: str | None
 ) -> PullRequestSummary:
     """Revise an open pull request's title or body and return what landed.
@@ -717,12 +717,12 @@ def editPullRequest(
         payload["title"] = title
     if body is not None:
         payload["body"] = body
-    return summarizePullRequest(
+    return renderPullRequest(
         github.requestJson(url, token, method="PATCH", payload=payload)
     )
 
 
-def markReadyForReview(token: str, nodeId: str) -> bool:
+def setReadyForReview(token: str, nodeId: str) -> bool:
     """Take a pull request out of draft and return whether it is now ready.
 
     REST does not expose this transition at all, so it is the one operation here
@@ -765,7 +765,7 @@ def mergePullRequest(
     return str(result["sha"])
 
 
-def deleteBranch(token: str, branch: str) -> None:
+def removeBranch(token: str, branch: str) -> None:
     """Delete a merged branch from the remote."""
     url = (
         f"{github.restRoot}/repos/{github.repositoryOwner}/{github.repositoryName}/"

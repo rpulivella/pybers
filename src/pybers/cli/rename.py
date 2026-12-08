@@ -18,14 +18,14 @@ from pybers.cli._common import (
     listSelectorCompletions,
     outputOption,
     previewOption,
-    reportPybersErrors,
+    showPybersErrors,
 )
 from pybers.cli._console import showProgress
 from pybers.cli._formats import (
     OutputFormat,
     outputFormatOption,
-    printResult,
-    printStatus,
+    showResult,
+    showStatus,
 )
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import findMatchKind
@@ -56,7 +56,7 @@ def runRename(
 ) -> None:
     """Give the one part SELECTOR matches the name NEW-NAME."""
     target = findSaveTarget(file, output, preview)
-    with reportPybersErrors(context), showProgress() as onProgress:
+    with showPybersErrors(context), showProgress() as onProgress:
         document = pybers.open(file, onProgress=onProgress)
         matches = document.select(selector)
         if len(matches) != 1 or not isinstance(
@@ -79,9 +79,9 @@ def runRename(
         if target is not None and change.changed:
             document.save(target, onProgress=onProgress)
     shown: list[ShownPart] = [change.after]
-    printResult(shown, outputFormat,
+    showResult(shown, outputFormat,
                 lambda each: formatShownParts(each, document))
-    printStatus(
+    showStatus(
         composeOutcome(change.changed, target, f"already named {renamed}")
     )
 

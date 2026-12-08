@@ -25,14 +25,14 @@ from pybers.cli._common import (
     listSelectorCompletions,
     outputOption,
     previewOption,
-    reportPybersErrors,
+    showPybersErrors,
 )
 from pybers.cli._console import showProgress
 from pybers.cli._formats import (
     OutputFormat,
     outputFormatOption,
-    printResult,
-    printStatus,
+    showResult,
+    showStatus,
 )
 from pybers.cli._help import ChoiceOfValues, PybersArgument, PybersCommand
 from pybers.cli._named import openParsingTypefaces, typefacesOption
@@ -48,7 +48,7 @@ borderPositions: tuple[str, ...] = (
 borderStyles: tuple[str, ...] = ("solid", "dashed", "dotted", "hidden")
 
 
-def printCellChanges(
+def showCellChanges(
     document: pybers.Document, changes: pybers.CellChanges, parts: list[ShownPart],
     outputFormat: OutputFormat,
     removed: Mapping[str, Sequence[pybers.PartDependent]] | None = None,
@@ -59,10 +59,10 @@ def printCellChanges(
         for reference in dict.fromkeys(each.reference for each in changes.changes)
         if reference.table is not None
     ]
-    printResult([*shown, *parts], outputFormat,
+    showResult([*shown, *parts], outputFormat,
                 lambda each: formatShownParts(each, document, removed))
     for skip in changes.skipped:
-        printStatus(formatSkip(skip))
+        showStatus(formatSkip(skip))
 
 
 @dataclass(frozen=True, slots=True)
@@ -272,7 +272,7 @@ def runSet(
             pybers.nothingWritten,
         )
     target = findSaveTarget(file, output, preview)
-    with reportPybersErrors(context), showProgress() as onProgress:
+    with showPybersErrors(context), showProgress() as onProgress:
         document = (
             pybers.open(file, onProgress=onProgress) if timeZone is None
             else pybers.open(file, timeZone=timeZone, onProgress=onProgress)
@@ -321,8 +321,8 @@ def runSet(
             changes += drawn
         if target is not None and changes.changed:
             document.save(target, onProgress=onProgress)
-    printCellChanges(document, changes, [], outputFormat)
-    printStatus(composeOutcome(changes.changed, target, "already set"))
+    showCellChanges(document, changes, [], outputFormat)
+    showStatus(composeOutcome(changes.changed, target, "already set"))
 
 
 def setLocale(
@@ -331,15 +331,15 @@ def setLocale(
 ) -> None:
     """Change a document's locale and print it, saving only a change."""
     target = findSaveTarget(documentPath, output, preview)
-    with reportPybersErrors(context), showProgress() as onProgress:
+    with showPybersErrors(context), showProgress() as onProgress:
         document = pybers.open(documentPath, onProgress=onProgress)
         changed = document.localeSet(identifier).changed
         if target is not None and changed:
             document.save(target, onProgress=onProgress)
-    printResult(DocumentLocale(document.localeIdentifier), outputFormat, formatLocale)
-    printStatus(
+    showResult(DocumentLocale(document.localeIdentifier), outputFormat, formatLocale)
+    showStatus(
         composeOutcome(changed, target, f"already {document.localeIdentifier}")
     )
 
 
-__all__ = ["printCellChanges", "runSet"]
+__all__ = ["showCellChanges", "runSet"]
