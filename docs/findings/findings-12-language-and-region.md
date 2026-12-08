@@ -139,7 +139,7 @@ read through `libicucore`. On macOS 26.6.1, `u_getVersion` reports ICU 78.1 and
 `ulocdata_getCLDRVersion` reports CLDR 48, with Apple's own tailoring on top, which
 Foundation's `Locale` reads.
 
-Babel 2.18.0, the Python library over CLDR, bundles CLDR 47. Composing nine fields and
+Babel 2.18.0, the Python library over CLDR, bundles CLDR 47. Building nine fields and
 three currency symbols for each of the eight regions from Babel agrees with what Numbers
 wrote in 91 of 96, and Foundation on the same Mac returns what Numbers wrote for all five
 that differ:
