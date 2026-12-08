@@ -227,7 +227,7 @@ values typed at `A1` and `KJ1` of a created 300-column table on 2 November 2026,
 Numbers wrote 296 two-byte slots counting words, `has_wide_offsets` on the row and
 `should_use_wide_rows` on the tile, and filled both pre-BNC fields with the four bytes
 `f09fa4a0`, as every row of `45-columns-over-255` holds them. A narrow row keeps its
-fixed 255 slots, and pybers refuses a record past them rather than drop it.
+fixed 255 slots, and pybers rejects a record past them rather than drop it.
 
 **Row headers are kept in buckets of 65,536 rows.** A table holds one bucket
 until its row count is SET past 65,536, when it holds sixteen, and it keeps
@@ -259,7 +259,7 @@ and a whole-column operand holds a column alone. Three things follow:
 
 **A spill is re-flowed, not moved.** A row added inside `SEQUENCE(3)` left the
 spilled cells where they were and moved the row below them instead. Following
-that means evaluating the formula, so pybers refuses an edit that cuts a spill.
+that means evaluating the formula, so pybers rejects an edit that cuts a spill.
 One wholly outside a spill moves it as a block, which is ordinary movement, and a
 moved spill is listed first.
 
@@ -290,7 +290,7 @@ the rows that moved. A reference to a destination cell keeps its address and rea
 arrived, never `#REF!`.
 
 **A merge moves with a drag. Cut and paste copies it and leaves the empty source merge
-behind**, which pybers does not reproduce, since a covered cell there then refuses a
+behind**, which pybers does not reproduce, since a covered cell there then rejects a
 write. Dragging onto occupied cells, `60e`, overwrote them without asking.
 
 **Styles, borders and highlighting travel with their cells under both.** The records
@@ -376,7 +376,7 @@ reached Sunday and began again, and `Monday, Wednesday` gave Friday, Sunday, Tue
 
 **A source that begins no series repeats whole, in either direction.** `1, 2, 4`
 repeated as `1, 2, 4, 1, 2, 4` and `alpha, beta` alternated, so up, the block ends on its
-own last seed at the row above. Neither is refused.
+own last seed at the row above. Neither is rejected.
 
 **A lone cell depends on what it holds.** A number repeats, `7` down to row 21. A date
 steps one day, a weekday and a month name one name, and `Item 1` becomes `Item 2`.

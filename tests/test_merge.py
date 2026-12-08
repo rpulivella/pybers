@@ -126,7 +126,7 @@ def testUnmergingTakesAnyCellOfTheBlock() -> None:
         assert table.mergeRemove(reference).extent == pybers.CellRange(1, 1, 1, 2)
 
 
-def testUnmergingWhereThereIsNoMergeIsRefused() -> None:
+def testUnmergingWhereThereIsNoMergeIsRejected() -> None:
     table = openUnmergedTable()
     with pytest.raises(ReferenceError, match="is covered by no merge"):
         table.mergeRemove("A1")
@@ -134,7 +134,7 @@ def testUnmergingWhereThereIsNoMergeIsRefused() -> None:
 
 # ── AC 3: an overlapping merge raises ────────────────────────────────────────
 
-def testAMergeOverlappingAnotherIsRefused() -> None:
+def testAMergeOverlappingAnotherIsRejected() -> None:
     table = openUnmergedTable()
     table.mergeAdd("A1:B1")
 
@@ -142,8 +142,8 @@ def testAMergeOverlappingAnotherIsRefused() -> None:
         table.mergeAdd("B1:C1")
 
 
-def testARefusedMergeLeavesTheTableExactlyAsItWas() -> None:
-    """Checked before anything is discarded, so a refusal cannot half-apply."""
+def testARejectedMergeLeavesTheTableExactlyAsItWas() -> None:
+    """Checked before anything is discarded, so a rejection cannot half-apply."""
     table = openUnmergedTable()
     table.mergeAdd("A1:B1")
     table.cell("C1").value = "kept"
@@ -165,7 +165,7 @@ def testTwoMergesThatDoNotTouchAreBothKept() -> None:
     assert [str(merge.extent) for merge in table.mergeRanges] == ["A1:B1", "C1:D1"]
 
 
-# ── AC 4: unbounded or out of range is refused ───────────────────────────────
+# ── AC 4: unbounded or out of range is rejected ───────────────────────────────
 
 @pytest.mark.parametrize(
     "address, reason",
@@ -179,10 +179,10 @@ def testTwoMergesThatDoNotTouchAreBothKept() -> None:
         ("A1", "one cell"),
     ],
 )
-def testAMergeThatCannotBeABlockIsRefused(address: str, reason: str) -> None:
+def testAMergeThatCannotBeABlockIsRejected(address: str, reason: str) -> None:
     """`22b` is 2 rows by 13 columns, so `Z1` and `A9` are both off the grid.
 
-    A single cell is refused for a different reason: Numbers offers no way to make a
+    A single cell is rejected for a different reason: Numbers offers no way to make a
     one-cell merge, so writing the formula for one would put an unconfirmed construct
     into the file.
     """
@@ -191,7 +191,7 @@ def testAMergeThatCannotBeABlockIsRefused(address: str, reason: str) -> None:
         table.mergeAdd(address)
 
 
-def testARefusedMergeAddsNothing() -> None:
+def testARejectedMergeAddsNothing() -> None:
     table = openUnmergedTable()
     with pytest.raises(ReferenceError):
         table.mergeAdd("A:B")

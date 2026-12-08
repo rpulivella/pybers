@@ -171,7 +171,7 @@ def formatCheck(check: pybers.Check) -> Group:
 
 
 @click.command("check", cls=PybersCommand)
-# Not `readable`, so pybers alone refuses a file, with one message and status.
+# Not `readable`, so pybers alone rejects a file, with one message and status.
 @click.argument(
     "file", cls=PybersArgument, type=click.Path(path_type=Path, readable=False),
     help="The .numbers document to check.",

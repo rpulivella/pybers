@@ -22,7 +22,7 @@ A method ends in its verb, `rowAdd`, and a module-level function begins with it,
 | select | Return every part a selector matches | DOM `querySelectorAll` | `document.select` |
 | parse | Read a value from its text form | ECMAScript `JSON.parse` | `parseCellValue` |
 | format | Write a value as the text that `parse` reads back | `Intl.NumberFormat.format` | `formatFormula` |
-| compose | Build a message for a person to read | Rust compiler diagnostics | `composeChoiceRefusal` |
+| compose | Build a message for a person to read | Rust compiler diagnostics | `composeChoiceRejection` |
 | escape | Mark each special character in a name so a selector reads it literally | CSS `CSS.escape` | `escapeSelectorName` |
 | resolve | Turn a relative position or an unbounded range into a concrete one | Python `Path.resolve`, `slice.indices` | `coordinate.resolve`, `range.resolve` |
 | shift | Move a position in place and report whether it moved | Python `list.sort` | `location.shift` |

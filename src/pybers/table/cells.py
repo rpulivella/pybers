@@ -27,7 +27,7 @@ from pybers.addressing.reference import (
     toCellReferenceNamed,
 )
 from pybers.addressing.text import ReferenceError
-from pybers.errors import WriteError, composeRefusal, nothingWritten
+from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.formula.relocation import FormulaReferenceRelocation
 from pybers.geometry import Position
 from pybers.style.cells import CellStyle
@@ -107,7 +107,7 @@ class Table:
     name: str
     rowCount: int = 0
     colCount: int = 0
-    # The feature's own store; a caller reads `cells`, which refuses a write.
+    # The feature's own store; a caller reads `cells`, which rejects a write.
     _cells: dict[CellAddress, Cell] = field(default_factory=dict)
     mergeRanges: list[MergeRange] = field(default_factory=list)
     identifier: str = ""
@@ -225,7 +225,7 @@ class Table:
         """Set any of this table's header and footer counts, and return all three.
 
         Numbers styles headers and footers itself. A change moving a cell read from a
-        file into or out of them is refused, since Numbers would re-parent its style.
+        file into or out of them is rejected, since Numbers would re-parent its style.
         """
         held = self._headers
         headers = TableHeaders(
@@ -249,7 +249,7 @@ class Table:
         """Delete rows starting at `row`, and return each cell left reading `#REF!`.
 
         A range losing some of its rows shrinks, and one losing all of them breaks,
-        as Numbers does. A merge losing its anchor's row is refused.
+        as Numbers does. A merge losing its anchor's row is rejected.
         """
         return updateGrid(
             self, buildGridEdit(self, row, count, rows=True, removing=True)
@@ -266,7 +266,7 @@ class Table:
     def columnRemove(self, column: int | str, count: int = 1) -> list[Cell]:
         """Delete columns starting at `column`, returning each cell left `#REF!`.
 
-        The sideways counterpart of `rowRemove`, with the same refusals.
+        The sideways counterpart of `rowRemove`, with the same rejections.
         """
         return updateGrid(
             self, buildGridEdit(self, column, count, rows=False, removing=True)
@@ -361,7 +361,7 @@ class Table:
         )
 
     def _addressResolve(self, reference: CellReferenceLike) -> CellAddress:
-        """Return where a reference points in this table, refusing another table's.
+        """Return where a reference points in this table, rejecting another table's.
 
         A reference selecting no table is taken as this table's, the way a relative path
         is taken from the directory it is used in.
@@ -371,12 +371,12 @@ class Table:
         return found.address
 
     def _rangeResolve(self, item: CellRange) -> CellRange:
-        """Return a range as this table's own, refusing one selecting another table."""
+        """Return a range as this table's own, rejecting one selecting another table."""
         self._tableNamedValidate(item.table, item)
         return replace(item, table=None)
 
     def _tableNamedValidate(self, named: TableReference | None, found: object) -> None:
-        """Refuse a reference or a range selecting a table other than this one."""
+        """Reject a reference or a range selecting a table other than this one."""
         if named is None:
             return
         sheet = self.sheet
@@ -385,7 +385,7 @@ class Table:
             or (sheet is not None and named.sheet.name == sheet.name)
         ):
             return
-        raise ReferenceError(composeRefusal(
+        raise ReferenceError(composeRejection(
             str(found), f"selects a table other than {self.reference}"
         ))
 
@@ -431,7 +431,7 @@ class Table:
         """Repeat a block of any content across a range, copying each cell whole.
 
         Neither rule has a default. Positions a merge covers are skipped, and a
-        block holding a merge is refused. `CONTINUE_SERIES` continues each column
+        block holding a merge is rejected. `CONTINUE_SERIES` continues each column
         that begins a series, in any one direction. Returns how many cells were filled.
         """
         return fillCells(self, source, through, references, values)
@@ -446,15 +446,15 @@ class Table:
         extent = self._boundedRangeResolve(address, "merge")
         # Numbers offers no merge of one cell, so none is written unconfirmed.
         if extent.start == extent.end:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 str(extent), "is one cell, and a merge joins two or more",
                 notDone=nothingWritten,
             ))
         merge = MergeRange(extent)
-        # Checked before anything is discarded, so a refused merge changes nothing.
+        # Checked before anything is discarded, so a rejected merge changes nothing.
         for existing in self.mergeRanges:
             if any(existing.covers(reference) for reference in merge.extent):
-                raise ReferenceError(composeRefusal(
+                raise ReferenceError(composeRejection(
                     str(merge.extent), f"overlaps the merge {existing.extent}, and "
                     "two merges cannot claim the same cell", "Remove that merge first",
                     nothingWritten,
@@ -475,7 +475,7 @@ class Table:
         merge = self.mergeFind(address)
         if merge is None:
             found = self._addressResolve(address)
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 str(CellReference(found.row, found.col, table=self.reference)),
                 "is covered by no merge", notDone=nothingWritten,
             ))
@@ -485,18 +485,18 @@ class Table:
     def _boundedRangeResolve(self, address: CellRangeLike, action: str) -> CellRange:
         """Return the one bounded rectangle an address selects, inside this table.
 
-        An unbounded range is refused rather than bounded by the table, because a block
+        An unbounded range is rejected rather than bounded by the table, because a block
         that follows the grid as it grows is not a block.
         """
         ranges = toCellRanges(address)
         if len(ranges) != 1:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 str(address), f"selects {len(ranges)} blocks, and a {action} covers "
                 "one", notDone=nothingWritten,
             ))
         item = self._rangeResolve(ranges[0])
         if item.rowsUnbounded or item.colsUnbounded:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 str(item), f"is open on an axis, and a {action} covers a fixed block "
                 "of cells", "Bound its rows and its columns", nothingWritten,
             ))

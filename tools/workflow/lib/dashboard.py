@@ -48,7 +48,7 @@ class Dashboard:
 
 
 def parseBoard(text: str) -> Dashboard:
-    """Read a dashboard, refusing one with no status line or with an unknown section."""
+    """Read a dashboard, rejecting one with no status line or an unknown section."""
     lines = [line.rstrip() for line in text.splitlines()]
     if not lines or not lines[0] or lines[0].startswith("## "):
         raise DashboardError("the dashboard does not open with its status line")

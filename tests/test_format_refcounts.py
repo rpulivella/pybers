@@ -302,7 +302,7 @@ def testAFormatNoWrittenCellNamesKeepsTheCountItHad(tmp_path: Path) -> None:
     }
 
 
-def testACellNamingAFormatItsTableDoesNotHoldIsRefused(tmp_path: Path) -> None:
+def testACellNamingAFormatItsTableDoesNotHoldIsRejected(tmp_path: Path) -> None:
     """A copied text record refers to the text format, so its absence stops the save."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     textKey = findFormatKeyOfType(working, "Table 1", textFormatType)

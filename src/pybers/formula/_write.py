@@ -38,7 +38,7 @@ from .._persistence.decimal128 import Decimal128
 from .._persistence.index import ArchiveIndex, setUuid
 from .._persistence.pool import EntryPool
 from ..addressing.reference import originOffset
-from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
+from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ._read import ColonTractAxis, decimalHalfFormat, readFormulaTable
 from .nodes import (
     Coordinate,
@@ -175,7 +175,7 @@ def encodeTableIdentity(
         archive.ClearField("AST_cross_table_reference_extra_info")
         return
     if len(identity) != uuidHexLength:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The table identity {identity!r}", f"is {len(identity)} characters, "
             f"where a table identity is {uuidHexLength} hexadecimal characters",
             notDone=nothingWritten,

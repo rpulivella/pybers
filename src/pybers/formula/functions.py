@@ -26,7 +26,7 @@ declares is carried and `availability` says how it may be used. Reading names
 all of them; only an offered one may be written by name.
 
     offered    in the function browser, and the only kind `fromName` will build
-    reserved   declared with an index and no argument spec, so Numbers refuses
+    reserved   declared with an index and no argument spec, so Numbers rejects
                the name: LATITUDE, LONGITUDE, BEARING and ALTITUDE, 281 to 284
     internal   real and used by Numbers itself, never offered. `SPILL` is one,
                and every cell a formula spills into holds `SPILL($anchor)`, so
@@ -42,7 +42,7 @@ from enum import StrEnum
 from typing import Final
 
 from pybers._generated.functions import functions as generatedFunctions
-from pybers.errors import PybersError, composeChoiceRefusal, composeRefusal
+from pybers.errors import PybersError, composeChoiceRejection, composeRejection
 
 
 class NumbersFunctionAvailability(StrEnum):
@@ -87,7 +87,7 @@ class NumbersFunction:
 
     @property
     def reserved(self) -> bool:
-        """Report whether Numbers declares this and then refuses the name."""
+        """Report whether Numbers declares this and then rejects the name."""
         return self.availability is NumbersFunctionAvailability.RESERVED
 
     @property
@@ -99,7 +99,7 @@ class NumbersFunction:
         """Report whether this function takes that many arguments.
 
         Always false for a reserved function, which has no argument spec at all
-        because Numbers refuses the name before arguments matter.
+        because Numbers rejects the name before arguments matter.
         """
         if self.reserved or argumentCount < self.minimumArguments:
             return False
@@ -148,7 +148,7 @@ def findFunctionNamed(name: str) -> NumbersFunction:
     trimmed = name.strip()
     function = functionsByName.get(trimmed) or functionsByName.get(trimmed.upper())
     if function is None:
-        raise composeChoiceRefusal(
+        raise composeChoiceRejection(
             UnknownFunctionError, name, "a function Numbers declares",
             sorted(functionsByName),
         )
@@ -164,7 +164,7 @@ def findFunctionIndex(name: str) -> int:
     """
     function = findFunctionNamed(name)
     if function.index is None:
-        raise UnknownFunctionError(composeRefusal(
+        raise UnknownFunctionError(composeRejection(
             function.name, "is stored as node types of its own rather than as a "
             "call, so it has no function index",
         ))

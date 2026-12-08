@@ -155,7 +155,7 @@ def testEveryRegisteredClassFindsItsTypeIdentifier(
     assert findArchiveTypeId(messageClass) == typeId
 
 
-def testAClassTheRegistryDoesNotHoldIsRefusedByName() -> None:
+def testAClassTheRegistryDoesNotHoldIsRejectedByName() -> None:
     """PYB-113 AC 4."""
     unregistered = tsce.ASTNodeArrayArchive
 

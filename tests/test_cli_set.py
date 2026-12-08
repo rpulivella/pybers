@@ -19,8 +19,8 @@ import pybers
 from conftest import copyDocument, listShownFields, readPlainText, removeGutter
 from pybers.cli._app import app
 from pybers.cli._common import (
-    composeUsageChoiceRefusal,
-    composeUsageRefusal,
+    composeUsageChoiceRejection,
+    composeUsageRejection,
 )
 
 runner: CliRunner = CliRunner()
@@ -69,7 +69,7 @@ def testAsTextKeepsANumberAsText(working: Path) -> None:
     assert (cell.value, cell.kind) == ("042", pybers.CellKind.TEXT)
 
 
-def testTextThatIsNotTheKindNamedIsRefused(working: Path) -> None:
+def testTextThatIsNotTheKindNamedIsRejected(working: Path) -> None:
     before = working.read_bytes()
     result = runSetCommand(
         str(working), "::Table 2::B2", "abc", "--as", "number"
@@ -97,7 +97,7 @@ def testAChangeThatAltersNothingWritesNothingAndSaysSo(working: Path) -> None:
     assert working.read_bytes() == before
 
 
-def testAPreviewAndANewFileTogetherAreRefused(working: Path) -> None:
+def testAPreviewAndANewFileTogetherAreRejected(working: Path) -> None:
     result = runSetCommand(
         str(working), "::Table 2::B2", "1", "--preview", "-o", "elsewhere.numbers"
     )
@@ -108,29 +108,29 @@ def testAPreviewAndANewFileTogetherAreRefused(working: Path) -> None:
     )
 
 
-def testAUsageRefusalReadsPlaceCauseFixThenWhatWasNotDone() -> None:
-    refusal = composeUsageRefusal(
+def testAUsageRejectionReadsPlaceCauseFixThenWhatWasNotDone() -> None:
+    rejection = composeUsageRejection(
         "-o and --preview", "cannot be given together", "Give one of them",
         pybers.nothingWritten,
     )
-    assert refusal.message == (
+    assert rejection.message == (
         "-o and --preview cannot be given together. Give one of them. Nothing was "
         "written."
     )
 
 
-def testAUsageChoiceRefusalPointsAtHelpBeforeWhatWasNotDone() -> None:
+def testAUsageChoiceRejectionPointsAtHelpBeforeWhatWasNotDone() -> None:
     choices = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"]
-    refusal = composeUsageChoiceRefusal(
+    rejection = composeUsageChoiceRejection(
         "zzz", "a letter", choices, "set", pybers.nothingWritten
     )
-    assert refusal.message == (
+    assert rejection.message == (
         "'zzz' is not a letter. `pybers set --help` lists every one. Nothing was "
         "written."
     )
 
 
-def testAnOutputThatExistsIsRefused(working: Path, tmp_path: Path) -> None:
+def testAnOutputThatExistsIsRejected(working: Path, tmp_path: Path) -> None:
     existing = copyDocument("00-baseline", tmp_path)
     before = existing.read_bytes()
     result = runSetCommand(str(working), "::Table 2::B2", "1", "-o", str(existing))
@@ -138,7 +138,7 @@ def testAnOutputThatExistsIsRefused(working: Path, tmp_path: Path) -> None:
     assert existing.read_bytes() == before
 
 
-def testACellOutsideItsTableIsRefusedNamingTheSize(working: Path) -> None:
+def testACellOutsideItsTableIsRejectedNamingTheSize(working: Path) -> None:
     result = runSetCommand(str(working), "::Table 2::G12", "x")
     assert result.exit_code == 1
     assert "10 rows by 5 columns" in result.stderr
@@ -236,7 +236,7 @@ def testTimeZoneWritesAnOffsetDateAsThatZonesWallClock(working: Path) -> None:
     assert readCell(working, "Table 2::B2").value == datetime.datetime(2026, 10, 20, 9)
 
 
-def testAZoneNoOneKnowsIsRefusedAndNothingWritten(working: Path) -> None:
+def testAZoneNoOneKnowsIsRejectedAndNothingWritten(working: Path) -> None:
     before = working.read_bytes()
     result = runSetCommand(
         str(working), "::Table 2::B2", "2026-10-20T16:00Z",
@@ -260,7 +260,7 @@ def testWhatJsonPrintsIsTextSetWritesBackUnchanged(working: Path) -> None:
     )
 
 
-def testGrowingATableTakesOneCellAndIsRefusedBeforeWriting(working: Path) -> None:
+def testGrowingATableTakesOneCellAndIsRejectedBeforeWriting(working: Path) -> None:
     before = working.read_bytes()
     result = runSetCommand(str(working), "::Table 1::Z99", "1", "--extend")
     assert result.exit_code == 1
@@ -277,7 +277,7 @@ def testTheHelpShowsAConditionInItsExampleSelector() -> None:
     assert "[kind=number]" in result.stdout
 
 
-def testARefusedChoiceNoneIsCloseToSaysWhereEveryChoiceIs(working: Path) -> None:
+def testARejectedChoiceNoneIsCloseToSaysWhereEveryChoiceIs(working: Path) -> None:
     result = runner.invoke(app, [
         "update", str(working), "Sheet 1::Table 2", "--table-style", "zzzz: none"
     ])

@@ -178,7 +178,7 @@ def testTheSlotRuleReproducesEveryPooledRefcount() -> None:
     assert checked >= 13
 
 
-def testAFormulaKeyThePoolDoesNotHoldIsRefused() -> None:
+def testAFormulaKeyThePoolDoesNotHoldIsRejected() -> None:
     """AC 1.i. Returning None here is what let a save delete the formula."""
     record = CellRecord(
         column=0,

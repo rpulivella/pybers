@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-Which numeral combinations a font draws, read from its own tables, and the refusal.
+Which numeral combinations a font draws, read from its own tables, and the rejection.
 
 Each font here is built by the test itself, so no font's data is committed.
 """
@@ -169,13 +169,13 @@ def testAFontReplacedOnDiskIsReadAgain(tmp_path: Path) -> None:
 
 
 @onMacWithAvenirNext
-def testScriptAddingAStyleAvenirNextCannotDrawIsRefused() -> None:
+def testScriptAddingAStyleAvenirNextCannotDrawIsRejected() -> None:
     document = pybers.create("en_US")
-    with pytest.raises(pybers.WriteError) as refused:
+    with pytest.raises(pybers.WriteError) as rejected:
         document.paragraphStyleAdd("Ledger", ParagraphStyle(
             font="AvenirNext-Regular", fontVariant=[oldstyle, tabular],
         ), source="pybers-base")
-    assert str(refused.value) == (
+    assert str(rejected.value) == (
         "'oldstyle-nums tabular-nums' is not a numeral combination the typeface "
         "'Avenir Next' draws. The closest is lining-nums tabular-nums. "
         "Nothing was written."
@@ -213,7 +213,7 @@ def testUpdatingAPropertyOtherThanFontOrNumeralsChecksNothing() -> None:
 
 
 @onMacWithAvenirNext
-def testACharacterStyleUpdateStatingAvenirNextNumeralsItCannotDrawIsRefused() -> None:
+def testACharacterStyleUpdateStatingAvenirNextNumeralsItCannotDrawIsRejected() -> None:
     document = pybers.create("en_US")
     with pytest.raises(pybers.WriteError, match="'Avenir Next' draws"):
         document.characterStyleUpdate("pybers-small-caps", pybers.CharacterStyle(
@@ -229,7 +229,7 @@ def findCharacterFont(document: pybers.Document, name: str) -> object:
     ).properties.font
 
 
-def testAFontPybersDoesNotKnowIsRefusedNothing() -> None:
+def testAFontPybersDoesNotKnowIsRejectedNothing() -> None:
     document = pybers.create("en_US")
     added = document.paragraphStyleAdd("Unknown", ParagraphStyle(
         font="PybersMissing-Regular", fontVariant=[oldstyle, tabular],
@@ -238,7 +238,7 @@ def testAFontPybersDoesNotKnowIsRefusedNothing() -> None:
 
 
 @onMacWithAvenirNext
-def testCommandAddingAStyleAvenirNextCannotDrawIsRefused(tmp_path: Path) -> None:
+def testCommandAddingAStyleAvenirNextCannotDrawIsRejected(tmp_path: Path) -> None:
     path = tmp_path / "created.numbers"
     pybers.create("en_US").save(path)
     result = runPybers(

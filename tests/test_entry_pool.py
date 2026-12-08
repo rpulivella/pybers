@@ -62,7 +62,7 @@ def testAnEntryOnlyOneCellNamesIsRewrittenInPlace() -> None:
     assert findEntry(pool, key).string == "Other"
 
 
-def testAClaimOnAKeyTheListDoesNotHoldIsRefused() -> None:
+def testAClaimOnAKeyTheListDoesNotHoldIsRejected() -> None:
     pool = buildPool()
 
     with pytest.raises(WriteError, match="string 7, which its table does not hold"):

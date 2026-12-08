@@ -14,7 +14,7 @@ carries nothing else, as Numbers left them in `61b-move-styles-cut-pasted`.
 
 **A copied record is duplicated whole** and claims every entry it names, and rich
 text is given an entry of its own. A record referring to an entry this library cannot
-count is refused rather than guessed.
+count is rejected rather than guessed.
 
 Private. Part of the table feature's archive half.
 """
@@ -43,7 +43,7 @@ from .._persistence.index import ArchiveIndex
 from .._persistence.metadata import PackageRegistry
 from .._persistence.rows import readStoredTiles
 from ..addressing.reference import CellAddress, originOffset
-from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
+from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ..formula._read import readFormula
 from ._conditions import readConditionalPlan, writeConditionalCounts
 from ._lines import GridMaps
@@ -69,7 +69,7 @@ class CellCopies:
 
     None leaves the copied position with no record. A position a merge covers is
     `covered`, since the model cannot say whether a record sits under it, so one
-    absent there is copied as absent rather than refused.
+    absent there is copied as absent rather than rejected.
     """
 
     records: dict[tuple[int, int], tuple[int, int] | None]
@@ -146,7 +146,7 @@ def findCellCopies(table: Table) -> CellCopies:
             continue
         source = copy.source
         if table.cells.get(source.address) is not source:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 str(cell.reference), "was copied from a "
                 "cell its table no longer holds, so there is no record to copy",
                 notDone=nothingWritten,
@@ -259,10 +259,10 @@ class RecordCopies:
 
 
 def validateRecordCopyable(record: CellRecord, where: CellAddress) -> None:
-    """Refuse a record whose duplicate would refer to an entry nobody counted."""
+    """Reject a record whose duplicate would refer to an entry nobody counted."""
     for at, bit in listReferenceSlots(record.raw):
         if (at, bit) not in copyableSlots:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 str(where), f"refers to an entry through byte {at} bit {bit:#04x}, "
                 "which pybers does not identify, so copying it is not supported",
                 notDone=nothingWritten,

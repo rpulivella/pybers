@@ -243,7 +243,7 @@ def testANumberedCellHasItsAxesNamed() -> None:
         "colPastGrid",
     ],
 )
-def testACellNamedWrongIsRefusedAndCreatesNothing(named: dict[str, object]) -> None:
+def testACellNamedWrongIsRejectedAndCreatesNothing(named: dict[str, object]) -> None:
     table = openDocumentTable("20-formula-shapes")
     stored = len(table.cells)
 
@@ -252,7 +252,7 @@ def testACellNamedWrongIsRefusedAndCreatesNothing(named: dict[str, object]) -> N
     assert len(table.cells) == stored
 
 
-def testACoveredPositionIsRefusedByNumberAsByAddress() -> None:
+def testACoveredPositionIsRejectedByNumberAsByAddress() -> None:
     with pytest.raises(ReferenceError, match="Select its anchor, A2"):
         openMergedTable().cell(row=3, col=1)
 
@@ -332,7 +332,7 @@ def testACellWithNoTableAnchorsNothing() -> None:
 
 
 def testAMergeWrittenLockedKeepsItsAnchor() -> None:
-    """Regression: `$A$1:B2` discarded A1's value and then refused A1 as covered."""
+    """Regression: `$A$1:B2` discarded A1's value and then rejected A1 as covered."""
     table = Table("Locked", rowCount=3, colCount=3)
     table.cell("A1").value = "kept"
 

@@ -67,7 +67,7 @@ def testTheListsRemainSoAnOrdinaryLoopStillWorks() -> None:
     ]
 
 
-def testNeitherANameNorAPositionIsRefusedRatherThanCoerced() -> None:
+def testNeitherANameNorAPositionIsRejectedRatherThanCoerced() -> None:
     """A bool is an int in Python, and `True` is not position 1 in anyone's intent."""
     sheet = openDocument("25-multi-tables").sheet(1)
     with pytest.raises(SelectionError):
@@ -270,7 +270,7 @@ def testTheIterationDrivesAnEditThatSurvivesAReopen(tmp_path: Path) -> None:
     then save and reopen and find the same order and the new values.
 
     Only the typed numbers are edited. Rows 11 and 12 of `Table 1` are the formula
-    row and its commentary, and the writer refuses a formula-backed cell rather than
+    row and its commentary, and the writer rejects a formula-backed cell rather than
     discarding the formula, which is a stated limit of the write path rather than
     anything about the iteration.
     """

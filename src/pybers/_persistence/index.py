@@ -26,7 +26,7 @@ from .._generated import TSTArchives_pb2 as tst
 from ..errors import (
     ReadError,
     composeFault,
-    composeRefusal,
+    composeRejection,
     nothingRead,
     nothingWritten,
 )
@@ -86,7 +86,7 @@ class ArchiveIndex:
                     f"A reference to archive {identifier}", "remains after the save "
                     "removed that archive", nothingWritten,
                 ))
-            raise ReadError(composeRefusal(
+            raise ReadError(composeRejection(
                 f"A reference to archive {identifier}", "points at an archive the "
                 "document does not hold", notDone=nothingRead,
             ))
@@ -101,7 +101,7 @@ class ArchiveIndex:
             message = parseArchive(self.archive(identifier))
             self.parsed[identifier] = message
         if not isinstance(message, expected):
-            raise ReadError(composeRefusal(
+            raise ReadError(composeRejection(
                 f"Archive {identifier}", "holds a different kind of record than the "
                 f"document places here ({type(message).DESCRIPTOR.full_name} where "
                 f"{expected.DESCRIPTOR.full_name} belongs)", notDone=nothingRead,
@@ -129,7 +129,7 @@ class ArchiveIndex:
 
         Needed for the drawable list, which mixes tables with shapes, images and
         text boxes. Those have their own tickets and are not in the registry yet,
-        so they have to be recognized and skipped rather than parsed and refused.
+        so they have to be recognized and skipped rather than parsed and rejected.
         """
         return readArchiveTypeId(self.archive(reference.identifier))
 
@@ -205,7 +205,7 @@ def findRootIdentifier(index: ArchiveIndex) -> int:
         if readArchiveTypeId(archive) == findArchiveTypeId(tn.DocumentArchive)
     ]
     if len(roots) != 1:
-        raise ReadError(composeRefusal(
+        raise ReadError(composeRejection(
             "The document", f"holds {len(roots)} document roots rather than one "
             "(TN.DocumentArchive)", notDone=nothingRead,
         ))
@@ -228,7 +228,7 @@ def readDataList(
     """
     dataList = index.resolve(reference, tst.TableDataList)
     if dataList.listType != listType:
-        raise ReadError(composeRefusal(
+        raise ReadError(composeRejection(
             "A table data list", f"holds list type {dataList.listType} where type "
             f"{listType} belongs", notDone=nothingRead,
         ))

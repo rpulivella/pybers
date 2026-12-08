@@ -20,15 +20,15 @@ from pybers.addressing.reference import TableReference
 from pybers.color.colors import Color, ColorSpace
 from pybers.errors import (
     PybersError,
-    composeChoiceRefusal,
-    composeRefusal,
+    composeChoiceRejection,
+    composeRejection,
     nothingWritten,
 )
 from pybers.style.cells import (
     CellStyle,
     CellStyleProperty,
     createdCellStyle,
-    findCellStyleRefusal,
+    findCellStyleRejection,
     numbersCellStyle,
     updateCellStyles,
 )
@@ -163,20 +163,20 @@ class TableStyleChange:
 def buildTableStyle(
     base: TableStyle, parts: Mapping[str, object], held: TableStyle
 ) -> TableStyle:
-    """Return a table style with the parts given by field replaced, refusing any other.
+    """Return a table style with the parts given by field replaced, rejecting any other.
 
     The one place a requested table style is checked, so nothing invalid is held.
     `held` is the style the table holds, whose band may be one pybers only carries.
     """
     if not isinstance(base, TableStyle):
-        raise TableStyleError(composeRefusal(
+        raise TableStyleError(composeRejection(
             f"The table style {type(base).__name__}", "is not a TableStyle",
             notDone=nothingWritten,
         ))
     names = [each.name for each in fields(TableStyle)]
     for name, value in parts.items():
         if name not in names:
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 TableStyleError, name, "a table style field", names, nothingWritten
             )
         if name == "bandedRows" or name in [
@@ -188,7 +188,7 @@ def buildTableStyle(
             continue
         if name in flagNames.values():
             if not isinstance(value, bool):
-                raise TableStyleError(composeRefusal(
+                raise TableStyleError(composeRejection(
                     f"The {name} {value!r}", "is not a bool", notDone=nothingWritten
                 ))
             continue
@@ -196,7 +196,7 @@ def buildTableStyle(
             not isinstance(value.stroke, Stroke)
             and value.stroke is not getattr(base, name).stroke
         ):
-            raise TableStyleError(composeRefusal(
+            raise TableStyleError(composeRejection(
                 f"The {name} {value!r}", "is not a TableLine of a visibility and a "
                 "Stroke", notDone=nothingWritten,
             ))
@@ -206,7 +206,7 @@ def buildTableStyle(
     validateSectionBoxes(built, held)
     hidden = sorted(name for name in alwaysShown if not getattr(built, name).visible)
     if hidden:
-        raise TableStyleError(composeRefusal(
+        raise TableStyleError(composeRejection(
             f"The {formatHeaderName(hidden[0])}", "cannot be hidden, since they show "
             "wherever their band has two lines and no Numbers control hides them",
             "Give them a stroke", nothingWritten,
@@ -215,18 +215,18 @@ def buildTableStyle(
 
 
 def validateSectionParagraphStyle(name: str, value: object) -> None:
-    """Refuse a section paragraph style that is not a named style and its variation."""
+    """Reject a section paragraph style that is not a named style and its variation."""
     if not isinstance(value, ParagraphStyleApplied) or not isinstance(
         value.name, str
     ) or not isinstance(value.variation, ParagraphStyle | None):
-        raise TableStyleError(composeRefusal(
+        raise TableStyleError(composeRejection(
             f"The {name} {value!r}", "is not a ParagraphStyleApplied of a name and "
             "an optional ParagraphStyle", notDone=nothingWritten,
         ))
 
 
 def validateSectionBoxes(built: TableStyle, held: TableStyle) -> None:
-    """Refuse a section box that states less than every property or cannot be written.
+    """Reject a section box that states less than every property or cannot be written.
 
     A box the table already holds is carried as it is, a fill pybers only reads
     included.
@@ -238,33 +238,33 @@ def validateSectionBoxes(built: TableStyle, held: TableStyle) -> None:
         if not isinstance(box, CellStyle) or None in (
             getattr(box, each.fieldName) for each in CellStyleProperty
         ):
-            raise TableStyleError(composeRefusal(
+            raise TableStyleError(composeRejection(
                 f"The {field} {box!r}", "is not a CellStyle stating every property",
                 notDone=nothingWritten,
             ))
-        refusal = findCellStyleRefusal(box, nothingWritten)
-        if refusal is not None:
-            raise TableStyleError(refusal)
+        rejection = findCellStyleRejection(box, nothingWritten)
+        if rejection is not None:
+            raise TableStyleError(rejection)
 
 
 def validateBand(value: object, held: TableBand) -> None:
-    """Refuse a band that is not a visibility and a color, unless the table holds it.
+    """Reject a band that is not a visibility and a color, unless the table holds it.
 
     Numbers' Alternating Row Color offers only a color, so a band of another fill is
-    carried where a document holds one and refused anywhere else.
+    carried where a document holds one and rejected anywhere else.
     """
     if not isinstance(value, TableBand) or not isinstance(value.visible, bool):
-        raise TableStyleError(composeRefusal(
+        raise TableStyleError(composeRejection(
             f"The bandedRows {value!r}", "is not a TableBand of a visibility and a "
             "fill", notDone=nothingWritten,
         ))
     if isinstance(value.fill, Color) or value.fill == held.fill:
         return
-    raise TableStyleError(composeBandRefusal(value.fill, nothingWritten))
+    raise TableStyleError(composeBandRejection(value.fill, nothingWritten))
 
 
-def composeBandRefusal(fill: Fill, notDone: str | None = None) -> str:
-    """Return the refusal of a band of a fill other than a color.
+def composeBandRejection(fill: Fill, notDone: str | None = None) -> str:
+    """Return the rejection of a band of a fill other than a color.
 
     The one place it is worded, for a script and a command alike.
     """
@@ -273,7 +273,7 @@ def composeBandRefusal(fill: Fill, notDone: str | None = None) -> str:
         "none": "A band with no fill",
     }
     kind = str(getattr(fill, "fillType", ""))
-    return composeRefusal(
+    return composeRejection(
         place.get(kind, f"A band of {kind}"), "is not one Numbers draws, since it "
         "bands rows with a color alone", "Give the band a color", notDone,
     )
@@ -304,7 +304,7 @@ def findComputedParagraphStyle(table: Table, where: CellAddress) -> ParagraphSty
 
     A cell stating none follows its section's, and a merge shows what its anchor
     shows. The named style comes from the table's document, so a table outside one
-    is refused.
+    is rejected.
     """
     where = findShownAddress(table, where)
     cell = table.cells.get(where)
@@ -312,7 +312,7 @@ def findComputedParagraphStyle(table: Table, where: CellAddress) -> ParagraphSty
     if applied is None:
         applied = table._paragraphStyleInheritedFind(where)
     if table.document is None:
-        raise TextStyleError(composeRefusal(
+        raise TextStyleError(composeRejection(
             f"The table {table.name!r}", "belongs to no document, so the named "
             "paragraph styles its cells follow are unknown",
         ))
@@ -470,7 +470,7 @@ flagNames: frozendict[str, str] = frozendict({
 __all__ = [
     "TableBand", "TableLine", "TableStyle", "TableStyleChange", "TableStyleError",
     "alwaysShown", "applyTableReset", "bandGray", "blankTableStyle", "buildTableStyle",
-    "composeBandRefusal", "findComputedCellStyle", "findComputedFill",
+    "composeBandRejection", "findComputedCellStyle", "findComputedFill",
     "findComputedParagraphStyle", "findTableLine",
     "flagNames", "gridlineStroke", "resetParagraphStyleName", "resetTableStyle",
     "sectionFields", "TableSectionFields",

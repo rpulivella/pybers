@@ -173,7 +173,7 @@ def testBordersDrawnOnACreatedTableSurviveASave(tmp_path: Path) -> None:
         ("*::Lines", {}, SelectionError, "one block of cells"),
     ],
 )
-def testABorderNumbersCannotDrawIsRefusedBeforeAnythingChanges(
+def testABorderNumbersCannotDrawIsRejectedBeforeAnythingChanges(
     selector: str, arguments: dict[str, object], error: type[Exception], message: str
 ) -> None:
     document = pybers.create("en_US")

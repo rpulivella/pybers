@@ -231,15 +231,15 @@ def testSavingIsRepeatableAndLeavesTheDocumentUsable(tmp_path: Path) -> None:
     assert not listArchiveDifferences(readPackage(first), readPackage(second))
 
 
-# ── Refusals: a save that cannot be correct raises rather than guessing ──────
+# ── Rejections: a save that cannot be correct raises rather than guessing ──────
 
-def testSavingADocumentBuiltInMemoryWithNoPathIsRefused() -> None:
+def testSavingADocumentBuiltInMemoryWithNoPathIsRejected() -> None:
     """A document built in memory is created on save, which needs a path to land at."""
     with pytest.raises(WriteError, match="was not read from a file"):
         Document().save()
 
 
-def testSavingInPlaceWithNoSourcePathIsRefused() -> None:
+def testSavingInPlaceWithNoSourcePathIsRejected() -> None:
     """The package is present but the origin is not, so in place has no meaning."""
     document = pybers.open(findDocumentPath("00-baseline"))
     document._sourcePath = None
@@ -248,7 +248,7 @@ def testSavingInPlaceWithNoSourcePathIsRefused() -> None:
         document.save()
 
 
-def testSavingIntoAMissingDirectoryIsRefused(tmp_path: Path) -> None:
+def testSavingIntoAMissingDirectoryIsRejected(tmp_path: Path) -> None:
     """Named rather than left to an OSError from deep inside `zipfile`."""
     document = pybers.open(findDocumentPath("00-baseline"))
 
@@ -437,11 +437,11 @@ def testACellsNumberFormatSurvivesAnEdit(tmp_path: Path) -> None:
 
 # ── AC 6 and its siblings: a write that cannot be correct raises ─────────────
 
-def testWritingOverAFormulaIsRefused(tmp_path: Path) -> None:
+def testWritingOverAFormulaIsRejected(tmp_path: Path) -> None:
     """AC 6. The formula and its cached result are separate storage.
 
     Writing only the result leaves a document whose formula and displayed value
-    disagree until Numbers recalculates, so this refuses instead.
+    disagree until Numbers recalculates, so this rejects instead.
     """
     working = copyDocument("18-formula-literals", tmp_path)
 
@@ -454,9 +454,9 @@ def testWritingOverAFormulaIsRefused(tmp_path: Path) -> None:
 
 
 def testTextWrittenOverANumberIsSavedAndReadsBack(tmp_path: Path) -> None:
-    """What the refusal here used to guard, now that the string list is written.
+    """What the rejection here used to guard, now that the string list is written.
 
-    Superseded for #61. The refusal was correct while text could not be pooled, and
+    Superseded for #61. The rejection was correct while text could not be pooled, and
     the test is rewritten rather than deleted so the boundary that moved is visible.
     """
     working = copyDocument("11-value-types-noformats", tmp_path)
@@ -468,10 +468,10 @@ def testTextWrittenOverANumberIsSavedAndReadsBack(tmp_path: Path) -> None:
     assert pybers.open(working).sheets[0].tables[0].cell("A1").value == "not a number"
 
 
-def testWritingSomethingNeitherTextNorANumberIsStillRefused(
+def testWritingSomethingNeitherTextNorANumberIsStillRejected(
     tmp_path: Path,
 ) -> None:
-    """A value no cell holds is refused as it is assigned, stating what a cell holds."""
+    """A value no cell holds is rejected when assigned, stating what a cell holds."""
     working = copyDocument("11-value-types-noformats", tmp_path)
     cell = pybers.open(working).sheets[0].tables[0].cell("A1")
 
@@ -587,8 +587,8 @@ def testTheGoldenAsksNumbersToRecalculateTheCellsThatMoved() -> None:
 def testEveryTableResolvesToACalculationEngineOwnerId(path: Path) -> None:
     """The guards in `requestRecalculation` rest on this, so it is asserted.
 
-    A table with no owner id cannot be marked, and the writer refuses the save rather
-    than producing a file with stale results. That refusal is unreachable today, and
+    A table with no owner id cannot be marked, and the writer rejects the save rather
+    than producing a file with stale results. That rejection is unreachable today, and
     this is what says so: 74 tables across the documents, every one resolving. A future
     document that broke the assumption would fail here rather than in someone's save.
     """

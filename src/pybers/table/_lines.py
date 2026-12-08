@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from .._generated import TSTArchives_pb2 as tst
 from .._persistence.index import ArchiveIndex, setUuid
 from ..addressing.reference import originOffset
-from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
+from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ._read import readLineIdentities
 from .cells import Table
 
@@ -103,7 +103,7 @@ class GridMaps:
 def buildLineMap(
     stored: Sequence[int], wanted: Sequence[int], axis: str, name: str
 ) -> LineMap:
-    """Return where each stored line went, refusing lines that changed order.
+    """Return where each stored line went, rejecting lines that changed order.
 
     Added and removed lines are the only edits this library makes, so every line
     both sides hold keeps its order, and an identity only the model holds is new.
@@ -112,7 +112,7 @@ def buildLineMap(
     lines = tuple(position.get(identity) for identity in stored)
     kept = [line for line in lines if line is not None]
     if kept != sorted(kept):
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The {axis} of {name!r}", "are in a different order from the file's, "
             "and reordering them is not supported", notDone=nothingWritten,
         ))

@@ -171,7 +171,7 @@ def testOnlyAReviewersLatestDecisionCounts(monkeypatch: pytest.MonkeyPatch) -> N
     assert pullRequest.readApprovers("token", 160) == ["ann"]
 
 
-def testAnUnapprovedPullRequestFromAContributorIsRefused(
+def testAnUnapprovedPullRequestFromAContributorIsRejected(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     pr = readPrScript()

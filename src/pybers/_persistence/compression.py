@@ -27,7 +27,7 @@ try to. Snappy has many valid encodings of the same input, the format carries no
 canonical form, and the unchanged round trip never reaches this code.
 """
 
-from ..errors import PybersError, composeRefusal
+from ..errors import PybersError, composeRejection
 from .varint import readVarint, writeVarint
 
 
@@ -78,7 +78,7 @@ def decompressRaw(block: bytes) -> bytes:
             offset += 5
 
         if copyOffset == 0 or copyOffset > len(out):
-            raise SnappyError(composeRefusal(
+            raise SnappyError(composeRejection(
                 f"Copy offset {copyOffset}", f"reaches outside the {len(out)} bytes "
                 "decoded so far",
             ))
@@ -95,7 +95,7 @@ def decompressRaw(block: bytes) -> bytes:
                 out.append(out[start + index])
 
     if len(out) != expectedLength:
-        raise SnappyError(composeRefusal(
+        raise SnappyError(composeRejection(
             "The Snappy block", f"declares {expectedLength} bytes and decodes to "
             f"{len(out)}",
         ))

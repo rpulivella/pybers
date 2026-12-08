@@ -10,7 +10,7 @@ from collections.abc import Callable, Mapping
 from typing import Protocol
 
 from .._generated import TSCEArchives_pb2 as tsce
-from ..errors import WriteError, composeRefusal, nothingWritten
+from ..errors import WriteError, composeRejection, nothingWritten
 
 
 class StoredLineMapping(Protocol):
@@ -36,9 +36,9 @@ class StoredLineMapping(Protocol):
 def validateEngineStateMovable(
     dependencies: tsce.FormulaOwnerDependenciesArchive, name: str
 ) -> None:
-    """Refuse engine state keyed by cell that a structural edit does not move."""
+    """Reject engine state keyed by cell that a structural edit does not move."""
     if dependencies.whole_owner_dependencies.dependent_cells.ByteSize():
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             repr(name), "holds a formula the engine records as reading the whole "
             "table, and moving that record is not supported", notDone=nothingWritten,
         ))
@@ -57,7 +57,7 @@ def moveCoordinateSet(
     """Move every cell a set lists, dropping those whose cell is gone.
 
     The set is columns, each holding row ranges, which is how `NOW()` and `RAND()`
-    are recorded in `57-structure-refusals-base`.
+    are recorded in `57-structure-rejections-base`.
     """
     moved: dict[int, set[int]] = {}
     for entry in coordinates.column_entries:
@@ -82,7 +82,7 @@ def moveSpills(
     isSpillCut: SpillCut,
     name: str,
 ) -> None:
-    """Move each spill with its formula, refusing an edit that cuts one.
+    """Move each spill with its formula, rejecting an edit that cuts one.
 
     **Numbers re-flows a spill cut by an edit**, measured 2026-09-21 in
     `57-engine-row-inserted`: a row added inside `SEQUENCE(3)` left the spilled
@@ -95,7 +95,7 @@ def moveSpills(
             spill.coordinate.row, spill.coordinate.column,
             spill.spill_size.num_rows or 1, spill.spill_size.num_columns or 1,
         ):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 repr(name), "has an edit landing inside a formula's spill, and "
                 "re-flowing a spill, which Numbers does by evaluating its formula, is "
                 "not supported", notDone=nothingWritten,

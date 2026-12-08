@@ -41,7 +41,7 @@ from decimal import Decimal
 
 from pybers.addressing.ranges import CellRange
 from pybers.addressing.reference import CellAddress, CellReference
-from pybers.errors import PybersError, composeRefusal
+from pybers.errors import PybersError, composeRejection
 from pybers.formula.functions import (
     ArgumentCountError,
     NumbersFunction,
@@ -274,16 +274,16 @@ class FormulaReference:
     def resolve(self, host: CellAddress) -> CellReference:
         """Return the cell this reference selects, for a formula living at `host`.
 
-        Refuses rather than guessing on the two cases that have no single cell to
+        Rejects rather than guessing on the two cases that have no single cell to
         name: a broken reference, whose coordinates point nowhere by design, and
         an unbounded one, which selects a whole column or row.
         """
         if self.broken:
             raise FormulaError(
-                composeRefusal("The reference", "is broken and selects no cell")
+                composeRejection("The reference", "is broken and selects no cell")
             )
         if self.column is None or self.row is None:
-            raise FormulaError(composeRefusal(
+            raise FormulaError(composeRejection(
                 "The reference", "is unbounded on one axis, so it selects a whole "
                 "column or row rather than a cell",
             ))
@@ -370,7 +370,7 @@ class FormulaFunctionCall:
 
     The index is what the archive holds, so `fromName` is a way of writing one down
     rather than a second representation. `name` is None for a function the map
-    does not carry, which leaves the call intact rather than refusing it.
+    does not carry, which leaves the call intact rather than rejecting it.
     """
 
     index: int
@@ -390,19 +390,19 @@ class FormulaFunctionCall:
     def fromName(cls, name: str, argumentCount: int) -> FormulaFunctionCall:
         """Build a call by function name, `SUM` or `sum`, checking the count.
 
-        Refuses a name Numbers does not offer and a count it does not accept,
+        Rejects a name Numbers does not offer and a count it does not accept,
         since either would store as an error cell. Construct with an index to
         write one anyway.
         """
         function = findFunctionNamed(name)
         if not function.offered:
-            raise ArgumentCountError(composeRefusal(
+            raise ArgumentCountError(composeRejection(
                 function.name, f"is {function.availability} rather than offered, so "
                 "Numbers does not take it by name",
             ))
         if not function.accepts(argumentCount):
             bound = "any number" if function.unbounded else function.maximumArguments
-            raise ArgumentCountError(composeRefusal(
+            raise ArgumentCountError(composeRejection(
                 function.name, f"takes {function.minimumArguments} to {bound} "
                 f"arguments, not {argumentCount}",
             ))
@@ -464,7 +464,7 @@ class FormulaGroup:
 
     `argumentCount` is 1 in every instance measured, which is what makes Apple's
     list node a bracket. It is carried rather than assumed so that a wider one is
-    refused by the renderer instead of written out as something it is not.
+    rejected by the renderer instead of written out as something it is not.
     """
 
     argumentCount: int = 1

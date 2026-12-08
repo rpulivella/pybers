@@ -11,7 +11,7 @@ there, across tables and across sheets.
 
 from .._generated import TSCEArchives_pb2 as tsce
 from .._persistence.index import ArchiveIndex
-from ..errors import WriteError, composeRefusal, nothingWritten
+from ..errors import WriteError, composeRejection, nothingWritten
 from .owners import findCalculationEngine, readTableOwnerIds
 
 
@@ -63,7 +63,7 @@ def requestRecalculation(
         return 0
     engine = findCalculationEngine(index)
     if not engine.HasField("refs_to_dirty"):
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             "The calculation engine", "carries no list of cells awaiting "
             "recalculation, so the cells that changed cannot be marked and the saved "
             "file would show stale formula results (refs_to_dirty)",
@@ -75,7 +75,7 @@ def requestRecalculation(
     for tableIdentifier, cells in written.items():
         ownerId = ownerIds.get(tableIdentifier)
         if ownerId is None:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"The table in archive {tableIdentifier}", "has no entry in the "
                 "calculation engine, so the cells edited in it cannot be marked for "
                 "recalculation and the saved file would show stale results",

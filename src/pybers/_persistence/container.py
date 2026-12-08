@@ -18,7 +18,7 @@ This is the deliberate opposite of how the IWA frame flag is handled one layer
 down. There, an unknown value raises, because handling it would mean shipping an
 untestable decoder. Here, the variation costs one field to carry and nothing to
 support, and a reader that carries it survives a file this developer has not
-seen yet. Record what varies; refuse what cannot be verified.
+seen yet. Record what varies; reject what cannot be verified.
 """
 
 import zipfile
@@ -28,8 +28,8 @@ from pathlib import Path
 from ..errors import (
     PybersError,
     composeFault,
-    composeReadRefusal,
-    composeRefusal,
+    composeReadRejection,
+    composeRejection,
     nothingRead,
     nothingWritten,
 )
@@ -111,7 +111,7 @@ class NumbersPackage:
         for candidate in self.iwaFiles:
             if candidate.name == name:
                 return candidate
-        raise ContainerError(composeRefusal(
+        raise ContainerError(composeRejection(
             "The document", f"holds no archive member {name!r}", notDone=nothingRead
         ))
 
@@ -207,12 +207,12 @@ def readPackage(
     because reproducing it is part of writing the file back unchanged.
     """
     if path.is_dir():
-        raise ContainerError(composeReadRefusal(
+        raise ContainerError(composeReadRejection(
             path, "is a directory, and pybers reads a document saved as a single file",
             "Save it in Numbers as a single file",
         ))
     if not path.is_file():
-        raise ContainerError(composeReadRefusal(path, "does not exist"))
+        raise ContainerError(composeReadRejection(path, "does not exist"))
 
     package = NumbersPackage()
     try:
@@ -244,15 +244,15 @@ def readPackage(
                     "unpacking the document", completed, len(infos)
                 ))
     except zipfile.BadZipFile as exc:
-        raise ContainerError(composeReadRefusal(
+        raise ContainerError(composeReadRejection(
             path, "is not a zip archive, so it is not a Numbers document"
         )) from exc
     except OSError as exc:
         raise ContainerError(
-            composeReadRefusal(path, f"cannot be read ({exc.strerror})")
+            composeReadRejection(path, f"cannot be read ({exc.strerror})")
         ) from exc
     if not package.iwaFiles:
-        raise ContainerError(composeReadRefusal(
+        raise ContainerError(composeReadRejection(
             path, "holds none of the archives every Numbers document carries, so it "
             "is not a Numbers document",
         ))
@@ -307,6 +307,6 @@ def writePackage(
                     "saving the document", completed, len(package.members)
                 ))
     except OSError as exc:
-        raise ContainerError(composeRefusal(
+        raise ContainerError(composeRejection(
             str(path), f"cannot be written ({exc.strerror})", notDone=nothingWritten
         )) from exc

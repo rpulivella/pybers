@@ -31,7 +31,7 @@ allCaps = frozendict({"capitalization": "capitalization: kAllCaps"})
 caseForms = [FontVariantAat(33, 0), FontVariantAat(33, 2)]
 entries = [
     ("Probe, no variation", None),
-    # pybers refuses to write these three nones, so the probe states them by field name.
+    # pybers declines to write these three nones, so the probe states each by field.
     ("Probe, variation font: initial", ParagraphStyle(
         archiveFields=frozendict({"font_name_null": "font_name_null: true"}))),
     ("Probe, variation text-color: initial", ParagraphStyle(archiveFields=frozendict({

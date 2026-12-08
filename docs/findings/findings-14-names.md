@@ -13,7 +13,7 @@ A name splits into camelCase words, and a word's position decides whether it is 
 
 ## The verbs
 
-`leadingVerbs` held 108 verbs, 30 of them naming one function each, and many meant what another verb already meant: `patch` and `apply`, `edit`, `rewrite` and `update`, `forge`, `generate` and `build`. A verb now stays only where no other verb means the same, so the list holds 39, beside the 24 `docs/vocabulary.md` defines. `compose` names a message alone, as the vocabulary defines it, and 49 functions that built an archive, a style or a case now open with `build`.
+`leadingVerbs` held 108 verbs, 30 of them naming one function each, and many meant what another verb already meant: `patch` and `apply`, `edit`, `rewrite` and `update`, `forge`, `generate` and `build`. A verb now stays only where no other verb means the same, so the list holds 39, beside the 24 `docs/vocabulary.md` defines. `compose` names a message alone, as the vocabulary defines it, and 49 functions that built an archive, a style or a case now open with `build`. No name or sentence says `refuse`: a message declining what it was given is a rejection, as `docs/message-design.md` names the shape, and the word survives here only in the names this audit found.
 
 | Folded into | Verbs it replaced |
 | --- | --- |
@@ -29,8 +29,8 @@ A name splits into camelCase words, and a word's position decides whether it is 
 | `build` | forge, generate, allocate, continue, and compose for anything but a message |
 | `read`, `list`, `map` | load and extract, collect and survey and derive, index |
 | `count`, `sort`, `run`, `close`, `render`, `request` | recount, order and rank, restart, stop, summarize, answer |
-| `validate`, for a guard raising only when an input breaks a rule | refuse, and check where a check raised |
-| `raise`, for a function that always raises | refuse, fail |
+| `validate`, for a guard raising only when an input breaks a rule | `refuse`, and `check` where a check raised |
+| `raise`, for a function that always raises | `refuse`, `fail` |
 | the yes-or-no form `is`, or `check` for findings a person reads | confirm, verify, carries, negate, cut, and check where a check answered yes or no |
 
 ## Duplicates the audit found
@@ -223,7 +223,7 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_document_create.py` | 110 | `testACreatedSheetPrintsInTheResetWithFitToPageOff` | `testACreatedSheetPrintsInTheResetWithoutFitToPage` |
 | `tests/test_document_create.py` | 333 | `testACreatedArchiveCarriesTheVersionNumbersWritesItsTypeAt` | `testACreatedArchiveCarriesTheVersionNumbersWritesForItsType` |
 | `tests/test_document_region.py` | 55 | `testADocumentReportsTheLocaleNumbersSavedItUnder` | `testADocumentReportsTheLocaleNumbersSavedIt` |
-| `tests/test_document_region.py` | 134 | `testARefusalSuggestsRegionsOfTheLanguageAskedFor` | `testARefusalSuggestsRegionsOfTheRequestedLanguage` |
+| `tests/test_document_region.py` | 134 | `testARefusalSuggestsRegionsOfTheLanguageAskedFor` | `testARejectionSuggestsRegionsOfTheRequestedLanguage` |
 | `tests/test_fill.py` | 442 | `testTheFillGoldensHoldWhatTheyClaimTo` | `testTheFillGoldensHoldTheirClaims` |
 | `tests/test_fill.py` | 629 | `testTheSeriesGoldensHoldWhatTheyClaimTo` | `testTheSeriesGoldensHoldTheirClaims` |
 | `tests/test_format_refcounts.py` | 328 | `test_aNewCellNamesNoFormatOfTheSiblingItIsShapedFrom` | `testANewCellNamesNoFormatOfItsShapingSibling` |
@@ -233,7 +233,7 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_formula_text.py` | 136 | `testTheLeadingEqualsIsOptionalOnTheWayIn` | `testTheLeadingEqualsIsOptionalWhenParsing` |
 | `tests/test_formula_text.py` | 157 | `testAStoredFormulaRendersAsTheTextItWasTypedFrom` | `testAStoredFormulaRendersAsItsTypedText` |
 | `tests/test_formula_text.py` | 750 | `testTheAuthoredGoldenHoldsWhatItClaimsTo` | `testTheAuthoredGoldenHoldsItsClaims` |
-| `tests/test_formula_text.py` | 907 | `testAListNodeEnclosingMoreThanOneValueIsRefusedRatherThanGuessedAt` | `testAListNodeEnclosingMoreThanOneValueIsRefusedRatherThanGuessed` |
+| `tests/test_formula_text.py` | 907 | `testAListNodeEnclosingMoreThanOneValueIsRefusedRatherThanGuessedAt` | `testAListNodeEnclosingMoreThanOneValueIsRejectedRatherThanGuessed` |
 | `tests/test_formula_text.py` | 924 | `testBracketedTextParsesBackToTheNodesItRenderedFrom` | `testBracketedTextParsesBackToItsSourceNodes` |
 | `tests/test_formula_text.py` | 952 | `testTheBracketGoldenHoldsWhatItClaimsTo` | `testTheBracketGoldenHoldsItsClaims` |
 | `tests/test_json_form_values.py` | 145 | `testAFieldOutsideEqualityIsLeftOut` | `testAFieldOutsideEqualityIsOmitted` |
@@ -294,7 +294,7 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_addressing.py` | 203 | `test_anUnboundedRangeIsNotABoundedOneOverTheSameCells` | `testAnUnboundedRangeIsNotABoundedOneOverTheSameCells` |
 | `tests/test_addressing.py` | 211 | `test_anUnboundedRangeCannotBeWalkedUntilItIsBounded` | `testAnUnboundedRangeCannotBeWalkedUntilItIsBounded` |
 | `tests/test_addressing.py` | 218 | `test_aSpanOfWholeColumnsOrWholeRowsParsesAndReEmits` | `testASpanOfWholeColumnsOrWholeRowsParsesAndReEmits` |
-| `tests/test_addressing.py` | 223 | `test_aRangeUnboundedOnBothAxesIsRefused` | `testARangeUnboundedOnBothAxesIsRefused` |
+| `tests/test_addressing.py` | 223 | `test_aRangeUnboundedOnBothAxesIsRefused` | `testARangeUnboundedOnBothAxesIsRejected` |
 | `tests/test_addressing.py` | 230 | `test_aCommaSeparatedListParsesInTheOrderWritten` | `testACommaSeparatedListParsesInTheOrderWritten` |
 | `tests/test_addressing.py` | 238 | `test_aListKeepsAnOrderThatIsNotSorted` | `testAListKeepsAnOrderThatIsNotSorted` |
 | `tests/test_addressing.py` | 247 | `test_aTableTakesAnAddressAndNotARowAndColumnPair` | `testATableTakesAnAddressAndNotARowAndColumnPair` |
@@ -304,7 +304,7 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_addressing.py` | 277 | `test_aSelectorGivenToATableNamesItsCellsAlone` | `testASelectorGivenToATableNamesItsCellsAlone` |
 | `tests/test_addressing.py` | 283 | `test_aTableSelectsEveryGroupOfAList` | `testATableSelectsEveryGroupOfAList` |
 | `tests/test_addressing.py` | 290 | `test_anUnboundedRangeIsBoundedByTheTablesOwnExtent` | `testAnUnboundedRangeIsBoundedByTheTablesOwnExtent` |
-| `tests/test_addressing.py` | 301 | `test_aRangeReachingPastTheGridIsRefusedByItsOwnName` | `testARangeReachingPastTheGridIsRefusedByItsOwnName` |
+| `tests/test_addressing.py` | 301 | `test_aRangeReachingPastTheGridIsRefusedByItsOwnName` | `testARangeReachingPastTheGridIsRejectedByItsOwnName` |
 | `tests/test_addressing.py` | 310 | `test_aTableWithNoDeclaredGridHasNoExtentAndHoldsNoCells` | `testATableWithNoDeclaredGridHasNoExtentAndHoldsNoCells` |
 | `tests/test_addressing.py` | 318 | `test_anExtentIsTheDeclaredGridAndNotWhatTheCellsReach` | `testAnExtentIsTheDeclaredGridAndNotWhatTheCellsReach` |
 | `tests/test_addressing.py` | 330 | `test_aMergeExpressesItsExtentAsARange` | `testAMergeExpressesItsExtentAsARange` |
@@ -312,14 +312,14 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_addressing.py` | 352 | `test_aCellSwallowedByAMergeIsNotAddressable` | `testACellSwallowedByAMergeIsNotAddressable` |
 | `tests/test_addressing.py` | 365 | `test_aRangeAcrossAMergeYieldsItsAnchorOnce` | `testARangeAcrossAMergeYieldsItsAnchorOnce` |
 | `tests/test_addressing.py` | 377 | `test_mergeFindStillTellsACoveredCellFromAnEmptyOne` | `testMergeFindStillTellsACoveredCellFromAnEmptyOne` |
-| `tests/test_addressing.py` | 389 | `test_anInvalidAddressIsRefusedByName` | `testAnInvalidAddressIsRefusedByName` |
-| `tests/test_addressing.py` | 395 | `test_anEmptyRangeInAListIsRefused` | `testAnEmptyRangeInAListIsRefused` |
+| `tests/test_addressing.py` | 389 | `test_anInvalidAddressIsRefusedByName` | `testAnInvalidAddressIsRejectedByName` |
+| `tests/test_addressing.py` | 395 | `test_anEmptyRangeInAListIsRefused` | `testAnEmptyRangeInAListIsRejected` |
 | `tests/test_addressing.py` | 400 | `test_thereIsOneConversionBetweenAColumnLetterAndAColumnNumber` | `testThereIsOneConversionBetweenAColumnLetterAndAColumnNumber` |
 | `tests/test_addressing.py` | 416 | `test_aColumnLabelInsideTheLimitStillConverts` | `testAColumnLabelInsideTheLimitStillConverts` |
-| `tests/test_addressing.py` | 422 | `test_aColumnLabelPastTheLimitIsRefusedRatherThanConverted` | `testAColumnLabelPastTheLimitIsRefusedRatherThanConverted` |
-| `tests/test_addressing.py` | 432 | `test_anAddressPastEitherLimitIsRefusedAtConstruction` | `testAnAddressPastEitherLimitIsRefusedAtConstruction` |
+| `tests/test_addressing.py` | 422 | `test_aColumnLabelPastTheLimitIsRefusedRatherThanConverted` | `testAColumnLabelPastTheLimitIsRejectedRatherThanConverted` |
+| `tests/test_addressing.py` | 432 | `test_anAddressPastEitherLimitIsRefusedAtConstruction` | `testAnAddressPastEitherLimitIsRejectedAtConstruction` |
 | `tests/test_addressing.py` | 440 | `test_theLastAddressATableCanHoldIsStillAccepted` | `testTheLastAddressATableCanHoldIsStillAccepted` |
-| `tests/test_addressing.py` | 445 | `test_aRangeEndpointPastTheRowLimitIsRefusedNamingWhatWasWritten` | `testARangeEndpointPastTheRowLimitIsRefusedNamingWhatWasWritten` |
+| `tests/test_addressing.py` | 445 | `test_aRangeEndpointPastTheRowLimitIsRefusedNamingWhatWasWritten` | `testARangeEndpointPastTheRowLimitIsRejectedNamingWhatWasWritten` |
 | `tests/test_addressing.py` | 451 | `test_theTwoColumnConversionsAgreeOnWhichColumnsExist` | `testTheTwoColumnConversionsAgreeOnWhichColumnsExist` |
 | `tests/test_addressing.py` | 465 | `test_aRangeBuiltFromAxesIsBoundedLikeOneParsedFromText` | `testARangeBuiltFromAxesIsBoundedLikeOneParsedFromText` |
 | `tests/test_cell_borders.py` | 41 | `test_a_cell_with_no_border_reads_none_on_every_side` | `testACellWithNoBorderReadsNoneOnEverySide` |
@@ -341,7 +341,7 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_cell_borders_set.py` | 128 | `test_drawing_what_a_block_already_holds_reports_no_change` | `testDrawingWhatABlockAlreadyHoldsReportsNoChange` |
 | `tests/test_cell_borders_set.py` | 139 | `test_a_later_border_prevails_by_its_order` | `testALaterBorderPrevailsByItsOrder` |
 | `tests/test_cell_borders_set.py` | 148 | `test_borders_drawn_on_a_created_table_survive_a_save` | `testBordersDrawnOnACreatedTableSurviveASave` |
-| `tests/test_cell_borders_set.py` | 176 | `test_a_border_numbers_cannot_draw_is_refused_before_anything_changes` | `testABorderNumbersCannotDrawIsRefusedBeforeAnythingChanges` |
+| `tests/test_cell_borders_set.py` | 176 | `test_a_border_numbers_cannot_draw_is_refused_before_anything_changes` | `testABorderNumbersCannotDrawIsRejectedBeforeAnythingChanges` |
 | `tests/test_cell_borders_set.py` | 187 | `test_a_merge_on_a_tables_first_row_is_bordered_along_its_top` | `testAMergeOnATablesFirstRowIsBorderedAlongItsTop` |
 | `tests/test_cell_borders_set.py` | 196 | `test_a_moved_cell_takes_the_facing_sides_its_border_wrote` | `testAMovedCellTakesTheFacingSidesItsBorderWrote` |
 | `tests/test_cell_borders_set.py` | 209 | `test_a_move_leaves_a_side_a_neighbor_drew_for_itself` | `testAMoveLeavesASideANeighborDrewForItself` |
@@ -353,7 +353,7 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_document.py` | 91 | `test_aSheetYieldsEveryTableItHolds` | `testASheetYieldsEveryTableItHolds` |
 | `tests/test_document.py` | 97 | `test_aSheetWithNoTableYieldsNone` | `testASheetWithNoTableYieldsNone` |
 | `tests/test_document.py` | 104 | `test_anAbsentCellReadsAsEmptyRatherThanRaising` | `testAnAbsentCellReadsAsEmptyRatherThanRaising` |
-| `tests/test_document.py` | 112 | `test_aCellOutsideTheDeclaredGridIsRefused` | `testACellOutsideTheDeclaredGridIsRefused` |
+| `tests/test_document.py` | 112 | `test_aCellOutsideTheDeclaredGridIsRefused` | `testACellOutsideTheDeclaredGridIsRejected` |
 | `tests/test_document.py` | 121 | `test_readingAnAbsentCellDoesNotDisturbItsNeighbors` | `testReadingAnAbsentCellDoesNotDisturbItsNeighbors` |
 | `tests/test_document.py` | 128 | `test_rowsAndColumnsCountFromOne` | `testRowsAndColumnsCountFromOne` |
 | `tests/test_document.py` | 136 | `test_columnLabelsAndNumbersAgreeAcrossTheBase26Boundary` | `testColumnLabelsAndNumbersAgreeAcrossTheBase26Boundary` |
@@ -379,7 +379,7 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_format_refcounts.py` | 243 | `test_aNumberBecomingTextReleasesItsNumberFormat` | `testANumberBecomingTextReleasesItsNumberFormat` |
 | `tests/test_format_refcounts.py` | 261 | `test_textBecomingANumberReleasesTheTextFormat` | `testTextBecomingANumberReleasesTheTextFormat` |
 | `tests/test_format_refcounts.py` | 276 | `test_aFormatNoWrittenCellNamesKeepsTheCountItHad` | `testAFormatNoWrittenCellNamesKeepsTheCountItHad` |
-| `tests/test_format_refcounts.py` | 305 | `test_aCellNamingAFormatItsTableDoesNotHoldIsRefused` | `testACellNamingAFormatItsTableDoesNotHoldIsRefused` |
+| `tests/test_format_refcounts.py` | 305 | `test_aCellNamingAFormatItsTableDoesNotHoldIsRefused` | `testACellNamingAFormatItsTableDoesNotHoldIsRejected` |
 | `tests/test_format_refcounts.py` | 328 | `test_aNewCellNamesNoFormatOfTheSiblingItIsShapedFrom` | `testANewCellNamesNoFormatOfItsShapingSibling` |
 | `tests/test_format_refcounts.py` | 349 | `test_aBorrowedShapeKeepsNoFormatOfTheCellItCameFrom` | `testABorrowedShapeKeepsNoFormatOfItsSourceCell` |
 | `tests/test_format_refcounts.py` | 364 | `test_theRetypedGoldenCountsEveryFormatByItsCells` | `testTheRetypedGoldenCountsEveryFormatByItsCells` |
@@ -413,18 +413,18 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_merge.py` | 96 | `test_unmergingReturnsTheBlockToOrdinaryCells` | `testUnmergingReturnsTheBlockToOrdinaryCells` |
 | `tests/test_merge.py` | 107 | `test_aCoveredValueDoesNotComeBack` | `testACoveredValueDoesNotComeBack` |
 | `tests/test_merge.py` | 121 | `test_unmergingTakesAnyCellOfTheBlock` | `testUnmergingTakesAnyCellOfTheBlock` |
-| `tests/test_merge.py` | 129 | `test_unmergingWhereThereIsNoMergeIsRefused` | `testUnmergingWhereThereIsNoMergeIsRefused` |
-| `tests/test_merge.py` | 137 | `test_aMergeOverlappingAnotherIsRefused` | `testAMergeOverlappingAnotherIsRefused` |
-| `tests/test_merge.py` | 145 | `test_aRefusedMergeLeavesTheTableExactlyAsItWas` | `testARefusedMergeLeavesTheTableExactlyAsItWas` |
+| `tests/test_merge.py` | 129 | `test_unmergingWhereThereIsNoMergeIsRefused` | `testUnmergingWhereThereIsNoMergeIsRejected` |
+| `tests/test_merge.py` | 137 | `test_aMergeOverlappingAnotherIsRefused` | `testAMergeOverlappingAnotherIsRejected` |
+| `tests/test_merge.py` | 145 | `test_aRefusedMergeLeavesTheTableExactlyAsItWas` | `testARejectedMergeLeavesTheTableExactlyAsItWas` |
 | `tests/test_merge.py` | 160 | `test_twoMergesThatDoNotTouchAreBothKept` | `testTwoMergesThatDoNotTouchAreBothKept` |
-| `tests/test_merge.py` | 182 | `test_aMergeThatCannotBeABlockIsRefused` | `testAMergeThatCannotBeABlockIsRefused` |
-| `tests/test_merge.py` | 194 | `test_aRefusedMergeAddsNothing` | `testARefusedMergeAddsNothing` |
+| `tests/test_merge.py` | 182 | `test_aMergeThatCannotBeABlockIsRefused` | `testAMergeThatCannotBeABlockIsRejected` |
+| `tests/test_merge.py` | 194 | `test_aRefusedMergeAddsNothing` | `testARejectedMergeAddsNothing` |
 | `tests/test_merge.py` | 203 | `test_theTwinMeasurementsAgreeOnWhatAMergeDiscarded` | `testTheTwinMeasurementsAgreeOnWhatAMergeDiscarded` |
 | `tests/test_navigation.py` | 36 | `test_aSheetComesBackByNameAndByPosition` | `testASheetComesBackByNameAndByPosition` |
 | `tests/test_navigation.py` | 43 | `test_aTableComesBackByNameAndByPosition` | `testATableComesBackByNameAndByPosition` |
 | `tests/test_navigation.py` | 50 | `test_positionCountsFromOne` | `testPositionCountsFromOne` |
 | `tests/test_navigation.py` | 58 | `test_theListsRemainSoAnOrdinaryLoopStillWorks` | `testTheListsRemainSoAnOrdinaryLoopStillWorks` |
-| `tests/test_navigation.py` | 70 | `test_neitherANameNorAPositionIsRefusedRatherThanCoerced` | `testNeitherANameNorAPositionIsRefusedRatherThanCoerced` |
+| `tests/test_navigation.py` | 70 | `test_neitherANameNorAPositionIsRefusedRatherThanCoerced` | `testNeitherANameNorAPositionIsRejectedRatherThanCoerced` |
 | `tests/test_navigation.py` | 81 | `test_positionIsThePlaceInTheFilesOwnList` | `testPositionIsThePlaceInTheFilesOwnList` |
 | `tests/test_navigation.py` | 99 | `test_anAbsentSheetNameIsReportedWithWhatIsPresent` | `testAnAbsentSheetNameIsReportedWithWhatIsPresent` |
 | `tests/test_navigation.py` | 109 | `test_anAbsentTableNameIsReportedWithWhatIsPresent` | `testAnAbsentTableNameIsReportedWithWhatIsPresent` |
@@ -452,14 +452,14 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_persistence_decimal128.py` | 73 | `test_aValueDecodesExactlyRatherThanApproximately` | `testAValueDecodesExactlyRatherThanApproximately` |
 | `tests/test_persistence_decimal128.py` | 86 | `test_theSignIsTheTopBitRatherThanAField` | `testTheSignIsTheTopBitRatherThanAField` |
 | `tests/test_persistence_decimal128.py` | 93 | `test_theLargeCoefficientLayoutReadsAsZero` | `testTheLargeCoefficientLayoutReadsAsZero` |
-| `tests/test_persistence_decimal128.py` | 106 | `test_aShortBufferIsRefused` | `testAShortBufferIsRefused` |
+| `tests/test_persistence_decimal128.py` | 106 | `test_aShortBufferIsRefused` | `testAShortBufferIsRejected` |
 | `tests/test_persistence_decimal128.py` | 112 | `test_decodingIgnoresTheCallersDecimalContext` | `testDecodingIgnoresTheCallersDecimalContext` |
 | `tests/test_persistence_decimal128.py` | 129 | `test_allThirtyFourDigitsSurviveADecode` | `testAllThirtyFourDigitsSurviveADecode` |
 | `tests/test_persistence_decimal128.py` | 153 | `test_aValueRoundTripsThroughItsBytes` | `testAValueRoundTripsThroughItsBytes` |
 | `tests/test_persistence_decimal128.py` | 161 | `test_theEncodedFormIsSixteenBytes` | `testTheEncodedFormIsSixteenBytes` |
 | `tests/test_persistence_decimal128.py` | 165 | `test_everyDocumentValueReEncodesToWhatNumbersWrote` | `testEveryDocumentValueReEncodesToWhatNumbersWrote` |
-| `tests/test_persistence_decimal128.py` | 198 | `test_whatCannotBeRepresentedIsRefused` | `testWhatCannotBeRepresentedIsRefused` |
-| `tests/test_persistence_decimal128.py` | 204 | `test_theRefusalHappensWhenTheValueIsMadeNotWhenItIsWritten` | `testTheRefusalHappensWhenTheValueIsMadeNotWhenItIsWritten` |
+| `tests/test_persistence_decimal128.py` | 198 | `test_whatCannotBeRepresentedIsRefused` | `testWhatCannotBeRepresentedIsRejected` |
+| `tests/test_persistence_decimal128.py` | 204 | `test_theRefusalHappensWhenTheValueIsMadeNotWhenItIsWritten` | `testTheRejectionHappensWhenTheValueIsMadeNotWhenItIsWritten` |
 | `tests/test_persistence_iwa.py` | 61 | `test_everyArchiveStreamReSerializesByteIdentically` | `testEveryArchiveStreamReSerializesByteIdentically` |
 | `tests/test_persistence_iwa.py` | 73 | `test_framingSurvivesTheCompressor` | `testFramingSurvivesTheCompressor` |
 | `tests/test_persistence_iwa.py` | 82 | `test_framingChunksAtSixtyFourKilobytes` | `testFramingChunksAtSixtyFourKilobytes` |
@@ -469,16 +469,16 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_persistence_iwa.py` | 126 | `test_anEditedBodyIsWhatComesBackOut` | `testAnEditedBodyIsWhatReadsBack` |
 | `tests/test_persistence_iwa.py` | 138 | `test_aResizedBodyUpdatesTheDeclaredLength` | `testAResizedBodyUpdatesTheDeclaredLength` |
 | `tests/test_persistence_iwa.py` | 152 | `test_unmodeledArchiveInfoFieldsSurviveARewrite` | `testUnmodeledArchiveInfoFieldsSurviveARewrite` |
-| `tests/test_persistence_iwa.py` | 197 | `test_replacingAMessageOfAnUnknownArchiveIsRefused` | `testReplacingAMessageOfAnUnknownArchiveIsRefused` |
-| `tests/test_persistence_iwa.py` | 203 | `test_replacingAMessageIndexOutOfRangeIsRefused` | `testReplacingAMessageIndexOutOfRangeIsRefused` |
-| `tests/test_persistence_iwa.py` | 209 | `test_aMemberWithNeitherBytesNorEditsIsRefused` | `testAMemberWithNeitherBytesNorEditsIsRefused` |
-| `tests/test_persistence_iwa.py` | 215 | `test_anArchiveWithNoStoredInfoIsRefused` | `testAnArchiveWithNoStoredInfoIsRefused` |
+| `tests/test_persistence_iwa.py` | 197 | `test_replacingAMessageOfAnUnknownArchiveIsRefused` | `testReplacingAMessageOfAnUnknownArchiveIsRejected` |
+| `tests/test_persistence_iwa.py` | 203 | `test_replacingAMessageIndexOutOfRangeIsRefused` | `testReplacingAMessageIndexOutOfRangeIsRejected` |
+| `tests/test_persistence_iwa.py` | 209 | `test_aMemberWithNeitherBytesNorEditsIsRefused` | `testAMemberWithNeitherBytesNorEditsIsRejected` |
+| `tests/test_persistence_iwa.py` | 215 | `test_anArchiveWithNoStoredInfoIsRefused` | `testAnArchiveWithNoStoredInfoIsRejected` |
 | `tests/test_persistence_varint.py` | 21 | `test_aVarintRoundTripsThroughBothHalves` | `testAVarintRoundTripsThroughBothHalves` |
 | `tests/test_persistence_varint.py` | 29 | `test_theEncodingIsSevenBitsPerByteWithAContinuationFlag` | `testTheEncodingIsSevenBitsPerByteWithAContinuationFlag` |
 | `tests/test_persistence_varint.py` | 38 | `test_aVarintIsReadFromAnOffsetAndReportsWhereItEnded` | `testAVarintIsReadFromAnOffsetAndReportsWhereItEnded` |
-| `tests/test_persistence_varint.py` | 46 | `test_aNegativeValueIsRefusedRatherThanWrapped` | `testANegativeValueIsRefusedRatherThanWrapped` |
-| `tests/test_persistence_varint.py` | 52 | `test_aVarintRunningPastTheBufferIsRefused` | `testAVarintRunningPastTheBufferIsRefused` |
-| `tests/test_persistence_varint.py` | 58 | `test_anOverlongVarintIsRefused` | `testAnOverlongVarintIsRefused` |
+| `tests/test_persistence_varint.py` | 46 | `test_aNegativeValueIsRefusedRatherThanWrapped` | `testANegativeValueIsRejectedRatherThanWrapped` |
+| `tests/test_persistence_varint.py` | 52 | `test_aVarintRunningPastTheBufferIsRefused` | `testAVarintRunningPastTheBufferIsRejected` |
+| `tests/test_persistence_varint.py` | 58 | `test_anOverlongVarintIsRefused` | `testAnOverlongVarintIsRejected` |
 | `tests/test_persistence_varint.py` | 64 | `test_theErrorNamesVarintsRatherThanSnappy` | `testTheErrorNamesVarintsRatherThanSnappy` |
 | `tests/test_stroke.py` | 94 | `test_every_solid_dashed_or_empty_stroke_composes_back_to_its_bytes` | `testEverySolidDashedOrEmptyStrokeComposesBackToItsBytes` |
 | `tests/test_stroke.py` | 112 | `test_a_border_chosen_by_style_alone_takes_the_gridline_stroke` | `testABorderChosenByStyleAloneTakesTheGridlineStroke` |
@@ -487,8 +487,8 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_stroke.py` | 136 | `test_a_border_color_keeps_its_alpha` | `testABorderColorKeepsItsAlpha` |
 | `tests/test_stroke.py` | 142 | `test_a_brush_reads_by_its_name_before_its_solid_pattern` | `testABrushReadsByItsNameBeforeItsSolidPattern` |
 | `tests/test_stroke.py` | 155 | `test_a_brush_is_carried_and_never_composed` | `testABrushIsCarriedAndNeverComposed` |
-| `tests/test_stroke.py` | 174 | `test_a_stroke_numbers_cannot_store_is_refused` | `testAStrokeNumbersCannotStoreIsRefused` |
-| `tests/test_stroke.py` | 192 | `test_a_dash_numbers_cannot_store_is_refused` | `testADashNumbersCannotStoreIsRefused` |
+| `tests/test_stroke.py` | 174 | `test_a_stroke_numbers_cannot_store_is_refused` | `testAStrokeNumbersCannotStoreIsRejected` |
+| `tests/test_stroke.py` | 192 | `test_a_dash_numbers_cannot_store_is_refused` | `testADashNumbersCannotStoreIsRejected` |
 | `tests/test_table_style.py` | 51 | `test_each_gridline_button_hides_its_one_line` | `testEachGridlineButtonHidesItsOneLine` |
 | `tests/test_table_style.py` | 60 | `test_an_outline_style_reads_as_the_outline_stroke` | `testAnOutlineStyleReadsAsTheOutlineStroke` |
 | `tests/test_table_style.py` | 66 | `test_outline_none_hides_the_outline_and_keeps_its_stroke` | `testOutlineNoneHidesTheOutlineAndKeepsItsStroke` |
@@ -497,10 +497,10 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_table_style.py` | 98 | `test_setting_what_a_table_draws_changes_and_writes_nothing` | `testSettingWhatATableDrawsChangesAndWritesNothing` |
 | `tests/test_table_style.py` | 109 | `test_a_style_equal_to_the_root_names_the_root` | `testAStyleEqualToTheRootNamesTheRoot` |
 | `tests/test_table_style.py` | 117 | `test_a_created_table_starts_from_the_reset_and_keeps_what_is_set` | `testACreatedTableStartsFromTheResetAndKeepsWhatIsSet` |
-| `tests/test_table_style.py` | 135 | `test_a_line_pybers_cannot_hold_is_refused` | `testALinePybersCannotHoldIsRefused` |
+| `tests/test_table_style.py` | 135 | `test_a_line_pybers_cannot_hold_is_refused` | `testALinePybersCannotHoldIsRejected` |
 | `tests/test_table_style.py` | 144 | `test_the_text_form_reads_back_what_it_prints` | `testTheTextFormReadsBackWhatItPrints` |
 | `tests/test_table_style.py` | 150 | `test_a_longhand_changes_one_part_of_a_line` | `testALonghandChangesOnePartOfALine` |
-| `tests/test_table_style.py` | 172 | `test_text_a_table_style_lacks_is_refused` | `testTextATableStyleLacksIsRefused` |
+| `tests/test_table_style.py` | 172 | `test_text_a_table_style_lacks_is_refused` | `testTextATableStyleLacksIsRejected` |
 | `tests/test_table_style.py` | 194 | `test_an_edge_with_no_border_shows_the_table_line_for_its_section` | `testAnEdgeWithNoBorderShowsTheTableLineForItsSection` |
 | `tests/test_table_style.py` | 210 | `test_a_hidden_table_line_shows_nothing_at_its_section` | `testAHiddenTableLineShowsNothingAtItsSection` |
 | `tests/test_table_style.py` | 217 | `test_of_two_facing_strokes_the_later_shows` | `testOfTwoFacingStrokesTheLaterShows` |
@@ -514,9 +514,9 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_writer.py` | 195 | `test_aSavedDocumentReadsBackAsTheSameDocument` | `testASavedDocumentReadsBackAsTheSameDocument` |
 | `tests/test_writer.py` | 208 | `test_savingWithNoPathWritesBackWhereTheDocumentCameFrom` | `testSavingWithNoPathWritesBackToTheDocumentsPath` |
 | `tests/test_writer.py` | 221 | `test_savingIsRepeatableAndLeavesTheDocumentUsable` | `testSavingIsRepeatableAndLeavesTheDocumentUsable` |
-| `tests/test_writer.py` | 236 | `test_savingADocumentBuiltInMemoryWithNoPathIsRefused` | `testSavingADocumentBuiltInMemoryWithNoPathIsRefused` |
-| `tests/test_writer.py` | 242 | `test_savingInPlaceWithNoSourcePathIsRefused` | `testSavingInPlaceWithNoSourcePathIsRefused` |
-| `tests/test_writer.py` | 251 | `test_savingIntoAMissingDirectoryIsRefused` | `testSavingIntoAMissingDirectoryIsRefused` |
+| `tests/test_writer.py` | 236 | `test_savingADocumentBuiltInMemoryWithNoPathIsRefused` | `testSavingADocumentBuiltInMemoryWithNoPathIsRejected` |
+| `tests/test_writer.py` | 242 | `test_savingInPlaceWithNoSourcePathIsRefused` | `testSavingInPlaceWithNoSourcePathIsRejected` |
+| `tests/test_writer.py` | 251 | `test_savingIntoAMissingDirectoryIsRefused` | `testSavingIntoAMissingDirectoryIsRejected` |
 | `tests/test_writer.py` | 259 | `test_aFailedSaveLeavesTheExistingFileIntact` | `testAFailedSaveLeavesTheExistingFileIntact` |
 | `tests/test_writer.py` | 292 | `test_writeDocumentIsTheSameCallAsSave` | `testWriteDocumentIsTheSameCallAsSave` |
 | `tests/test_writer.py` | 306 | `test_aDecimalWrittenToACellIsThereWhenTheFileIsReopened` | `testADecimalWrittenToACellIsThereWhenTheFileIsReopened` |
@@ -525,9 +525,9 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `tests/test_writer.py` | 374 | `test_aSaveThatChangesNothingWritesNoDirtySet` | `testASaveThatChangesNothingWritesNoDirtySet` |
 | `tests/test_writer.py` | 389 | `test_theNeighborsOfAnEditedCellAreUntouched` | `testTheNeighborsOfAnEditedCellAreUntouched` |
 | `tests/test_writer.py` | 408 | `test_aCellsNumberFormatSurvivesAnEdit` | `testACellsNumberFormatSurvivesAnEdit` |
-| `tests/test_writer.py` | 440 | `test_writingOverAFormulaIsRefused` | `testWritingOverAFormulaIsRefused` |
+| `tests/test_writer.py` | 440 | `test_writingOverAFormulaIsRefused` | `testWritingOverAFormulaIsRejected` |
 | `tests/test_writer.py` | 456 | `test_textWrittenOverANumberIsSavedAndReadsBack` | `testTextWrittenOverANumberIsSavedAndReadsBack` |
-| `tests/test_writer.py` | 471 | `test_writingSomethingNeitherTextNorANumberIsStillRefused` | `testWritingSomethingNeitherTextNorANumberIsStillRefused` |
+| `tests/test_writer.py` | 471 | `test_writingSomethingNeitherTextNorANumberIsStillRefused` | `testWritingSomethingNeitherTextNorANumberIsStillRejected` |
 | `tests/test_writer.py` | 494 | `test_theGoldenFileHoldsWhatItClaimsTo` | `testTheGoldenFileHoldsItsClaims` |
 | `tests/test_writer.py` | 512 | `test_theMultiSheetGoldenHoldsWhatItClaimsTo` | `testTheMultiSheetGoldenHoldsItsClaims` |
 | `tests/test_writer.py` | 542 | `test_theGoldenAsksNumbersToRecalculateTheCellsThatMoved` | `testTheGoldenAsksNumbersToRecalculateTheCellsThatMoved` |

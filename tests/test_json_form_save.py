@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A document read from its JSON form saves as a created document, or is refused.
+A document read from its JSON form saves as a created document, or is rejected.
 
-The created document holds what the form describes, and a refusal states what pybers
+The created document holds what the form describes, and a rejection states what pybers
 cannot create.
 """
 
@@ -108,7 +108,7 @@ def findCellLoss(
 
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
-def testEveryDocumentSavedThroughItsJsonFormKeepsEveryCellOrIsRefused(
+def testEveryDocumentSavedThroughItsJsonFormKeepsEveryCellOrIsRejected(
     path: Path, tmp_path: Path
 ) -> None:
     source = openSharedDocument(path)
@@ -137,14 +137,14 @@ def testEveryDocumentSavedThroughItsJsonFormKeepsEveryCellOrIsRefused(
     assert lost == []
 
 
-def testADocumentHoldingAControlIsRefusedNamingTheCell(tmp_path: Path) -> None:
+def testADocumentHoldingAControlIsRejectedNamingTheCell(tmp_path: Path) -> None:
     source = pybers.open(findDocumentPath("81-control-formats"))
     document = parseJsonForm(formatJsonForm(source))
     assert isinstance(document, pybers.Document)
-    path = tmp_path / "refused.numbers"
+    path = tmp_path / "rejected.numbers"
 
-    refusal = r"control, and creating it is not supported\. Nothing was written"
-    with pytest.raises(pybers.WriteError, match=refusal):
+    rejection = r"control, and creating it is not supported\. Nothing was written"
+    with pytest.raises(pybers.WriteError, match=rejection):
         document.save(path)
 
     assert not path.exists()
@@ -157,7 +157,7 @@ def findFixtureCell(stem: str, sheet: str, table: str, address: str) -> pybers.C
     return pybers.open(findDocumentPath(stem)).sheet(sheet).table(table).cell(address)
 
 
-def testACellHoldingRichTextIsRefused() -> None:
+def testACellHoldingRichTextIsRejected() -> None:
     cell = findFixtureCell("22c-merge-overpaints", "Sheet 1", "Table 1", "A3")
 
     with pytest.raises(pybers.WriteError, match="Sheet 1::Table 1::A3 holds rich text"):
@@ -170,7 +170,7 @@ def testACellHoldingAFormatAndNoValueIsAccepted() -> None:
     validateCellCreatable(cell)
 
 
-def testACellHoldingAFormatTheBuilderDoesNotWriteIsRefused() -> None:
+def testACellHoldingAFormatTheBuilderDoesNotWriteIsRejected() -> None:
     cell = findFixtureCell("68-series-kinds-base", "Sheet1", "Table 1", "A2")
 
     with pytest.raises(pybers.WriteError, match="holds a percent format"):
@@ -184,16 +184,16 @@ def testACellHoldingTheFormatTheBuilderWritesIsAccepted(tmp_path: Path) -> None:
     validateCellCreatable(cell)
 
 
-def testADocumentNamingNoRegionIsRefused(tmp_path: Path) -> None:
+def testADocumentNamingNoRegionIsRejected(tmp_path: Path) -> None:
     document = pybers.Document(sheets=[pybers.Sheet(name="Only")])
 
     with pytest.raises(pybers.WriteError, match="specifies no language and region"):
-        document.save(tmp_path / "refused.numbers")
+        document.save(tmp_path / "rejected.numbers")
 
 
-def testADocumentHoldingNoSheetIsRefused(tmp_path: Path) -> None:
+def testADocumentHoldingNoSheetIsRejected(tmp_path: Path) -> None:
     document = pybers.Document()
     document._localeSet("en_US")
 
     with pytest.raises(pybers.WriteError, match="holds no sheet"):
-        document.save(tmp_path / "refused.numbers")
+        document.save(tmp_path / "rejected.numbers")

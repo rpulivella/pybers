@@ -53,7 +53,7 @@ def testAHeaderIsRemovedBySettingItToNone() -> None:
     ({"headerRows": 3, "footerRows": 3}, "would leave no row outside the headers"),
     ({"headerColumns": 4}, "would leave no column outside the headers"),
 ])
-def testHeadersTheTableCannotHoldAreRefusedAndNothingChanges(
+def testHeadersTheTableCannotHoldAreRejectedAndNothingChanges(
     counts: dict[str, int], message: str
 ) -> None:
     table = buildTable()
@@ -131,7 +131,7 @@ def testBandsMayLeaveExactlyOneRowAndOneColumnOutside() -> None:
     )
 
 
-def testRemovingTheLastRowOutsideTheBandsIsRefused() -> None:
+def testRemovingTheLastRowOutsideTheBandsIsRejected() -> None:
     table = buildTable(4, 3)
     table.headersSet(headerRows=1, footerRows=2)
     with pytest.raises(pybers.ReferenceError) as raised:
@@ -143,7 +143,7 @@ def testRemovingTheLastRowOutsideTheBandsIsRefused() -> None:
     assert table.rowCount == 4
 
 
-def testAnEditGrowingABandPastFiveIsRefusedAsNumbersRefusesIt() -> None:
+def testAnEditGrowingABandPastFiveIsRejectedAsNumbersRejectsIt() -> None:
     table = buildTable(8, 2)
     table.headersSet(headerRows=5)
     with pytest.raises(pybers.ReferenceError) as raised:

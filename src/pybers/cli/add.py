@@ -14,7 +14,7 @@ import click
 
 import pybers
 from pybers.cli._common import (
-    composeUsageRefusal,
+    composeUsageRejection,
     findSaveTarget,
     outputOption,
     previewOption,
@@ -72,17 +72,17 @@ def runAdd(
     paragraph = reference.kind is pybers.NamedStyleKind.PARAGRAPH
     if (characterStyle if paragraph else paragraphStyle) is not None:
         option = "--character-style" if paragraph else "--paragraph-style"
-        raise composeUsageRefusal(
+        raise composeUsageRejection(
             option, f"states another kind of style than {reference}",
             "Give the option of its kind", pybers.nothingWritten,
         )
     if paragraph and source is None:
-        raise composeUsageRefusal(
+        raise composeUsageRejection(
             str(reference), "is a paragraph style, which copies every property it "
             "leaves unstated", "Give --source NAME", pybers.nothingWritten,
         )
     if not paragraph and source is not None:
-        raise composeUsageRefusal(
+        raise composeUsageRejection(
             "--source", "applies to a paragraph style, and a character style "
             "states only what it changes", "Omit it", pybers.nothingWritten,
         )

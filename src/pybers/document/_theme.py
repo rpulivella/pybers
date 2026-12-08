@@ -109,7 +109,7 @@ chartSeries: int = 6
 chartParagraphs: int = 30
 
 # The palette a created theme offers, see docs/decisions.md: six grays, then each hue
-# light, as is and dark. Numbers refuses fewer than 27 slots.
+# light, as is and dark. Numbers rejects fewer than 27 slots.
 themeGrays: tuple[float, ...] = (1.0, 0.9, 0.7, 0.5, 0.3, 0.0)
 themeHues: tuple[str, ...] = (
     "C8553D", "D98E32", "D8B43A", "5E9E6E", "2F8F8C", "3F6FB5", "7A5BA6", "C4577E",

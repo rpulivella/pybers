@@ -105,7 +105,7 @@ def testAnAddedTableReadsBackWithItsSize(tmp_path: Path) -> None:
     ("rows", "cols"),
     [(0, 3), (3, 0), (-1, 3), (True, 3), (3, 2.0), ("3", 3), (1_000_001, 3), (3, 1001)],
 )
-def testASizeNoTableCanHaveIsRefused(rows: object, cols: object) -> None:
+def testASizeNoTableCanHaveIsRejected(rows: object, cols: object) -> None:
     sheet = openShapes().sheet(1)
 
     with pytest.raises(SelectionError):
@@ -114,7 +114,7 @@ def testASizeNoTableCanHaveIsRefused(rows: object, cols: object) -> None:
 
 
 @pytest.mark.parametrize("name", ["", None, 7])
-def testATableWithoutANameIsRefused(name: object) -> None:
+def testATableWithoutANameIsRejected(name: object) -> None:
     sheet = openShapes().sheet(1)
 
     with pytest.raises(SelectionError):
@@ -319,7 +319,7 @@ def testATableWithNoPositionLandsBelowTheTablesAlreadyThere(tmp_path: Path) -> N
     assert after.super.geometry.position.y > added.super.geometry.position.y + 3 * 24.0
 
 
-def testAPositionThatIsNotAPositionIsRefused() -> None:
+def testAPositionThatIsNotAPositionIsRejected() -> None:
     sheet = openShapes().sheet(1)
 
     with pytest.raises(SelectionError, match="Position"):
@@ -464,7 +464,7 @@ def testAWideRowGrowsToARecordPastItsEnd(tmp_path: Path) -> None:
     assert len(row.cell_offsets) // 2 == 300
 
 
-def testARecordPastANarrowRowIsRefusedAndWritesNothing(tmp_path: Path) -> None:
+def testARecordPastANarrowRowIsRejectedAndWritesNothing(tmp_path: Path) -> None:
     document = openShapes()
     document.sheet(1).tableAdd("Grown", rows=2, cols=4).cell("A1").value = 1
     document.save(tmp_path / "narrow.numbers")
@@ -474,9 +474,9 @@ def testARecordPastANarrowRowIsRefusedAndWritesNothing(tmp_path: Path) -> None:
     table.cell("KN1").value = Decimal("4")
 
     with pytest.raises(WriteError, match="narrow row"):
-        grown.save(tmp_path / "refused.numbers")
+        grown.save(tmp_path / "rejected.numbers")
 
-    assert not (tmp_path / "refused.numbers").exists()
+    assert not (tmp_path / "rejected.numbers").exists()
 
 
 def testAMergeInACreatedTableNamesTheMergeOwnerNumbersWould(tmp_path: Path) -> None:
@@ -545,7 +545,7 @@ def testSavingTwiceCreatesTheTableOnce(tmp_path: Path) -> None:
     assert names == ["Table 1", "Table 2", "Once"]
 
 
-def testANewTableBeforeAnExistingOneIsRefusedAndWritesNothing(
+def testANewTableBeforeAnExistingOneIsRejectedAndWritesNothing(
     tmp_path: Path,
 ) -> None:
     """Pairing is by position, so a table ahead of an old one would take its cells."""
@@ -572,7 +572,7 @@ def testATableBuiltByHandAndAppendedIsCreated(tmp_path: Path) -> None:
     assert len(reopened.identifier) == 32
 
 
-def testRemovingATableIsRefused(tmp_path: Path) -> None:
+def testRemovingATableIsRejected(tmp_path: Path) -> None:
     document = openShapes()
     del document.sheet(1).tables[1]
 

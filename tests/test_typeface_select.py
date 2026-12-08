@@ -99,12 +99,12 @@ def testGroupsSelectEachFaceOnce() -> None:
     assert selectNames("Brand Sans, *[weight=900], Brand*") == ["BrandSans-Black"]
 
 
-def testMisspelledTypefaceIsRefusedNamingTheClosest() -> None:
+def testMisspelledTypefaceIsRejectedNamingTheClosest() -> None:
     with pytest.raises(SelectionError, match="The closest is 'Avenir Next'"):
         typefaces.select("Avenir Nxt")
 
 
-def testMissingFaceIsRefusedListingTheFamilysFaces() -> None:
+def testMissingFaceIsRejectedListingTheFamilysFaces() -> None:
     with pytest.raises(
         SelectionError, match="'Semibold' selects no font in 'Avenir Next'. The fonts "
         "are 'Regular', 'Italic', 'Demi Bold' and 'Demi Bold Italic'",
@@ -125,12 +125,12 @@ def testPatternMatchingNothingSelectsNothing() -> None:
     ("a::b::c", "begins a third position, and a selector holds only typeface "
      "and font"),
 ])
-def testMalformedFontsSelectorIsRefused(selector: str, message: str) -> None:
+def testMalformedFontsSelectorIsRejected(selector: str, message: str) -> None:
     with pytest.raises(SelectorError, match=message.replace("[", r"\[")):
         typefaces.select(selector)
 
 
-def testDocumentSelectorIsRefusedByTypefaces() -> None:
+def testDocumentSelectorIsRejectedByTypefaces() -> None:
     with pytest.raises(SelectorError, match="was parsed to select sheet, table"):
         typefaces.select(Selector.parse("Q3"))
 
@@ -144,7 +144,7 @@ def testFontFileOffersItsOwnFaces(tmp_path: Path) -> None:
     ]
 
 
-def testMissingFontFileIsRefused(tmp_path: Path) -> None:
+def testMissingFontFileIsRejected(tmp_path: Path) -> None:
     with pytest.raises(pybers.TypefaceError, match="absent.otf does not exist"):
         pybers.openTypefaces(tmp_path / "absent.otf")
 
@@ -161,13 +161,13 @@ def testFolderFontIsChosenByWeight() -> None:
     assert fira.font("Fira Sans", weight=350).postScriptName == "FiraSans-Book"
 
 
-def testFolderWeightTwoFontsShareIsRefusedNamingBoth() -> None:
+def testFolderWeightTwoFontsShareIsRejectedNamingBoth() -> None:
     fira = pybers.openTypefaces(firaSansDirectory)
     with pytest.raises(pybers.TypefaceError, match="FiraSans-Hair.*FiraSans-Thin"):
         fira.font("Fira Sans", weight=100)
 
 
-def testFolderHoldingNoFontFileIsRefused(tmp_path: Path) -> None:
+def testFolderHoldingNoFontFileIsRejected(tmp_path: Path) -> None:
     (tmp_path / "notes.txt").write_text("not a font")
     with pytest.raises(pybers.TypefaceError, match="holds no .otf"):
         pybers.openTypefaces(tmp_path)
@@ -197,7 +197,7 @@ def testFaceDefaultsToRegularUpright() -> None:
     assert typefaces.font("Avenir Next").postScriptName == "AvenirNext-Regular"
 
 
-def testWeightTheFamilyLacksIsRefusedListingItsFaces() -> None:
+def testWeightTheFamilyLacksIsRejectedListingItsFaces() -> None:
     with pytest.raises(pybers.TypefaceError, match=(
         r"'Avenir Next' has no font of weight 700 and normal slant. The closest is "
         r"'Demi Bold' \(600, normal\), AvenirNext-DemiBold, and its fonts are "
@@ -206,7 +206,7 @@ def testWeightTheFamilyLacksIsRefusedListingItsFaces() -> None:
         typefaces.font("Avenir Next", weight=700)
 
 
-def testSeveralFacesOfOneDesignAreRefusedNamingEach() -> None:
+def testSeveralFacesOfOneDesignAreRejectedNamingEach() -> None:
     twins = Typefaces((
         buildCatalogFont("Jenson", "Regular", "Jenson-Regular"),
         buildCatalogFont("Jenson", "Caption", "Jenson-Caption"),
@@ -218,20 +218,20 @@ def testSeveralFacesOfOneDesignAreRefusedNamingEach() -> None:
         twins.font("Jenson")
 
 
-def testUnknownTypefaceIsRefusedNamingTheClosest() -> None:
+def testUnknownTypefaceIsRejectedNamingTheClosest() -> None:
     with pytest.raises(pybers.TypefaceError, match="The closest is 'Avenir Next'"):
         typefaces.font("Avenir Nxt")
 
 
 @pytest.mark.parametrize("weight", [0, 1001, True, "600"])
-def testWeightOffTheCssScaleIsRefused(weight: object) -> None:
+def testWeightOffTheCssScaleIsRejected(weight: object) -> None:
     with pytest.raises(
         pybers.TypefaceError, match="is not a whole number from 1 to 1000"
     ):
         typefaces.font("Avenir Next", weight=weight)  # type: ignore[call-overload]
 
 
-def testSlantThatIsNotAFontSlantIsRefused() -> None:
+def testSlantThatIsNotAFontSlantIsRejected() -> None:
     with pytest.raises(pybers.TypefaceError, match="'italic' is not a TypefaceSlant"):
         typefaces.font("Avenir Next", slant="italic")  # type: ignore[call-overload]
 
@@ -262,10 +262,10 @@ def testFaceAskedForByNeitherOrBothSaysWhich(
 @pytest.mark.parametrize("call", [
     lambda: typefaces.font("Zzqx Qqq"), lambda: typefaces.select("Zzqx Qqq"),
 ], ids=["font", "select"])
-def testTypefaceNothingIsCloseToIsRefusedWithNoFix(call: object) -> None:
-    with pytest.raises(pybers.PybersError) as refused:
+def testTypefaceNothingIsCloseToIsRejectedWithNoFix(call: object) -> None:
+    with pytest.raises(pybers.PybersError) as rejected:
         call()  # type: ignore[operator]
-    assert str(refused.value).endswith("pybers knows.")
+    assert str(rejected.value).endswith("pybers knows.")
 
 
 def testUnreadableMachineFontIsRecordedAndEveryOtherFaceKept(

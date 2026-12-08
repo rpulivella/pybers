@@ -136,7 +136,7 @@ def runPermissions(arguments: argparse.Namespace) -> int:
 
 
 def runMeasure(arguments: argparse.Namespace) -> int:
-    """Make one measurement in Numbers from its recipe, refusing to replace one."""
+    """Make one measurement in Numbers from its recipe, declining to replace one."""
     recipe = readMeasurementRecipe(arguments.name)
     target = measurementDirectory / f"{arguments.name}.numbers"
     if target.exists():

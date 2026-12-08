@@ -65,7 +65,7 @@ extractor's docstring. Neither is vendored here.
 ## Why the output is committed
 
 `pip install pybers` has no Numbers to read, and CI has none either. An artifact whose
-generator is missing is the opacity this project refused when it declined to vendor
+generator is missing is the opacity this project rejected when it declined to vendor
 another project's schema dump, so the generators are committed beside what they produce
 even though nobody can run them without a local Numbers.
 
@@ -133,4 +133,4 @@ newest format field. `textControlSet` names a control as `cellFillSet` does, suc
 `right` for an alignment, and `Paragraph Style` chooses a style from the menu heading the
 Text tab. Numbers draws each style's name in the style itself and exposes no text for it,
 so `measure` reads the style's row from the document's listed paragraph styles, the menu's
-own order, and the helper refuses a menu holding another number of rows.
+own order, and the helper rejects a menu holding another number of rows.

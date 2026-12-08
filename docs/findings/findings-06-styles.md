@@ -182,7 +182,7 @@ Measured 16 November 2026 from the preview each of these documents stores, which
 it saves, so it shows what Numbers drew rather than what pybers would.
 
 **A run prevails over the gridline and the outline at its edge, an empty one included.**
-The `Borders` table of `57-structure-refusals-base` covers every edge with empty runs and
+The `Borders` table of `57-structure-rejections-base` covers every edge with empty runs and
 shows no gridline, while its four siblings, sharing its table style and holding no runs,
 show every one. All five tables of `29-style-border` descend from one whose every edge was
 set to No Border, so the table labeled for a 2pt outline draws none, and the one labeled for

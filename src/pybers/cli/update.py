@@ -15,7 +15,7 @@ import click
 
 import pybers
 from pybers.cli._common import (
-    composeUsageRefusal,
+    composeUsageRejection,
     findSaveTarget,
     listSelectorCompletions,
     outputOption,
@@ -104,7 +104,7 @@ def runUpdate(
         pybers.NamedStyleKind.CHARACTER: characterStyle,
     }
     if cellStyle is None and tableStyle is None and not any(styleTexts.values()):
-        raise composeUsageRefusal(
+        raise composeUsageRejection(
             "SELECTOR", "is given with nothing to update", "Give a --cell-style, a "
             "--table-style, a --paragraph-style or a --character-style",
             pybers.nothingWritten,
@@ -117,7 +117,7 @@ def runUpdate(
         if cellStyle is not None:
             stated = pybers.parseCellStyle(cellStyle)
             if stated is None:
-                raise pybers.CellStyleError(pybers.composeRefusal(
+                raise pybers.CellStyleError(pybers.composeRejection(
                     "The cell style none", "replaces a whole box, and an update "
                     "changes properties", "Give it to pybers set to remove the whole "
                     "box", pybers.nothingWritten,

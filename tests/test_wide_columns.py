@@ -171,9 +171,9 @@ def testRewritingANarrowRowStillNamesPositionsInBytes() -> None:
     assert rebuiltBuffer == buffer
 
 
-def testARecordTheOffsetUnitCannotNameIsRefused() -> None:
+def testARecordTheOffsetUnitCannotNameIsRejected() -> None:
     """A record of a length the unit does not divide would move every record
-    after it, so the write refuses rather than producing a row that reads back
+    after it, so the write raises rather than producing a row that reads back
     as different values."""
     with pytest.raises(WriteError, match="not a multiple of the 4-byte"):
         updateRow(
@@ -189,7 +189,7 @@ def widelyMerged(tmp_path: Path) -> Path:
     """The wide fixture with one merge past column 255, written and closed.
 
     A merge reaches `updateRow` here without changing any cell, since every cell is
-    text and a value write refuses. Measured 2026-09-08 for #53.
+    text and a value write raises. Measured 2026-09-08 for #53.
     """
     target = Path(shutil.copy(wideFixture, tmp_path / "45-merged.numbers"))
     document = pybers.open(target)

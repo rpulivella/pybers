@@ -97,7 +97,7 @@ def testTheCommentNamesTheCommitTheRunCheckedNotTheOneTheFileClaims() -> None:
         ["not an object"],
     ],
 )
-def testAStoredReportWithoutValidResultsIsRefused(results: list[Any]) -> None:
+def testAStoredReportWithoutValidResultsIsRejected(results: list[Any]) -> None:
     with pytest.raises(ValueError):
         posting.renderStoredReport(
             buildStoredReport(results=results), checkedHead
@@ -105,7 +105,7 @@ def testAStoredReportWithoutValidResultsIsRefused(results: list[Any]) -> None:
 
 
 @pytest.mark.parametrize("pullRequest", [0, -3, "160"])
-def testAStoredReportNamingNoValidPullRequestIsRefused(pullRequest: object) -> None:
+def testAStoredReportNamingNoValidPullRequestIsRejected(pullRequest: object) -> None:
     with pytest.raises(ValueError):
         posting.renderStoredReport(
             buildStoredReport(pullRequest=pullRequest), checkedHead

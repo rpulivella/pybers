@@ -220,7 +220,7 @@ def testASpanOfWholeColumnsOrWholeRowsParsesAndReEmits() -> None:
         assert CellRange.parse(written).asReference() == written
 
 
-def testARangeUnboundedOnBothAxesIsRefused() -> None:
+def testARangeUnboundedOnBothAxesIsRejected() -> None:
     with pytest.raises(ReferenceError):
         CellRange(None, None, None, None)
 
@@ -298,8 +298,8 @@ def testAnUnboundedRangeIsBoundedByTheTablesOwnExtent() -> None:
     ]
 
 
-def testARangeReachingPastTheGridIsRefusedByItsOwnName() -> None:
-    """The refusal states the range the caller wrote, rather than the first cell
+def testARangeReachingPastTheGridIsRejectedByItsOwnName() -> None:
+    """The rejection states the range the caller wrote, rather than the first cell
     past the edge, which is an interior address nobody asked for."""
     table = buildSampleTable()
     with pytest.raises(pybers.ReferenceError) as raised:
@@ -381,18 +381,18 @@ def testMergeFindStillTellsACoveredCellFromAnEmptyOne() -> None:
     assert table.mergeFind("C2") is None
 
 
-# ── AC 8: refusals name what was rejected, and one conversion exists ─────────
+# ── AC 8: rejections name what was rejected, and one conversion exists ─────────
 
 @pytest.mark.parametrize(
     "written", ["", "1A", "A1:C", "A:1", "$", "A1:B2:C3", "AB!", "A0"]
 )
-def testAnInvalidAddressIsRefusedByName(written: str) -> None:
+def testAnInvalidAddressIsRejectedByName(written: str) -> None:
     with pytest.raises(ReferenceError) as raised:
         CellRange.parse(written)
     assert written in str(raised.value) or repr(written) in str(raised.value)
 
 
-def testAnEmptyRangeInAListIsRefused() -> None:
+def testAnEmptyRangeInAListIsRejected() -> None:
     with pytest.raises(ReferenceError):
         CellRangeList.parse("A1:B2,,D4")
 
@@ -406,7 +406,7 @@ def testThereIsOneConversionBetweenAColumnLetterAndAColumnNumber() -> None:
         assert name not in vars(tableModule)
 
 
-# ── PYB-67: an address outside a real table is refused, not converted ────────
+# ── PYB-67: an address outside a real table is rejected, not converted ────────
 
 
 @pytest.mark.parametrize(
@@ -414,12 +414,12 @@ def testThereIsOneConversionBetweenAColumnLetterAndAColumnNumber() -> None:
     [("A", 1), ("ZZ", 702), ("AAA", 703), ("ALL", 1000)],
 )
 def testAColumnLabelInsideTheLimitStillConverts(letters: str, column: int) -> None:
-    """The last column a table can hold is `ALL`, and it is not the one refused."""
+    """The last column a table can hold is `ALL`, and it is not the one rejected."""
     assert toColumnNumber(letters) == column
 
 
 @pytest.mark.parametrize("letters", ["ALM", "AMJ", "Ledger", "ZZZZ"])
-def testAColumnLabelPastTheLimitIsRefusedRatherThanConverted(letters: str) -> None:
+def testAColumnLabelPastTheLimitIsRejectedRatherThanConverted(letters: str) -> None:
     """Every letter is a valid base-26 digit, so a word converts without complaint.
 
     `Ledger` read as column 144,936,576, which a formula then stored as an offset
@@ -429,7 +429,7 @@ def testAColumnLabelPastTheLimitIsRefusedRatherThanConverted(letters: str) -> No
         toColumnNumber(letters)
 
 
-def testAnAddressPastEitherLimitIsRefusedAtConstruction() -> None:
+def testAnAddressPastEitherLimitIsRejectedAtConstruction() -> None:
     """The far end is checked where the near end already was, on both axes."""
     with pytest.raises(ReferenceError, match="past column"):
         CellReference(1, 1001)
@@ -442,7 +442,7 @@ def testTheLastAddressATableCanHoldIsStillAccepted() -> None:
     assert CellReference(1000000, 1000).asReference() == "ALL1000000"
 
 
-def testARangeEndpointPastTheRowLimitIsRefusedNamingWhatWasWritten() -> None:
+def testARangeEndpointPastTheRowLimitIsRejectedNamingWhatWasWritten() -> None:
     """The range parser reports the whole range, as it already does for row zero."""
     with pytest.raises(ReferenceError, match="past row"):
         CellRange.parse("A1:A99999999999")
@@ -451,7 +451,7 @@ def testARangeEndpointPastTheRowLimitIsRefusedNamingWhatWasWritten() -> None:
 def testTheTwoColumnConversionsAgreeOnWhichColumnsExist() -> None:
     """A bound on one and not the other leaves them disagreeing above it.
 
-    `toColumnLetter(1001)` produced `ALM`, which `toColumnNumber` then refused, so the
+    `toColumnLetter(1001)` produced `ALM`, which `toColumnNumber` then rejected, so the
     pair stopped being inverses exactly where the bound was added.
     """
     with pytest.raises(ReferenceError, match="past column"):

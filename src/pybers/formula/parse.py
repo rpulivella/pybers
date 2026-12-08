@@ -11,9 +11,9 @@ Recursive descent, which puts the nodes out in postfix order by construction:
 each rule parses its operands and then emits its own node, which is the order the
 file holds, so nothing is built as a tree and flattened afterward.
 
-**An argument count is not checked here, because Numbers does not refuse one
+**An argument count is not checked here, because Numbers does not reject one
 either.** A one-argument ROUND is stored and shown as an error in the cell, so
-refusing it would decline text Numbers itself takes. A function Numbers declares
+rejecting it would decline text Numbers itself takes. A function Numbers declares
 and then will not resolve, `ALTITUDE` among them, is written by its spelling,
 which is also what Numbers writes.
 
@@ -143,7 +143,7 @@ class Parser:
         self.nodes.append(FormulaNode(nodeType=nodeType, content=content))
 
     def parse(self) -> Formula:
-        """Parse the whole text, refusing anything left over at the end."""
+        """Parse the whole text, rejecting anything left over at the end."""
         if self.peek().kind == "end":
             raise self.error(
                 "is empty", fix="Write an expression after the equals sign"
@@ -159,7 +159,7 @@ class Parser:
         """Parse one expression, the whole precedence ladder from the bottom.
 
         Depth is counted here because every nested construct passes through it,
-        and refusing is what keeps hostile text from exhausting the stack and
+        and rejecting is what keeps hostile text from exhausting the stack and
         raising `RecursionError` where a formula error belongs.
         """
         if self.depth >= nestingLimit:
@@ -377,13 +377,13 @@ class Parser:
         """Parse an ordinary call, by index when Numbers accepts the name.
 
         The argument count is not checked. Numbers takes `ROUND(2.5)`, stores it,
-        and shows an error in the cell, so refusing here would decline text
+        and shows an error in the cell, so rejecting here would decline text
         Numbers itself accepts.
         """
         function = functionsByName.get(token.text) or functionsByName.get(
             token.text.upper()
         )
-        # A function Numbers declares and then refuses the name of is stored by its
+        # A function Numbers declares and then rejects the name of is stored by its
         # spelling, exactly as Numbers stores it: `21-formula-errors` holds
         # `UNKNOWNFUNC` and `46-formula-rare-functions` holds `ALTITUDE` that way.
         index = (

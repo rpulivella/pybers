@@ -35,7 +35,7 @@ from .._generated import TSSArchives_pb2 as tss
 from .._generated import TSTArchives_pb2 as tst
 from .._generated import TSTStylePropertyArchiving_pb2 as tstStyles
 from .._generated import TSWPArchives_pb2 as tswp
-from ..errors import PybersError, composeFault, composeRefusal, nothingRead
+from ..errors import PybersError, composeFault, composeRejection, nothingRead
 from .iwa import Archive
 
 # typeId to generated class, for every type pybers resolves on a read path.
@@ -178,7 +178,7 @@ def readArchiveTypeId(archive: Archive) -> int:
     first message is always the one that says what the archive is.
     """
     if not archive.messages:
-        raise ArchiveTypeError(composeRefusal(
+        raise ArchiveTypeError(composeRejection(
             f"Archive {archive.identifier}", "carries no messages, so nothing "
             "identifies what it is", notDone=nothingRead,
         ))
@@ -204,7 +204,7 @@ def parseArchive(archive: Archive) -> Message:
     try:
         message.ParseFromString(archive.messages[0].data)
     except Exception as exc:
-        raise ArchiveTypeError(composeRefusal(
+        raise ArchiveTypeError(composeRejection(
             f"Archive {archive.identifier}", f"declares type {typeId}, and its "
             f"{len(archive.messages[0].data)} bytes do not parse as one "
             f"({messageClass.DESCRIPTOR.full_name})", notDone=nothingRead,

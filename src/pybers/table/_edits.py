@@ -417,7 +417,7 @@ def applyTableEdits(
                     continue
                 patched = record.raw
                 # The value first, so that writing a value OVER a formula still
-                # refuses here rather than being masked by the formula edit below.
+                # rejects here rather than being masked by the formula edit below.
                 # Attaching a formula is a different act and is allowed.
                 if valueChanged:
                     patched = removeUnshownControl(

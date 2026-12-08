@@ -47,7 +47,7 @@ command take its words from `docs/vocabulary.md`, and does a new word join that 
 the same pull request? Bytes in uncompiled code are the cheapest thing we have. Name
 things so they can be read in twenty-four months.
 
-**Messages**. Is each new or changed message, an error, a refusal, a skipped part or a
+**Messages**. Is each new or changed message, an error, a rejection, a skipped part or a
 command's help, built by the composer for its shape, and does it read as
 `docs/message-design.md` says: the place first, the cause in the present tense, any fix
 in the imperative, and what was not done in the past tense? Does it select or specify a

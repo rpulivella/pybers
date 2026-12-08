@@ -71,7 +71,7 @@ def testCheckReportsEveryFactForADocumentPybersOpens() -> None:
 
 
 @pytest.mark.parametrize(
-    "stem", ["57-structure-refusals-base", "42-table-titles-captions"]
+    "stem", ["57-structure-rejections-base", "42-table-titles-captions"]
 )
 @pytest.mark.parametrize("outputFormat", ["text", "json"])
 def testCheckOutputHoldsNothingFromTheDocument(stem: str, outputFormat: str) -> None:
@@ -130,7 +130,7 @@ def testEitherFormExitsOneWhenPybersCannotOpenTheDocument(
     assert result.exit_code == 1
 
 
-def testJsonForARefusedFilePrintsNothingOnStdout(tmp_path: Path) -> None:
+def testJsonForARejectedFilePrintsNothingOnStdout(tmp_path: Path) -> None:
     result = runner.invoke(
         app, ["check", "--output-format", "json", str(findAbsentPath(tmp_path))]
     )
@@ -180,7 +180,7 @@ def writeZipWithoutDocument(tmp_path: Path) -> Path:
         (writeZipWithoutDocument, "holds none of the archives every Numbers document"),
     ],
 )
-def testCheckRefusesAFileItCannotCheckByNameAndReason(
+def testCheckRejectsAFileItCannotCheckByNameAndReason(
     tmp_path: Path, prepare: Callable[[Path], Path], reason: str
 ) -> None:
     path = prepare(tmp_path)
@@ -193,7 +193,7 @@ def testCheckRefusesAFileItCannotCheckByNameAndReason(
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root reads any file")
-def testCheckRefusesAnUnreadableFileByNameAndReason(tmp_path: Path) -> None:
+def testCheckRejectsAnUnreadableFileByNameAndReason(tmp_path: Path) -> None:
     locked = tmp_path / "locked.numbers"
     locked.write_bytes(baselinePath.read_bytes())
     locked.chmod(0)

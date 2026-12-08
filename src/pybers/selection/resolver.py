@@ -16,7 +16,7 @@ from typing import Any, assert_never
 
 from pybers.addressing.text import escapeMarker, formatQuotedReferenceText
 from pybers.document.sheets import SelectionError
-from pybers.errors import composeRefusal, formatChoiceList
+from pybers.errors import composeRejection, formatChoiceList
 from pybers.selection.scheme import (
     SelectorAttributeField,
     SelectorNameMatch,
@@ -99,7 +99,7 @@ def setComponents(
     components = group.components
     if len(components) > filled:
         reached = positions[first:]
-        raise SelectorError(composeRefusal(
+        raise SelectorError(composeRejection(
             f"`{group}`", f"fills {len(components)} positions, and a selector given "
             f"to a {kind} fills at most {filled}, {formatChoiceList(reached)}",
             "Select from the document to reach more",
@@ -135,7 +135,7 @@ def matchAttribute[ItemT](
 
 
 def matchNoPseudoClass(name: str, argument: str | None) -> bool:
-    """Refuse a pseudo-class, for a scheme admitting none, whose parser refused it."""
+    """Reject a pseudo-class, for a scheme admitting none, whose parser rejected it."""
     raise AssertionError(f"The parser admitted the pseudo-class {name!r}.")
 
 
@@ -165,7 +165,7 @@ def matchConditions[ItemT](
 
 
 def listPresent(kind: str, names: Sequence[str]) -> str:
-    """Return the part of a refusal listing the names present, to ask for one."""
+    """Return the part of a rejection listing the names present, to ask for one."""
     if not names:
         return f"It holds no {kind}s"
     return f"The {kind}s are {formatQuotedChoices(names)}"
@@ -179,10 +179,10 @@ def formatQuotedChoices(names: Sequence[str]) -> str:
 def validateExactMatch(
     component: SelectorComponent | None, kind: str, within: str, fix: str | None
 ) -> None:
-    """Refuse a component naming one thing exactly that nothing searched carries."""
+    """Reject a component naming one thing exactly that nothing searched carries."""
     if component is None or not component.exact:
         return
-    raise SelectionError(composeRefusal(
+    raise SelectionError(composeRejection(
         formatQuotedReferenceText(component.pattern), f"selects no {kind} in {within}",
         fix,
     ))

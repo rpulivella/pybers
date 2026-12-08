@@ -41,7 +41,7 @@ class CellFormatFamily(StrEnum):
 class CellFormatConflict(StrEnum):
     """What a write does with a format that cannot show the value a cell holds."""
 
-    REFUSE = "refuse"
+    REJECT = "reject"
     AUTOMATIC = "automatic"
 
 

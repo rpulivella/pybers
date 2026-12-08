@@ -10,7 +10,7 @@ and at least one row and one column stay outside them, as Numbers enforces.
 Numbers styles header and footer rows through the table's own templates, so a cell
 pybers created carries no style and changes between them without anything else
 changing. A cell read from a file can carry a style parented to one, which Numbers
-re-parents when it changes, so `headersSet` refuses to move one.
+re-parents when it changes, so `headersSet` declines to move one.
 See findings-03-structure.md.
 """
 
@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING
 from pybers.addressing.lines import GridEdit
 from pybers.addressing.reference import CellAddress
 from pybers.addressing.text import ReferenceError
-from pybers.errors import composeRefusal, nothingWritten
+from pybers.errors import composeRejection, nothingWritten
 
 if TYPE_CHECKING:
     from pybers.table.cells import Table
@@ -52,7 +52,7 @@ class TableHeaders:
         for each in fields(self):
             count = getattr(self, each.name)
             if not isinstance(count, int) or isinstance(count, bool) or count < 0:
-                raise ReferenceError(composeRefusal(
+                raise ReferenceError(composeRejection(
                     f"The {formatHeaderName(each.name)} {count!r}",
                     "is not a count of lines, a whole number 0 or more",
                 ))
@@ -92,7 +92,7 @@ def formatHeaderName(field: str) -> str:
 def validateHeaderCounts(
     headers: TableHeaders, rowCount: int, colCount: int, action: str
 ) -> None:
-    """Refuse headers Numbers would not allow in a grid this size, stating the action.
+    """Reject headers Numbers would not allow in a grid this size, stating the action.
 
     Each count holds at most five lines, and at least one row and one column stay
     outside the headers and footers. Numbers disables every control and action that
@@ -102,7 +102,7 @@ def validateHeaderCounts(
     for each in fields(headers):
         count = getattr(headers, each.name)
         if count > headerLimit:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 action, f"would make {count} {formatHeaderName(each.name)}, and "
                 f"Numbers allows at most {headerLimit}", notDone=nothingWritten,
             ))
@@ -111,17 +111,17 @@ def validateHeaderCounts(
         (headers.headerColumns, colCount, "column"),
     ):
         if counted >= held:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 action, f"would leave no {axis} outside the headers and footers, and "
                 "Numbers keeps at least one", notDone=nothingWritten,
             ))
 
 
 def validateHeadersFit(table: Table, headers: TableHeaders) -> None:
-    """Refuse headers a table's grid cannot hold, or that would move a stored cell.
+    """Reject headers a table's grid cannot hold, or that would move a stored cell.
 
     A cell carrying a record from a file may carry a style its header or footer
-    parents, which pybers does not re-parent, so moving one is refused.
+    parents, which pybers does not re-parent, so moving one is rejected.
     """
     validateHeaderCounts(
         headers, table.rowCount, table.colCount,
@@ -134,7 +134,7 @@ def validateHeadersFit(table: Table, headers: TableHeaders) -> None:
             headers.sectionsFind(address, table.rowCount)
         )
         if recorded and moved:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 str(cell.reference), "would move into or out of the headers, and "
                 "re-parenting the style of a cell read from the file is not supported",
                 notDone=nothingWritten,

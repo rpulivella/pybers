@@ -17,7 +17,7 @@ learn by being wrong:
 - **A table name is unique within its sheet and nowhere wider.** Numbers enforces it
   per sheet, case-insensitively, appending `-1` and `-2` to force it, so `Sheet.table`
   by name is unambiguous. It does not extend to the document: `20-formula-shapes`
-  carries a `Table 1` on each of two sheets, which is why `Document.table` refuses a
+  carries a `Table 1` on each of two sheets, which is why `Document.table` rejects a
   name two sheets share. Sheet names carry no such enforcement at all, so a duplicate
   is handled rather than assumed away.
 """
@@ -47,16 +47,16 @@ from pybers.color.colors import Color
 from pybers.errors import (
     PybersError,
     WriteError,
-    composeChoiceRefusal,
-    composeRefusal,
-    composeWithheldRefusal,
+    composeChoiceRejection,
+    composeRejection,
+    composeWithheldRejection,
     formatChoiceList,
     nothingWritten,
 )
 from pybers.format._check import (
-    findControlRefusal,
+    findControlRejection,
     findFormatMisfit,
-    findFormatRefusal,
+    findFormatRejection,
 )
 from pybers.format.controls import CellControl
 from pybers.format.formats import CellFormat, CellFormatAutomatic, CellFormatConflict
@@ -71,7 +71,7 @@ from pybers.status import (
 from pybers.style.cells import (
     CellStyle,
     CellStyleProperty,
-    findCellStyleRefusal,
+    findCellStyleRejection,
     findUnwritablePart,
     updateCellStyles,
 )
@@ -174,7 +174,7 @@ def selectByPosition[NamedT: Named](
 ) -> NamedT:
     """Return the item at a one-based position in the file's own order."""
     if position < firstPosition or position > len(items) + firstPosition - 1:
-        raise SelectionError(composeRefusal(
+        raise SelectionError(composeRejection(
             f"Position {position}", f"is outside {within}, which holds {len(items)} "
             f"{kind}s, counted from one",
         ))
@@ -182,12 +182,12 @@ def selectByPosition[NamedT: Named](
 
 
 def validateNameOrPosition(nameOrPosition: object, kind: str) -> None:
-    """Refuse what is neither a name nor a position, a `bool` and `""` included."""
+    """Reject what is neither a name nor a position, a `bool` and `""` included."""
     if nameOrPosition is None or (isinstance(nameOrPosition, str) and nameOrPosition):
         return
     if isinstance(nameOrPosition, int) and not isinstance(nameOrPosition, bool):
         return
-    raise SelectionError(composeRefusal(
+    raise SelectionError(composeRejection(
         repr(nameOrPosition), f"is neither a {kind}'s name nor its position",
         "Give a name as text, or a position as a whole number from one",
     ))
@@ -219,20 +219,20 @@ def findTableIdentities(
 
 
 def validateStyleName(name: object, held: Sequence[str], kind: str) -> None:
-    """Refuse a style name that is not text, is blank, or another style of its kind has.
+    """Reject a style name that is not text, is blank, or another style of its kind has.
     """
     if not isinstance(name, str):
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The {kind} style name {name!r}", "is not text",
             "Give the name as a string", nothingWritten,
         ))
     if not name.strip():
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The {kind} style name {name!r}", "is blank",
             "Give a name holding at least one character", nothingWritten,
         ))
     if name in held:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The {kind} style name {name!r}", "is taken by another style",
             "Choose another name", nothingWritten,
         ))
@@ -303,7 +303,7 @@ class Sheet:
         sheet carries, ignoring case, takes the first free `-1`, `-2` suffix.
         """
         if not isinstance(name, str) or not name:
-            raise SelectionError(composeRefusal(
+            raise SelectionError(composeRejection(
                 repr(name), "is not a table name", "Give a name of one character or "
                 "more", nothingWritten,
             ))
@@ -315,12 +315,12 @@ class Sheet:
                 or isinstance(count, bool)
                 or not firstPosition <= count <= limit
             ):
-                raise SelectionError(composeRefusal(
+                raise SelectionError(composeRejection(
                     f"A count of {count!r} {axis}", f"is outside the one to {limit} "
                     "a table holds", notDone=nothingWritten,
                 ))
         if position is not None and not isinstance(position, Position):
-            raise SelectionError(composeRefusal(
+            raise SelectionError(composeRejection(
                 repr(position), "is not a place on a sheet",
                 "Give a `pybers.Position`", nothingWritten,
             ))
@@ -459,7 +459,7 @@ class Document:
     def table(self, name: str | TableReference | None = None) -> Table:
         """Return the one table of a name on any sheet, or the document's only table.
 
-        A name two sheets share is refused, listing both. A `TableReference` naming
+        A name two sheets share is rejected, listing both. A `TableReference` naming
         its sheet reaches it.
         """
         from pybers.selection.matching import findTable
@@ -483,7 +483,7 @@ class Document:
         sheet reaches the file when the document is saved.
         """
         if not isinstance(name, str) or not name:
-            raise SelectionError(composeRefusal(
+            raise SelectionError(composeRejection(
                 repr(name), "is not a sheet name", "Give a name of one character or "
                 "more", nothingWritten,
             ))
@@ -495,7 +495,7 @@ class Document:
             or isinstance(position, bool)
             or not firstPosition <= position <= last
         ):
-            raise SelectionError(composeRefusal(
+            raise SelectionError(composeRejection(
                 f"Position {position!r}", f"is outside the one to {last} a sheet is "
                 "added at", notDone=nothingWritten,
             ))
@@ -514,14 +514,14 @@ class Document:
         paragraphStyle: (
             str | ParagraphStyle | ParagraphStyleApplied | None | UNCHANGED
         ) = UNCHANGED,
-        conflict: CellFormatConflict = CellFormatConflict.REFUSE,
+        conflict: CellFormatConflict = CellFormatConflict.REJECT,
         extend: bool = False,
     ) -> CellChanges:
         """Set a value, format, control, cell style or paragraph style on every match.
 
         A part not given stays as it was, and a style of None removes the cell's own. A
         paragraph style is a named style's name, or a variation over the section's.
-        A format that cannot show a value is refused unless `conflict` says otherwise.
+        A format that cannot show a value is rejected unless `conflict` says otherwise.
         """
         parts = (value, format, control, cellStyle, paragraphStyle)
         if isinstance(paragraphStyle, ParagraphStyle):
@@ -529,19 +529,19 @@ class Document:
         if isinstance(paragraphStyle, ParagraphStyleApplied):
             validateExplicitNone(paragraphStyle.variation)
         if all(part is UNCHANGED for part in parts):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 "The write", "sets no value, format, control, cell style or "
                 "paragraph style", "Give at least one", nothingWritten,
             ))
         if cellStyle is not UNCHANGED and cellStyle is not None:
             if not isinstance(cellStyle, CellStyle):
-                raise WriteError(composeRefusal(
+                raise WriteError(composeRejection(
                     f"A {type(cellStyle).__name__}", "is not a cell style",
                     "Give a `CellStyle`, or None to remove one", nothingWritten,
                 ))
-            refusal = findCellStyleRefusal(cellStyle, nothingWritten)
-            if refusal is not None:
-                raise WriteError(refusal)
+            rejection = findCellStyleRejection(cellStyle, nothingWritten)
+            if rejection is not None:
+                raise WriteError(rejection)
         return self._cellsWrite(
             selector, value, format=format, control=control,
             cellStyleBuilder=(
@@ -554,7 +554,7 @@ class Document:
     def _paragraphStyleSetBuild(
         self, paragraphStyle: object
     ) -> ParagraphStyleBuilder | UNCHANGED:
-        """Return what gives each cell the paragraph style a set asks, or refuse it.
+        """Return what gives each cell the paragraph style a set asks, or reject it.
 
         A name follows that named style alone, and a bare variation is stated over the
         section's style and any variation the section holds.
@@ -576,7 +576,7 @@ class Document:
                     ),
                 )
             case _:
-                raise WriteError(composeRefusal(
+                raise WriteError(composeRejection(
                     f"A {type(paragraphStyle).__name__}", "is not a paragraph style",
                     "Give a style's name, a `ParagraphStyle`, a "
                     "`ParagraphStyleApplied`, or None to remove one", nothingWritten,
@@ -624,14 +624,16 @@ class Document:
             )
             where = CellReference(address.row, address.col, table=table.reference)
             if control is not UNCHANGED and control is not None:
-                raise WriteError(findControlRefusal(cell, where, control, asked, after))
+                raise WriteError(
+                    findControlRejection(cell, where, control, asked, after)
+                )
             controlAfter = (
                 (None if cell is None else cell.presentation.control)
                 if control is UNCHANGED else control
             )
             if asked is not UNCHANGED:
                 misfit = findFormatMisfit(cell, where, asked, after)
-                if misfit is not None and conflict is CellFormatConflict.REFUSE:
+                if misfit is not None and conflict is CellFormatConflict.REJECT:
                     raise WriteError(misfit)
                 if misfit is not None:
                     asked = CellFormatAutomatic()
@@ -639,21 +641,21 @@ class Document:
                         str(where), "takes automatic, as the format given cannot show "
                         "its value",
                     ))
-                refusal = findFormatRefusal(cell, where, asked, after, controlAfter)
-                if refusal is not None:
-                    raise WriteError(refusal)
+                rejection = findFormatRejection(cell, where, asked, after, controlAfter)
+                if rejection is not None:
+                    raise WriteError(rejection)
             if cellStyleBuilder is not UNCHANGED:
                 built = cellStyleBuilder(None if cell is None else cell.cellStyle)
                 part = None if built is None else findUnwritablePart(built)
                 if part is not None:
-                    raise WriteError(composeRefusal(
+                    raise WriteError(composeRejection(
                         str(where), f"holds {part}, and writing it is not supported",
                         "Set its whole style instead", nothingWritten,
                     ))
             if paragraphStyleBuilder is not UNCHANGED and cell is not None and (
                 cell.kind is CellKind.RICH_TEXT
             ):
-                raise WriteError(composeRefusal(
+                raise WriteError(composeRejection(
                     str(where), "holds rich text, whose paragraphs are styled "
                     "through its rich text rather than through the cell",
                     notDone=nothingWritten,
@@ -718,24 +720,24 @@ class Document:
         each cell states, as `dict.update` keeps a key it is not given.
         """
         if not isinstance(cellStyle, CellStyle):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"A {type(cellStyle).__name__}", "is not a cell style",
                 "Give a `CellStyle`", nothingWritten,
             ))
         if cellStyle == CellStyle():
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 "The cell style given", "states no property, so it changes nothing",
                 "State at least one property", nothingWritten,
             ))
-        refusal = findCellStyleRefusal(cellStyle, nothingWritten)
-        if refusal is not None:
-            raise WriteError(refusal)
+        rejection = findCellStyleRejection(cellStyle, nothingWritten)
+        if rejection is not None:
+            raise WriteError(rejection)
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
             cellStyleBuilder=lambda own: (
                 cellStyle if own is None else updateCellStyles(cellStyle, own)
             ),
-            conflict=CellFormatConflict.REFUSE, extend=extend,
+            conflict=CellFormatConflict.REJECT, extend=extend,
         )
 
     def cellStylePropertyRemove(
@@ -747,7 +749,7 @@ class Document:
         The cell then shows what its table states for that property.
         """
         if not isinstance(styleProperty, CellStyleProperty):
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 WriteError, styleProperty, "a cell style property",
                 [each.value for each in CellStyleProperty], nothingWritten,
             )
@@ -756,7 +758,7 @@ class Document:
             cellStyleBuilder=lambda own: (
                 None if own is None else replace(own, **{styleProperty.fieldName: None})
             ),
-            conflict=CellFormatConflict.REFUSE, extend=extend,
+            conflict=CellFormatConflict.REJECT, extend=extend,
         )
 
     def _variationFontResolve(self, variation: ParagraphStyle) -> ParagraphStyle:
@@ -772,7 +774,9 @@ class Document:
         try:
             return resolveStyleFont(self._fontBoldApply(variation))
         except TextStyleError as exc:
-            raise WriteError(composeWithheldRefusal(str(exc), nothingWritten)) from exc
+            raise WriteError(
+                composeWithheldRejection(str(exc), nothingWritten)
+            ) from exc
 
     def _paragraphStyleReduce(
         self, asked: ParagraphStyleApplied | None, own: ParagraphStyleApplied | None,
@@ -811,12 +815,12 @@ class Document:
         section's, and every other property still follows that style.
         """
         if not isinstance(properties, ParagraphStyle):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"A {type(properties).__name__}", "is not a paragraph style",
                 "Give a `ParagraphStyle`", nothingWritten,
             ))
         if properties == ParagraphStyle():
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 "The paragraph style given", "states no property, so it changes "
                 "nothing", "State at least one property", nothingWritten,
             ))
@@ -834,7 +838,7 @@ class Document:
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
             cellStyleBuilder=UNCHANGED, paragraphStyleBuilder=buildUpdatedStyle,
-            conflict=CellFormatConflict.REFUSE, extend=extend,
+            conflict=CellFormatConflict.REJECT, extend=extend,
         )
 
     def cellParagraphStylePropertyRemove(
@@ -846,7 +850,7 @@ class Document:
         The cell then shows what its named style states for that property.
         """
         if not isinstance(styleProperty, ParagraphStyleProperty):
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 WriteError, styleProperty, "a paragraph style property",
                 [each.value for each in ParagraphStyleProperty], nothingWritten,
             )
@@ -863,7 +867,7 @@ class Document:
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
             cellStyleBuilder=UNCHANGED, paragraphStyleBuilder=buildClearedStyle,
-            conflict=CellFormatConflict.REFUSE, extend=extend,
+            conflict=CellFormatConflict.REJECT, extend=extend,
         )
 
     def cellBordersSet(
@@ -884,12 +888,12 @@ class Document:
 
         stroke = None
         if not isinstance(position, CellBorderPosition):
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 WriteError, position, "a border position",
                 [each.value for each in CellBorderPosition], nothingWritten,
             )
         if style is not None and not isinstance(style, CellBorderStyle):
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 WriteError, style, "a border style",
                 [each.value for each in CellBorderStyle], nothingWritten,
             )
@@ -897,12 +901,12 @@ class Document:
             width is not None or color is not None
         ):
             effect = "removes the borders" if style is None else "draws no line"
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"A style of {style}", f"{effect}, so it takes no width or color",
                 "Leave out the width and the color", nothingWritten,
             ))
         if isinstance(width, bool) or not isinstance(width, Decimal | int | None):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 repr(width), "is not a border width",
                 "Give a number of points as a `Decimal` or an `int`", nothingWritten,
             ))
@@ -914,7 +918,7 @@ class Document:
                 )
             except StrokeError as exc:
                 raise WriteError(
-                    composeWithheldRefusal(str(exc), nothingWritten)
+                    composeWithheldRejection(str(exc), nothingWritten)
                 ) from exc
         table, block = findBlockTarget(self, selector, "border")
         block = findMergedBlock(table, block)
@@ -947,7 +951,7 @@ class Document:
         Numbers lists the new style in its paragraph style menu.
         """
         if not isinstance(properties, ParagraphStyle):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"A {type(properties).__name__}", "is not a paragraph style",
                 "Give a `ParagraphStyle`", nothingWritten,
             ))
@@ -973,7 +977,7 @@ class Document:
         Numbers lists the new style in its character style menu.
         """
         if not isinstance(properties, CharacterStyle):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"A {type(properties).__name__}", "is not a character style",
                 "Give a `CharacterStyle`", nothingWritten,
             ))
@@ -997,7 +1001,7 @@ class Document:
         the style shows the change.
         """
         if not isinstance(properties, ParagraphStyle):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"A {type(properties).__name__}", "is not a paragraph style",
                 "Give a `ParagraphStyle`", nothingWritten,
             ))
@@ -1024,7 +1028,7 @@ class Document:
         shows the change.
         """
         if not isinstance(properties, CharacterStyle):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"A {type(properties).__name__}", "is not a character style",
                 "Give a `CharacterStyle`", nothingWritten,
             ))
@@ -1076,7 +1080,7 @@ class Document:
 
         A style in use needs `replacement`, another paragraph style that each
         user of the removed one then takes, as Numbers requires. Without one,
-        the call is refused and names each user.
+        the call is rejected and names each user.
         """
         held = self.styles.paragraphStyles
         position, removed = findStyleNamed(held, name, "paragraph")
@@ -1100,7 +1104,7 @@ class Document:
 
         A style in use needs `replacement`, another character style that each
         run of text using the removed one then takes, as Numbers requires.
-        Without one, the call is refused and names each run.
+        Without one, the call is rejected and names each run.
         """
         held = self.styles.characterStyles
         position, removed = findStyleNamed(held, name, "character")
@@ -1116,7 +1120,7 @@ class Document:
         self, removed: ParagraphStyleNamed | CharacterStyleNamed,
         replacement: str | None, held: Sequence[str],
     ) -> None:
-        """Refuse a removal that Numbers would not allow.
+        """Reject a removal that Numbers would not allow.
 
         `replacement` must be another style of the same kind. A theme style of a
         document never saved cannot be removed, since its archive does not exist
@@ -1126,12 +1130,12 @@ class Document:
         kind = "paragraph" if isinstance(removed, ParagraphStyleNamed) else "character"
         if replacement is not None:
             if replacement == removed.name:
-                raise WriteError(composeRefusal(
+                raise WriteError(composeRejection(
                     f"The {kind} style {removed.name!r}", "cannot replace itself",
                     f"Give another {kind} style as its replacement", nothingWritten,
                 ))
             if replacement not in held:
-                raise composeChoiceRefusal(
+                raise composeChoiceRejection(
                     WriteError, replacement, f"a {kind} style in this document",
                     [each for each in held if each != removed.name], nothingWritten,
                 )
@@ -1144,7 +1148,7 @@ class Document:
                 each.name for each in created.characterStyles
             }
             if removed.name in themed:
-                raise WriteError(composeRefusal(
+                raise WriteError(composeRejection(
                     f"The {kind} style {removed.name!r}", "belongs to the theme of "
                     "a document never saved, so it has no archive to remove",
                     "Save the document, then remove the style", nothingWritten,
@@ -1157,7 +1161,7 @@ class Document:
         )
         dependents = self.dependentsFind(reference)
         if dependents:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"The {kind} style {removed.name!r}",
                 "is used by " + formatChoiceList(
                     [each.text for each in formatPartDependents(dependents)]
@@ -1323,7 +1327,7 @@ class Document:
 
         table = mapTablesByIdentity(self).get(identity)
         if table is None:
-            raise SelectionError(composeRefusal(
+            raise SelectionError(composeRejection(
                 f"The identity {identity!r}", "belongs to no table in this document"
             ))
         return table

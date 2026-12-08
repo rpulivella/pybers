@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-The rule each value follows in the JSON form, and what reading one refuses.
+The rule each value follows in the JSON form, and what reading one rejects.
 """
 
 import ast
@@ -155,7 +155,7 @@ def testACellPositionIsWrittenAsItsText() -> None:
     assert readTree(pybers.formatJsonForm(reference)) == "Q3::$B3"
 
 
-def testAValueWithNoJsonFormIsRefusedByName() -> None:
+def testAValueWithNoJsonFormIsRejectedByName() -> None:
     with pytest.raises(JsonFormDefinitionError, match="type complex has no JSON form"):
         pybers.formatJsonForm(1j)
 
@@ -172,7 +172,7 @@ def testNoFrontEndBuildsJsonItself() -> None:
     assert builders == []
 
 
-def testAValueCachedContradictingTheFormulaIsRefused() -> None:
+def testAValueCachedContradictingTheFormulaIsRejected() -> None:
     with pytest.raises(pybers.JsonFormError, match="valueCached is false"):
         pybers.parseJsonForm(updateCell(writeFormulaCell(), valueCached=False))
 
@@ -192,12 +192,12 @@ def testAFormulaGivenNoValueIsHeldUncalculated() -> None:
     assert (readBack.value, readBack.formulaText) == (None, "=SUM(A1:A10)")
 
 
-def testFormulaTextThatDoesNotParseIsRefusedNamingTheCell() -> None:
+def testFormulaTextThatDoesNotParseIsRejectedNamingTheCell() -> None:
     with pytest.raises(pybers.JsonFormError, match=r"cells\[0\]\.formulaText"):
         pybers.parseJsonForm(updateCell(writeFormulaCell(), formulaText="=SUM(A1:"))
 
 
-def testNodesDisagreeingWithTheTextAreRefused() -> None:
+def testNodesDisagreeingWithTheTextAreRejected() -> None:
     document = pybers.open(findDocumentPath("70-retirement-template-15-4"))
     cell = next(cell for _, _, cell in document.cellsIterate()
                 if cell.formula is not None
@@ -206,13 +206,13 @@ def testNodesDisagreeingWithTheTextAreRefused() -> None:
         pybers.parseJsonForm(updateCell(pybers.formatJsonForm(cell), formulaText="=1"))
 
 
-def testAValueOfTheWrongKindIsRefusedNamingWhatItMustBe() -> None:
+def testAValueOfTheWrongKindIsRejectedNamingWhatItMustBe() -> None:
     text = pybers.formatJsonForm(buildTable("words"))
     with pytest.raises(pybers.JsonFormError, match="must be a string or null"):
         pybers.parseJsonForm(updateCell(text, value=5))
 
 
-@pytest.mark.parametrize(("text", "refusal"), [
+@pytest.mark.parametrize(("text", "rejection"), [
     ("not json", "not JSON"),
     ('{"jsonFormVersion": 1, "jsonFormVersion": 1}', "appears twice"),
     ('{"jsonFormVersion": NaN}', "NaN is not a number JSON defines"),
@@ -225,8 +225,8 @@ def testAValueOfTheWrongKindIsRefusedNamingWhatItMustBe() -> None:
     (f'{{"jsonFormVersion": {pybers.jsonFormVersion}, "document": {{"sheets": []}}}}',
      "lacks the key 'localeIdentifier'"),
 ])
-def testTextThatIsNotTheFormIsRefusedSayingWhy(text: str, refusal: str) -> None:
-    with pytest.raises(pybers.JsonFormError, match=refusal):
+def testTextThatIsNotTheFormIsRejectedSayingWhy(text: str, rejection: str) -> None:
+    with pytest.raises(pybers.JsonFormError, match=rejection):
         pybers.parseJsonForm(text)
 
 
@@ -256,7 +256,7 @@ def testACellOutsideAnyTableHasNoForm() -> None:
         pybers.formatJsonForm(pybers.Cell(pybers.CellAddress(1, 1)))
 
 
-def testARangeHoldingACellOutsideItIsRefused() -> None:
+def testARangeHoldingACellOutsideItIsRejected() -> None:
     table = buildTable(Decimal(1), Decimal(2))
     tree = readTree(pybers.formatJsonForm(table, "A1"))
     tree["table"]["cells"].append({**tree["table"]["cells"][0], "address": "A2"})

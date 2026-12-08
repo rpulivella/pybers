@@ -44,7 +44,7 @@ from pybers._persistence.pool import EntryPool
 from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
 from pybers.color._archive import buildColor
 from pybers.color.colors import Color
-from pybers.errors import WriteError, composeRefusal, nothingWritten
+from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.style._read import (
     caseFeatures,
     fontVariantPairs,
@@ -146,7 +146,7 @@ def buildStroke(stroke: Stroke) -> tsd.StrokeArchive:
             pattern.phase = float(phase)
             pattern.count = len(lengths)
         case other:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"A {other.patternType} stroke", "is read and carried, and writing "
                 "one is not supported", notDone=nothingWritten,
             ))
@@ -210,13 +210,13 @@ def buildCellProperties(
         case FillNone():
             properties.cell_fill.SetInParent()
         case other:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"A {other.fillType} fill", "is read and carried, and writing one is "
                 "not supported", notDone=nothingWritten,
             ))
     padding = cellStyle.padding
     if isinstance(padding, tuple):
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"A padding of {len(padding)} sides", "is not supported, since Numbers "
             "offers one length for every side", "Give one length", nothingWritten,
         ))
@@ -360,7 +360,7 @@ def findParagraphStyleIdentifier(
             return known
     found = buildStyleIdentifierFinder(index)(tswp.ParagraphStyleArchive, applied.name)
     if found is None:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The paragraph style {applied.name!r}", "is not a named style this "
             "document holds", notDone=nothingWritten,
         ))
@@ -457,7 +457,7 @@ def applyArchiveFields(
             target = json.loads(found[2])
             identifier = findIdentifier(referenceClasses[name], target)
             if identifier is None:
-                raise WriteError(composeRefusal(
+                raise WriteError(composeRejection(
                     f"The {name} {target!r}", "specifies no style this document "
                     "holds", notDone=nothingWritten,
                 ))

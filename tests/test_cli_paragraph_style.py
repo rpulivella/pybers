@@ -122,7 +122,7 @@ def testRemoveClearsOnePropertyOfEachCellsVariation(tmp_path: Path) -> None:
     assert readShownStyles(path) == ["Paragraph style: Lorem; font-weight: bold"] * 2
 
 
-def testRemoveGivenAPropertyNoStyleHasIsRefused(tmp_path: Path) -> None:
+def testRemoveGivenAPropertyNoStyleHasIsRejected(tmp_path: Path) -> None:
     path = createDocument(tmp_path)
     result = runPybers("remove", path, cells, "--paragraph-style-property", "colr")
     assert result.exit_code == 2

@@ -140,10 +140,10 @@ def testTableFindRaisesNamingAnIdentityTheDocumentDoesNotHold() -> None:
         openShapes().tableFind("ff" * 16)
 
 
-def testTheWalkRefusesAReferenceIntoATableTheDocumentDoesNotHold() -> None:
+def testTheWalkRejectsAReferenceIntoATableTheDocumentDoesNotHold() -> None:
     """AC 1. Skipping it would report fewer references than the document makes.
 
-    The refusal lives in the walk rather than in `tableFind`, and the two are
+    The rejection lives in the walk rather than in `tableFind`, and the two are
     separate branches, so a test of one says nothing about the other.
     """
     document = openShapes()
@@ -227,7 +227,7 @@ def testASiteShowsItsReferenceAsNumbersSpellsIt() -> None:
     assert findCellLocation(document, "F11").text == "A"
 
 
-def testASiteWhoseFormulaWasReplacedRefusesRatherThanReadingTheWrongNode() -> None:
+def testASiteWhoseFormulaWasReplacedRejectsRatherThanReadingTheWrongNode() -> None:
     """AC 2. A location views a formula, so dropping that formula invalidates it."""
     document = openShapes()
     location = findCellLocation(document, "A11")

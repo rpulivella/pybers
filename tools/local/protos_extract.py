@@ -78,7 +78,7 @@ console = Console()
 
 # Committed, because the artifacts it produces are committed: src/pybers/protos/ and
 # src/pybers/_generated/ are machine output, and an artifact whose generator is missing
-# is the same opacity this project refused when it declined to vendor someone else's
+# is the same opacity this project rejected when it declined to vendor someone else's
 # dump. It cannot run on a fresh clone: it needs a local Numbers and a separately
 # obtained protodump: which is exactly why the output is committed rather than built.
 #

@@ -20,11 +20,11 @@ from typing import ClassVar
 from pybers.absence import WITHHELD
 from pybers.addressing.ranges import CellRange
 from pybers.addressing.reference import CellAddress
-from pybers.errors import PybersError, composeRefusal
+from pybers.errors import PybersError, composeRejection
 from pybers.format.formats import CellFormatBase
 from pybers.formula.nodes import Formula
 from pybers.formula.parse import parseFormula
-from pybers.interchange._leaves import JsonFormError, composeFormRefusal
+from pybers.interchange._leaves import JsonFormError, composeFormRejection
 from pybers.interchange._tree import jsonFormReadOnly
 from pybers.style.cells import CellStyle
 from pybers.style.strokes import Stroke
@@ -207,23 +207,23 @@ def addCell(table: Table, form: CellForm, path: str) -> None:
     """Give a table the cell a form describes, as the archive reader gives one."""
     backed = form.formulaText is not None
     if form.valueCached is not None and form.valueCached is not backed:
-        raise JsonFormError(composeRefusal(
+        raise JsonFormError(composeRejection(
             f"{path}.valueCached", f"is {str(form.valueCached).lower()}, and the "
             f"cell {'holds' if backed else 'holds no'} formula",
         ))
     if form.value is None and not backed and form.kind not in valuelessKinds:
         raise JsonFormError(
-            composeRefusal(path, f"is a {form.kind} cell holding no value")
+            composeRejection(path, f"is a {form.kind} cell holding no value")
         )
     if form.unrecognizedTypeCode is not None and form.kind is not CellKind.UNKNOWN:
-        raise JsonFormError(composeRefusal(
+        raise JsonFormError(composeRejection(
             path, "holds an unrecognized type code, and its kind is "
             f"{form.kind}, not unknown",
         ))
     try:
         cell = table.cell(form.address)
     except PybersError as exc:
-        raise composeFormRefusal(
+        raise composeFormRejection(
             path, f"does not read: {str(exc).removesuffix('.')}"
         ) from exc
     cell._stored = CellStorage(
@@ -253,19 +253,19 @@ def setFormulas(table: Table, form: TableForm, path: str) -> None:
         text, formula = cellForm.formulaText, cellForm.formula
         if text is None:
             if isinstance(formula, Formula):
-                raise JsonFormError(composeRefusal(
+                raise JsonFormError(composeRejection(
                     where, "carries formula nodes and no formulaText",
                     "Give the formulaText the nodes show",
                 ))
             continue
         if formula is None:
             raise JsonFormError(
-                composeRefusal(where, "has formulaText and a formula of null")
+                composeRejection(where, "has formulaText and a formula of null")
             )
         if isinstance(formula, Formula):
             cell.formula = formula
             if cell.formulaText != text:
-                raise JsonFormError(composeRefusal(
+                raise JsonFormError(composeRejection(
                     f"{where}.formulaText {text!r}", "differs from what its nodes "
                     f"show, {cell.formulaText!r}",
                 ))
@@ -273,7 +273,7 @@ def setFormulas(table: Table, form: TableForm, path: str) -> None:
         try:
             cell.formulaSet(text)
         except PybersError as exc:
-            raise composeFormRefusal(
+            raise composeFormRejection(
                 f"{where}.formulaText", f"does not read: {str(exc).removesuffix('.')}"
             ) from exc
 

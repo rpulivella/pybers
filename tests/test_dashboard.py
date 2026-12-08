@@ -109,7 +109,7 @@ def testTheRecentListKeepsOnlyTheNewest() -> None:
     "None\n\n## Notes\nsomething\n",
     "None\nstray line\n",
 ])
-def testADashboardOutOfShapeIsRefused(text: str) -> None:
+def testADashboardOutOfShapeIsRejected(text: str) -> None:
     with pytest.raises(DashboardError):
         parseBoard(text)
 

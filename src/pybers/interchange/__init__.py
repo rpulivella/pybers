@@ -27,7 +27,7 @@ lazy from pybers.document._form import (
     listTableEntries,
 )
 lazy from pybers.document.sheets import Document, Sheet
-lazy from pybers.errors import composeRefusal
+lazy from pybers.errors import composeRejection
 lazy from pybers.interchange._envelope import (
     CellJsonForm,
     CharacterStyleJsonForm,
@@ -43,7 +43,7 @@ lazy from pybers.interchange._envelope import (
     jsonFormVersion,
 )
 lazy from pybers.interchange._jsontext import readJsonText, writeJsonText
-lazy from pybers.interchange._leaves import JsonFormError, Tree, composeFormRefusal
+lazy from pybers.interchange._leaves import JsonFormError, Tree, composeFormRejection
 lazy from pybers.interchange._tree import decodeTree, encodeTree
 lazy from pybers.style.dependents import FontDependents
 lazy from pybers.style.typography import CharacterStyleNamed, ParagraphStyleNamed
@@ -83,7 +83,7 @@ def buildFormPart(tree: Tree, path: str) -> JsonFormPart:
     """Return the part one form describes, its path saying where it sits."""
     version = tree.get("jsonFormVersion") if isinstance(tree, dict) else None
     if version != jsonFormVersion:
-        raise composeFormRefusal(
+        raise composeFormRejection(
             f"{path}.jsonFormVersion", f"is {writeJsonText(version)}, and pybers "
             f"reads version {jsonFormVersion} of the JSON form",
         )
@@ -101,7 +101,7 @@ def buildFormPart(tree: Tree, path: str) -> JsonFormPart:
             outside = [each.address for each in table.cells
                        if not extent.covers(each.address)]
             if outside:
-                raise composeFormRefusal(
+                raise composeFormRejection(
                     f"{path}.table", f"holds {outside[0]}, outside {extent}"
                 )
             return tuple(built.cells[each.address] for each in table.cells)
@@ -109,7 +109,7 @@ def buildFormPart(tree: Tree, path: str) -> JsonFormPart:
             sheetName=sheetName, cell=cell, table=table, documentTables=entries
         ):
             if [each.address for each in table.cells] != [cell]:
-                raise composeFormRefusal(
+                raise composeFormRejection(
                     f"{path}.table", f"must hold the cell {cell} and no other"
                 )
             return buildPart(table, sheetName, entries, f"{path}.table").cells[cell]
@@ -124,13 +124,13 @@ def buildFormPart(tree: Tree, path: str) -> JsonFormPart:
         case FontDependentsJsonForm(fontDependents=dependents):
             return dependents
         case _:
-            raise composeFormRefusal(path, "holds no part of a document")
+            raise composeFormRejection(path, "holds no part of a document")
 
 
 def buildJsonForm(subject: object, extent: CellRangeLike | None) -> object:
     """Return the form a subject is written as, or the subject when it is a value."""
     if extent is not None and not isinstance(subject, Table):
-        raise JsonFormError(composeRefusal(
+        raise JsonFormError(composeRejection(
             f"The extent {extent}", "narrows only a table, and the part given is a "
             f"{type(subject).__name__}",
         ))
@@ -166,7 +166,7 @@ def buildJsonForm(subject: object, extent: CellRangeLike | None) -> object:
             table = buildTableForm(subject, narrowed)
             return RangeJsonForm(jsonFormVersion, sheetName, narrowed, table, entries)
         case Cell(table=None):
-            raise JsonFormError(composeRefusal(
+            raise JsonFormError(composeRejection(
                 f"The cell at {subject.address}", "belongs to no table, and a cell's "
                 "form is written inside its table",
             ))
@@ -182,10 +182,10 @@ def buildJsonForm(subject: object, extent: CellRangeLike | None) -> object:
 
 
 def findOneRange(extent: CellRangeLike) -> CellRange:
-    """Return the one range a table is narrowed to, refusing a list of several."""
+    """Return the one range a table is narrowed to, rejecting a list of several."""
     ranges = toCellRanges(extent)
     if len(ranges) != 1:
-        raise JsonFormError(composeRefusal(
+        raise JsonFormError(composeRejection(
             f"The extent {extent}", f"selects {len(ranges)} ranges, and a table is "
             "narrowed to one", "Give one range",
         ))

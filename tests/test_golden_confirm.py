@@ -89,7 +89,7 @@ def testAParagraphStyleStepNamesItsRowInNumbersMenu() -> None:
     assert resolved[1] == steps[1]
 
 
-def testAParagraphStyleTheMenuLacksIsRefused() -> None:
+def testAParagraphStyleTheMenuLacksIsRejected() -> None:
     steps = [
         {"action": "textControlSet", "setting": "Paragraph Style", "value": "Ipsum"}
     ]

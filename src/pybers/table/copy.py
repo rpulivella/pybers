@@ -2,7 +2,7 @@
 # Copyright 2026 Richard P Ulivella
 """A block of cells copied to a new anchor in its table, carrying its merges.
 
-Everything is checked before anything is copied, so a refused copy leaves the
+Everything is checked before anything is copied, so a rejected copy leaves the
 table exactly as it was. Each copied cell refers to the record of the cell it copies,
 which a save duplicates whole, and each position of the block takes its source's
 borders exactly, as Numbers' paste did in `64b` and `64d`.
@@ -19,7 +19,7 @@ from pybers.addressing.reference import (
     CellReferenceLike,
 )
 from pybers.addressing.text import ReferenceError
-from pybers.errors import composeRefusal, nothingWritten
+from pybers.errors import composeRejection, nothingWritten
 from pybers.formula.relocation import FormulaReferenceRelocation, clampFormulaRanges
 from pybers.table.bounds import validateRangeInside
 from pybers.table.fill import copyCellContent
@@ -54,7 +54,7 @@ def copyCells(
     destination = copy.destination
     validateRangeInside(table, destination)
     if any(extent.covers(reference) for reference in destination):
-        raise ReferenceError(composeRefusal(
+        raise ReferenceError(composeRejection(
             str(destination), f"overlaps {extent}, and a copy never overwrites its "
             "own source", notDone=nothingWritten,
         ))

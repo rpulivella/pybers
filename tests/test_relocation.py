@@ -3,7 +3,7 @@
 """\
 A block of cells moved within its table, against the moves Numbers made by hand.
 
-The archives a save writes for a move, the refusals that leave a table as it was,
+The archives a save writes for a move, the rejections that leave a table as it was,
 and the few lines a script or a command line writes to move a block.
 """
 
@@ -50,7 +50,7 @@ def openTable(name: str) -> tuple[pybers.Document, pybers.Table]:
 
 
 def readTableState(table: pybers.Table) -> tuple[object, ...]:
-    """Return what a refused move must leave alone: every cell and every merge."""
+    """Return what a rejected move must leave alone: every cell and every merge."""
     return (
         {
             reference: (cell.formulaText or cell.value, cell.address)
@@ -320,7 +320,7 @@ def testAMoveOntoItselfWritesNothing(tmp_path: Path) -> None:
          "not a reference rule"),
     ],
 )
-def testARefusedMoveLeavesTheTableAsItWas(
+def testARejectedMoveLeavesTheTableAsItWas(
     move: Callable[[pybers.Table], object], message: str
 ) -> None:
     """PYB-18 AC 4, 5 and 6: occupied, outside the grid, a cut merge, a bad rule."""

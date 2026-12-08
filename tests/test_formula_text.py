@@ -353,7 +353,7 @@ def testMixedAnchoringMatchesWhatNumbersStoredForTheSameText() -> None:
 def testALockedRangeLocksBothEndsOrNeither() -> None:
     """The file keeps a whole axis in one field variant, so half is unstorable.
 
-    Refused rather than written with the lock quietly dropped, which would open in
+    Rejected rather than written with the lock quietly dropped, which would open in
     Numbers as a range that moves when it was written not to.
     """
     with pytest.raises(FormulaSyntaxError, match="locks one end"):
@@ -440,8 +440,8 @@ def testATableNamedAnythingNumbersAllowsRoundTripsThroughTheText(
     assert reduceFormulaShape(again) == removeTypedWhitespace(stored)
 
 
-def testATableNameWithOuterSpacesIsRefusedRatherThanMisread() -> None:
-    """The one spelling this cannot read, refused loudly and named as such.
+def testATableNameWithOuterSpacesIsRejectedRatherThanMisread() -> None:
+    """The one spelling this cannot read, rejected loudly and named as such.
 
     A formula is tokenized left to right and whitespace between tokens is skipped,
     so a name whose own first character is a space cannot be told from the gap in
@@ -496,8 +496,8 @@ def testAHyphenatedTableNameIsStillGuessedWholeWhenNoNamesAreSupplied() -> None:
     """A caller with no names keeps the guess, since nothing else can resolve it.
 
     Asserted against the tokenizer rather than through `parseFormula`, which needs
-    the document's names to turn a prefix into a table identity and refuses without
-    them. The guess is what the refusal is built on.
+    the document's names to turn a prefix into a table identity and raises without
+    them. The guess is what the rejection is built on.
     """
     qualified = [
         token for token in formulasyntax.parseTokens("Table 1-1::A1") if token.qualifier
@@ -507,8 +507,8 @@ def testAHyphenatedTableNameIsStillGuessedWholeWhenNoNamesAreSupplied() -> None:
 
 
 @pytest.mark.parametrize("text", ["=Ledger-Two::A1", "=Ledger-Nope::A1"])
-def testAnOperatorInAnUnknownTableNameIsRefusedByTheColumnBound(text: str) -> None:
-    """Where the refusal moved to once a guessed table name stopped eating operators.
+def testAnOperatorInAnUnknownTableNameIsRejectedByTheColumnBound(text: str) -> None:
+    """Where the rejection moved to once a guessed table name stopped eating operators.
 
     `Ledger` is now read on its own rather than as part of a table name, and six
     letters are a valid base-26 label, so it would have become column 144,936,576.
@@ -523,7 +523,7 @@ def testAnOperatorInAnUnknownTableNameIsRefusedByTheColumnBound(text: str) -> No
         parseFormula(text, "B5", tables=document.sheet("Sheet 1").tableIdentities)
 
 
-def testATableNameTheDocumentDoesNotCarryIsRefused() -> None:
+def testATableNameTheDocumentDoesNotCarryIsRejected() -> None:
     """A name naming no table would otherwise be written as a reference to nothing."""
     document = pybers.open(findDocumentPath("20-formula-shapes"))
     with pytest.raises(FormulaSyntaxError, match="not a table this document"):
@@ -532,7 +532,7 @@ def testATableNameTheDocumentDoesNotCarryIsRefused() -> None:
         )
 
 
-# ── AC 7: what is not a formula is refused, with the position ────────────────
+# ── AC 7: what is not a formula is rejected, with the position ────────────────
 
 
 @pytest.mark.parametrize(
@@ -546,10 +546,10 @@ def testATableNameTheDocumentDoesNotCarryIsRefused() -> None:
         ("=", 0),
     ],
 )
-def testTextThatIsNotAFormulaIsRefusedWithTheOffsetThatFailed(
+def testTextThatIsNotAFormulaIsRejectedWithTheOffsetThatFailed(
     text: str, position: int
 ) -> None:
-    """Refused rather than stored as something that opens wrong in Numbers.
+    """Rejected rather than stored as something that opens wrong in Numbers.
 
     The offset is into the text without its equals sign, which is what a caller
     would point at, and is asserted so the message cannot decay into "invalid".
@@ -559,7 +559,7 @@ def testTextThatIsNotAFormulaIsRefusedWithTheOffsetThatFailed(
     assert raised.value.position == position
 
 
-def testAnAddressBelowTheOriginRefusesInTheAddressingLayersOwnWords() -> None:
+def testAnAddressBelowTheOriginRejectsInTheAddressingLayersOwnWords() -> None:
     """`A0` says it selects row zero, rather than that it addresses nothing.
 
     The reason travels out of `CellRange.parse` intact. Row zero and column zero
@@ -572,7 +572,7 @@ def testAnAddressBelowTheOriginRefusesInTheAddressingLayersOwnWords() -> None:
         assert raised.value.position == offset
 
 
-def testTextNestedDeeperThanTheParserGoesIsRefusedRatherThanCrashing() -> None:
+def testTextNestedDeeperThanTheParserGoesIsRejectedRatherThanCrashing() -> None:
     """Hostile text fails as a formula error rather than as a `RecursionError`.
 
     Descent spends about eight interpreter frames per level, so text nested a few
@@ -584,7 +584,7 @@ def testTextNestedDeeperThanTheParserGoesIsRefusedRatherThanCrashing() -> None:
         parseFormula("=" + "(" * 400 + "1" + ")" * 400, "A1")
 
 
-def testARefusedFormulaLeavesTheCellExactlyAsItWas() -> None:
+def testARejectedFormulaLeavesTheCellExactlyAsItWas() -> None:
     """A failed parse writes nothing, so a cell keeps whatever it held."""
     cell = openFirstTable("18-formula-literals").cell("A1")
     before = cell.formula
@@ -614,7 +614,7 @@ def testASingleCellPieceBecomesACoordinateRatherThanARange() -> None:
     assert formatFormula(formula, "B2") == "=$A$1*2"
 
 
-def testAPlaceholderWithNoAddressGivenIsRefusedByName() -> None:
+def testAPlaceholderWithNoAddressGivenIsRejectedByName() -> None:
     """Naming what was expected, since a silent empty would parse as nonsense."""
     with pytest.raises(FormulaSyntaxError, match="no address was given"):
         parseFormula("=SUM({sales})", "A1")
@@ -670,7 +670,7 @@ def testAFunctionNumbersDoesNotKnowKeepsItsSpelling() -> None:
 
 
 def testAReservedFunctionIsWrittenBySpellingRatherThanByItsIndex() -> None:
-    """Numbers declares an index for `ALTITUDE` and then refuses the name.
+    """Numbers declares an index for `ALTITUDE` and then rejects the name.
 
     The index is not what it writes, and writing one would produce a formula
     calling something else. Measured against `46-formula-rare-functions`.
@@ -682,10 +682,10 @@ def testAReservedFunctionIsWrittenBySpellingRatherThanByItsIndex() -> None:
     assert parsed.nodes[-1].nodeType != functionNodeType
 
 
-def testAnArgumentCountNumbersAcceptsIsNotRefusedHere() -> None:
+def testAnArgumentCountNumbersAcceptsIsNotRejectedHere() -> None:
     """`ROUND(2.5)` is stored by Numbers and shown as an error in the cell.
 
-    Refusing it would decline text Numbers itself takes, which is the whole of
+    Rejecting it would decline text Numbers itself takes, which is the whole of
     this criterion.
     """
     stored = openFirstTable("18-formula-literals").cell("D1").formula
@@ -908,7 +908,7 @@ def testABracketTheTreeNeedsIsWrittenWithNoListNodeToRecordIt() -> None:
     assert formatFormula(withoutTheNode, "H22") == "=F22/(C22/1000)"
 
 
-def testAListNodeEnclosingMoreThanOneValueIsRefusedRatherThanGuessed() -> None:
+def testAListNodeEnclosingMoreThanOneValueIsRejectedRatherThanGuessed() -> None:
     """Every one of the 4364 measured encloses a single value, so a wider one is new."""
     stored = Formula(nodes=(
         FormulaNode(nodeType=numberNodeType, content=Decimal("1")),

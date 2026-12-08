@@ -3,7 +3,7 @@
 """\
 A block of cells copied to a new anchor, under the rule its caller names.
 
-What a copy writes against Numbers' own paste in `64*-copy-*`, the refusals that
+What a copy writes against Numbers' own paste in `64*-copy-*`, the rejections that
 leave a table as it was, and the few lines a script or a command line writes to
 copy a block.
 """
@@ -37,7 +37,7 @@ def openTable(name: str) -> tuple[pybers.Document, pybers.Table]:
 
 
 def readTableState(table: pybers.Table) -> tuple[object, ...]:
-    """Return what a refused copy must leave alone: every cell and every merge."""
+    """Return what a rejected copy must leave alone: every cell and every merge."""
     return (
         {
             reference: (cell.formulaText or cell.value, cell._copiedFrom)
@@ -172,7 +172,7 @@ def listMergedTables(name: str) -> list[tuple[str, str]]:
 
 mergedDocuments: list[str] = [
     "22c-merge-overpaints", "22d-merge-multi-row", "22e-merge-imported",
-    "57-structure-refusals-base", "60-move-base",
+    "57-structure-rejections-base", "60-move-base",
 ]
 
 
@@ -286,7 +286,7 @@ def testASecondSaveAfterACopyChangesNothing(tmp_path: Path) -> None:
          "not a reference rule"),
     ],
 )
-def testARefusedCopyLeavesTheTableAsItWas(
+def testARejectedCopyLeavesTheTableAsItWas(
     copy: Callable[[pybers.Table], object], message: str
 ) -> None:
     """PYB-136 AC 4 to 7: occupied, overlapping, outside, a cut merge, a bad rule."""

@@ -100,17 +100,17 @@ def testAMergedBlockTakesTheParagraphStyleOnce(tmp_path: Path) -> None:
     )
 
 
-def testANameTheDocumentDoesNotHoldIsRefusedWithNothingWritten(
+def testANameTheDocumentDoesNotHoldIsRejectedWithNothingWritten(
     tmp_path: Path,
 ) -> None:
     document, _ = createTable(tmp_path)
-    refused = "'Ipsum' is not a named paragraph style.*Lorem.*Nothing was written"
-    with pytest.raises(WriteError, match=refused):
+    rejected = "'Ipsum' is not a named paragraph style.*Lorem.*Nothing was written"
+    with pytest.raises(WriteError, match=rejected):
         document.cellSet(cells, paragraphStyle="Ipsum")
     assert readStyles(document.sheets[0].tables[0]) == {None}
 
 
-def testSomethingOtherThanAParagraphStyleIsRefused(tmp_path: Path) -> None:
+def testSomethingOtherThanAParagraphStyleIsRejected(tmp_path: Path) -> None:
     document, _ = createTable(tmp_path)
     with pytest.raises(WriteError, match="A CellStyle is not a paragraph style"):
         document.cellSet(cells, paragraphStyle=CellStyle())  # type: ignore[arg-type]
@@ -145,7 +145,7 @@ def testAnOverriddenPropertyStopsFollowingTheNamedStyleAndOthersDoNot(
     assert (computed.fontSize, computed.textAlign) == (Decimal(24), TextAlign.CENTER)
 
 
-def testAnUpdateStatingNothingIsRefused(tmp_path: Path) -> None:
+def testAnUpdateStatingNothingIsRejected(tmp_path: Path) -> None:
     document, _ = createTable(tmp_path)
     with pytest.raises(WriteError, match="states no property"):
         document.cellParagraphStyleUpdate(cells, ParagraphStyle())
@@ -179,7 +179,7 @@ def testRemovingAPropertyOfNoVariationChangesNothing(tmp_path: Path) -> None:
     ).changed
 
 
-def testAPropertyRemovalOfAnotherKindIsRefused(tmp_path: Path) -> None:
+def testAPropertyRemovalOfAnotherKindIsRejected(tmp_path: Path) -> None:
     document, _ = createTable(tmp_path)
     with pytest.raises(WriteError, match="a paragraph style property"):
         document.cellParagraphStylePropertyRemove(cells, "font-size")  # type: ignore[arg-type]
@@ -228,7 +228,7 @@ def testAVariationSeveralCellsShareIsNeverEditedInPlace(tmp_path: Path) -> None:
     )
 
 
-def testACellHoldingRichTextIsRefusedWithNothingWritten(tmp_path: Path) -> None:
+def testACellHoldingRichTextIsRejectedWithNothingWritten(tmp_path: Path) -> None:
     working = copyDocument("02-text-rich", tmp_path)
     document = pybers.open(working)
     with pytest.raises(WriteError, match="holds rich text.*Nothing was written"):
@@ -290,7 +290,7 @@ def testAParagraphStyleLeavesTheValueFormatAndCellStyleAsTheyWere(
     )
 
 
-def testASectionNamingNoStyleTheDocumentHoldsIsRefused(tmp_path: Path) -> None:
+def testASectionNamingNoStyleTheDocumentHoldsIsRejected(tmp_path: Path) -> None:
     document, _ = createTable(tmp_path)
     with pytest.raises(TableStyleError, match="'Ipsum' is not a named paragraph style"):
         document.sheets[0].tables[0].tableStyleSet(
@@ -322,7 +322,7 @@ def testACallersBareFontGainsBothFlagsSoNoInheritedFlagOverrulesIt(
     )
 
 
-def testACallersFlagContradictingItsBareFontIsRefused(tmp_path: Path) -> None:
+def testACallersFlagContradictingItsBareFontIsRejected(tmp_path: Path) -> None:
     document, _ = createTable(tmp_path)
     with pytest.raises(WriteError, match="contradicts the font.*Nothing was written"):
         document.cellParagraphStyleUpdate(cells, ParagraphStyle(
@@ -372,7 +372,7 @@ def testARenameReachesASectionAndACellSetInTheSameSession(tmp_path: Path) -> Non
     assert reread.tableStyle.bodyParagraphStyle == ParagraphStyleApplied("Ipsum")
 
 
-def testAStyleACellTookThisSessionIsRefusedRemovalWithoutAReplacement(
+def testAStyleACellTookThisSessionIsRejectedRemovalWithoutAReplacement(
     tmp_path: Path,
 ) -> None:
     document, _ = createTable(tmp_path)

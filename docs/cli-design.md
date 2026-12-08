@@ -45,16 +45,16 @@ A command parses its arguments, calls the library once, formats what comes back,
 - **Each command has one default format** that does not change when its output is piped. A terminal only enables color. `--output-format` chooses another, and `-o FILE` infers it from the extension.
 - **Every command offers `--output-format text`, its default, and `--output-format json`**, so an agent or a pipeline never parses a report. `pybers.cli._formats` chooses between them, and every JSON comes from `pybers.formatJsonForm`, the library's one serializer, so a command never builds JSON itself. Its keys are the library's own field names, a number is a JSON number with its exact digits, `None` is `null`, and a value missing for a reason is the name of its sentinel, such as `"UNDETERMINED"`. The rule each value follows is in `decisions.md`, under the JSON form.
 - **`-` is stdin or stdout** for text formats. A `.numbers` document is never written to stdout.
-- **Nothing prompts.** A command that would need an answer refuses instead.
+- **Nothing prompts.** A command that would need an answer rejects instead.
 
 ## Writing
 
-- **A writing verb changes FILE itself**, since the verb is the act, as `sqlite-utils insert` and `git commit` are. `-o NEW` writes a new document beside it instead and refuses a file that already exists, any file, and `--preview` writes nothing. The two together are refused. `pybers.cli._common` owns the rule, both options and the report of what was written, so no command decides it.
+- **A writing verb changes FILE itself**, since the verb is the act, as `sqlite-utils insert` and `git commit` are. `-o NEW` writes a new document beside it instead and rejects a file that already exists, any file, and `--preview` writes nothing. The two together are rejected. `pybers.cli._common` owns the rule, both options and the report of what was written, so no command decides it.
 - **`import` changes FILE in place, writes the changed document to `-o`, or creates a new document when given no FILE.** A new document is made by `pybers.create` in the region `--locale` specifies, the data is written into it, and it is saved to `-o`, as every new document starts there. `import` never needs a document Numbers made.
 - **`export` never changes the document it reads.** It reads FILE and writes elsewhere, a new `.numbers` document included, so no `export` changes FILE.
 - **`--preview`** shows the change and writes nothing, and a change that alters nothing writes nothing and says so.
-- **`set` infers a value's kind** from the text given, and `--as KIND` overrides the inference. A value that does not parse as the kind specified is refused.
-- **`set --cell-format FORMAT`** sets how the cells show their value, FORMAT being a format's text form, tagged by its family, with or without a VALUE. `--output-format` stays the output format every command offers. A format that cannot show a cell's value is refused, specifying both, unless `--conflict automatic` gives that cell the Automatic format and prints why on stderr. A format applies to every cell a range holds, an empty one included. A formula takes its format whatever its result, which Numbers shows once the result is of the format's kind.
+- **`set` infers a value's kind** from the text given, and `--as KIND` overrides the inference. A value that does not parse as the kind specified is rejected.
+- **`set --cell-format FORMAT`** sets how the cells show their value, FORMAT being a format's text form, tagged by its family, with or without a VALUE. `--output-format` stays the output format every command offers. A format that cannot show a cell's value is rejected, specifying both, unless `--conflict automatic` gives that cell the Automatic format and prints why on stderr. A format applies to every cell a range holds, an empty one included. A formula takes its format whatever its result, which Numbers shows once the result is of the format's kind.
 - **`set --border POSITION`** draws borders on one block of cells, POSITION specifying the part drawn: `all`, `outer`, `outer-top`, `outer-right`, `outer-bottom`, `outer-left`, `between`, `between-rows` or `between-columns`. `--border-style` is `solid`, `dashed`, `dotted` or `hidden`, `--border-width` a length such as `1pt`, and `--border-color` a color's text form, each a separate option, and a style given alone draws 0.35pt black. `hidden` draws nothing and hides the table's line there, and `none` removes the borders so the table's line shows, as CSS names the two for a table's borders.
 
   ```bash
@@ -66,7 +66,7 @@ A command parses its arguments, calls the library once, formats what comes back,
   ```bash
   pybers update budget.numbers 'Budget::Q3' --table-style 'body-vertical-gridlines: none; body-horizontal-gridlines: 0.5pt solid #8e8e93ff; table-outline: 1pt dashed black'
   ```
-- **A cell outside its table** is refused, specifying the table's size, unless `--extend` grows the table to hold it.
+- **A cell outside its table** is rejected, specifying the table's size, unless `--extend` grows the table to hold it.
 
 ## Typefaces
 
@@ -101,12 +101,12 @@ pybers remove FILE '@paragraph-style::Old Body' [--replacement Body]
 ```
 
 - **STYLE is the style's CSS text form**, the declarations `show` prints, so a printed style pastes back: `'font-family: Fira Sans; font-weight: 600; font-size: 18pt'`. A font is chosen among the typefaces `show typefaces` lists, and `--typefaces PATH` chooses among the fonts of a font file or a folder instead, as `show` reads one as FILE.
-- **Features are `font-variant` and letter case is `text-transform`**, as CSS names them. `show` prints the `font-variant` shorthand in the order Numbers stores the features, such as `font-variant: oldstyle-nums proportional-nums`. STYLE may also give a longhand, such as `font-variant-caps: small-caps`, which replaces only the choices it names. `show` prints `normal` for no features, as CSS does, and `initial` for a font, text color or line height Numbers stores set explicitly to none. pybers reads both, and refuses to write `initial`. A longhand given `normal` is refused, because clearing a longhand is `remove --paragraph-style-property`. A feature with no CSS keyword prints as `aat(TYPE SELECTOR)` and reads back.
+- **Features are `font-variant` and letter case is `text-transform`**, as CSS names them. `show` prints the `font-variant` shorthand in the order Numbers stores the features, such as `font-variant: oldstyle-nums proportional-nums`. STYLE may also give a longhand, such as `font-variant-caps: small-caps`, which replaces only the choices it names. `show` prints `normal` for no features, as CSS does, and `initial` for a font, text color or line height Numbers stores set explicitly to none. pybers reads both, and declines to write `initial`. A longhand given `normal` is rejected, because clearing a longhand is `remove --paragraph-style-property`. A feature with no CSS keyword prints as `aat(TYPE SELECTOR)` and reads back.
 - **The option is the part changed**, as on every verb, so `--paragraph-style` changes a named paragraph style's own declarations here and a cell's paragraph style where the selector matches cells.
-- **`add` takes one exact name**, refusing a pattern, and a paragraph style takes `--source NAME`, the named paragraph style supplying each property STYLE leaves unstated. A character style takes no source, since it states only what it changes.
+- **`add` takes one exact name**, rejecting a pattern, and a paragraph style takes `--source NAME`, the named paragraph style supplying each property STYLE leaves unstated. A character style takes no source, since it states only what it changes.
 - **`update` changes every style a pattern matches**, and reports each part matched that is not a style of that kind as skipped, as every verb reports a part outside its reach.
 - **`rename` takes exactly one match**, and NEW-NAME is a name, never a selector.
-- **`remove` without `--replacement` is refused while the style is in use**, naming each part using it, as the library refuses. Numbers asks for a replacement there, and a command never prompts. `--replacement` is a name of the same kind.
+- **`remove` without `--replacement` is rejected while the style is in use**, naming each part using it, as the library rejects. Numbers asks for a replacement there, and a command never prompts. `--replacement` is a name of the same kind.
 - **A style prints as a part**: `Paragraph style: @paragraph-style::Body`, its reference so it pastes back, an `UNLISTED` badge where Numbers' style menu does not list it, then each declaration under `Properties:`. A writing verb prints each style it changed, then `Written:`, and `remove` prints each style it removed.
 - **`--output-format json`** prints an array of each style's own JSON form, which `parseJsonForm` reads back.
 - **A style prints its dependents** after its properties, under `Dependents:`, one per line, so a person sees what relies on a style before removing it. A dependent a reference reaches prints as that reference, a `reference` that pastes back as a selector. One no reference reaches prints in words as a `note`, such as `the theme's table preset`, and a run of text as `a run of text in` its cell.
@@ -147,8 +147,8 @@ A command shows a formula as the library returns it, stored and never recalculat
   | A tree and its nodes | `formatTree`, `formatTreeNode`, `formatBadgedNode` | `label`, `value`, `reference`, `note` |
   | A badge | `formatBadge` | `badge.info`, `badge.success`, `badge.warning`, `badge.failure` |
   | A report line | `composeOutcome`, `formatSkip`, `formatNote` | `label`, `value`, `note` |
-  | A refusal | `formatRefusal` | `failure` |
-- **Everything a command reports sits one column in**, a result on stdout and a `Written:` or `Skipped:` line on stderr alike, through `Gutter` in `pybers.cli._report`. That gutter column holds only the half block `▌` opening a section of a document, such as its sheets or the fonts it uses, with the section's title in bold directly after it, so sections scan down the left edge with no blank lines added and each title aligns with the lines it heads. A part is never a section. Many terminals draw `▌`, a block element, themselves to fill one cell, as they draw the tree's box-drawing guides, where `■` comes from a font that can draw it two columns wide and push the title out of line. A refusal is a message rather than a report, and starts at column 0.
+  | A rejection | `formatRejection` | `failure` |
+- **Everything a command reports sits one column in**, a result on stdout and a `Written:` or `Skipped:` line on stderr alike, through `Gutter` in `pybers.cli._report`. That gutter column holds only the half block `▌` opening a section of a document, such as its sheets or the fonts it uses, with the section's title in bold directly after it, so sections scan down the left edge with no blank lines added and each title aligns with the lines it heads. A part is never a section. Many terminals draw `▌`, a block element, themselves to fill one cell, as they draw the tree's box-drawing guides, where `■` comes from a font that can draw it two columns wide and push the title out of line. A rejection is a message rather than a report, and starts at column 0.
 
   ```
    Readable: yes
@@ -183,8 +183,8 @@ A command shows a formula as the library returns it, stored and never recalculat
 
 ## Errors
 
-- **A refusal is one line on stderr**, the command and then the reason the library's error gives, which names the file only where the file is at fault: `pybers check: /tmp/a.numbers does not exist.`, `pybers set: Numbers cannot band rows with a gradient.`
-- **Every message follows [the message design](message-design.md)**, a usage error included, which `composeUsageRefusal` in `pybers.cli._common` builds. Where a refused choice names no choice, `formatRefusalText` appends `` `pybers set --help` lists every one.``, since `--help` lists every choice.
+- **A rejection is one line on stderr**, the command and then the reason the library's error gives, which names the file only where the file is at fault: `pybers check: /tmp/a.numbers does not exist.`, `pybers set: Numbers cannot band rows with a gradient.`
+- **Every message follows [the message design](message-design.md)**, a usage error included, which `composeUsageRejection` in `pybers.cli._common` builds. Where a rejected choice names no choice, `formatRejectionText` appends `` `pybers set --help` lists every one.``, since `--help` lists every choice.
 - **`--debug`, or `PYBERS_DEBUG=1`, replaces that line with the full traceback.** Tracebacks never show local variables, because one can hold a cell's value.
 
 ## Exit status
@@ -192,12 +192,12 @@ A command shows a formula as the library returns it, stored and never recalculat
 | Status | Meaning |
 | ------ | ------- |
 | `0` | The command did what was asked. |
-| `1` | pybers refused the file or could not read the document, or `diff` found a difference. |
+| `1` | pybers rejected the file or could not read the document, or `diff` found a difference. |
 | `2` | The command line itself was wrong, reported by Click. |
 
 ## Rich
 
-- **Rich renders everything a command prints**, through the two consoles in `pybers.cli._console`: `console` on stdout for results, `statusConsole` on stderr for spinners, progress and refusals. A result piped to a file or pasted into an issue therefore never carries a spinner frame.
+- **Rich renders everything a command prints**, through the two consoles in `pybers.cli._console`: `console` on stdout for results, `statusConsole` on stderr for spinners, progress and rejections. A result piped to a file or pasted into an issue therefore never carries a spinner frame.
 - **Rich drops color when the output is not a terminal**, so a pasted report is plain text and needs no flag.
 - **Text from a document or an exception is escaped** with `rich.markup.escape`, or printed with `markup=False, highlight=False`, because Rich silently swallows a bracketed word such as a table named `[draft]`.
 - **No borders.** A table is `Table(box=None)` and a section is a label, never a panel.
@@ -216,7 +216,7 @@ Named styles in one Rich `Theme`, each named for the role its text plays and nev
 | `reference` | `cyan` | The address of a part of a document in a command's output | `Sheet 1::Table 2::B7` |
 | `note` | `italic` | Secondary text that stays readable, never dimmed | `[default: text]` |
 | `success` | `green` | A good outcome | `yes` |
-| `failure` | `red` | A refusal, an error, a failed read | `no, ReadError: …` |
+| `failure` | `red` | A rejection, an error, a failed read | `no, ReadError: …` |
 | `warning` | `yellow` | Something to look at, such as a nonzero count of untested types | `3008 (x2)` |
 | `badge.info` | `bold black on cyan` | A badge for a fact worth noticing | |
 | `badge.success` | `bold black on green` | A badge for a good outcome | |

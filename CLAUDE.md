@@ -168,7 +168,7 @@ called. A name is approved by the maintainer before a ticket relies on it.
   resumable and reported as such, or rolled back.
 - Carry through what is not understood. An unrecognized cell type, node type or archive
   survives a round trip rather than being dropped or interpreted.
-- Never damage a document to make an operation succeed. Refuse and say exactly why.
+- Never damage a document to make an operation succeed. Reject and say exactly why.
 - **`None` means nothing exists**, so a value that exists but is missing for a reason
   is one of the sentinels in `absence.py`.
 - `RuntimeError` subclasses for internal failures, always `raise ... from exc`. No bare
@@ -211,7 +211,7 @@ pybers in a terminal. Read it before writing a command, and add a convention the
 before a second command needs it.
 
 **Every message pybers writes follows `docs/message-design.md`**: an error, a
-refusal, a skipped part and the help a command gives, each built by its shape's
+rejection, a skipped part and the help a command gives, each built by its shape's
 composer. Read it before writing one.
 
 ## Comments and docstrings

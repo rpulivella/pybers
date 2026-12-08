@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from pybers.absence import UNCHANGED, UNDETERMINED
 from pybers.addressing.reference import CellReference
-from pybers.errors import composeRefusal, formatChoiceList, nothingWritten
+from pybers.errors import composeRejection, formatChoiceList, nothingWritten
 from pybers.format._read import findFormatOfType
 from pybers.format._write import findAutomaticFormat, findFormatEntry
 from pybers.format.controls import CellControl, controlFormatFamilies
@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from pybers.table.cell import Cell, CellValue
 
 
-# The formats a refusal offers instead, each family pybers can write an entry for.
+# The formats a rejection offers instead, each family pybers can write an entry for.
 writableFormats: tuple[CellFormatShown, ...] = (
     CellFormatNumber(), CellFormatCurrency(), CellFormatDateTime(),
     CellFormatDuration(), CellFormatText(),
@@ -64,20 +64,20 @@ def findFormatMisfit(
     if shown.formatFamily in kindFormatFamilies.get(kind, frozenset()):
         return None
     holds = "holds" if unchanged else "would hold"
-    return composeRefusal(
+    return composeRejection(
         str(where), f"{holds} a {kind} value, which a {shown.formatFamily} format "
         "cannot show", "Give a format that shows it", nothingWritten,
     )
 
 
-def findControlRefusal(
+def findControlRejection(
     cell: Cell | None,
     where: CellReference,
     control: CellControl,
     cellFormat: CellFormat | UNCHANGED,
     value: CellValue,
 ) -> str:
-    """Return why pybers refuses to give a cell a control, stating any format misfit.
+    """Return why pybers declines to give a cell a control, stating any format misfit.
 
     A control shows its value through a format, which must be one it uses, as
     findings-11-formats.md measures. Writing a control is not supported.
@@ -93,18 +93,18 @@ def findControlRefusal(
     if uses is not None and family not in (None, UNDETERMINED) and (
         family.formatFamily not in uses
     ):
-        return composeRefusal(
+        return composeRejection(
             str(where), f"shows its value through a {family.formatFamily} format, "
             f"which a {control.controlType} control cannot use",
             f"The formats it uses are {formatChoiceList(sorted(uses))}", nothingWritten,
         )
-    return composeRefusal(
+    return composeRejection(
         str(where), f"would take a {control.controlType} control, and writing one is "
         "not supported", notDone=nothingWritten,
     )
 
 
-def findFormatRefusal(
+def findFormatRejection(
     cell: Cell | None,
     where: CellReference,
     cellFormat: CellFormat,
@@ -114,11 +114,11 @@ def findFormatRefusal(
     """Return why pybers cannot give a cell a format, or None when it can.
 
     A format sits in its family's slot over whatever the cell holds, a value, an
-    empty cell or a formula awaiting a result, so pybers refuses only a format beneath
+    empty cell or a formula awaiting a result, so pybers rejects only a format beneath
     a control, one Numbers keeps no chosen form of, and one it has no entry for.
     """
     if control is not None:
-        return composeRefusal(
+        return composeRejection(
             str(where), "shows its value through a control, and setting the format "
             "beneath one is not supported", notDone=nothingWritten,
         )
@@ -129,12 +129,12 @@ def findFormatRefusal(
     ):
         return None
     if cell is not None and cell.formula is not None and cellFormat == CellFormatText():
-        return composeRefusal(
+        return composeRejection(
             str(where), "is backed by a formula, and Numbers keeps no chosen text "
             "format on one", "Give it automatic", nothingWritten,
         )
     if cellFormat == CellFormatBoolean():
-        return composeRefusal(
+        return composeRejection(
             str(where), "cannot take a boolean format, since Numbers offers none to "
             "choose", "Give it a checkbox or automatic", nothingWritten,
         )
@@ -145,7 +145,7 @@ def findFormatRefusal(
         if findFormatEntry(each, value) is not None
         and findFormatMisfit(cell, where, each, value) is None
     ]
-    return composeRefusal(
+    return composeRejection(
         str(where), f"would take a {cellFormat.formatFamily} format, and writing one "
         "is not supported",
         f"The formats it can take are {formatChoiceList([*writable, 'automatic'])}",
@@ -153,4 +153,4 @@ def findFormatRefusal(
     )
 
 
-__all__ = ["findControlRefusal", "findFormatMisfit", "findFormatRefusal"]
+__all__ = ["findControlRejection", "findFormatMisfit", "findFormatRejection"]

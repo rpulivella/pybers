@@ -22,7 +22,7 @@ from google.protobuf.message import Message
 
 from .._generated import TSPArchiveMessages_pb2 as tspArchive
 from .._generated import TSPMessages_pb2 as tsp
-from ..errors import PybersError, composeFault, composeRefusal, nothingWritten
+from ..errors import PybersError, composeFault, composeRejection, nothingWritten
 from .container import indexPrefix, iwaSuffix
 from .index import ArchiveIndex
 from .iwa import Archive, IWAFile, createArchive
@@ -61,7 +61,7 @@ class PackageRegistry:
             == findArchiveTypeId(tspArchive.PackageMetadata)
         ]
         if len(found) != 1:
-            raise MetadataError(composeRefusal(
+            raise MetadataError(composeRejection(
                 "The document", f"holds {len(found)} package records rather than one, "
                 "so an archive it gains would belong to no component "
                 "(TSP.PackageMetadata)", notDone=nothingWritten,
@@ -92,7 +92,7 @@ class PackageRegistry:
         return None if member is None else self.componentsByMember.get(member.name)
 
     def component(self, identifier: int) -> int:
-        """Return the component holding an archive, or refuse."""
+        """Return the component holding an archive, or raise."""
         componentId = self.componentFind(identifier)
         if componentId is None:
             raise MetadataError(composeFault(
@@ -128,7 +128,7 @@ class PackageRegistry:
         """
         document = self.components.get(documentComponentId)
         if document is None:
-            raise MetadataError(composeRefusal(
+            raise MetadataError(composeRejection(
                 "The document", "registers no document component",
                 notDone=nothingWritten,
             ))
@@ -163,13 +163,13 @@ class PackageRegistry:
         self.changed = True
 
     def locatorComponentFind(self, preferredLocator: str) -> int:
-        """Return the one component a preferred locator specifies, or refuse."""
+        """Return the one component a preferred locator specifies, or raise."""
         found = [
             identifier for identifier, component in self.components.items()
             if component.preferred_locator == preferredLocator
         ]
         if len(found) != 1:
-            raise MetadataError(composeRefusal(
+            raise MetadataError(composeRejection(
                 "The document", f"holds {len(found)} components at "
                 f"{preferredLocator!r} rather than one", notDone=nothingWritten,
             ))
@@ -236,7 +236,7 @@ class PackageRegistry:
         """Return the external references a component's archives make, as stored.
 
         Each is (component, object), the object 0 when it is that component's root.
-        A target in no component is refused, since nothing could resolve it.
+        A target in no component is rejected, since nothing could resolve it.
         """
         derived: set[tuple[int, int]] = set()
         for archive in self.componentMemberFind(componentId).archives:

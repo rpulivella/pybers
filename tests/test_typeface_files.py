@@ -115,15 +115,15 @@ def testHiddenFaceIsOmitted(
     assert readFileFonts(path, source) == ()
 
 
-def testFontFileItCannotReadIsRefusedInPybersWordsAlone(tmp_path: Path) -> None:
+def testFontFileItCannotReadIsRejectedInPybersWordsAlone(tmp_path: Path) -> None:
     path = tmp_path / "notes.ttf"
     path.write_text("not a font")
-    with pytest.raises(TypefaceError) as refused:
+    with pytest.raises(TypefaceError) as rejected:
         readFileFonts(path, source)
-    assert str(refused.value) == (
+    assert str(rejected.value) == (
         f"{path} is not a font file pybers can read. Nothing was read."
     )
-    assert refused.value.__cause__ is not None
+    assert rejected.value.__cause__ is not None
 
 
 def testFileWithoutAFontsSuffixIsToldWhichToGive(tmp_path: Path) -> None:

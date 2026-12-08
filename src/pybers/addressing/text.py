@@ -14,7 +14,7 @@ for any other module that writes or splits on `::`.
 
 import re
 
-from pybers.errors import PybersError, composeRefusal
+from pybers.errors import PybersError, composeRejection
 
 referenceSeparator: str = "::"
 escapeMarker: str = "\\"
@@ -87,14 +87,14 @@ def splitReferenceText(text: str) -> list[str]:
 
 
 def readReferenceName(written: str, text: str) -> str:
-    """Return the name one part of reference text spells, refusing an unescaped special.
+    """Return the name a part of reference text spells, rejecting an unescaped special.
 
     A reference selects one thing, so a wildcard or a comma in it is a mistake to
     point at rather than a pattern to honor.
     """
     trimmed = normalizeWrittenText(written)
     if trimmed.endswith(escapeMarker) and not findEscaped(trimmed, len(trimmed) - 1):
-        raise ReferenceError(composeRefusal(
+        raise ReferenceError(composeRejection(
             formatQuotedReferenceText(text),
             "ends in a backslash, which escapes nothing",
             "Write a backslash in a name as `\\\\`",
@@ -104,7 +104,7 @@ def readReferenceName(written: str, text: str) -> str:
             findEscaped(trimmed, index)
         ):
             name = readEscapedText(trimmed)
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 formatQuotedReferenceText(text),
                 f"holds `{character}` in a name without escaping it",
                 f"Write {formatQuotedReferenceText(escapeSelectorName(name))}",
@@ -112,7 +112,7 @@ def readReferenceName(written: str, text: str) -> str:
     name = readEscapedText(trimmed)
     if not name:
         raise ReferenceError(
-            composeRefusal(formatQuotedReferenceText(text), "leaves a name empty")
+            composeRejection(formatQuotedReferenceText(text), "leaves a name empty")
         )
     return name
 

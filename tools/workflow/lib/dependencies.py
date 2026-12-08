@@ -51,7 +51,7 @@ class OutdatedPackage:
 
 
 class AlertsUnreadableError(RuntimeError):
-    """GitHub refused the alerts, so whether any are open is unknown."""
+    """GitHub rejected the alerts, so whether any are open is unknown."""
 
 
 def normalizePackageName(name: str) -> str:

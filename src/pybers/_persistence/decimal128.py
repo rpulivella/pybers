@@ -22,14 +22,14 @@ happens to be used there.
 from dataclasses import dataclass
 from decimal import Decimal, IEEEContext
 
-from ..errors import PybersError, composeRefusal
+from ..errors import PybersError, composeRejection
 
 # The format's own arithmetic rules, from the standard library rather than restated.
 # `prec` is 34 significant digits, `Emax` 6144 and `Emin` -6143.
 formatRules = IEEEContext(128)
 
 # The number of decimal digits a coefficient may hold. A value needing more is
-# refused rather than rounded, because silently rounding a spreadsheet number is the
+# rejected rather than rounded, because silently rounding a spreadsheet number is the
 # failure this library exists to avoid.
 maximumSignificantDigits: int = formatRules.prec
 
@@ -76,28 +76,28 @@ class Decimal128:
 
         `Decimal.as_tuple()` types its exponent as `int` or one of the three
         markers `'n'`, `'N'` and `'F'`, for NaN, signalling NaN and infinity. None
-        of those is representable here, so they are refused once, and every caller
+        of those is representable here, so they are rejected once, and every caller
         gets integers rather than repeating the check or assuming it happened.
         """
         sign, digits, exponent = self.value.as_tuple()
         if not isinstance(exponent, int):
-            raise Decimal128Error(composeRefusal(
+            raise Decimal128Error(composeRejection(
                 str(self.value), "is not a finite number, and Numbers stores only "
                 "finite numbers",
             ))
         return sign, digits, exponent
 
     def __post_init__(self) -> None:
-        """Refuse anything decimal128 cannot hold, stating which limit was passed."""
+        """Reject anything decimal128 cannot hold, stating which limit was passed."""
         _, digits, exponent = self.finitePartsSplit()
         if len(digits) > maximumSignificantDigits:
-            raise Decimal128Error(composeRefusal(
+            raise Decimal128Error(composeRejection(
                 str(self.value), f"carries {len(digits)} significant digits, and "
                 f"Numbers stores at most {maximumSignificantDigits}",
                 f"Round it to {maximumSignificantDigits} significant digits first",
             ))
         if not 0 <= exponent + exponentBias <= maximumBiasedExponent:
-            raise Decimal128Error(composeRefusal(
+            raise Decimal128Error(composeRejection(
                 str(self.value), f"has exponent {exponent}, and Numbers stores "
                 f"exponents from {-exponentBias} to "
                 f"{maximumBiasedExponent - exponentBias}",
@@ -115,11 +115,11 @@ class Decimal128:
         When both selector bits are set the fields move: the exponent sits at bits
         124-111 and the coefficient gains an implied leading `100`. That form can only
         express coefficients past this format's maximum, so a canonical encoder never
-        emits it. Decoded anyway rather than refused, and per IEEE 754 a coefficient
+        emits it. Decoded anyway rather than rejected, and per IEEE 754 a coefficient
         beyond the maximum is non-canonical with a value of zero.
         """
         if len(raw) < encodedLength:
-            raise Decimal128Error(composeRefusal(
+            raise Decimal128Error(composeRejection(
                 "The decimal128 value", f"is {len(raw)} bytes long, short of the "
                 f"{encodedLength} bytes it takes",
             ))

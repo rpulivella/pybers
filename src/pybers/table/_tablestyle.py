@@ -249,10 +249,10 @@ def readThemeTableStyle(
 
 
 def readDocumentTableStyle(index: ArchiveIndex) -> TableStyle:
-    """Return what a document's theme gives a table it adds, read without refusing.
+    """Return what a document's theme gives a table it adds, read without raising.
 
     A theme with no table preset reads as the Blank theme's lines, since a table
-    added to such a document is refused when saved, and the document still opens.
+    added to such a document is rejected when saved, and the document still opens.
     """
     root = findRoot(index)
     if not root.HasField("theme"):

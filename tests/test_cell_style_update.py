@@ -79,7 +79,7 @@ def testAnUpdateACellAlreadyStatesChangesNothing(tmp_path: Path) -> None:
     assert not changes.changed
 
 
-def testAnUpdateStatingNoPropertyIsRefused(tmp_path: Path) -> None:
+def testAnUpdateStatingNoPropertyIsRejected(tmp_path: Path) -> None:
     document, _ = createStyled(tmp_path)
     with pytest.raises(pybers.WriteError, match="states no property"):
         document.cellStyleUpdate(cells, CellStyle())
@@ -89,7 +89,7 @@ def testAnUpdateStatingNoPropertyIsRefused(tmp_path: Path) -> None:
     (CellStyle(background=FillGradient()), "gradient fill is read and carried"),
     ("background: #0a84ffff", "A str is not a cell style"),
 ])
-def testAnUpdatePybersCannotWriteIsRefusedChangingNothing(
+def testAnUpdatePybersCannotWriteIsRejectedChangingNothing(
     tmp_path: Path, given: object, reason: str
 ) -> None:
     document, _ = createStyled(tmp_path)
@@ -124,7 +124,7 @@ def testRemovingTheLastPropertyLeavesTheCellNoStyle(tmp_path: Path) -> None:
     assert readStyles(path, "C3") == {None}
 
 
-def testRemovingAPropertyByAnUnknownNameIsRefusedNamingTheClosest(
+def testRemovingAPropertyByAnUnknownNameIsRejectedNamingTheClosest(
     tmp_path: Path,
 ) -> None:
     document, _ = createStyled(tmp_path)
@@ -174,7 +174,7 @@ def testUpdatesAndRemovalsOverARangeLeaveEveryStyleCounted(tmp_path: Path) -> No
     assert listStyleCountMismatches(path) == []
 
 
-def testAnUpdateKeepingAFillPybersCannotWriteIsRefusedBeforeAnyChange(
+def testAnUpdateKeepingAFillPybersCannotWriteIsRejectedBeforeAnyChange(
     tmp_path: Path,
 ) -> None:
     working = copyDocument("28-style-fills", tmp_path)
@@ -186,7 +186,7 @@ def testAnUpdateKeepingAFillPybersCannotWriteIsRefusedBeforeAnyChange(
     assert reopened.cellStyle == CellStyle(background=FillGradient())
 
 
-def testACommandUpdatingAFillPybersCannotWriteRefusesWritingNothing(
+def testACommandUpdatingAFillPybersCannotWriteRejectsWritingNothing(
     tmp_path: Path,
 ) -> None:
     working = copyDocument("28-style-fills", tmp_path)
@@ -276,7 +276,7 @@ def testACommandChangingNothingWritesNothing(
     assert path.read_bytes() == before
 
 
-def testACommandRefusesAPropertyBeforeReadingTheFile(tmp_path: Path) -> None:
+def testACommandRejectsAPropertyBeforeReadingTheFile(tmp_path: Path) -> None:
     path = saveStyled(tmp_path)
     before = path.read_bytes()
     result = runVerb("remove", str(path), cells, "--cell-style-property", "bakground")
@@ -286,7 +286,7 @@ def testACommandRefusesAPropertyBeforeReadingTheFile(tmp_path: Path) -> None:
     assert path.read_bytes() == before
 
 
-def testACommandRefusesNoneAsAnUpdateWritingNothing(tmp_path: Path) -> None:
+def testACommandRejectsNoneAsAnUpdateWritingNothing(tmp_path: Path) -> None:
     path = saveStyled(tmp_path)
     before = path.read_bytes()
     result = runVerb("update", str(path), cells, "--cell-style", "none")

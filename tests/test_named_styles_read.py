@@ -137,7 +137,7 @@ def testParagraphStyleCarriesEveryCharacterProperty() -> None:
     assert character <= {each.name for each in dataclasses.fields(ParagraphStyle)}
 
 
-def testParagraphPropertyGivenToCharacterStyleIsRefused() -> None:
+def testParagraphPropertyGivenToCharacterStyleIsRejected() -> None:
     with pytest.raises(TypeError, match="textAlign"):
         CharacterStyle(textAlign=TextAlign.CENTER)  # type: ignore[call-arg]
 

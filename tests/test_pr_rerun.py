@@ -111,11 +111,13 @@ def testAPreviewNamesTheRunsAndRestartsNone(
     assert "would restart preflight" in readOutput(capsys)
 
 
-def testARefusedRestartFailsNamingTheRunAndTheReason(
+def testARejectedRestartFailsNamingTheRunAndTheReason(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     pr = readPrScript()
-    refusal = pr.github.GitHubHttpError(403, "GitHub returned HTTP 403: not accessible")
+    rejection = pr.github.GitHubHttpError(
+        403, "GitHub returned HTTP 403: not accessible"
+    )
     runs = [buildRun(1, "preflight", "cancelled", "2026-10-05T01:00:00Z")]
     with pytest.raises(RuntimeError, match="Could not restart preflight.*403"):
-        runRerunCommand(monkeypatch, runs, failure=refusal)
+        runRerunCommand(monkeypatch, runs, failure=rejection)

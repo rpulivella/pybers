@@ -107,7 +107,7 @@ def testEveryPartObeysTheSchema() -> None:
         assert findSchemaError(text) is None
 
 
-def testTheSchemaRefusesAValueOfAnotherKind() -> None:
+def testTheSchemaRejectsAValueOfAnotherKind() -> None:
     document = pybers.open(findDocumentPath("20-formula-shapes"))
     table = document.sheet("Sheet 1").tables[0]
     tree = json.loads(pybers.formatJsonForm(table.cell("A11")))

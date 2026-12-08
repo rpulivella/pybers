@@ -30,7 +30,7 @@ when every repository could use it, and in `tools/local/` when only one can. Run
 
 Every command takes its token from `GITHUB_TOKEN` or `GH_TOKEN` in the environment, then
 from a `GITHUB_TOKEN=` line in the git-ignored `.dev.vars` at the repository root, and
-refuses without one. Neither `gh` nor the system keyring is consulted, since either can
+stops without one. Neither `gh` nor the system keyring is consulted, since either can
 hold several accounts and act as the wrong one in silence. The token must be a classic
 personal access token with `repo` and `project`, because a fine-grained token cannot
 reach a user-owned Project board.

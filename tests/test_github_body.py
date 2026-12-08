@@ -94,7 +94,7 @@ def testABreakTypedOnGitHubSurvivesAnEditElsewhere() -> None:
     assert renderOnGitHub(posted) == renderOnGitHub(body.replace("old", "new"))
 
 
-def testARenderingChangeIsRefusedNamingTheLines() -> None:
+def testARenderingChangeIsRejectedNamingTheLines() -> None:
     """PYB-134 AC 4, through the check both directions share."""
     with pytest.raises(
         github_body.BodyRenderingError, match=r"\+<p>after</p>"
@@ -150,7 +150,7 @@ def testReadingABodyFileFormatsIt(tmp_path: Path) -> None:
 
 
 def testAnInterpreterLackingTheFormatterSaysSoAndPostsNothing(tmp_path: Path) -> None:
-    """An interpreter without the dev extras refuses a post rather than crashing."""
+    """An interpreter without the dev extras rejects a post rather than crashing."""
     path = tmp_path / "body.md"
     path.write_text("a body\n", encoding="utf-8")
     script = (

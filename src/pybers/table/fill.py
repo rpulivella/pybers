@@ -5,7 +5,7 @@
 The block repeats from its own top-left corner, so a range reaching past the
 block in any direction takes the source cell at the matching position, and the
 block itself keeps what it holds. Everything is checked before any cell changes,
-so a refused fill leaves the table exactly as it was.
+so a rejected fill leaves the table exactly as it was.
 
 Each filled cell refers to the record of the cell it copied, which a save duplicates
 whole, so a record's style, format and highlighting fill with its value. Numbers'
@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING
 from pybers.addressing.ranges import CellRange, CellRangeLike
 from pybers.addressing.reference import CellAddress
 from pybers.addressing.text import ReferenceError
-from pybers.errors import composeChoiceRefusal, composeRefusal, nothingWritten
+from pybers.errors import composeChoiceRejection, composeRejection, nothingWritten
 from pybers.formula.relocation import FormulaReferenceRelocation, moveFormula
 from pybers.table.bounds import listRangePositions
 from pybers.table.kinds import CellKind
@@ -45,11 +45,11 @@ class CellValueFill(StrEnum):
 
 
 def toValueRule(values: str) -> CellValueFill:
-    """Return the value rule a caller specified, refusing one pybers lacks."""
+    """Return the value rule a caller specified, rejecting one pybers lacks."""
     try:
         rule = CellValueFill(values)
     except ValueError as exc:
-        raise composeChoiceRefusal(
+        raise composeChoiceRejection(
             ReferenceError, values, "a value rule",
             [each.value for each in CellValueFill], nothingWritten,
         ) from exc
@@ -57,10 +57,10 @@ def toValueRule(values: str) -> CellValueFill:
 
 
 def validateBlockUnmerged(table: Table, extent: CellRange) -> None:
-    """Refuse a source block holding any part of a merge, which a fill cannot copy."""
+    """Reject a source block holding any part of a merge, which a fill cannot copy."""
     for merge in table.mergeRanges:
         if any(extent.covers(reference) for reference in merge.extent):
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 str(extent), f"holds part of the merge {merge.extent}, and a fill "
                 "copies no merge", notDone=nothingWritten,
             ))
@@ -78,7 +78,7 @@ def findSourcePosition(extent: CellRange, target: CellAddress) -> CellAddress:
 def findSeriesValues(
     table: Table, extent: CellRange, targets: list[CellAddress]
 ) -> dict[CellAddress, SeedValue]:
-    """Return each filled cell's continued value, refusing a range not in line with it.
+    """Return each filled cell's continued value, rejecting a range not in line with it.
 
     A block continues down or up its columns, or right or left along its rows, and
     each line of seeds decides for itself whether it begins a series.
@@ -87,7 +87,7 @@ def findSeriesValues(
     down = all(left <= target.col <= right for target in targets)
     across = all(top <= target.row <= bottom for target in targets)
     if not (down or across):
-        raise ReferenceError(composeRefusal(
+        raise ReferenceError(composeRejection(
             f"A series from {extent}", "would continue both along its rows and down "
             "its columns, and a series continues one way",
             "Fill in line with the block", nothingWritten,

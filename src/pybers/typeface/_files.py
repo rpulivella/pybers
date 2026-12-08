@@ -18,7 +18,7 @@ from pathlib import Path
 
 from fontTools.ttLib import TTCollection, TTFont, TTLibError
 
-from pybers.errors import PybersError, composeRefusal, nothingRead
+from pybers.errors import PybersError, composeRejection, nothingRead
 from pybers.typeface.fonts import (
     TypefaceFont,
     TypefaceSlant,
@@ -58,7 +58,7 @@ unreadable: tuple[type[Exception], ...] = (
 )
 
 
-# Why a file read as a font failed, in a refusal and in a skipped part alike.
+# Why a file read as a font failed, in a rejection and in a skipped part alike.
 unreadableCause: str = "is not a font file pybers can read"
 
 # A library prints nothing, so fontTools' warnings reach only a caller's own handlers.
@@ -74,7 +74,7 @@ def readFontSlant(ttFont: TTFont, styleName: str) -> TypefaceSlant:
 
     Apple's fonts set their italic bits unevenly, and this rule agrees with CoreText
     on 674 of the 676 fonts macOS offered on 24 November 2026, Zapfino and Brush
-    Script setting a bit CoreText ignores. `post.italicAngle` was refused, since
+    Script setting a bit CoreText ignores. `post.italicAngle` was rejected, since
     a script font slopes without being italic.
     """
     words = styleName.lower()
@@ -194,7 +194,7 @@ def openFontFile(path: Path) -> TTFont | TTCollection:
 def readFileFonts(path: Path, source: TypefaceSource) -> tuple[TypefaceFont, ...]:
     """Return every font a font file offers, each PostScript name once, in file order.
 
-    A file that is not a font, or one fontTools cannot parse, is refused naming it.
+    A file that is not a font, or one fontTools cannot parse, is rejected naming it.
     """
     try:
         opened = openFontFile(path)
@@ -210,7 +210,7 @@ def readFileFonts(path: Path, source: TypefaceSource) -> tuple[TypefaceFont, ...
                         found.setdefault(font.postScriptName, font)
     except unreadable as exc:
         # The reader's own reason is chained, for `--debug` to show.
-        raise TypefaceError(composeRefusal(
+        raise TypefaceError(composeRejection(
             str(path), unreadableCause,
             None if path.suffix.lower() in fontSuffixes
             else "Give an .otf, .ttf or .ttc file", nothingRead,

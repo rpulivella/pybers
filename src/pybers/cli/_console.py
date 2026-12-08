@@ -4,7 +4,7 @@
 The two consoles every command prints through, and the theme naming each style by role.
 
 `console` carries results on stdout and `statusConsole` carries spinners, progress
-and refusals on stderr, so a piped or pasted result never holds a spinner frame.
+and rejections on stderr, so a piped or pasted result never holds a spinner frame.
 Lines are soft-wrapped, so a pasted report keeps each fact on one line, and a tree
 draws two-column guides rather than Rich's four. See `docs/cli-design.md`.
 """

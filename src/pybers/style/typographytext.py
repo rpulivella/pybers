@@ -23,7 +23,7 @@ from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
 from pybers.color.colors import Color
-from pybers.errors import composeChoiceRefusal, composeRefusal
+from pybers.errors import composeChoiceRejection, composeRejection
 from pybers.format.text import formatQuoted, parseQuoted, splitDeclarations
 from pybers.style.text import parseLength
 from pybers.style.typography import (
@@ -147,7 +147,7 @@ def parseLineHeight(text: str) -> TextLineHeight:
     except InvalidOperation:
         lines = Decimal(0)
     if len(words) != 1 or not lines.is_finite() or lines <= 0:
-        raise TextStyleError(composeRefusal(
+        raise TextStyleError(composeRejection(
             f"The line-height {text!r}", "is neither a multiple of lines nor "
             "a length in points",
             "Write it as 1.2, 15.5pt, at-least 15.5pt or between 4pt",
@@ -172,7 +172,7 @@ def parseFontVariantWords(
     """Return the values one `font-variant` declaration states, `normal` as none."""
     words = fontVariantWord.findall(text)
     if words == ["normal"] and name != "font-variant":
-        raise TextStyleError(composeRefusal(
+        raise TextStyleError(composeRejection(
             f"The {name} normal", "clears a longhand, which is a removal rather "
             "than a value", f"Remove the property {name} instead, or state "
             "font-variant: normal for no features at all",
@@ -186,13 +186,13 @@ def parseFontVariantWords(
             continue
         value = parseKeyword(name, word, FontVariantValue)
         if name != "font-variant" and value.longhand != name:
-            raise TextStyleError(composeRefusal(
+            raise TextStyleError(composeRejection(
                 f"The value {value}", f"belongs to {value.longhand}, not {name}",
                 f"State it in {value.longhand} or font-variant",
             ))
         entries.append(value)
     if not entries:
-        raise TextStyleError(composeRefusal(
+        raise TextStyleError(composeRejection(
             f"The property {name}", "states no value", "Give a value, or normal",
         ))
     return tuple(entries)
@@ -273,7 +273,7 @@ keywordWeights: frozendict[str, int] = frozendict({"normal": 400, "bold": 700})
 
 
 def readDeclarations(text: str, allowed: Sequence[str], kind: str) -> dict[str, str]:
-    """Return each declaration's value by property, refusing a repeat or an unknown one.
+    """Return each declaration's value by property, rejecting a repeat or unknown one.
     """
     head, declarations = splitDeclarations(text)
     firstName, _, firstValue = head.partition(":")
@@ -282,16 +282,16 @@ def readDeclarations(text: str, allowed: Sequence[str], kind: str) -> dict[str, 
         if not name:
             continue
         if name in paragraphProperties and name not in allowed:
-            raise TextStyleError(composeRefusal(
+            raise TextStyleError(composeRejection(
                 f"The property {name}", f"is a paragraph property, and a {kind} "
                 "takes only character properties",
             ))
         if name not in allowed:
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 TextStyleError, name, f"a {kind} property", list(allowed)
             )
         if name in stated:
-            raise TextStyleError(composeRefusal(
+            raise TextStyleError(composeRejection(
                 f"The property {name}", "is stated twice", "State it once"
             ))
         stated[name] = value
@@ -303,12 +303,12 @@ def parseKeyword[Keyword: (
 )](
     name: str, text: str, keywords: type[Keyword]
 ) -> Keyword:
-    """Return the keyword a property's value specifies, refusing one it does not take.
+    """Return the keyword a property's value specifies, rejecting one it does not take.
     """
     try:
         return keywords(text)
     except ValueError as exc:
-        raise composeChoiceRefusal(
+        raise composeChoiceRejection(
             TextStyleError, text, f"a {name} value", [each.value for each in keywords]
         ) from exc
 
@@ -318,7 +318,7 @@ def parseWeight(text: str) -> int:
     if text in keywordWeights:
         return keywordWeights[text]
     if not text.isdigit() or not 1 <= int(text) <= 1000:
-        raise TextStyleError(composeRefusal(
+        raise TextStyleError(composeRejection(
             f"The font-weight {text!r}", "is neither a whole number from 1 to "
             "1000 nor a keyword", "Give a weight such as 400, 600, normal or bold",
         ))
@@ -330,12 +330,12 @@ type ParsingTypefaces = Typefaces | Callable[[], Typefaces] | None
 
 
 def findChoosingTypefaces(name: str, typefaces: ParsingTypefaces) -> Typefaces:
-    """Return the typefaces to choose a font from, refusing when none were given.
+    """Return the typefaces to choose a font from, raising when none were given.
 
     The one place a parse needs typefaces, so text naming no font never reads them.
     """
     if typefaces is None:
-        raise TextStyleError(composeRefusal(
+        raise TextStyleError(composeRejection(
             f"The property {name}", "needs typefaces to choose a font from, and "
             "none were given", "Pass the typefaces, such as pybers.openTypefaces()",
         ))
@@ -351,7 +351,7 @@ def parseFont(stated: dict[str, str], typefaces: ParsingTypefaces) -> dict[str, 
     family, font = stated.get("font-family"), stated.get("font")
     weight, slant = stated.get("font-weight"), stated.get("font-slant")
     if family is not None and font is not None:
-        raise TextStyleError(composeRefusal(
+        raise TextStyleError(composeRejection(
             "The properties font-family and font", "both specify a font",
             "Give only one of them",
         ))
@@ -361,7 +361,7 @@ def parseFont(stated: dict[str, str], typefaces: ParsingTypefaces) -> dict[str, 
             else findChoosingTypefaces("font", typefaces).font(postScriptName=font)
         )
         if found is None:
-            raise TextStyleError(composeRefusal(
+            raise TextStyleError(composeRejection(
                 f"The font {font!r}", "is not the PostScript name of any font "
                 "among the typefaces given", "Give the PostScript name of one of them",
             ))
@@ -380,13 +380,13 @@ def parseFont(stated: dict[str, str], typefaces: ParsingTypefaces) -> dict[str, 
         )
         return {"font": chosen}
     if weight is not None and weight not in TypefaceWeight:
-        raise TextStyleError(composeRefusal(
+        raise TextStyleError(composeRejection(
             f"The font-weight {weight!r}", "needs a font-family, since a weight "
             "alone can only be bold or normal", "Add a font-family, or use bold or "
             "normal",
         ))
     if slant == TypefaceSlant.OBLIQUE:
-        raise TextStyleError(composeRefusal(
+        raise TextStyleError(composeRejection(
             "The font-slant oblique", "needs a font-family, since a slant alone "
             "can only be italic or normal",
             "Add a font-family, or use italic or normal",
@@ -484,12 +484,12 @@ def parseParagraphStyleApplied(
     if head.startswith('"'):
         name = parseQuoted(head)
         if name is None:
-            raise TextStyleError(composeRefusal(
+            raise TextStyleError(composeRejection(
                 f"The style name {head}", "is not one quoted string",
                 'Write it as "Name", a quote inside escaped as \\"',
             ))
     if not name:
-        raise TextStyleError(composeRefusal(
+        raise TextStyleError(composeRejection(
             "The paragraph style", "names no style", "Give a style's name first",
         ))
     stated = "; ".join(f"{key}: {value}" for key, value in declarations)

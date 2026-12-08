@@ -49,7 +49,7 @@ pybers read the golden alike. The checks it leaves for QA remain yours.
 ```
 
 Opens a truncated copy and a copy with a damaged tile archive, and passes only when each
-run fails and says why. It refuses while Numbers is running, because a damaged document
+run fails and says why. It stops while Numbers is running, because a damaged document
 can hang or crash it.
 
 ## Hard rules

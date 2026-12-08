@@ -90,7 +90,7 @@ def testANameAnotherSheetCarriesIsAccepted() -> None:
 
 
 @pytest.mark.parametrize("position", [0, 4, -1, True, 2.0, "2"])
-def testAPositionOutsideTheTabsIsRefused(position: object) -> None:
+def testAPositionOutsideTheTabsIsRejected(position: object) -> None:
     document = openShapes()
 
     with pytest.raises(SelectionError):
@@ -99,7 +99,7 @@ def testAPositionOutsideTheTabsIsRefused(position: object) -> None:
 
 
 @pytest.mark.parametrize("name", ["", None, 7])
-def testASheetWithoutANameIsRefused(name: object) -> None:
+def testASheetWithoutANameIsRejected(name: object) -> None:
     document = openShapes()
 
     with pytest.raises(SelectionError):
@@ -236,10 +236,10 @@ def testAFormulaReadingAcrossSheetsStillNamesTheSameTable(tmp_path: Path) -> Non
     assert cell.formulaText == "=Sheet 2::Table 1::A1"
 
 
-# ── Refused, and refused before anything is written ──────────────────────────
+# ── Rejected, and rejected before anything is written ──────────────────────────
 
 
-def testARefusedSaveUndoesTheSheetsItHadCreated(tmp_path: Path) -> None:
+def testARejectedSaveUndoesTheSheetsItHadCreated(tmp_path: Path) -> None:
     document = openShapes()
     package = document._package
     assert package is not None
@@ -248,14 +248,14 @@ def testARefusedSaveUndoesTheSheetsItHadCreated(tmp_path: Path) -> None:
     added.tables.append(Table("No grid"))
 
     with pytest.raises(WriteError, match="at least one of each"):
-        document.save(tmp_path / "refused.numbers")
+        document.save(tmp_path / "rejected.numbers")
 
     assert readArchiveBodies(package) == before
     assert added._identifier is None
-    assert not (tmp_path / "refused.numbers").exists()
+    assert not (tmp_path / "rejected.numbers").exists()
 
 
-def testRemovingASheetIsRefused(tmp_path: Path) -> None:
+def testRemovingASheetIsRejected(tmp_path: Path) -> None:
     document = openShapes()
     del document.sheets[1]
 
@@ -263,7 +263,7 @@ def testRemovingASheetIsRefused(tmp_path: Path) -> None:
         document.save(tmp_path / "removed.numbers")
 
 
-def testReorderingSheetsIsRefused(tmp_path: Path) -> None:
+def testReorderingSheetsIsRejected(tmp_path: Path) -> None:
     document = openShapes()
     document.sheets.reverse()
 

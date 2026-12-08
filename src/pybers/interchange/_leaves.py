@@ -25,7 +25,7 @@ from typing import Any
 
 from pybers.addressing.ranges import CellRange
 from pybers.addressing.reference import CellAddress, CellReference
-from pybers.errors import PybersError, composeRefusal
+from pybers.errors import PybersError, composeRejection
 from pybers.style.typography import FontVariantAat
 
 # What the JSON text holds once read: numbers arrive as Decimal, never float.
@@ -48,9 +48,11 @@ class JsonFormError(PybersError, ValueError):
     """Text that is not the JSON form of anything pybers holds, saying where."""
 
 
-def composeFormRefusal(path: str, cause: str, fix: str | None = None) -> JsonFormError:
-    """Return the refusal of a form, the one place a path within it is shown."""
-    return JsonFormError(composeRefusal(f"`{path}`", cause, fix))
+def composeFormRejection(
+    path: str, cause: str, fix: str | None = None
+) -> JsonFormError:
+    """Return the rejection of a form, the one place a path within it is shown."""
+    return JsonFormError(composeRejection(f"`{path}`", cause, fix))
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,9 +66,9 @@ class LeafRule:
 
 
 def readString(tree: Tree, path: str, what: str) -> str:
-    """Return a tree known to be a string, refusing anything else by its path."""
+    """Return a tree known to be a string, rejecting anything else by its path."""
     if not isinstance(tree, str):
-        raise composeFormRefusal(
+        raise composeFormRejection(
             path, f"is {formatTreeKind(tree)}, and must be {what}"
         )
     return tree
@@ -121,22 +123,22 @@ def parseIsoDuration(text: str) -> datetime.timedelta:
 
 
 def parseIsoDurationLeaf(tree: Tree, path: str) -> datetime.timedelta:
-    """Return the duration a tree's ISO 8601 text gives, refusing it by its path."""
+    """Return the duration a tree's ISO 8601 text gives, rejecting it by its path."""
     text = readString(tree, path, "an ISO 8601 duration such as P1DT2H30M")
     try:
         return parseIsoDuration(text)
     except ValueError as exc:
-        raise composeFormRefusal(
+        raise composeFormRejection(
             path, f"holds {text!r}, which is not an ISO 8601 duration in days, hours, "
             "minutes and seconds", "Write it as P1DT2H30M",
         ) from exc
 
 
 def parseDateTime(tree: Tree, path: str) -> datetime.datetime:
-    """Return the wall-clock time an ISO 8601 text gives, refusing an offset."""
+    """Return the wall-clock time an ISO 8601 text gives, rejecting an offset."""
     text = readString(tree, path, "an ISO 8601 date and time")
     if re.fullmatch(dateTimePattern, text) is None:
-        raise composeFormRefusal(
+        raise composeFormRejection(
             path, f"holds {text!r}, which is not an ISO 8601 date and time with no "
             "offset, and a cell stores wall-clock time",
             "Write it as 2026-10-24T13:45:00",
@@ -145,9 +147,9 @@ def parseDateTime(tree: Tree, path: str) -> datetime.datetime:
 
 
 def parseDecimal(tree: Tree, path: str) -> Decimal:
-    """Return a JSON number read as a Decimal, refusing every other kind of tree."""
+    """Return a JSON number read as a Decimal, rejecting every other kind of tree."""
     if isinstance(tree, bool) or not isinstance(tree, Decimal | int):
-        raise composeFormRefusal(
+        raise composeFormRejection(
             path, f"is {formatTreeKind(tree)}, and must be a number"
         )
     return Decimal(tree)
@@ -159,7 +161,7 @@ def parseBytes(tree: Tree, path: str) -> bytes:
     try:
         return base64.b64decode(text, validate=True)
     except binascii.Error as exc:
-        raise composeFormRefusal(path, f"is not base64 text ({exc})") from exc
+        raise composeFormRejection(path, f"is not base64 text ({exc})") from exc
 
 
 def buildParsedRule(
@@ -174,7 +176,7 @@ def buildParsedRule(
         try:
             return leafType.parse(text)
         except PybersError as exc:
-            raise composeFormRefusal(
+            raise composeFormRejection(
                 path, f"holds {text!r}, which is not {what}", f"Write it as {example}",
             ) from exc
 
@@ -221,7 +223,7 @@ def findLeafRule(leafType: object) -> LeafRule | None:
 __all__ = [
     "JsonFormError",
     "LeafRule",
-    "composeFormRefusal",
+    "composeFormRejection",
     "Tree",
     "formatTreeKind",
     "findLeafRule",

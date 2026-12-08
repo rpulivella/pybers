@@ -12,7 +12,7 @@ import re
 from decimal import Decimal
 
 from pybers.color.colors import Color, ColorError
-from pybers.errors import PybersError, composeChoiceRefusal, composeRefusal
+from pybers.errors import PybersError, composeChoiceRejection, composeRejection
 from pybers.format.text import splitDeclarations
 from pybers.style.cells import (
     CellStyle,
@@ -70,10 +70,10 @@ def parseFill(text: str, name: str = "background") -> Fill:
 
 
 def parseLength(text: str, name: str) -> Decimal:
-    """Return a length in points from `6pt`, or `0`, refusing anything else."""
+    """Return a length in points from `6pt`, or `0`, rejecting anything else."""
     found = lengthPattern.fullmatch(text.strip())
     if found is None:
-        raise CellStyleError(composeRefusal(
+        raise CellStyleError(composeRejection(
             f"The {name} {text!r}", "is not a length in points", "Write it as `6pt`"
         ))
     return Decimal(found[1] or 0)
@@ -85,7 +85,7 @@ def parsePadding(text: str) -> Decimal | CellStylePaddingSides:
     if len(lengths) == 1:
         return lengths[0]
     if len(lengths) != 4:
-        raise CellStyleError(composeRefusal(
+        raise CellStyleError(composeRejection(
             f"The padding {text!r}", f"gives {len(lengths)} lengths",
             "Give one, or four in CSS order",
         ))
@@ -96,11 +96,11 @@ def parsePadding(text: str) -> Decimal | CellStylePaddingSides:
 def parseKeyword[Keyword: (CellStyleVerticalAlign, CellStyleTextWrap)](
     name: str, text: str, keywords: type[Keyword]
 ) -> Keyword:
-    """Return the keyword a property's value specifies, refusing one it lacks."""
+    """Return the keyword a property's value specifies, rejecting one it lacks."""
     try:
         return keywords(text)
     except ValueError as exc:
-        raise composeChoiceRefusal(
+        raise composeChoiceRejection(
             CellStyleError, text, f"a {name} value", [each.value for each in keywords]
         ) from exc
 
@@ -117,11 +117,11 @@ def parseCellStyle(text: str) -> CellStyle | None:
     stated: dict[str, str] = {}
     for name, value in [(firstName.strip(), firstValue.strip()), *declarations]:
         if name not in properties:
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 CellStyleError, name, "a cell style property", properties
             )
         if name in stated:
-            raise CellStyleError(composeRefusal(
+            raise CellStyleError(composeRejection(
                 f"The property {name}", "is stated twice", "State it once"
             ))
         stated[name] = value

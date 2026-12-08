@@ -133,7 +133,7 @@ def testMediumBelowNumbersBoldWeightStatesBothFlagsNormal() -> None:
     )
 
 
-def testFlagContradictingTheFontIsRefused() -> None:
+def testFlagContradictingTheFontIsRejected() -> None:
     medium = TypefaceFont(
         "SF Pro", "Medium", "SFPro-Medium", 510, TypefaceSlant.NORMAL,
         TypefaceSource.CATALOG, PurePath("SF-Pro.ttf"),

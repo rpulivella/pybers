@@ -64,7 +64,7 @@ jobs:
             --output merge-readiness.json
 
       - name: Check merge readiness
-        # A red verdict fails this step, which is the check a merge is refused on.
+        # A red verdict fails this step, which is the check a merge is rejected on.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

@@ -141,7 +141,7 @@ recipeStepKeys: frozenset[str] = frozenset({
 reportRoot: Path = repositoryRoot / "workarea" / "golden-confirm"
 
 
-# A run launches a closed Numbers itself, so its permissions check does not refuse one.
+# A run launches a closed Numbers itself, so its permissions check does not reject one.
 numbersNotRunningKind: str = "numbersNotRunning"
 
 
@@ -174,7 +174,7 @@ class GoldenConfirmError(RuntimeError):
 
 @dataclass(frozen=True)
 class HelperProblem:
-    """One reason the helper refused or failed, and where a developer fixes it."""
+    """One reason the helper stopped or failed, and where a developer fixes it."""
 
     kind: str
     detail: str
@@ -262,7 +262,7 @@ def readInstalledHelperHash() -> str | None:
 
 
 def findSigningIdentity(requested: str | None) -> str:
-    """Resolve the one Apple Development identity to sign with, refusing ambiguity."""
+    """Resolve the one Apple Development identity to sign with, rejecting ambiguity."""
     listing = runTool(["security", "find-identity", "-v", "-p", "codesigning"]).stdout
     identities: list[tuple[str, str]] = re.findall(
         r'^\s*\d+\)\s+([0-9A-F]{40})\s+"(.+)"$', listing, re.MULTILINE
@@ -318,7 +318,7 @@ def buildHelper(identity: str, preview: bool) -> HelperBuild:
 
 
 def validateHelperCurrent() -> None:
-    """Refuse a run whose helper is missing or was built from other source (AC 14)."""
+    """Reject a run whose helper is missing or was built from other source (AC 14)."""
     installed = readInstalledHelperHash()
     if installed is None:
         raise GoldenConfirmError(f"{helperBundle} is not installed")
@@ -405,7 +405,7 @@ def checkPermissions() -> list[HelperProblem]:
 
 
 def validateHelperCanRun() -> None:
-    """Refuse a run the helper cannot make, allowing a closed Numbers it launches."""
+    """Reject a run the helper cannot make, allowing a closed Numbers it launches."""
     problems = [p for p in checkPermissions() if p.kind != numbersNotRunningKind]
     if problems:
         raise GoldenConfirmError("the helper cannot run:\n" + "\n".join(
@@ -414,7 +414,7 @@ def validateHelperCanRun() -> None:
 
 
 def findGolden(argument: str) -> Path:
-    """Resolve a golden named on the command line, refusing one outside tests/golden."""
+    """Resolve a golden the command line names, rejecting one outside tests/golden."""
     candidate = Path(argument)
     if not candidate.is_absolute():
         inFolder = goldenDirectory / candidate.name
@@ -428,7 +428,7 @@ def findGolden(argument: str) -> Path:
 
 
 def findDocument(stem: str) -> Path:
-    """Return the one document named `stem`, refusing none or two."""
+    """Return the one document named `stem`, rejecting none or two."""
     found = [
         directory / f"{stem}.numbers" for directory in documentDirectories
         if (directory / f"{stem}.numbers").is_file()
@@ -442,7 +442,7 @@ def findDocument(stem: str) -> Path:
 
 
 def readMeasurementRecipe(name: str) -> MeasurementRecipe:
-    """Read the recipe a measurement is made from, refusing a key the helper lacks."""
+    """Read the recipe a measurement is made from, rejecting a key the helper lacks."""
     path = measurementDirectory / f"{name}{recipeSuffix}"
     if not path.is_file():
         raise GoldenConfirmError(f"{path.relative_to(repositoryRoot)} does not exist")
@@ -472,7 +472,7 @@ def findStyleMenuRows(
     Numbers draws each style's name in the style itself and exposes no text for it, so
     the helper picks the row. The menu lists a document's listed paragraph styles in
     their order (findings-06-styles.md), which pybers reads, so a named style that
-    the menu lacks is refused here rather than mispicked.
+    the menu lacks is rejected here rather than mispicked.
     """
     resolved = []
     for step in steps:
@@ -965,9 +965,11 @@ def checkGolden(golden: Path, run: GoldenRun) -> GoldenRun:
         opened = result.get("openOutcome")
         if opened is None and run.problems:
             shutil.rmtree(outputDirectory)
-            raise GoldenConfirmError("the helper refused before opening:\n" + "\n".join(
-                f"  {p.kind}: {p.detail}. {p.remedy}" for p in run.problems
-            ))
+            raise GoldenConfirmError(
+                "the helper stopped before opening:\n" + "\n".join(
+                    f"  {p.kind}: {p.detail}. {p.remedy}" for p in run.problems
+                )
+            )
         if opened is not None:
             alert = " ".join(result.get("alertText", []))
             run.checks.append(Check(
@@ -1139,7 +1141,7 @@ def checkDamagedCopies(golden: Path) -> list[Check]:
             outcome = result.get("openOutcome")
             reasons = [problem.detail for problem in readProblems(result)]
             said = "; ".join(reasons) or "no reason given"
-            failedLoudly = outcome in ("refused", "alert", "crashed") and bool(
+            failedLoudly = outcome in ("rejected", "alert", "crashed") and bool(
                 result.get("problems"))
             checks.append(Check(
                 "passed" if failedLoudly else "failed", label,

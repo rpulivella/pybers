@@ -140,12 +140,12 @@ def checkLocale(icu: Icu, identifier: str, base: Path) -> dict[str, Any]:
             "textOnly": True,
         }, deadlineSeconds=inspectDeadlineSeconds)
         shutil.rmtree(captures)
-    # A refusal before anything opened says nothing of the region, so the run stops.
-    refused = readProblems(result)
-    if refused and result.get("openOutcome") is None:
-        first = refused[0]
+    # A rejection before anything opened says nothing of the region, so the run stops.
+    rejected = readProblems(result)
+    if rejected and result.get("openOutcome") is None:
+        first = rejected[0]
         raise GoldenConfirmError(
-            f"the helper refused before opening: {first.detail}. {first.remedy}"
+            f"the helper stopped before opening: {first.detail}. {first.remedy}"
         )
     readings = {each["address"]["cell"]: each for each in result.get("cells", [])}
     cells = {}

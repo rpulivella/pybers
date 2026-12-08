@@ -19,12 +19,12 @@ from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence.index import ArchiveIndex, findRoot
 from pybers._persistence.metadata import PackageRegistry
 from pybers._persistence.types import archiveTypes, readArchiveTypeId
-from pybers.errors import WriteError, composeFault, composeRefusal, nothingWritten
+from pybers.errors import WriteError, composeFault, composeRejection, nothingWritten
 from pybers.style._dependents import findHolders, iterateReferences
 
 
 def formatStylePlace(index: ArchiveIndex, target: int) -> str:
-    """Return a style as a refusal's place, `The paragraph style 'Body'`."""
+    """Return a style as a rejection's place, `The paragraph style 'Body'`."""
     paragraph = archiveTypes[readArchiveTypeId(index.byIdentifier[target])] is (
         tswp.ParagraphStyleArchive
     )
@@ -48,7 +48,7 @@ def removeStyle(
     stylesheetId = int(root.stylesheet.identifier)
     holders, unreadable = findHolders(index, target)
     if unreadable:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             formatStylePlace(index, target), "is used by a part pybers cannot read, "
             "so its replacement cannot be written there", notDone=nothingWritten,
         ))
@@ -67,7 +67,7 @@ def removeStyle(
         elif replacement is None:
             raise WriteError(composeFault(
                 formatStylePlace(index, target), "is still used after the check that "
-                "refuses a style in use with no replacement", nothingWritten,
+                "rejects a style in use with no replacement", nothingWritten,
             ))
         for reference in iterateReferences(holder):
             if reference.identifier == target and replacement is not None:

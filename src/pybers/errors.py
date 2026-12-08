@@ -32,7 +32,7 @@ choicesListedMost: int = 5
 def formatSentence(text: str) -> str:
     """Return one part of a message as a sentence, the one place a period is added.
 
-    A part arriving with its own period is a composer misused, refused so the period
+    A part arriving with its own period is a composer misused, rejected so the period
     is never doubled.
     """
     if text.endswith("."):
@@ -40,41 +40,41 @@ def formatSentence(text: str) -> str:
     return f"{text}."
 
 
-def composeRefusal(
+def composeRejection(
     place: str, cause: str, fix: str | None = None, notDone: str | None = None
 ) -> str:
-    """Return a refusal: the place, its cause, any fix, then what was not done.
+    """Return a rejection: the place, its cause, any fix, then what was not done.
 
-    The structure every refusal shares, so no author repeats it.
+    The structure every rejection shares, so no author repeats it.
     """
     parts = [formatSentence(f"{place} {cause}")]
     parts += [formatSentence(part) for part in (fix, notDone) if part is not None]
     return " ".join(parts)
 
 
-def composeWithheldRefusal(refusal: str, notDone: str) -> str:
-    """Return a refusal a value's check composed, ended by what the call did not do.
+def composeWithheldRejection(rejection: str, notDone: str) -> str:
+    """Return a rejection a value's check composed, ended by what the call did not do.
 
-    The one place a call that cannot word its own refusal adds what was not done.
+    The one place a call that cannot word its own rejection adds what was not done.
     """
-    return f"{refusal} {formatSentence(notDone)}"
+    return f"{rejection} {formatSentence(notDone)}"
 
 
-def composeTextRefusal(
+def composeTextRejection(
     text: str, index: int, cause: str, fix: str | None = None
 ) -> str:
-    """Return the refusal of malformed text, its place the column counted from one."""
-    return composeRefusal(f"`{text}`, column {index + 1},", cause, fix)
+    """Return the rejection of malformed text, its place the column counted from one."""
+    return composeRejection(f"`{text}`, column {index + 1},", cause, fix)
 
 
-def composeReadRefusal(path: object, cause: str, fix: str | None = None) -> str:
-    """Return the refusal of a file pybers cannot read as a Numbers document."""
-    return composeRefusal(str(path), cause, fix, nothingRead)
+def composeReadRejection(path: object, cause: str, fix: str | None = None) -> str:
+    """Return the rejection of a file pybers cannot read as a Numbers document."""
+    return composeRejection(str(path), cause, fix, nothingRead)
 
 
 def composeFault(place: str, cause: str, notDone: str | None = None) -> str:
     """Return a fault in pybers, a state it should never reach, asking for a report."""
-    return composeRefusal(place, cause, f"Report this at {issuesAddress}", notDone)
+    return composeRejection(place, cause, f"Report this at {issuesAddress}", notDone)
 
 
 class PybersError(Exception):
@@ -84,14 +84,14 @@ class PybersError(Exception):
     notDone: str | None = None
 
 
-def composeChoiceRefusal[ErrorType: PybersError](
+def composeChoiceRejection[ErrorType: PybersError](
     errorType: type[ErrorType],
     given: object,
     noun: str,
     choices: Sequence[str],
     notDone: str | None = None,
 ) -> ErrorType:
-    """Return the refusal of a value not among its choices, stating the closest.
+    """Return the rejection of a value not among its choices, stating the closest.
 
     Where none is close and too many to list, the error carries its choices and what
     was not done, so a consumer can say where the choices are before that.
@@ -104,7 +104,7 @@ def composeChoiceRefusal[ErrorType: PybersError](
         fix = f"The choices are {formatChoiceList(choices)}"
     else:
         fix = None
-    error = errorType(composeRefusal(repr(shown), f"is not {noun}", fix, notDone))
+    error = errorType(composeRejection(repr(shown), f"is not {noun}", fix, notDone))
     if fix is None:
         error.choices = tuple(choices)
         error.notDone = notDone
@@ -130,8 +130,8 @@ __all__ = [
     "PybersError",
     "ReadError",
     "WriteError",
-    "composeChoiceRefusal",
-    "composeRefusal",
+    "composeChoiceRejection",
+    "composeRejection",
     "nothingRead",
     "nothingWritten",
 ]

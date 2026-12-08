@@ -443,7 +443,7 @@ def testSavingAgainWithNoEditWritesEveryArchiveUnchanged(tmp_path: Path) -> None
     assert listPackageDifferences(readPackage(first), again) == []
 
 
-# ── Refusals ────────────────────────────────────────────────────────────────
+# ── Rejections ────────────────────────────────────────────────────────────────
 
 
 @pytest.mark.parametrize(

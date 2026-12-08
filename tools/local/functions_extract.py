@@ -112,7 +112,7 @@ def showTable(table: FunctionTable, showGaps: bool) -> None:
     console.print(f"  {unbounded:>4}  accept a repeating group, so no fixed maximum")
     console.print(
         f"  {len(reserved):>4}  reserved: an index and no argument spec, so "
-        "Numbers refuses the name"
+        "Numbers rejects the name"
     )
     if reserved:
         console.print(f"        {escape(', '.join(reserved))}", highlight=False)

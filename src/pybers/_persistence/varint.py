@@ -12,7 +12,7 @@ The encoding is protobuf's own, seven bits of payload per byte with the top bit
 marking continuation, little-endian.
 """
 
-from ..errors import PybersError, composeRefusal
+from ..errors import PybersError, composeRejection
 
 # A varint carrying more than this many value bits is a misread rather than a large
 # number, since nothing in this format needs a 64-bit length.
@@ -34,7 +34,7 @@ def readVarint(data: bytes, offset: int) -> tuple[int, int]:
     while True:
         if offset >= len(data):
             raise VarintError(
-                composeRefusal("The varint", "runs past the end of the buffer")
+                composeRejection("The varint", "runs past the end of the buffer")
             )
         byte = data[offset]
         offset += 1
@@ -43,7 +43,7 @@ def readVarint(data: bytes, offset: int) -> tuple[int, int]:
             return value, offset
         shift += 7
         if shift > maximumShift:
-            raise VarintError(composeRefusal("The varint", "is longer than 64 bits"))
+            raise VarintError(composeRejection("The varint", "is longer than 64 bits"))
 
 
 def writeVarint(value: int) -> bytes:
@@ -52,7 +52,7 @@ def writeVarint(value: int) -> bytes:
     The inverse of `readVarint`, and kept beside it so the two cannot drift.
     """
     if value < 0:
-        raise VarintError(composeRefusal(
+        raise VarintError(composeRejection(
             f"The value {value}", "is negative, and a varint carries none"
         ))
     out = bytearray()

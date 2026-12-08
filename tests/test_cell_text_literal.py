@@ -139,7 +139,7 @@ def testNewTextInALiteralCellStaysLiteral(tmp_path: Path) -> None:
     assertLiteralRecord(working, "A1")
 
 
-def testLiteralTextOverAFormulaIsRefusedAndLeavesTheCellAlone() -> None:
+def testLiteralTextOverAFormulaIsRejectedAndLeavesTheCellAlone() -> None:
     """AC 5. The formula is what would be lost."""
     cell = openFirstTableCell("18-formula-literals", "A1")
     before = (cell.value, cell.formula, isReadFormatChosen(cell))
@@ -149,7 +149,7 @@ def testLiteralTextOverAFormulaIsRefusedAndLeavesTheCellAlone() -> None:
     assert (cell.value, cell.formula, isReadFormatChosen(cell)) == before
 
 
-def testLiteralTextThatIsNotTextIsRefused() -> None:
+def testLiteralTextThatIsNotTextIsRejected() -> None:
     cell = openFirstTableCell("01-text-plain", "A1")
 
     with pytest.raises(pybers.WriteError, match="is not a str"):
@@ -205,13 +205,13 @@ def testACliWritesLiteralTextAndPrintsItsFormat(tmp_path: Path) -> None:
     assert printed == "C1 =SUM(A1:A5) (Text)"
 
 
-def testACliRefusingAFormulaCellPrintsWhy() -> None:
+def testACliRejectingAFormulaCellPrintsWhy() -> None:
     """The same command against a formula cell exits with the reason, not a trace."""
     cell = openFirstTableCell("18-formula-literals", "A1")
 
-    with pytest.raises(pybers.PybersError) as refused:
+    with pytest.raises(pybers.PybersError) as rejected:
         cell.textLiteralSet("=SUM(A1:A5)")
-    assert "discard" in str(refused.value)
+    assert "discard" in str(rejected.value)
 
 
 def testEveryNameThisTicketAddsIsReachableFromPybersAlone() -> None:

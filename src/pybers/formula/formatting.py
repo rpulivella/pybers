@@ -33,7 +33,7 @@ from pybers.addressing.reference import (
     CellReferenceLike,
     toCellReference,
 )
-from pybers.errors import composeFault, composeRefusal
+from pybers.errors import composeFault, composeRejection
 from pybers.formula.nodes import (
     Formula,
     FormulaBinding,
@@ -150,7 +150,7 @@ def formatAddress(
         return qualifyAddress(body, content.tableId, names)
     if not isinstance(content, FormulaRange):
         raise FormulaError(
-            composeRefusal(f"Node type {node.nodeType}", "specifies no address")
+            composeRejection(f"Node type {node.nodeType}", "specifies no address")
         )
     extent = content.resolve(host)
     first = formatEndpoint(
@@ -178,7 +178,7 @@ def qualifyAddress(
         return body
     name = names.get(tableId)
     if name is None:
-        raise FormulaError(composeRefusal(
+        raise FormulaError(composeRejection(
             "The formula", f"refers to table {tableId}, and no name was given for it",
             "Give the name of every table the formula refers to",
         ))
@@ -218,7 +218,7 @@ class FormulaFormatter:
     def pop(self, count: int) -> list[FormulaTextPart]:
         """Return the last `count` pieces, in the order they were pushed."""
         if len(self.stack) < count:
-            raise FormulaError(composeRefusal(
+            raise FormulaError(composeRejection(
                 "The formula", f"takes {count} values where {len(self.stack)} "
                 "precede it, so its nodes do not form one expression",
             ))
@@ -232,7 +232,7 @@ class FormulaFormatter:
         for node in self.formula:
             self.step(node)
         if len(self.stack) != 1:
-            raise FormulaError(composeRefusal(
+            raise FormulaError(composeRejection(
                 "The formula", f"leaves {len(self.stack)} values rather than one, so "
                 "it is not a single expression",
             ))
@@ -291,7 +291,7 @@ class FormulaFormatter:
         elif kind in operatorPrecedence:
             self.operatorWrite(kind)
         else:
-            raise FormulaError(composeRefusal(
+            raise FormulaError(composeRejection(
                 f"Node type {kind}", "has no written form, so a formula holding it "
                 "is kept as it is and cannot be shown as text",
             ))
@@ -300,12 +300,12 @@ class FormulaFormatter:
         """Bracket the piece on top of the stack, as the author bracketed it.
 
         The result scores as an atom, so an operator enclosing it adds no second
-        pair. Refuses a wider list: every one of the 4364 measured encloses one
+        pair. Rejects a wider list: every one of the 4364 measured encloses one
         value, and formatting a wider one as a bracket would state something the
         documents do not support.
         """
         if group.argumentCount != 1:
-            raise FormulaError(composeRefusal(
+            raise FormulaError(composeRejection(
                 "The bracket node", f"encloses {group.argumentCount} values where "
                 "every one Numbers writes encloses one, so a formula holding it "
                 "cannot be shown as text",
@@ -313,7 +313,7 @@ class FormulaFormatter:
         self.stack.append(FormulaTextPart(f"({self.pop(1)[0].text})"))
 
     def callWrite(self, call: FormulaFunctionCall) -> None:
-        """Write one indexed call, refusing an index nothing names."""
+        """Write one indexed call, rejecting an index nothing names."""
         if call.name is None:
             raise FormulaError(composeFault(
                 f"Function {call.index}", "is missing from the function table pybers "
@@ -322,10 +322,10 @@ class FormulaFormatter:
         self.stack.append(formatFormulaCall(call.name, self.pop(call.argumentCount)))
 
     def variableWrite(self, variable: FormulaVariable) -> None:
-        """Write one use of a bound name, refusing a number nothing bound."""
+        """Write one use of a bound name, rejecting a number nothing bound."""
         name = self.symbols.get(variable.symbol)
         if name is None:
-            raise FormulaError(composeRefusal(
+            raise FormulaError(composeRejection(
                 "The formula", f"uses value {variable.symbol} and binds no name to it, "
                 "so it has no text to write",
             ))
@@ -342,7 +342,7 @@ class FormulaFormatter:
                 break
         if not taken:
             raise FormulaError(
-                composeRefusal("The formula", "ends a `LET` that binds nothing")
+                composeRejection("The formula", "ends a `LET` that binds nothing")
             )
         pieces = [part for name, value, _ in taken for part in (name, value)]
         pieces.append(body.text)

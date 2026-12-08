@@ -96,7 +96,7 @@ repeating its checks or assuming nobody made them.
    report each match as current or stale. A stale match is a finding.
 6. **Read CI and report it, without gating on it:** `.venv/bin/python3 -m tools.workflow.pr checks <N>`.
    A review runs before promotion, so `checks-not-passed` is the ordinary answer here
-   and is never a finding. `/pr-merge` is where it becomes a refusal.
+   and is never a finding. `/pr-merge` is where it becomes a rejection.
 
    Two checks run once a pull request leaves draft, `preflight` and `readiness`, and the
    readiness check posts its report as a comment. **Read that comment.** It carries the
@@ -147,7 +147,7 @@ more than the one stage in question.
 ## Merging
 
 `/pr-merge`, which owns the command and the reasons behind it. This skill promotes a pull
-request out of draft and stops there, and `pr.py` refuses to merge a draft, so step 8
+request out of draft and stops there, and `pr.py` declines to merge a draft, so step 8
 cannot be skipped.
 
 $ARGUMENTS

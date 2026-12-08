@@ -5,7 +5,7 @@ A line map counted from zero and one counted from one are types mypy keeps apart
 
 Both answer where a line lands after an edit, and one passed where the other belongs
 lands every formula, merge or tile a line away with nothing raised, so the stored
-map's methods carry names of their own and mypy refuses the swap.
+map's methods carry names of their own and mypy rejects the swap.
 """
 
 import re
@@ -37,7 +37,7 @@ takeStored(LinesUnchanged())
 """
 
 
-def testMypyRefusesEachLineMapWhereTheOtherBelongs(
+def testMypyRejectsEachLineMapWhereTheOtherBelongs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("MYPYPATH", str(Path(pybers.__file__).resolve().parent.parent))
@@ -46,5 +46,5 @@ def testMypyRefusesEachLineMapWhereTheOtherBelongs(
     report, _, _ = mypy.api.run(
         ["--strict", "--no-incremental", "--cache-dir", str(tmp_path), str(source)]
     )
-    refused = re.findall(r"swapped\.py:(\d+): error: Argument 1 to", report)
-    assert refused == ["16", "17"], report
+    rejected = re.findall(r"swapped\.py:(\d+): error: Argument 1 to", report)
+    assert rejected == ["16", "17"], report

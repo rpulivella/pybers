@@ -27,9 +27,9 @@ from pybers.addressing.text import (
 )
 from pybers.errors import (
     PybersError,
-    composeChoiceRefusal,
-    composeRefusal,
-    composeTextRefusal,
+    composeChoiceRejection,
+    composeRejection,
+    composeTextRejection,
     formatChoiceList,
 )
 from pybers.selection.conditions import (
@@ -177,7 +177,7 @@ class Selector:
 
     def __post_init__(self) -> None:
         if not self.groups:
-            raise SelectorError(composeRefusal(
+            raise SelectorError(composeRejection(
                 "A selector", "holds no group",
                 f"Write at least one, such as `{self.scheme.groupExample}`",
             ))
@@ -186,19 +186,19 @@ class Selector:
     def parse(
         cls, text: str, scheme: SelectorScheme[Any] = documentScheme
     ) -> Selector:
-        """Return the selector text writes, refusing it with the part and place.
+        """Return the selector text writes, rejecting it with the part and place.
 
         `scheme` is what it selects from, a document's sheets, tables and cells
         unless given.
         """
         example = scheme.groupExample
         if not isinstance(text, str):
-            raise SelectorError(composeRefusal(
+            raise SelectorError(composeRejection(
                 repr(text), "is not a selector, since a selector is text",
                 f"Write it as a string, such as '{example}'",
             ))
         if not text.strip():
-            raise SelectorError(composeRefusal(
+            raise SelectorError(composeRejection(
                 "The selector", "is empty", f"Write one, such as `{example}`"
             ))
         groups = tuple(
@@ -220,12 +220,12 @@ def toSelector(
 ) -> Selector:
     """Return a `Selector` for whichever of its forms was given.
 
-    One parsed for something else is refused, since its conditions read other fields.
+    One parsed for something else is rejected, since its conditions read other fields.
     """
     if not isinstance(selector, Selector):
         return Selector.parse(selector, scheme)
     if selector.scheme is not scheme:
-        raise SelectorError(composeRefusal(
+        raise SelectorError(composeRejection(
             f"`{selector}`", f"was parsed to select {formatChoiceList(
                 selector.scheme.positions)}, not {formatChoiceList(scheme.positions)}",
             "Give it as text",
@@ -282,9 +282,9 @@ class SelectorParser:
     def fault(
         self, cause: str, fix: str | None = None, index: int | None = None
     ) -> SelectorError:
-        """Return the refusal of the part at an index, here unless given."""
+        """Return the rejection of the part at an index, here unless given."""
         where = self.index if index is None else index
-        return SelectorError(composeTextRefusal(self.text, where, cause, fix))
+        return SelectorError(composeTextRejection(self.text, where, cause, fix))
 
     def spacesSkip(self) -> None:
         while self.index < self.end and self.text[self.index] == " ":
@@ -351,7 +351,7 @@ class SelectorParser:
         written = "" if found is None else found.group()
         rules = [*(each.value for each in NamedStyleKind), fontAtRule]
         if written not in rules:
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 SelectorError, f"{atMarker}{written}", "an at-rule pybers selects",
                 [f"{atMarker}{each}" for each in rules],
             )
@@ -499,7 +499,7 @@ class SelectorParser:
         raise self.fault("opens a `[` that is never closed", "Close it with `]`")
 
     def attributeParse(self) -> SelectorAttribute:
-        """Return the attribute condition here, refusing one its scheme lacks."""
+        """Return the attribute condition here, rejecting one its scheme lacks."""
         start = self.index
         close = self.attributeEndFind()
         found = attributePattern.fullmatch(self.text, start + 1, close)
@@ -513,7 +513,7 @@ class SelectorParser:
         attributes = self.scheme.attributes
         attribute = attributes.get(name)
         if attribute is None:
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 SelectorError, f"[{name}]", "a selector condition",
                 [f"[{each}]" for each in attributes],
             )
@@ -541,7 +541,7 @@ class SelectorParser:
                 f"Remove the `{exactFlag}`", start,
             )
         if attribute.values is not None and value not in attribute.values:
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 SelectorError, value, f"a value of `[{name}]`", attribute.values
             )
         if attribute.parse is not None:
@@ -578,7 +578,7 @@ class SelectorParser:
         takes = self.scheme.pseudoClasses.get(name)
         pseudoNames = (*self.scheme.pseudoClasses, pseudoNegation)
         if takes is None:
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 SelectorError, f":{name}", "a selector condition",
                 [f":{each}" for each in pseudoNames],
             )

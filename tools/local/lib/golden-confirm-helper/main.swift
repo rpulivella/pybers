@@ -557,7 +557,7 @@ func describeWindowPlacement(pid: pid_t) -> String {
     return "Numbers windows \(counts.all), on screen \(counts.onScreen), frontmost app \(front)"
 }
 
-// Refused rather than brought forward, so nothing the developer types can land in the copy.
+// Rejected rather than brought forward, so nothing the developer types can land in the copy.
 func checkNumbersOnThisDesktop(pid: pid_t) throws {
     let counts = countNumbersWindows(pid: pid)
     guard counts.all > 0, counts.onScreen == 0 else { return }
@@ -1338,7 +1338,7 @@ func captureWindow(
     var captured: CGImage?
     var said = ""
     var streamFailed = false
-    // ScreenCaptureKit refuses a hidden app's window, measured 2026-10-29 on macOS 26.6.1,
+    // ScreenCaptureKit rejects a hidden app's window, measured 2026-10-29 on macOS 26.6.1,
     // so Numbers is shown for the capture alone and hidden again.
     let hidden = NSRunningApplication(processIdentifier: pid)?.isHidden ?? false
     // Showing Numbers leaves the developer's app in front, measured 2026-10-29, logged.
@@ -1638,7 +1638,7 @@ func runDocumentInspect(_ request: HelperRequest) -> HelperResult {
     return result
 }
 
-// Opens one document, refusing it and saying why when Numbers crashes, refuses or warns.
+// Opens one document, rejecting it and saying why when Numbers crashes, rejects it or warns.
 func openDocument(
     _ documentPath: String, numbers: NSRunningApplication, result: inout HelperResult
 ) throws -> String {
@@ -1653,7 +1653,7 @@ func openDocument(
         let alerts = findAlerts(pid: numbers.processIdentifier, excluding: existingWindows)
         result.alertText = readAlertText(alerts)
         guard let id = readOptionalText(opened) else {
-            result.openOutcome = result.alertText.isEmpty ? "refused" : "alert"
+            result.openOutcome = result.alertText.isEmpty ? "rejected" : "alert"
             dismissAlerts(alerts)
             throw HelperFailure(problem: HelperProblem(
                 kind: "open",
@@ -1672,14 +1672,14 @@ func openDocument(
             result.alertText = readAlertText(alerts)
             dismissAlerts(alerts)
         }
-        result.openOutcome = crashed ? "crashed" : result.alertText.isEmpty ? "refused" : "alert"
+        result.openOutcome = crashed ? "crashed" : result.alertText.isEmpty ? "rejected" : "alert"
         let alert = result.alertText.joined(separator: " ")
         throw HelperFailure(problem: HelperProblem(
             kind: "open",
             detail: crashed
                 ? "Numbers crashed while opening the document (error \(failure.number))"
                 : alert.isEmpty
-                    ? "Numbers refused the document: \(failure.message)"
+                    ? "Numbers rejected the document: \(failure.message)"
                     : "Numbers showed an alert while opening: \(alert)",
             remedy: "open a copy by hand to see what Numbers reports"))
     }

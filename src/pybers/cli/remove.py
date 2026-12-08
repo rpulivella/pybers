@@ -14,7 +14,7 @@ import click
 
 import pybers
 from pybers.cli._common import (
-    composeUsageChoiceRefusal,
+    composeUsageChoiceRejection,
     findSaveTarget,
     listSelectorCompletions,
     outputOption,
@@ -74,7 +74,7 @@ def runRemove(
     """Remove each named style SELECTOR matches, or a property of each cell."""
     properties = [each.value for each in pybers.CellStyleProperty]
     if cellStyleProperty is not None and cellStyleProperty not in properties:
-        raise composeUsageChoiceRefusal(
+        raise composeUsageChoiceRejection(
             cellStyleProperty, "a cell style property", properties, "remove",
             pybers.nothingWritten,
         )
@@ -82,7 +82,7 @@ def runRemove(
     if paragraphStyleProperty is not None and (
         paragraphStyleProperty not in textProperties
     ):
-        raise composeUsageChoiceRefusal(
+        raise composeUsageChoiceRejection(
             paragraphStyleProperty, "a paragraph style property", textProperties,
             "remove", pybers.nothingWritten,
         )

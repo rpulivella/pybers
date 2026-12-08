@@ -35,12 +35,12 @@ def testAKindMayBeNamedByItsText() -> None:
     assert parseCellValue("42", "number") == Decimal(42)
 
 
-def testTextThatIsNotTheKindNamedIsRefused() -> None:
+def testTextThatIsNotTheKindNamedIsRejected() -> None:
     with pytest.raises(pybers.WriteError, match="'abc' is not a number"):
         parseCellValue("abc", CellKind.NUMBER)
 
 
-def testAKindNoParserReadsIsRefusedListingThoseThatDo() -> None:
+def testAKindNoParserReadsIsRejectedListingThoseThatDo() -> None:
     with pytest.raises(
         pybers.WriteError, match="'rich-text' is not a kind read from text"
     ):
@@ -75,7 +75,7 @@ def testADurationIsReadInNumbersOwnUnits(text: str, seconds: float) -> None:
 
 
 @pytest.mark.parametrize("text", ["1h 1h", "1.0000001s", "h", "1x"])
-def testTextThatNamesNoExactDurationIsRefusedWhenOneIsNamed(text: str) -> None:
+def testTextThatNamesNoExactDurationIsRejectedWhenOneIsNamed(text: str) -> None:
     with pytest.raises(pybers.WriteError, match="is not a duration"):
         parseCellValue(text, "duration")
 

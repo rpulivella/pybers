@@ -162,7 +162,7 @@ def showBodyFindings(body: str) -> bool:
     """Print what is wrong with a body and report whether to stop.
 
     Kept apart from `findBodyFindings` so the checks stay logic and the terminal
-    stays here. The sanctioned headings print with the refusal, because an
+    stays here. The sanctioned headings print with the rejection, because an
     author told which heading is wrong still has to be told which are right.
     """
     template = readTemplate()
@@ -196,7 +196,7 @@ def runCreate(arguments: argparse.Namespace) -> int:
     head = arguments.head or readCurrentBranch()
     if head == arguments.base:
         console.print(
-            f"[red]Refusing to open a pull request from {head!r} into itself.[/]"
+            f"[red]Declining to open a pull request from {head!r} into itself.[/]"
         )
         return errorExitCode
 

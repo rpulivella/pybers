@@ -293,7 +293,7 @@ Found for PYB-261 on 2 November 2026 in Numbers 15.4, from `96-sheet-without-tab
 sheet and no table in 13 members and 548 archives. A candidate holding the fewest that
 might suffice was built first, then each item left in it was removed alone. Every
 reference to a removed archive was stripped from the bodies holding it, the archives
-nothing reached were collected, and the package metadata was rebuilt to match. A refusal
+nothing reached were collected, and the package metadata was rebuilt to match. A rejection
 is an alert that the document cannot be opened right now because Numbers could not read
 it.
 
@@ -311,16 +311,16 @@ steps and the document saved, with no alert and no crash.
 | --- | --- |
 | `TN.DocumentArchive` and its four references | required by the schema |
 | `TN.SheetArchive`, its name alone | pybers' floor of one sheet holding no table, since Numbers opened and saved a document holding none |
-| `TN.ThemeArchive` and 27 `color_presets` | refused with 26 or fewer, and opened with 27 all black, so the count is read and the colors are not |
+| `TN.ThemeArchive` and 27 `color_presets` | rejected with 26 or fewer, and opened with 27 all black, so the count is read and the colors are not |
 | one empty `TSK.TreeNode` | `sidebar_order` is required by the schema |
 | `TSS.StylesheetArchive` and `is_locked` | Numbers crashed when `is_locked` was absent |
-| two empty `TSWP.ShapeStyleArchive`s, `drawingline-0-drawinglineStyle` and `svgimport-0-shapestyle` | refused when either is absent, or absent from `identifier_to_style_map`, so Numbers looks each up by that name |
-| `TSP.PackageMetadata`: `last_object_identifier`, two components and `read_version` | refused when `read_version` is absent |
-| one member outside `Index/` | refused when every member is under `Index/` |
+| two empty `TSWP.ShapeStyleArchive`s, `drawingline-0-drawinglineStyle` and `svgimport-0-shapestyle` | rejected when either is absent, or absent from `identifier_to_style_map`, so Numbers looks each up by that name |
+| `TSP.PackageMetadata`: `last_object_identifier`, two components and `read_version` | rejected when `read_version` is absent |
+| one member outside `Index/` | rejected when every member is under `Index/` |
 
 The member outside `Index/` can be anything. Numbers opened `DocumentIdentifier` holding a
 fresh UUID, the same file empty, an empty `Metadata/Placeholder` and an empty `Placeholder`
-at the root, first in the zip or last, and refused an empty `Index/Placeholder`.
+at the root, first in the zip or last, and rejected an empty `Index/Placeholder`.
 
 Numbers opened each of these absent: the previews, `Properties.plist`,
 `BuildVersionHistory.plist`, the view state, annotation author storage, document metadata
@@ -341,15 +341,15 @@ Numbers.
 ### What inserting needs
 
 Each insertion draws on the theme's presets. With none, inserting a table, text box,
-shape or line crashed Numbers, and a chart was refused. Removing one kind of preset at a
+shape or line crashed Numbers, and a chart was rejected. Removing one kind of preset at a
 time from a floor holding all of them:
 
 | preset kind | without it |
 | --- | --- |
 | table style | inserting a table crashed Numbers |
-| chart | inserting a chart was refused, `AppleEvent handler failed` |
+| chart | inserting a chart was rejected, `AppleEvent handler failed` |
 | shape, line and text box style | inserting that object crashed Numbers |
-| image style | inserting an image was refused, `Unsupported item` |
+| image style | inserting an image was rejected, `Unsupported item` |
 | SVG import style | an SVG was inserted and saved, so it is not kept |
 
 Movie, caption, list, character, paragraph and drop cap presets passed when removed, but
@@ -417,7 +417,7 @@ stylesheet at 6 opened, and Numbers saved them renumbered from 100, the styleshe
 component becoming `DocumentStylesheet-102`. Numbered from 100 they were kept, and only
 the empty sidebar root was replaced, as Numbers rebuilds the sidebar.
 
-**Removing every optional member at once is refused even though each opens alone.** It is
+**Removing every optional member at once is rejected even though each opens alone.** It is
 the one member outside `Index/` that was missing, since keeping any of the three
 `Metadata` files restored it.
 

@@ -57,7 +57,7 @@ from .._persistence.rows import readStoredTiles
 from ..absence import UNDETERMINED
 from ..addressing.reference import originOffset
 from ..currency import CurrencyAmount
-from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
+from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ..format._read import currencyFormatType, findFormatOfType
 from ..format._write import (
     buildCurrencyFormat,
@@ -71,7 +71,7 @@ from ._refcounts import stringTypeByte
 from .cell import Cell, CellValue, raiseValueOverFormula
 from .kinds import CellKind
 
-# How a refusal states what a cell holds, in the words a person would use.
+# How a rejection states what a cell holds, in the words a person would use.
 kindPhrases: frozendict[CellKind, str] = frozendict({
     CellKind.NUMBER: "a number",
     CellKind.CURRENCY: "a currency amount",
@@ -139,7 +139,7 @@ currencyCellBit: int = 0x08
 
 
 def validateCellCreatable(cell: Cell) -> None:
-    """Refuse a cell whose record pybers would build without part of what it holds.
+    """Reject a cell whose record pybers would build without part of what it holds.
 
     The one place a new record's presentation is decided: a format is kept only when
     `findFormatEntry` has an entry for it, so a family the writer learns to write is
@@ -155,7 +155,7 @@ def validateCellCreatable(cell: Cell) -> None:
         if asked is not UNDETERMINED and findFormatEntry(asked, cell.value) is None:
             part = f"a {asked.formatFamily} format"
     if part is not None:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             str(cell.reference), f"holds {part}, and creating it is not supported",
             None, nothingWritten,
         ))
@@ -168,9 +168,9 @@ def applyRichTextKey(raw: bytes, key: int) -> bytes:
 
 
 def validateFormulaKept(cell: Cell, record: CellRecord) -> None:
-    """Refuse to write a value over a cell a formula backs, and say why.
+    """Decline to write a value over a cell a formula backs, and say why.
 
-    The one refusal that stays. Overwriting would discard the formula and leave the
+    The one rejection that stays. Overwriting would discard the formula and leave the
     document's displayed number and its stored formula disagreeing until Numbers
     recalculated, which is a silent loss wearing the shape of a success.
     """
@@ -215,7 +215,7 @@ def encodeCellValue(
     value = cell.value
     if isinstance(value, str):
         if pool is None:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 str(cell.reference), "holds text, and writing text into a table "
                 "that has never held any is not supported", notDone=nothingWritten,
             ))
@@ -304,7 +304,7 @@ def applyCurrencyCode(
     if current is not None and current.currency_code == cell.value.currency:
         return raw
     if current is not None and current.format_type != currencyFormatType:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             str(cell.reference), "shows its currency through a custom format, and "
             f"changing it to {cell.value.currency} is not supported", None,
             nothingWritten,
@@ -334,10 +334,10 @@ def applyChosenFormat(raw: bytes, cell: Cell) -> bytes:
 
 
 def findRecordShape(record: CellRecord) -> RecordShape:
-    """Return how a record holds its value, refusing a type pybers cannot replace."""
+    """Return how a record holds its value, rejecting a type pybers cannot replace."""
     shape = recordShapes.get(record.typeByte)
     if shape is None:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The cell in column {record.column + originOffset}",
             f"{formatStoredValue(record)}, so pybers cannot tell where its value ends",
             None, nothingWritten,

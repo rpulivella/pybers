@@ -160,7 +160,7 @@ def testSavingAgainCreatesNothingTwice(tmp_path: Path) -> None:
     ]
 
 
-def testNameTheKindHoldsIsRefusedAndNothingChanges() -> None:
+def testNameTheKindHoldsIsRejectedAndNothingChanges() -> None:
     document = pybers.create("en_US")
     before = document.styles
     with pytest.raises(pybers.WriteError, match="'pybers-base' is taken by another"):
@@ -174,19 +174,19 @@ def testNameOfTheOtherKindIsFree() -> None:
     assert document.styles.characterStyles[-1].name == "pybers-base"
 
 
-def testCopyingFromAStyleTheDocumentLacksIsRefusedListingThem() -> None:
+def testCopyingFromAStyleTheDocumentLacksIsRejectedListingThem() -> None:
     with pytest.raises(pybers.WriteError, match=(
         "choices are Default, pybers-base, pybers-prose and pybers-heading"
     )):
         pybers.create("en_US").paragraphStyleAdd("H", heading, source="Body")
 
 
-def testBlankNameIsRefused() -> None:
+def testBlankNameIsRejected() -> None:
     with pytest.raises(pybers.WriteError, match="is blank"):
         pybers.create("en_US").characterStyleAdd(" ", bookTitle)
 
 
-def testCharacterStyleGivenToAParagraphStyleIsRefused() -> None:
+def testCharacterStyleGivenToAParagraphStyleIsRejected() -> None:
     with pytest.raises(pybers.WriteError, match="is not a paragraph style"):
         pybers.create("en_US").paragraphStyleAdd(
             "H", bookTitle, source="pybers-base"  # type: ignore[arg-type]
@@ -212,7 +212,7 @@ def testFontChosenByTypefaceWeightAndSlantReadsAsThatFont() -> None:
     )
 
 
-def testFontWeightAndSlantCannotChooseIsRefusedNamingEach() -> None:
+def testFontWeightAndSlantCannotChooseIsRejectedNamingEach() -> None:
     with pytest.raises(pybers.TypefaceError, match="FiraSans-Hair.*FiraSans-Thin"):
         pybers.parseCharacterStyle("font-family: Fira Sans; font-weight: 100", fira)
 
@@ -222,17 +222,17 @@ def testFontByPostScriptNameChoosesWhatWeightCannot() -> None:
     assert style.font == "FiraSans-Hair"
 
 
-def testFontNoTypefaceHereHasIsRefused() -> None:
+def testFontNoTypefaceHereHasIsRejected() -> None:
     with pytest.raises(pybers.TextStyleError, match="among the typefaces given"):
         pybers.parseCharacterStyle("font: BrandSans-Bold", fira)
 
 
-def testTypefaceNoTypefacesWereGivenForIsRefused() -> None:
+def testTypefaceNoTypefacesWereGivenForIsRejected() -> None:
     with pytest.raises(pybers.TextStyleError, match="none were given"):
         pybers.parseCharacterStyle("font-family: Fira Sans")
 
 
-def testWeightWithNoTypefaceIsRefused() -> None:
+def testWeightWithNoTypefaceIsRejected() -> None:
     with pytest.raises(pybers.TextStyleError, match="needs a font-family"):
         pybers.parseCharacterStyle("font-weight: 600")
 
@@ -243,7 +243,7 @@ def testBoldWithNoTypefaceIsTheFlag() -> None:
     )
 
 
-def testParagraphPropertyGivenToACharacterStyleIsRefusedNamingIt() -> None:
+def testParagraphPropertyGivenToACharacterStyleIsRejectedNamingIt() -> None:
     with pytest.raises(pybers.TextStyleError, match="text-align is a paragraph prop"):
         pybers.parseCharacterStyle("text-align: center")
 
@@ -293,7 +293,7 @@ def testLineHeightReadsEachWayNumbersSpacesLines(
 
 
 @pytest.mark.parametrize("text", ["0", "fast", "exactly 3pt", "-1.2"])
-def testLineHeightThatIsNoneOfThemIsRefused(text: str) -> None:
+def testLineHeightThatIsNoneOfThemIsRejected(text: str) -> None:
     with pytest.raises(pybers.TextStyleError, match="is neither a multiple of lines"):
         pybers.parseParagraphStyle(f"line-height: {text}")
 

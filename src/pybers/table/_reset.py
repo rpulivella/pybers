@@ -26,7 +26,7 @@ from .._persistence.metadata import PackageRegistry
 from .._persistence.types import findArchiveTypeId, readArchiveTypeId
 from ..color._archive import buildColor
 from ..color.colors import Color
-from ..errors import WriteError, composeRefusal, nothingWritten
+from ..errors import WriteError, composeRejection, nothingWritten
 from ..style._write import (
     addStyles,
     applyFontVariant,
@@ -80,7 +80,7 @@ def findDocumentStyles(index: ArchiveIndex) -> DocumentStyles:
     _, theme = findTheme(index)
     presets = theme.super.Extensions[tstStyles.ThemePresetsArchive.extension]
     if not presets.table_style_presets:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             "The document's theme", "carries no table style preset, so a new table "
             "has no style to take", notDone=nothingWritten,
         ))

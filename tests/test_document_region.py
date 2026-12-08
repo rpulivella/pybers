@@ -124,14 +124,14 @@ def testTheRegionADocumentHoldsIsNoChange(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("identifier", ["de_XX", "", "en-GB", 5])
-def testARegionPybersDoesNotOfferIsRefusedNamingTheClosest(identifier: object) -> None:
+def testARegionPybersDoesNotOfferIsRejectedNamingTheClosest(identifier: object) -> None:
     document = pybers.open(findDocumentPath("95-region-base"))
     with pytest.raises(pybers.LocaleError, match="is not a region pybers offers"):
         document.localeSet(identifier)  # type: ignore[arg-type]
     assert document.localeIdentifier == "en_US"
 
 
-def testARefusalSuggestsRegionsOfTheRequestedLanguage() -> None:
+def testARejectionSuggestsRegionsOfTheRequestedLanguage() -> None:
     document = pybers.open(findDocumentPath("95-region-base"))
     with pytest.raises(pybers.LocaleError) as raised:
         document.localeSet("de_XX")

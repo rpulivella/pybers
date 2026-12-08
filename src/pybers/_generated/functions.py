@@ -14,7 +14,7 @@ the function may be used. A group of zero means the maximum is exact.
 An index of None means the format stores the function as its own node types
 rather than as an indexed call. Availability is one of three: offered in the
 function browser, reserved with an index and no argument spec so Numbers
-refuses the name, or internal, which Numbers uses itself and never offers.
+rejects the name, or internal, which Numbers uses itself and never offers.
 
 389 of the 391 functions Numbers names are covered.
 """

@@ -132,7 +132,7 @@ def testACreatedTableStartsFromTheResetAndKeepsWhatIsSet(
     ({"tableOutline": "1pt solid black"}, "is not a TableLine"),
     ({"tableOutlineTitle": "yes"}, "'yes' is not a bool"),
 ])
-def testALinePybersCannotHoldIsRefused(
+def testALinePybersCannotHoldIsRejected(
     lines: dict[str, object], message: str
 ) -> None:
     table = pybers.create("en_US").sheet().tableAdd("Lines", rows=1, cols=1)
@@ -169,7 +169,7 @@ def testALonghandChangesOnePartOfALine() -> None:
     ("table-outline-title: maybe", "'maybe' is not a table-outline-title value"),
     ("table-outline: none; table-outline: none", "table-outline is stated twice"),
 ])
-def testTextATableStyleLacksIsRefused(text: str, message: str) -> None:
+def testTextATableStyleLacksIsRejected(text: str, message: str) -> None:
     with pytest.raises(TableStyleError, match=message):
         parseTableStyle(text, blankTableStyle)
 
@@ -221,7 +221,7 @@ def testOfTwoFacingStrokesTheLaterShows() -> None:
 
 
 def testAHiddenBorderShowsNothingOverTheGridline() -> None:
-    table = pybers.open(findDocumentPath("57-structure-refusals-base")).table(
+    table = pybers.open(findDocumentPath("57-structure-rejections-base")).table(
         "Borders"
     )
     assert table.cellBorderComputed("A1", CellBorderSide.BOTTOM) is None

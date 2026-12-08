@@ -90,7 +90,7 @@ def testALoneSkippedRunReportsSkippedAndIsNoPass() -> None:
 
 
 @pytest.mark.parametrize("ordering", [list, lambda runs: list(reversed(runs))])
-def testAMergeRefusesAFailureTiedWithASkippedRun(
+def testAMergeRejectsAFailureTiedWithASkippedRun(
     monkeypatch: pytest.MonkeyPatch, ordering: Any,
 ) -> None:
     pr = readPrScript()

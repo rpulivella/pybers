@@ -62,7 +62,7 @@ def runRename(
         if len(matches) != 1 or not isinstance(
             matches[0], pybers.NamedStyleReference
         ):
-            raise pybers.SelectionError(pybers.composeRefusal(
+            raise pybers.SelectionError(pybers.composeRejection(
                 f"`{selector}`", "matches " + (
                     f"a {findMatchKind(matches[0])}, and renaming one is not "
                     "supported" if len(matches) == 1

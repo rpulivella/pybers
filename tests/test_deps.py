@@ -76,10 +76,10 @@ def testAnAlertWithNoFixedReleaseSaysSo(
 
 
 @pytest.mark.parametrize("statusCode", [403, 404])
-def testARefusedTokenIsUnreadableNeverEmpty(
+def testARejectedTokenIsUnreadableNeverEmpty(
     monkeypatch: pytest.MonkeyPatch, statusCode: int
 ) -> None:
-    applyGitHub(monkeypatch, github.GitHubHttpError(statusCode, "refused"))
+    applyGitHub(monkeypatch, github.GitHubHttpError(statusCode, "rejected"))
     with pytest.raises(dependencies.AlertsUnreadableError, match="security_events"):
         dependencies.readOpenAlerts("token")
 
@@ -106,7 +106,7 @@ def testVersionsCompareAsReleasesNotText(monkeypatch: pytest.MonkeyPatch) -> Non
 
 def testAnUnreachablePyPIIsUnreadNeverCurrent(monkeypatch: pytest.MonkeyPatch) -> None:
     def raiseConnection(url: str, **_: Any) -> Any:
-        raise urllib.error.URLError("refused")
+        raise urllib.error.URLError("rejected")
 
     monkeypatch.setattr(urllib.request, "urlopen", raiseConnection)
     with pytest.raises(RuntimeError, match="PyPI could not say"):
@@ -143,7 +143,7 @@ def testNothingToBumpSaysSo(
 def testUnreadableAlertsStillReportOutdatedAndExitTwo(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    applyGitHub(monkeypatch, github.GitHubHttpError(403, "refused"))
+    applyGitHub(monkeypatch, github.GitHubHttpError(403, "rejected"))
     applyReleases(monkeypatch, {})
     exitCode = deps.runReport(deps.buildParser().parse_args(["report"]))
     out = capsys.readouterr().out

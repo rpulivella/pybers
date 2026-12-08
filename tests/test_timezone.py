@@ -38,7 +38,7 @@ def testATzinfoIsTakenAsItIs() -> None:
 
 
 @pytest.mark.parametrize("name", ["Mars/Olympus", "", "../etc/passwd"])
-def testANameNoZoneAnswersToIsRefused(name: str) -> None:
+def testANameNoZoneAnswersToIsRejected(name: str) -> None:
     with pytest.raises(pybers.TimeZoneError):
         toTimeZone(name)
 

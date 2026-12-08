@@ -43,19 +43,19 @@ def testAVarintIsReadFromAnOffsetAndReportsWhereItEnded() -> None:
     assert buffer[offset:] == b"tail"
 
 
-def testANegativeValueIsRefusedRatherThanWrapped() -> None:
+def testANegativeValueIsRejectedRatherThanWrapped() -> None:
     """There is no negative varint, and a silent wrap would encode a huge length."""
     with pytest.raises(VarintError, match="negative"):
         writeVarint(-1)
 
 
-def testAVarintRunningPastTheBufferIsRefused() -> None:
+def testAVarintRunningPastTheBufferIsRejected() -> None:
     """Every byte sets the continuation flag, so the value never terminates."""
     with pytest.raises(VarintError, match="runs past the end"):
         readVarint(b"\x80\x80\x80", 0)
 
 
-def testAnOverlongVarintIsRefused() -> None:
+def testAnOverlongVarintIsRejected() -> None:
     """Past 64 bits it is a misread rather than a large number, so it stops."""
     with pytest.raises(VarintError, match="longer than 64 bits"):
         readVarint(b"\x80" * 12 + b"\x01", 0)

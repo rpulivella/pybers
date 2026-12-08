@@ -16,7 +16,7 @@ from pybers.absence import UNCHANGED, UNDETERMINED
 from pybers.addressing.ranges import CellRange
 from pybers.addressing.reference import CellAddress, CellReference
 from pybers.currency import CurrencyAmount, CurrencyError, findCurrency
-from pybers.errors import WriteError, composeRefusal, nothingWritten
+from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.format.controls import CellControl
 from pybers.format.formats import (
     CellFormat,
@@ -97,14 +97,14 @@ def toCellValue(
     """Return a value as a cell holds it: an `int` exact, a date as wall-clock time.
 
     A `date` is midnight and an aware `datetime` is converted to `zone`, since a
-    cell stores wall-clock time alone. A `float` is refused.
+    cell stores wall-clock time alone. A `float` is rejected.
     """
     if isinstance(value, bool) or value is None:
         return value
     if isinstance(value, int):
         return Decimal(value)
     if isinstance(value, float):
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The float {value!r} given for {address}", "carries binary rounding "
             "error", f"Give Decimal({str(value)!r}) instead", nothingWritten,
         ))
@@ -119,7 +119,7 @@ def toCellValue(
         try:
             Decimal128(value)
         except Decimal128Error as exc:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 str(address), f"cannot hold {value}, since Numbers stores a finite "
                 "number of at most 34 significant digits", notDone=nothingWritten,
             )) from exc
@@ -128,7 +128,7 @@ def toCellValue(
         try:
             findCurrency(value.currency)
         except CurrencyError as exc:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 str(address), f"cannot hold {value}, since {value.currency!r} is not "
                 "a currency Numbers offers", notDone=nothingWritten,
             )) from exc
@@ -136,7 +136,7 @@ def toCellValue(
         return value
     if isinstance(value, str | datetime.timedelta):
         return value
-    raise WriteError(composeRefusal(
+    raise WriteError(composeRejection(
         str(address), f"cannot hold a {type(value).__name__}", "Give a Decimal, a "
         "CurrencyAmount, an int, a str, a bool, a datetime, a date, a timedelta or "
         "None", nothingWritten,
@@ -167,8 +167,8 @@ def isSameValue(before: CellValue, after: CellValue) -> bool:
 
 
 def raiseValueOverFormula(where: CellReference | CellAddress) -> NoReturn:
-    """Refuse a value written over a cell a formula backs, which would discard it."""
-    raise WriteError(composeRefusal(
+    """Reject a value written over a cell a formula backs, which would discard it."""
+    raise WriteError(composeRejection(
         str(where), "holds a formula, so a value written there would discard it",
         "Replace the formula, or clear it first", nothingWritten,
     ))
@@ -348,7 +348,7 @@ class Cell:
 
     @value.setter
     def value(self, value: CellValue | int | datetime.date) -> None:
-        """Set this cell's value whatever it held, refusing a `float`."""
+        """Set this cell's value whatever it held, rejecting a `float`."""
         self._valueSet(value)
 
     @property
@@ -533,11 +533,11 @@ class Cell:
     def textLiteralSet(self, text: str) -> None:
         """Hold text Numbers will not interpret, as a cell formatted Text before typing.
 
-        `=SUM(A1:A5)` then stays that text when somebody edits the cell. Refused on a
+        `=SUM(A1:A5)` then stays that text when somebody edits the cell. Rejected on a
         cell holding a formula, which this would discard.
         """
         if not isinstance(text, str):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"The literal text {text!r}", "is not a str", None, nothingWritten
             ))
         if self.formula is not None:

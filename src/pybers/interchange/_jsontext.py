@@ -15,7 +15,7 @@ Private. Part of the JSON form's mechanism, and the only JSON text pybers writes
 import json
 from decimal import Decimal
 
-from pybers.errors import composeFault, composeRefusal
+from pybers.errors import composeFault, composeRejection
 from pybers.interchange._leaves import JsonFormError, Tree
 from pybers.interchange._tree import JsonFormDefinitionError, composeDefinitionFault
 
@@ -78,7 +78,7 @@ def readJsonText(text: str) -> Tree:
             parse_constant=raiseConstant, object_pairs_hook=readUniqueKeys,
         )
     except json.JSONDecodeError as exc:
-        raise JsonFormError(composeRefusal(
+        raise JsonFormError(composeRejection(
             f"The text at line {exc.lineno}, column {exc.colno}",
             f"is not JSON ({exc.msg})",
         )) from exc
@@ -86,18 +86,18 @@ def readJsonText(text: str) -> Tree:
 
 
 def raiseConstant(name: str) -> Decimal:
-    """Refuse NaN and the infinities, which JSON does not define."""
-    raise JsonFormError(composeRefusal(
+    """Reject NaN and the infinities, which JSON does not define."""
+    raise JsonFormError(composeRejection(
         name, "is not a number JSON defines", "Write a finite number"
     ))
 
 
 def readUniqueKeys(pairs: list[tuple[str, Tree]]) -> dict[str, Tree]:
-    """Return an object's members, refusing a key given twice."""
+    """Return an object's members, rejecting a key given twice."""
     read: dict[str, Tree] = {}
     for key, each in pairs:
         if key in read:
-            raise JsonFormError(composeRefusal(
+            raise JsonFormError(composeRejection(
                 f"The key {key!r}", "appears twice in one object", "Remove one of them"
             ))
         read[key] = each

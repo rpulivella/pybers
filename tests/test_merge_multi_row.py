@@ -75,7 +75,7 @@ def testEachMergeReportsTheExtentNumbersDisplays(anchor: str, extent: str) -> No
 
 
 @pytest.mark.parametrize("reference", coveredPositions)
-def testACoveredPositionIsRefused(reference: str) -> None:
+def testACoveredPositionIsRejected(reference: str) -> None:
     table = findFirstTable(pybers.open(multiRowFixture))
     with pytest.raises(CellReferenceError, match="covered by the merge"):
         table.cell(reference)

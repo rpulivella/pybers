@@ -1,6 +1,6 @@
 # Message design
 
-How every message pybers writes is built and worded: an error a call raises, a refusal a command prints, a step a long call reports, the outcome of a write, a part a call skipped, and the help a command gives. Each shape below has one composer, so a message's structure comes from the composer and its author supplies only the words. A feature that shows one place again and again wraps its shape's composer rather than writing beside it, as `composeFormRefusal` places a path within a JSON form, and `pybers.nothingWritten` and `pybers.nothingRead` are the two sentences saying what was not done. The [library design](library-design.md) says which error a call raises, the [command-line design](cli-design.md) says where a command prints a message and how it looks, and [`CLAUDE.md`](../CLAUDE.md) holds the house style the words follow. The [vocabulary](vocabulary.md) supplies every word a message uses for an action or a part.
+How every message pybers writes is built and worded: an error a call raises, a rejection a command prints, a step a long call reports, the outcome of a write, a part a call skipped, and the help a command gives. Each shape below has one composer, so a message's structure comes from the composer and its author supplies only the words. A feature that shows one place again and again wraps its shape's composer rather than writing beside it, as `composeFormRejection` places a path within a JSON form, and `pybers.nothingWritten` and `pybers.nothingRead` are the two sentences saying what was not done. The [library design](library-design.md) says which error a call raises, the [command-line design](cli-design.md) says where a command prints a message and how it looks, and [`CLAUDE.md`](../CLAUDE.md) holds the house style the words follow. The [vocabulary](vocabulary.md) supplies every word a message uses for an action or a part.
 
 ## Readers
 
@@ -11,7 +11,7 @@ Both read the same words, so a message serves whoever reads it without knowing t
 
 ## Structure
 
-A refusal has up to four parts, always in this order:
+A rejection has up to four parts, always in this order:
 
 1. **The place**, the subject of the first sentence: a cell, a table, a file, an option, or the text given.
 2. **The cause**, the rest of that sentence, in the reader's terms.
@@ -23,12 +23,12 @@ Sheet 1::Table 1::B4 holds a formula, so a value written there would discard it.
 └─ place ──────────┘ └─ cause ──────────────────────────────────────────────┘ └─ fix ──────────────────┘ └─ not done ───────┘
 ```
 
-Nothing precedes the place, so a reader scanning a column of refusals sees the subject of each first. The cause states what is so, never what went wrong inside pybers, and a value given is quoted exactly as given, so it pastes back.
+Nothing precedes the place, so a reader scanning a column of rejections sees the subject of each first. The cause states what is so, never what went wrong inside pybers, and a value given is quoted exactly as given, so it pastes back.
 
 ## Grammar
 
 - **The cause is in the present tense**: `holds a formula`, `is not a color`, `is not supported`.
-- **The fix is in the imperative**: `Clear the formula first.`, `Write it as #rrggbbaa.` A refused choice states its closest as a fact, `The closest is table-outline.`, since the reader picks it.
+- **The fix is in the imperative**: `Clear the formula first.`, `Write it as #rrggbbaa.` A rejected choice states its closest as a fact, `The closest is table-outline.`, since the reader picks it.
 - **What was not done is in the past tense**: `Nothing was written.`, `Nothing was read.`
 - **Every part is a complete sentence ending in a period**, except a status message, which is a phrase opening in lowercase and taking no period.
 - **A limit of pybers reads `is not supported`**, and a fact about Numbers names Numbers: `Numbers allows at most five header rows.`
@@ -39,33 +39,33 @@ Nothing precedes the place, so a reader scanning a column of refusals sees the s
 
 ## Both consumers
 
-A message both consumers show names no call, argument or option that only one of them has. `cellStyleUpdate` means nothing at a shell, and `--cell-style` means nothing in a script. A fix that needs one consumer's own name is added by that consumer: a refused choice carries its choices on the error, and the command line appends `` `pybers set --help` lists every one.`` where the message names none, while the library's message ends before it. A message only one consumer shows, such as a command-line usage error, names that consumer's options freely.
+A message both consumers show names no call, argument or option that only one of them has. `cellStyleUpdate` means nothing at a shell, and `--cell-style` means nothing in a script. A fix that needs one consumer's own name is added by that consumer: a rejected choice carries its choices on the error, and the command line appends `` `pybers set --help` lists every one.`` where the message names none, while the library's message ends before it. A message only one consumer shows, such as a command-line usage error, names that consumer's options freely.
 
 ## Shapes
 
 | Shape | When | Composer |
 | ----- | ---- | -------- |
-| Refusal | A call or a command declines what it was given | `composeRefusal` |
-| Refused choice | A value given is not among a closed set of choices | `composeChoiceRefusal` |
-| Malformed text | Text pybers parses, a selector, a formula, a format or a color, does not read | `composeTextRefusal` |
-| Unreadable document | A file is not a Numbers document pybers can read | `composeReadRefusal` |
+| Rejection | A call or a command declines what it was given | `composeRejection` |
+| Rejected choice | A value given is not among a closed set of choices | `composeChoiceRejection` |
+| Malformed text | Text pybers parses, a selector, a formula, a format or a color, does not read | `composeTextRejection` |
+| Unreadable document | A file is not a Numbers document pybers can read | `composeReadRejection` |
 | Fault in pybers | pybers reaches a state it should never reach | `composeFault` |
 | Progress step | A long call starts a step whose total it does not know | `composeProgressStep` |
 | Progress count | A long call counts a step whose total it knows | `composeProgressCount` |
 | Outcome | A writing command wrote, or wrote nothing and why | `composeOutcome` |
 | Skipped part | A call matched a part and left it as it was | `PartSkip` |
-| Usage error | A command line itself is wrong | `composeUsageRefusal` |
+| Usage error | A command line itself is wrong | `composeUsageRejection` |
 | Help | A command or an option says what it does | the docstring, and `help=` |
 
-### Refusal
+### Rejection
 
-The default shape, for every refusal no other shape covers.
+The default shape, for every rejection no other shape covers.
 
 ```
 Sheet 1::Table 1::B4 holds a formula, so a value written there would discard it. Clear the formula first. Nothing was written.
 ```
 
-### Refused choice
+### Rejected choice
 
 The place is the value given, the cause says what it is not, and the fix names the closest valid choice. Where no choice is close, the message lists every choice when there are five or fewer, and otherwise ends at the cause, the error carrying its choices for the consumer to say where the list is.
 

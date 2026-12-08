@@ -4,7 +4,7 @@
 A block of cells filled across a range, under the two rules its caller names.
 
 What a fill writes into the model, the records a save duplicates and the entries
-they claim, the refusals that leave a table as it was, and the few lines a script
+they claim, the rejections that leave a table as it was, and the few lines a script
 or a command line writes to fill a block.
 """
 
@@ -54,7 +54,7 @@ def openTable(name: str) -> tuple[pybers.Document, pybers.Table]:
 
 
 def readTableState(table: pybers.Table) -> tuple[object, ...]:
-    """Return what a refused fill must leave alone: every cell and every merge."""
+    """Return what a rejected fill must leave alone: every cell and every merge."""
     return (
         {
             reference: (cell.formulaText or cell.value, cell._copiedFrom)
@@ -228,7 +228,7 @@ def testAFillSkipsWhatAMergeCoversAndCountsWhatItFilled() -> None:
             "A2:A3", "A4:B4", references=relative, values=series), "both along"),
     ],
 )
-def testARefusedFillLeavesTheTableAsItWas(
+def testARejectedFillLeavesTheTableAsItWas(
     fill: Callable[[pybers.Table], object], message: str
 ) -> None:
     """PYB-118 AC 5 and 9: outside the grid, a merge, unbounded, and each bad rule."""
@@ -346,7 +346,7 @@ def testAFillAfterARowIsAddedCopiesTheShiftedRecord(tmp_path: Path) -> None:
     assert saved.cell("B13").value == "Typed directly: SUM(A1:A10)"
 
 
-def testAFillWhoseSourceWasRemovedIsRefusedAtSave(tmp_path: Path) -> None:
+def testAFillWhoseSourceWasRemovedIsRejectedAtSave(tmp_path: Path) -> None:
     """Removing the source row before saving leaves no record to copy, so none is."""
     document, table = openTable("20-formula-shapes")
     table.cellsFill("A11", "A12", references=relative, values=repeat)
@@ -427,7 +427,7 @@ def testAFillOverACheckboxReleasesItsControl(tmp_path: Path) -> None:
     assert readListCounts(target, "control_cell_spec_table") == []
 
 
-def testCopyingARecordNamingAnUnidentifiedEntryIsRefused(tmp_path: Path) -> None:
+def testCopyingARecordNamingAnUnidentifiedEntryIsRejected(tmp_path: Path) -> None:
     """`B10` refers to an entry through byte 9 bit 0x08, whose count nobody knows."""
     document, table = openTable("46-formula-rare-functions")
     table.cellsFill("B10", "C10", references=relative, values=repeat)

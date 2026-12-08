@@ -99,7 +99,7 @@ def testAMergedBlockTakesTheStyleOnce(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("fill", [FillGradient(), FillImage()])
-def testAFillPybersOnlyCarriesIsRefusedNamingItsType(
+def testAFillPybersOnlyCarriesIsRejectedNamingItsType(
     tmp_path: Path, fill: FillGradient | FillImage
 ) -> None:
     document, _ = createTable(tmp_path)
@@ -108,7 +108,7 @@ def testAFillPybersOnlyCarriesIsRefusedNamingItsType(
     assert document.sheets[0].table("T").cells.get(pybers.CellAddress(1, 1)) is None
 
 
-def testUnevenPaddingIsRefused(tmp_path: Path) -> None:
+def testUnevenPaddingIsRejected(tmp_path: Path) -> None:
     document, _ = createTable(tmp_path)
     sides = (Decimal(0), Decimal(2), Decimal(2), Decimal(2))
     with pytest.raises(pybers.WriteError, match="one length for every side"):
@@ -116,7 +116,7 @@ def testUnevenPaddingIsRefused(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("padding", [Decimal("-1"), 1.5, True])
-def testAPaddingThatIsNoLengthOfPointsIsRefused(
+def testAPaddingThatIsNoLengthOfPointsIsRejected(
     tmp_path: Path, padding: object
 ) -> None:
     document, _ = createTable(tmp_path)
@@ -245,7 +245,7 @@ def testACommandClearsACellsBoxWithNone(tmp_path: Path) -> None:
         "'center' is not a vertical-align value. The choices are top, middle and",
     ),
 ])
-def testACommandRefusesAStyleItCannotWriteAndWritesNothing(
+def testACommandRejectsAStyleItCannotWriteAndWritesNothing(
     tmp_path: Path, declared: str, reason: str
 ) -> None:
     working = copyDocument("98b-cell-box-styles", tmp_path)

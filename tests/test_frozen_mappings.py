@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-Every mapping pybers hands out, or keeps as a fixed table, refuses a change.
+Every mapping pybers hands out, or keeps as a fixed table, rejects a change.
 """
 
 from collections.abc import Callable, Mapping
@@ -70,7 +70,7 @@ def testMappingIsAFrozendict(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", mappingReaders)
-def testMappingRefusesAnEntry(name: str) -> None:
+def testMappingRejectsAnEntry(name: str) -> None:
     mapping: Any = mappingReaders[name]()
     with pytest.raises(TypeError):
-        mapping["added"] = "refused"
+        mapping["added"] = "rejected"

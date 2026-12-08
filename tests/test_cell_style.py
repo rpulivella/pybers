@@ -98,7 +98,7 @@ def testEmptyFillReadsAsNoFill() -> None:
 
 
 @pytest.mark.parametrize("stored", [3, 9])
-def testVerticalAlignmentACellNeverTakesRefuses(stored: int) -> None:
+def testVerticalAlignmentACellNeverTakesRejects(stored: int) -> None:
     archive = tst.CellStyleArchive()
     archive.cell_properties.vertical_alignment = stored
     with pytest.raises(pybers.ReadError, match=f"vertical alignment {stored}"):

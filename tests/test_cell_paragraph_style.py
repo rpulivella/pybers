@@ -87,7 +87,7 @@ def testACellWithNoStyleOfItsOwnComputesItsSectionsStyle() -> None:
     assert document.table().cellParagraphStyleComputed("A1") == body.properties
 
 
-def testATableOutsideADocumentRefusesToComputeAParagraphStyle() -> None:
+def testATableOutsideADocumentRejectsToComputeAParagraphStyle() -> None:
     table = pybers.Table(name="Loose", rowCount=1, colCount=1)
     with pytest.raises(TextStyleError, match="belongs to no document"):
         table.cellParagraphStyleComputed("A1")
@@ -118,7 +118,7 @@ def testNoneIsNoParagraphStyleOfTheCellsOwn() -> None:
     ('""', "names no style"),
     ("Heading; text-colr: red", "text-colr"),
 ])
-def testAParagraphStyleTextThatSpecifiesNoStyleIsRefused(
+def testAParagraphStyleTextThatSpecifiesNoStyleIsRejected(
     text: str, reason: str
 ) -> None:
     with pytest.raises(TextStyleError, match=reason):
@@ -164,7 +164,7 @@ def testASectionsFontIsChosenFromItsDeclarationsTogether() -> None:
     assert variation is not None and variation.font == "FiraSans-SemiBold"
 
 
-def testDeclarationsGivenAsASectionsNamedStyleAreRefused() -> None:
+def testDeclarationsGivenAsASectionsNamedStyleAreRejected() -> None:
     with pytest.raises(pybers.TableStyleError, match="such as body-text-align"):
         pybers.parseTableStyle(
             "body-paragraph-style: font-size: 12pt", readNamedStylesTable().tableStyle

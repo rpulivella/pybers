@@ -4,7 +4,7 @@
 
 One edit moves four things together: the cells past the edit, the merges, every
 formula in the document that reaches into the table, and the identity each line
-carries. Everything is computed before anything is assigned, so a refused edit
+carries. Everything is computed before anything is assigned, so a rejected edit
 leaves the table and the document exactly as they were.
 
 **A line keeps its identity wherever it moves**, which is how a row hidden before
@@ -33,7 +33,7 @@ from pybers.addressing.reference import (
     toColumnNumber,
 )
 from pybers.addressing.text import ReferenceError
-from pybers.errors import composeFault, composeRefusal, nothingWritten
+from pybers.errors import composeFault, composeRejection, nothingWritten
 from pybers.formula.nodes import Formula
 from pybers.formula.restructure import FormulaRestructure, mapFormula
 from pybers.table.headers import mapHeaders, validateHeaderCounts
@@ -56,7 +56,7 @@ def toLineNumber(line: int | str, rows: bool) -> int:
     if isinstance(line, int) and not isinstance(line, bool):
         return line
     axis = "row" if rows else "column"
-    raise ReferenceError(composeRefusal(
+    raise ReferenceError(composeRejection(
         f"The {axis} {line!r}", f"is not a {axis} number", notDone=nothingWritten
     ))
 
@@ -64,7 +64,7 @@ def toLineNumber(line: int | str, rows: bool) -> int:
 def buildGridEdit(
     table: Table, line: int | str, count: int, *, rows: bool, removing: bool
 ) -> GridEdit:
-    """Return the edit a caller asked for, refusing one the table cannot take.
+    """Return the edit a caller asked for, rejecting one the table cannot take.
 
     Added lines may go anywhere from the first line to just past the last. Removed
     lines must all exist, and at least one line has to remain, since Numbers keeps
@@ -75,30 +75,30 @@ def buildGridEdit(
     held = table.rowCount if rows else table.colCount
     limit = lastRow if rows else lastColumn
     if not isinstance(count, int) or isinstance(count, bool) or count < 1:
-        raise ReferenceError(composeRefusal(
+        raise ReferenceError(composeRejection(
             f"A count of {count!r} {axis}", "is not a whole number 1 or more",
             notDone=nothingWritten,
         ))
     if removing:
         if at < 1 or at + count - 1 > held:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 str(table.reference), f"holds {held} {axis}, so {count} starting at "
                 f"{at} cannot be removed", notDone=nothingWritten,
             ))
         if count >= held:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 f"Removing {count} of the {held} {axis} in {table.reference}",
                 "would leave none, and a Numbers table always keeps at least one",
                 notDone=nothingWritten,
             ))
     else:
         if not 1 <= at <= held + 1:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 str(table.reference), f"holds {held} {axis}, so new ones go in from 1 "
                 f"to {held + 1}, and {at} is outside that", notDone=nothingWritten,
             ))
         if held + count > limit:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 str(table.reference), f"would hold {held + count} {axis}, past the "
                 f"{limit} a Numbers table holds", notDone=nothingWritten,
             ))

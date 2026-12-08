@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A stroke read from every document pybers holds, built back, and refused when invalid.
+A stroke read from every document pybers holds, built back, and rejected when invalid.
 
 Measured against `100b-lines` for the cell border presets and `38-text-outline-shadow`
 for the brush strokes, which the text-outline menu offers and the cell menu does not.
@@ -171,7 +171,7 @@ def testABrushIsCarriedAndNeverBuilt() -> None:
         ({"join": StrokeCap.ROUND}, "is not a StrokeJoin"),
     ],
 )
-def testAStrokeNumbersCannotStoreIsRefused(
+def testAStrokeNumbersCannotStoreIsRejected(
     arguments: dict[str, object], message: str
 ) -> None:
     stated: dict[str, object] = {
@@ -189,7 +189,7 @@ def testAStrokeNumbersCannotStoreIsRefused(
         ((Decimal(1), Decimal(-1)), "1, -1 hold a negative length"),
     ],
 )
-def testADashNumbersCannotStoreIsRefused(
+def testADashNumbersCannotStoreIsRejected(
     lengths: tuple[Decimal, ...], message: str
 ) -> None:
     with pytest.raises(StrokeError, match=message):

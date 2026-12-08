@@ -11,7 +11,7 @@ it can write as Numbers writes it. See findings-12-language-and-region.md.
 from dataclasses import dataclass
 
 from pybers._generated.locales import locales as localeTable
-from pybers.errors import PybersError, composeChoiceRefusal, nothingWritten
+from pybers.errors import PybersError, composeChoiceRejection, nothingWritten
 
 locales: tuple[str, ...] = tuple(sorted(localeTable))
 
@@ -34,12 +34,12 @@ class LocaleChange:
 
 
 def findLocaleSymbols(identifier: object) -> frozendict[str, object]:
-    """Return a region's formatting symbols, refusing one pybers does not offer."""
+    """Return a region's formatting symbols, rejecting one pybers does not offer."""
     if not isinstance(identifier, str) or identifier not in localeTable:
         # A region sharing the language asked for is the likeliest one meant.
         language = f"{str(identifier).partition('_')[0]}_"
         candidates = [each for each in locales if each.startswith(language)] or locales
-        raise composeChoiceRefusal(
+        raise composeChoiceRejection(
             LocaleError, identifier, "a region pybers offers", candidates,
             nothingWritten,
         )

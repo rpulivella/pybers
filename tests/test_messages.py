@@ -12,8 +12,8 @@ import pybers
 from pybers import errors
 
 
-def testARefusalReadsPlaceCauseFixThenWhatWasNotDone() -> None:
-    message = pybers.composeRefusal(
+def testARejectionReadsPlaceCauseFixThenWhatWasNotDone() -> None:
+    message = pybers.composeRejection(
         "Sheet 1::Table 1::B4",
         "holds a formula, so a value written there would discard it",
         "Clear the formula first",
@@ -25,27 +25,27 @@ def testARefusalReadsPlaceCauseFixThenWhatWasNotDone() -> None:
     )
 
 
-def testARefusalWithNoFixAndNothingWithheldEndsAtItsCause() -> None:
-    assert pybers.composeRefusal("'x'", "is not a color") == "'x' is not a color."
+def testARejectionWithNoFixAndNothingWithheldEndsAtItsCause() -> None:
+    assert pybers.composeRejection("'x'", "is not a color") == "'x' is not a color."
 
 
-def testARefusalLeavesOutAMissingFixAndKeepsWhatWasNotDone() -> None:
-    message = pybers.composeRefusal(
+def testARejectionLeavesOutAMissingFixAndKeepsWhatWasNotDone() -> None:
+    message = pybers.composeRejection(
         "B4", "is outside Table 1", None, errors.nothingWritten
     )
     assert message == "B4 is outside Table 1. Nothing was written."
 
 
 @pytest.mark.parametrize("part", ["cause", "fix", "notDone"])
-def testAPartArrivingWithItsOwnPeriodIsRefused(part: str) -> None:
+def testAPartArrivingWithItsOwnPeriodIsRejected(part: str) -> None:
     parts = {"cause": "is wrong", "fix": "Fix it", "notDone": errors.nothingWritten}
     parts[part] += "."
     with pytest.raises(ValueError, match="takes no period"):
-        pybers.composeRefusal("B4", parts["cause"], parts["fix"], parts["notDone"])
+        pybers.composeRejection("B4", parts["cause"], parts["fix"], parts["notDone"])
 
 
 def testMalformedTextNamesItsColumnCountedFromOne() -> None:
-    message = errors.composeTextRefusal(
+    message = errors.composeTextRejection(
         "Budget::Q3::B0", 12, "is not an address, since rows count from one",
         "Write it as `B1`",
     )
@@ -56,7 +56,7 @@ def testMalformedTextNamesItsColumnCountedFromOne() -> None:
 
 
 def testAnUnreadableDocumentNamesItsFileAndThatNothingWasRead() -> None:
-    message = errors.composeReadRefusal(
+    message = errors.composeReadRejection(
         Path("/tmp/budget.numbers"), "is not a zip archive",
     )
     assert message == "/tmp/budget.numbers is not a zip archive. Nothing was read."
@@ -73,8 +73,8 @@ def testAFaultAsksForAReportAtTheIssuesAddress() -> None:
     )
 
 
-def testARefusedChoiceNamesTheClosestChoice() -> None:
-    error = pybers.composeChoiceRefusal(
+def testARejectedChoiceNamesTheClosestChoice() -> None:
+    error = pybers.composeChoiceRejection(
         pybers.PybersError, "outr", "a border position", ["outer", "between", "all"],
         errors.nothingWritten,
     )
@@ -84,8 +84,8 @@ def testARefusedChoiceNamesTheClosestChoice() -> None:
     assert error.choices == ()
 
 
-def testARefusedChoiceListsFiveChoicesOrFewerWhenNoneIsClose() -> None:
-    error = pybers.composeChoiceRefusal(
+def testARejectedChoiceListsFiveChoicesOrFewerWhenNoneIsClose() -> None:
+    error = pybers.composeChoiceRejection(
         pybers.PybersError, "zzz", "a border style", ["solid", "dashed", "dotted"],
     )
     assert str(error) == (
@@ -93,13 +93,15 @@ def testARefusedChoiceListsFiveChoicesOrFewerWhenNoneIsClose() -> None:
     )
 
 
-def testARefusedChoiceCarriesMoreThanFiveChoicesItCannotName() -> None:
+def testARejectedChoiceCarriesMoreThanFiveChoicesItCannotName() -> None:
     choices = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"]
-    error = pybers.composeChoiceRefusal(pybers.PybersError, "zzz", "a letter", choices)
+    error = pybers.composeChoiceRejection(
+        pybers.PybersError, "zzz", "a letter", choices
+    )
     assert str(error) == "'zzz' is not a letter."
     assert error.choices == tuple(choices)
 
 
-def testARefusedChoiceIsTheErrorTypeAsked() -> None:
-    error = pybers.composeChoiceRefusal(pybers.WriteError, "zzz", "a letter", ["a"])
+def testARejectedChoiceIsTheErrorTypeAsked() -> None:
+    error = pybers.composeChoiceRejection(pybers.WriteError, "zzz", "a letter", ["a"])
     assert isinstance(error, pybers.WriteError)

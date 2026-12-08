@@ -197,25 +197,25 @@ def testAnUnrecognizedRecordElsewhereSurvivesAWrite(tmp_path: Path) -> None:
     (Decimal("1." + "1" * 40), "at most 34 significant digits"),
     (datetime.time(9, 30), "cannot hold a time. Give a Decimal"),
 ])
-def testAValueThatCannotBeStoredIsRefusedAndTheTableKept(
+def testAValueThatCannotBeStoredIsRejectedAndTheTableKept(
     value: object, reason: str, tmp_path: Path
 ) -> None:
     _, table = openFirstTable(copyDocument(baseStem, tmp_path))
     cell = table.cell("A1")
-    with pytest.raises(pybers.WriteError, match=reason) as refused:
+    with pytest.raises(pybers.WriteError, match=reason) as rejected:
         cell.value = value  # type: ignore[assignment]
-    assert "A1" in str(refused.value)
+    assert "A1" in str(rejected.value)
     assert cell.value == Decimal("1234.5")
     assert cell.kind is CellKind.NUMBER
 
 
-def testAFloatIsRefusedNamingDecimal(tmp_path: Path) -> None:
+def testAFloatIsRejectedNamingDecimal(tmp_path: Path) -> None:
     _, table = openFirstTable(copyDocument(baseStem, tmp_path))
     with pytest.raises(pybers.WriteError, match=r"A1 .*Decimal\('0.1'\)"):
         table.cell("A1").value = 0.1  # type: ignore[assignment]
 
 
-def testAValueOverAnUnrecognizedRecordIsRefusedAndTheFileKept(tmp_path: Path) -> None:
+def testAValueOverAnUnrecognizedRecordIsRejectedAndTheFileKept(tmp_path: Path) -> None:
     working = copyDocument("65-series-base", tmp_path)
     row, column = findFirstEmptyRecord(working)
     buildRecordType(working, row, column, unmeasuredTypeByte)
@@ -223,9 +223,9 @@ def testAValueOverAnUnrecognizedRecordIsRefusedAndTheFileKept(tmp_path: Path) ->
     document, table = openFirstTable(working)
     table.cell(row=row, col=column).value = True
 
-    with pytest.raises(pybers.WriteError) as refused:
+    with pytest.raises(pybers.WriteError) as rejected:
         document.save()
-    assert str(refused.value) == (
+    assert str(rejected.value) == (
         f"The cell in column {column} holds a value of a type pybers does not "
         f"recognize, {unmeasuredTypeByte}, so pybers cannot tell where its value ends. "
         "Nothing was written."
@@ -363,7 +363,7 @@ def testTheZoneIsSetAfterOpeningByName(tmp_path: Path) -> None:
     assert table.cell("C1").value == datetime.datetime(2026, 10, 20, 9)
 
 
-def testAZoneNoOneKnowsIsRefusedBeforeTheFileIsRead(tmp_path: Path) -> None:
+def testAZoneNoOneKnowsIsRejectedBeforeTheFileIsRead(tmp_path: Path) -> None:
     with pytest.raises(pybers.TimeZoneError, match="'Mars/Olympus'"):
         pybers.open(tmp_path / "absent.numbers", timeZone="Mars/Olympus")
 

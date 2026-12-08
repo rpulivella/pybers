@@ -115,12 +115,12 @@ def testNoFeaturesGivenIsInitial() -> None:
     assert CharacterStyle(fontVariant=()).fontVariant is INITIAL
 
 
-def testTwoValuesOfOneChoiceAreRefused() -> None:
+def testTwoValuesOfOneChoiceAreRejected() -> None:
     with pytest.raises(TextStyleError, match="oldstyle-nums and lining-nums"):
         CharacterStyle(fontVariant=[oldstyle, FontVariantValue.LINING_NUMS])
 
 
-def testSuperscriptAndOrdinalsAreRefusedSinceNumbersStoresOnePosition() -> None:
+def testSuperscriptAndOrdinalsAreRejectedSinceNumbersStoresOnePosition() -> None:
     with pytest.raises(TextStyleError, match="super and ordinal"):
         CharacterStyle(fontVariant=[FontVariantValue.SUPER, FontVariantValue.ORDINAL])
 
@@ -167,7 +167,7 @@ def testLonghandReplacesWhatTheShorthandStatesForIt() -> None:
     )
 
 
-def testLonghandNormalIsRefusedPointingAtTheRemoval() -> None:
+def testLonghandNormalIsRejectedPointingAtTheRemoval() -> None:
     with pytest.raises(TextStyleError, match="Remove the property font-variant-caps"):
         parseParagraphStyle("font-variant-caps: normal")
 
@@ -258,22 +258,22 @@ def testCommandRemovesOneLonghandKeepingTheRest(tmp_path: Path) -> None:
     assert readCellFeatures(path) == [(FontVariantValue.SMALL_CAPS,)] * 2
 
 
-def testValueWithNoNumbersEquivalentIsRefusedNamingIt() -> None:
+def testValueWithNoNumbersEquivalentIsRejectedNamingIt() -> None:
     with pytest.raises(TextStyleError, match="'titling-caps' is not a font-variant"):
         parseCharacterStyle("font-variant: titling-caps")
 
 
-def testValueInAnotherLonghandIsRefusedNamingItsOwn() -> None:
+def testValueInAnotherLonghandIsRejectedNamingItsOwn() -> None:
     with pytest.raises(TextStyleError, match="belongs to font-variant-numeric"):
         parseCharacterStyle("font-variant-caps: oldstyle-nums")
 
 
-def testPairInALonghandIsRefused() -> None:
+def testPairInALonghandIsRejected() -> None:
     with pytest.raises(TextStyleError, match="not a font-variant-numeric value"):
         parseCharacterStyle("font-variant-numeric: aat(21 0)")
 
 
-def testMalformedPairIsRefused() -> None:
+def testMalformedPairIsRejected() -> None:
     with pytest.raises(TextStyleError, match="not a pair of whole numbers"):
         parseCharacterStyle("font-variant: aat(40)")
 
@@ -425,7 +425,7 @@ def testRemovingALonghandFromFeaturesSetToNoneKeepsThem() -> None:
 
 
 @pytest.mark.parametrize("text", ["aat(4294967296 0)", "aat(40 4294967296)"])
-def testAPairBeyondWhatNumbersStoresIsRefused(text: str) -> None:
+def testAPairBeyondWhatNumbersStoresIsRejected(text: str) -> None:
     with pytest.raises(TextStyleError, match="outside the 0 to 4294967295"):
         FontVariantAat.parse(text)
 

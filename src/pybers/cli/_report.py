@@ -196,8 +196,8 @@ def formatBadgedNode(name: str, badge: Text, note: str) -> Text:
     return Text.assemble((name, "reference"), " ", badge, (f" {note}", "note"))
 
 
-def formatRefusal(command: str, reason: str) -> Text:
-    """Return the one line a refused command prints, `pybers show: …`."""
+def formatRejection(command: str, reason: str) -> Text:
+    """Return the one line a rejected command prints, `pybers show: …`."""
     return Text.assemble((f"pybers {command}: ", "failure"), reason)
 
 
@@ -224,7 +224,7 @@ __all__ = [
     "BadgeLevel", "Gutter", "SectionHeading", "childIndent", "composeOutcome",
     "fieldGap", "formatBadge", "formatBadgedNode", "formatDependentsListed",
     "formatCount", "formatCountShown", "formatFields", "formatHeading",
-    "formatLine", "formatListed", "formatNote", "formatParts", "formatRefusal",
+    "formatLine", "formatListed", "formatNote", "formatParts", "formatRejection",
     "formatSection", "formatSegments", "formatSkip",
     "formatTree", "formatTreeNode",
     "formatYesNo", "listChildren", "sectionMarker", "segmentGap",

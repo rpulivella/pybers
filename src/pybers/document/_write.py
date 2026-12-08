@@ -33,7 +33,7 @@ from .._persistence import (
 )
 from .._persistence.index import ArchiveIndex, findRoot
 from .._persistence.types import findArchiveTypeId
-from ..errors import WriteError, composeRefusal, nothingWritten
+from ..errors import WriteError, composeRejection, nothingWritten
 from ..status import ProgressListener, composeProgressCount, removeProgress
 from ..style._read import readDocumentStyles
 from ..style._write import writeNamedStyles
@@ -84,7 +84,7 @@ def applyDocumentEdits(
             if index.referenceTypeFind(drawable) == tableInfoTypeId
         ]
         if len(sheet.tables) != len(tableReferences):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"The sheet {sheet.name!r}", f"holds {len(tableReferences)} tables in "
                 f"its file and {len(sheet.tables)} in the model, and adding or "
                 "removing a table this way is not supported", notDone=nothingWritten,
@@ -109,12 +109,12 @@ def resolveSaveTarget(document: Document, path: Path | str | None) -> Path:
     """Resolve where a save lands: the argument, or where the document came from.
 
     A document that was never read from disk has no path to fall back on, so an
-    argumentless save on one is refused rather than guessed at.
+    argumentless save on one is rejected rather than guessed at.
     """
     if path is not None:
         return Path(path)
     if document._sourcePath is None:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             "This document", "was not read from a file, so it has no place to be "
             "saved in", "Give a path to save it to", nothingWritten,
         ))
@@ -133,7 +133,7 @@ def writeAtomically(
     """
     directory = target.parent
     if not directory.is_dir():
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             str(directory), f"is not a directory, so {target.name} cannot be saved in "
             "it", "Give a path in a directory that exists", nothingWritten,
         ))

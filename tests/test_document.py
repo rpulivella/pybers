@@ -109,7 +109,7 @@ def testAnAbsentCellReadsAsEmptyRatherThanRaising() -> None:
     assert table.cell("J1").value is None
 
 
-def testACellOutsideTheDeclaredGridIsRefused() -> None:
+def testACellOutsideTheDeclaredGridIsRejected() -> None:
     """A Numbers table is a fixed number of rows and columns, unlike a sheet in
     Excel, so an address beyond it selects nothing rather than an empty cell."""
     table = openOnlyTable("11-value-types-noformats")

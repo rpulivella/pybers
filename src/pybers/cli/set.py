@@ -19,8 +19,8 @@ from rich.text import Text
 
 import pybers
 from pybers.cli._common import (
-    composeUsageChoiceRefusal,
-    composeUsageRefusal,
+    composeUsageChoiceRejection,
+    composeUsageRejection,
     findSaveTarget,
     listSelectorCompletions,
     outputOption,
@@ -194,9 +194,9 @@ def formatLocale(locale: DocumentLocale) -> Text:
 @click.option(
     "--conflict",
     type=ChoiceOfValues(pybers.CellFormatConflict),
-    default=pybers.CellFormatConflict.REFUSE, show_default=True,
+    default=pybers.CellFormatConflict.REJECT, show_default=True,
     help=(
-        "What a --cell-format that cannot show a cell's value does: refuse the "
+        "What a --cell-format that cannot show a cell's value does: reject the "
         "write, or give that cell the Automatic format and say so."
     ),
 )
@@ -236,38 +236,38 @@ def runSet(
     everyPart = (*cellParts, border)
     if locale is not None:
         if selector is not None or any(part is not None for part in everyPart):
-            raise composeUsageRefusal(
+            raise composeUsageRejection(
                 "--locale", "sets the whole document, so it takes no SELECTOR and "
                 "nothing else to set", "Give --locale alone", pybers.nothingWritten,
             )
         setLocale(context, file, locale, output, preview, outputFormat)
         return
     if selector is None:
-        raise composeUsageRefusal(
+        raise composeUsageRejection(
             "SELECTOR", "is missing", "Give a SELECTOR, or --locale",
             pybers.nothingWritten,
         )
     if border is None and any(
         part is not None for part in (borderStyle, borderWidth, borderColor)
     ):
-        raise composeUsageRefusal(
+        raise composeUsageRejection(
             "--border-style, --border-width and --border-color", "describe a "
             "--border, and none is given", "Give --border POSITION",
             pybers.nothingWritten,
         )
     if all(part is None for part in everyPart):
-        raise composeUsageRefusal(
+        raise composeUsageRejection(
             "SELECTOR", "is given with nothing to set", "Give a VALUE, a "
             "--cell-format, a --cell-control, a --cell-style, a --paragraph-style "
             "or a --border",
             pybers.nothingWritten,
         )
     if border is not None and border not in borderPositions:
-        raise composeUsageChoiceRefusal(
+        raise composeUsageChoiceRejection(
             border, "a border position", borderPositions, "set", pybers.nothingWritten
         )
     if borderStyle is not None and borderStyle not in ("none", *borderStyles):
-        raise composeUsageChoiceRefusal(
+        raise composeUsageChoiceRejection(
             borderStyle, "a border style", (*borderStyles, "none"), "set",
             pybers.nothingWritten,
         )

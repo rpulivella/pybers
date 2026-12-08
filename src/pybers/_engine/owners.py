@@ -18,7 +18,7 @@ from .._persistence.types import findArchiveTypeId, readArchiveTypeId
 from ..errors import (
     ReadError,
     WriteError,
-    composeRefusal,
+    composeRejection,
     nothingRead,
     nothingWritten,
 )
@@ -34,7 +34,7 @@ def findCalculationEngineHeld(
     """Return the document's one calculation engine, or None when it holds none.
 
     A document holding no table needs none, so a created one holds none and Numbers
-    creates it on save, measured 2026-11-02, findings-10-creation.md. Two are refused.
+    creates it on save, measured 2026-11-02, findings-10-creation.md. Two are rejected.
     """
     found = [
         archive for archive in index.byIdentifier.values()
@@ -42,7 +42,7 @@ def findCalculationEngineHeld(
         == findArchiveTypeId(tsce.CalculationEngineArchive)
     ]
     if len(found) > 1:
-        raise ReadError(composeRefusal(
+        raise ReadError(composeRejection(
             "The document", f"holds {len(found)} calculation engines rather than one, "
             "so which holds the tables' identities cannot be told "
             "(TSCE.CalculationEngineArchive)", notDone=nothingRead,
@@ -55,10 +55,10 @@ def findCalculationEngineHeld(
 
 
 def findCalculationEngine(index: ArchiveIndex) -> tsce.CalculationEngineArchive:
-    """Return the document's one calculation engine, or refuse and say why."""
+    """Return the document's one calculation engine, or raise and say why."""
     engine = findCalculationEngineHeld(index)
     if engine is None:
-        raise ReadError(composeRefusal(
+        raise ReadError(composeRejection(
             "The document", "holds no calculation engine, so its tables have no "
             "identity and neither a merge nor a recalculation request can be written "
             "(TSCE.CalculationEngineArchive)", "Open it in Numbers and save it again",
@@ -137,10 +137,10 @@ def findOwnerEntry(
     identifier: int,
     name: str,
 ) -> TableOwner:
-    """Return one table's dependency entry, or refuse naming the table."""
+    """Return one table's dependency entry, or reject naming the table."""
     entry = entries.get(identifier)
     if entry is None:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             repr(name), "has no entry in the calculation engine, which every table "
             "Numbers writes carries, so neither its merges nor its edited cells can "
             "be written", "Open it in Numbers and save it again", nothingWritten,

@@ -27,12 +27,12 @@ def document() -> pybers.Document:
 
 
 @pytest.mark.parametrize(("row", "col"), [(0, 1), (1, 0), (1_000_001, 1), (1, 1001)])
-def testAnAddressOutsideEveryTableIsRefused(row: int, col: int) -> None:
+def testAnAddressOutsideEveryTableIsRejected(row: int, col: int) -> None:
     with pytest.raises(pybers.ReferenceError):
         CellAddress(row, col)
 
 
-def testAnAddressRefusesABooleanCoordinate() -> None:
+def testAnAddressRejectsABooleanCoordinate() -> None:
     with pytest.raises(pybers.ReferenceError, match="not a whole number"):
         CellAddress(True, 1)
 
@@ -43,7 +43,7 @@ def testAnAddressReadsAndWritesItsText() -> None:
     assert str(address) == "AB12"
 
 
-def testAnAddressRefusesALockAndNamesTheAddressMeant() -> None:
+def testAnAddressRejectsALockAndNamesTheAddressMeant() -> None:
     with pytest.raises(pybers.ReferenceError, match=r"lock.*Write it as B3"):
         CellAddress.parse("$B$3")
 
@@ -79,7 +79,7 @@ def testAReferenceWithNoTableNamesNoSheet() -> None:
     lambda: SheetReference(""),
     lambda: TableReference(name=""),
 ])
-def testAnOwnerRefusesAnEmptyName(make: object) -> None:
+def testAnOwnerRejectsAnEmptyName(make: object) -> None:
     with pytest.raises(pybers.ReferenceError, match="is not a (sheet|table) name"):
         make()  # type: ignore[operator]
 
@@ -143,7 +143,7 @@ def testAnOffsetMayBeZeroOrNegative() -> None:
     assert CellAddress(2, 2) - CellAddress(3, 3) == CellOffset(-1, -1)
 
 
-def testAnOffsetPastTheEdgeOfEveryTableIsRefused() -> None:
+def testAnOffsetPastTheEdgeOfEveryTableIsRejected() -> None:
     with pytest.raises(pybers.ReferenceError, match="Row 0 does not exist"):
         CellAddress(1, 1) + CellOffset(-1, 0)
 
@@ -153,6 +153,6 @@ def testTwoAddressesDoNotAdd() -> None:
         CellAddress(1, 1) + CellAddress(1, 1)  # type: ignore[operator]
 
 
-def testAnOffsetRefusesABooleanAxis() -> None:
+def testAnOffsetRejectsABooleanAxis() -> None:
     with pytest.raises(pybers.ReferenceError, match="not a whole number"):
         CellOffset(True, 0)

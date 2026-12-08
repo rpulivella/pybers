@@ -18,7 +18,7 @@ is silently short.
 
 **A merge discards what it covers, and unmerging does not bring it back.** That is
 measured rather than chosen, and it is why a covered position has no record and
-`Table.cell` refuses one by name.
+`Table.cell` rejects one by name.
 """
 
 from pybers.table.borders import (

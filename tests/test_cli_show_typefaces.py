@@ -78,7 +78,7 @@ def testTypefacesShowsTheCatalogOnAnySystem() -> None:
     assert "HelveticaNeue-Bold" in result.stdout and "catalog" in result.stdout
 
 
-def testMisspelledTypefaceIsRefusedNamingTheClosest() -> None:
+def testMisspelledTypefaceIsRejectedNamingTheClosest() -> None:
     result = runShowCommand("typefaces", "Helvetica Nue")
     assert result.exit_code == 1
     assert "The closest is 'Helvetica Neue'" in result.stderr

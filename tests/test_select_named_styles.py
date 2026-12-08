@@ -66,34 +66,34 @@ def testGroupsMixStylesWithOtherParts() -> None:
     )
 
 
-def testNameNoStyleCarriesIsRefusedStatingTheClosest() -> None:
+def testNameNoStyleCarriesIsRejectedStatingTheClosest() -> None:
     with pytest.raises(
         pybers.SelectionError, match="The closest is '@paragraph-style::Body'"
     ):
         base.select("@paragraph-style::Bdy")
 
 
-def testNameNothingIsCloseToIsRefusedListingEachNameOnce() -> None:
-    with pytest.raises(pybers.SelectionError) as refused:
+def testNameNothingIsCloseToIsRejectedListingEachNameOnce() -> None:
+    with pytest.raises(pybers.SelectionError) as rejected:
         base.select("@paragraph-style::Zzzzzzzz")
-    assert str(refused.value).count("Table Title 1") == 1
+    assert str(rejected.value).count("Table Title 1") == 1
 
 
 def testPatternMatchingNothingSelectsNothing() -> None:
     assert base.select("@character-style::Zz*") == ()
 
 
-def testKindPybersLacksIsRefusedListingTheKinds() -> None:
+def testKindPybersLacksIsRejectedListingTheKinds() -> None:
     with pytest.raises(pybers.SelectorError, match="@para' is not an at-rule"):
         base.select("@para::Body")
 
 
-def testDocumentConditionOnAStyleIsRefused() -> None:
+def testDocumentConditionOnAStyleIsRejected() -> None:
     with pytest.raises(pybers.SelectorError, match="The choices are \\[listed\\]"):
         base.select("@paragraph-style[kind=number]")
 
 
-def testSheetIsRefusedASelectorForStyles() -> None:
+def testSheetIsRejectedASelectorForStyles() -> None:
     with pytest.raises(pybers.SelectionError, match="selects what a document holds"):
         base.sheet().select("@paragraph-style")
 
@@ -128,7 +128,7 @@ def testFontPatternAndExactNameSelectByPostScriptName() -> None:
                for each in base.select("@font::HelveticaNeue*"))
 
 
-def testFontNoStyleStatesIsRefusedStatingTheClosest() -> None:
+def testFontNoStyleStatesIsRejectedStatingTheClosest() -> None:
     with pytest.raises(pybers.SelectionError, match="HelveticaNeue-Bold"):
         base.select("@font::HelveticaNeue-Bld")
 

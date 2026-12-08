@@ -141,7 +141,7 @@ class BoardCoordinates:
 
 
 class GitHubHttpError(RuntimeError):
-    """A refusal from GitHub, carrying its status code as a number.
+    """A rejection from GitHub, carrying its status code as a number.
 
     A `RuntimeError` subclass on purpose: every existing `except RuntimeError`
     keeps catching it unchanged, so this adds a capability without moving any
@@ -179,7 +179,7 @@ def readBodyFile(path: Path) -> github_body.PostedBody | None:
     """Read a drafted body and format it for GitHub, or say why it cannot be posted.
 
     Read with `newline=""`, so a line ending the author chose reaches the formatter
-    untranslated. None after printing the refusal, which lists the lines whose
+    untranslated. None after printing the rejection, which lists the lines whose
     rendering would change.
     """
     if not isFormatterPresent():
@@ -256,7 +256,7 @@ def readTokenFromSecretsFile() -> str | None:
     if primary and secondary and primary != secondary:
         raise RuntimeError(
             f"{secretsPath} sets GITHUB_TOKEN and GH_TOKEN to different values. "
-            "Refusing to guess which account you meant, delete whichever is stale. "
+            "Declining to guess which account you meant, delete whichever is stale. "
             "Picking one silently is how work gets filed under the wrong identity."
         )
     return primary or secondary or None
@@ -272,7 +272,7 @@ def resolveToken() -> str:
 
     A variable that is **set but empty or whitespace** raises rather than falling
     through to the next source. Testing the raw value for truth before stripping it
-    sent `Authorization: Bearer ` to GitHub, whose refusal explains nothing; and
+    sent `Authorization: Bearer ` to GitHub, whose rejection explains nothing; and
     falling through would be worse still, because it would quietly authenticate as
     whatever `.dev.vars` holds while the user believed the environment was in
     charge. Someone who exported the variable meant to use it.
@@ -312,7 +312,7 @@ def requestJson(
     """Perform one authenticated JSON request and return the decoded body.
 
     Raises ``GitHubHttpError`` carrying GitHub's own message, because the API
-    explains its refusals far better than a status code does, and carrying the
+    explains its rejections far better than a status code does, and carrying the
     status *as a number* alongside it, because a caller that needs to branch on
     one must not go looking for it in the prose. A guard that recovered the status
     by searching the message for "404" told a user to push an already-pushed
@@ -768,7 +768,7 @@ def readComment(token: str, commentId: int) -> CommentSummary:
 
     **GitHub scopes a comment id to the repository, not to the issue it sits on**,
     so this takes no issue number. Accepting one would imply a check that is not
-    happening: a mismatched pair would be ignored rather than refused.
+    happening: a mismatched pair would be ignored rather than rejected.
     """
     url = (
         f"{restRoot}/repos/{repositoryOwner}/{repositoryName}"

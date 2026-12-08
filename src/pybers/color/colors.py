@@ -20,7 +20,7 @@ from enum import StrEnum
 from functools import cache
 from typing import ClassVar, override
 
-from pybers.errors import PybersError, composeChoiceRefusal, composeRefusal
+from pybers.errors import PybersError, composeChoiceRejection, composeRejection
 
 # The fewest significant digits that always read back to the same float32.
 float32Digits: int = 9
@@ -76,7 +76,7 @@ def findNearestFloat32(number: float) -> float:
     try:
         packed = struct.pack("<f", number)
     except OverflowError as exc:
-        raise ColorError(composeRefusal(
+        raise ColorError(composeRejection(
             str(number), "is too large for the float32 a color stores"
         )) from exc
     rounded: float = struct.unpack("<f", packed)[0]
@@ -102,15 +102,15 @@ def findHexChannels() -> frozendict[Decimal, int]:
 
 
 def readChannel(name: str, number: object) -> Decimal:
-    """Return one number as the Decimal specifying its float32, or refuse it."""
+    """Return one number as the Decimal specifying its float32, or reject it."""
     if isinstance(number, bool) or not isinstance(number, int | float | Decimal):
         raise ColorError(
-            composeRefusal(f"The {name} {number!r}", "is not a number")
+            composeRejection(f"The {name} {number!r}", "is not a number")
         )
     if (isinstance(number, Decimal) and not number.is_finite()) or not math.isfinite(
         number
     ):
-        raise ColorError(composeRefusal(f"The {name} {number}", "is not finite"))
+        raise ColorError(composeRejection(f"The {name} {number}", "is not finite"))
     return findShortestDecimal(findNearestFloat32(float(number)))
 
 
@@ -120,7 +120,7 @@ def parseNumbers(text: str, count: int, form: str) -> tuple[Decimal, ...]:
     plain = all(re.fullmatch(numberPattern, each) for each in words)
     if len(words) != count or not plain:
         noun = "number" if count == 1 else "numbers"
-        raise ColorError(composeRefusal(
+        raise ColorError(composeRejection(
             repr(text.strip()), f"is not the {count} plain {noun} {form} takes here"
         ))
     return tuple(Decimal(each) for each in words)
@@ -129,10 +129,10 @@ def parseNumbers(text: str, count: int, form: str) -> tuple[Decimal, ...]:
 def parseAlphaBody(
     body: str, count: int, form: str
 ) -> tuple[tuple[Decimal, ...], Decimal]:
-    """Return a function's components and alpha, refusing a body omitting the alpha."""
+    """Return a function's components and alpha, rejecting a body omitting the alpha."""
     before, slash, after = body.partition("/")
     if not slash:
-        raise ColorError(composeRefusal(
+        raise ColorError(composeRejection(
             repr(body.strip()), "leaves out the alpha every color states",
             f"Write it as {form}",
         ))
@@ -140,14 +140,14 @@ def parseAlphaBody(
 
 
 def parseHexColor(text: str) -> Color:
-    """Return the sRGB color `#rrggbbaa` specifies, refusing every shorter hex form."""
+    """Return the sRGB color `#rrggbbaa` specifies, rejecting every shorter hex form."""
     if hexPattern.fullmatch(text) is None or len(text) != 9:
         if hexPattern.fullmatch(text) is not None and len(text) in (4, 7):
-            raise ColorError(composeRefusal(
+            raise ColorError(composeRejection(
                 repr(text), "leaves out the alpha every color states",
                 "Write it as #rrggbbaa",
             ))
-        raise ColorError(composeRefusal(
+        raise ColorError(composeRejection(
             repr(text), "is not a color", "Write a hex color as #rrggbbaa"
         ))
     red, green, blue, alpha = (
@@ -157,7 +157,7 @@ def parseHexColor(text: str) -> Color:
 
 
 def parseFunctionColor(name: str, body: str, text: str) -> Color:
-    """Return the color a CSS function specifies, refusing a model Numbers lacks."""
+    """Return the color a CSS function specifies, rejecting a model Numbers lacks."""
     match name:
         case "color":
             return parseColorFunction(body, text)
@@ -168,21 +168,21 @@ def parseFunctionColor(name: str, body: str, text: str) -> Color:
             components, alpha = parseAlphaBody(body, 1, "device-gray(w / a)")
             return Color.gray(components[0], alpha)
         case "rgb" | "rgba":
-            raise ColorError(composeRefusal(
+            raise ColorError(composeRejection(
                 repr(text), f"uses {name}(), which is not supported",
                 "Write an sRGB color as #rrggbbaa or color(srgb r g b / a)",
             ))
         case _ if name in unstoredModels:
-            raise composeUnstoredRefusal(text, unstoredModels[name])
+            raise composeUnstoredRejection(text, unstoredModels[name])
         case _:
-            raise ColorError(composeRefusal(
+            raise ColorError(composeRejection(
                 repr(text), "is not a color", f"Write it as {carryingForms}"
             ))
 
 
-def composeUnstoredRefusal(text: str, space: str) -> ColorError:
-    """Return the refusal of a color in a model or space Numbers does not store."""
-    return ColorError(composeRefusal(
+def composeUnstoredRejection(text: str, space: str) -> ColorError:
+    """Return the rejection of a color in a model or space Numbers does not store."""
+    return ColorError(composeRejection(
         repr(text), f"is in {space}, which Numbers does not store and pybers does "
         "not convert", "Write it in RGB, as srgb or display-p3",
     ))
@@ -192,11 +192,11 @@ def parseColorFunction(body: str, text: str) -> Color:
     """Return the RGB color `color(space r g b / a)` specifies, its space Numbers'."""
     spaceName, _, rest = body.strip().partition(" ")
     if spaceName in unstoredModels:
-        raise composeUnstoredRefusal(text, unstoredModels[spaceName])
+        raise composeUnstoredRejection(text, unstoredModels[spaceName])
     if spaceName in unstoredSpaces:
-        raise composeUnstoredRefusal(text, spaceName)
+        raise composeUnstoredRejection(text, spaceName)
     if spaceName not in rgbSpaces:
-        raise composeChoiceRefusal(
+        raise composeChoiceRejection(
             ColorError, spaceName, "a color() space", tuple(rgbSpaces)
         )
     form = f"color({spaceName} r g b / a)"
@@ -229,28 +229,28 @@ class Color:
     ) -> None:
         if not isinstance(colorSpace, ColorSpace):
             raise ColorError(
-                composeRefusal(f"The space {colorSpace!r}", "is not a ColorSpace")
+                composeRejection(f"The space {colorSpace!r}", "is not a ColorSpace")
             )
         count = componentCounts[colorSpace]
         if len(components) != count:
-            raise ColorError(composeRefusal(
+            raise ColorError(composeRejection(
                 f"{len(components)} components", f"do not fit color space "
                 f"{colorSpace}, which takes {count}",
             ))
         alpha = readChannel("alpha", alpha)
         if not 0 <= alpha <= 1:
             raise ColorError(
-                composeRefusal(f"An alpha of {alpha}", "is outside 0 to 1")
+                composeRejection(f"An alpha of {alpha}", "is outside 0 to 1")
             )
         headroom = readChannel("headroom", headroom)
         if headroom <= 0:
             raise ColorError(
-                composeRefusal(f"A headroom of {headroom}", "is not above 0")
+                composeRejection(f"A headroom of {headroom}", "is not above 0")
             )
         held = tuple(readChannel("component", each) for each in components)
         if not all(0 <= each <= headroom for each in held):
             shown = ", ".join(map(str, held))
-            raise ColorError(composeRefusal(
+            raise ColorError(composeRejection(
                 f"The components {shown}", "fall outside 0 to the headroom of "
                 f"{headroom}",
             ))
@@ -285,7 +285,7 @@ class Color:
             return parseHexColor(form)
         found = functionPattern.fullmatch(form)
         if found is None:
-            raise ColorError(composeRefusal(
+            raise ColorError(composeRejection(
                 repr(text), "is not a color",
                 f"Write it as {carryingForms}, or write black or white",
             ))
@@ -294,7 +294,7 @@ class Color:
     @override
     def __str__(self) -> str:
         if self.headroom != 1:
-            raise ColorError(composeRefusal(
+            raise ColorError(composeRejection(
                 f"A color with a headroom of {self.headroom}", "has no text form, "
                 "since CSS has no syntax for headroom", "Write it in its JSON form, "
                 "which carries headroom",

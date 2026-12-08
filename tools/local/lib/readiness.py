@@ -118,7 +118,7 @@ def encodeResults(results: list[CheckResult]) -> list[dict[str, str]]:
 
 
 def readStoredResults(stored: dict[str, Any]) -> list[CheckResult]:
-    """Return the results a stored file carries, refusing any that is not one.
+    """Return the results a stored file carries, rejecting any that is not one.
 
     The file comes from the pull request's own job, so every field is checked as
     text and every status against the four this code knows.

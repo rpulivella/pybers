@@ -8,7 +8,7 @@ Every deterministic check now runs on GitHub and reports one verdict as a single
 - [x] No change to the on-disk archive round-trip contract
 
 ## Known issues
-- The reporting half has never run on GitHub: a workflow_run workflow only fires from the copy on the default branch, and the dispatch endpoint refuses one that is not there either
+- The reporting half has never run on GitHub: a workflow_run workflow only fires from the copy on the default branch, and the dispatch endpoint rejects one that is not there either
 - `README.md` and `CONTRIBUTING.md` are not updated yet, which AC 13 and AC 14 require before review
 
 ## Preconditions / setup for testing

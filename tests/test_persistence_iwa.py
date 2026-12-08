@@ -192,27 +192,27 @@ def testUnmodeledArchiveInfoFieldsSurviveARewrite() -> None:
     )
 
 
-# ── Refusals ─────────────────────────────────────────────────────────────────
+# ── Rejections ─────────────────────────────────────────────────────────────────
 
-def testReplacingAMessageOfAnUnknownArchiveIsRefused() -> None:
+def testReplacingAMessageOfAnUnknownArchiveIsRejected() -> None:
     member = readFirstMember()
     with pytest.raises(IWAError, match="no archive with identifier"):
         member.messageSet(999_999_999, 0, b"")
 
 
-def testReplacingAMessageIndexOutOfRangeIsRefused() -> None:
+def testReplacingAMessageIndexOutOfRangeIsRejected() -> None:
     member = readFirstMember()
     with pytest.raises(IWAError, match="out of range"):
         member.messageSet(member.archives[0].identifier, 7, b"")
 
 
-def testAMemberWithNeitherBytesNorEditsIsRefused() -> None:
+def testAMemberWithNeitherBytesNorEditsIsRejected() -> None:
     """Building a member from scratch is not supported, and says so."""
     with pytest.raises(IWAError, match="nothing to write"):
         writeIWAFile(IWAFile(name="Index/Invented.iwa"))
 
 
-def testAnArchiveWithNoStoredInfoIsRefused() -> None:
+def testAnArchiveWithNoStoredInfoIsRejected() -> None:
     """An archive that was never read cannot be written, because its info is gone."""
     invented = Archive(
         identifier=1,

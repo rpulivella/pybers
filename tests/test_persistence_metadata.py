@@ -177,14 +177,14 @@ def testAWeakReferenceIsRecordedWeakAndNamesTheObject() -> None:
     assert matching[0].is_weak
 
 
-def testAReferenceToAnObjectNoComponentHoldsIsRefused() -> None:
+def testAReferenceToAnObjectNoComponentHoldsIsRejected() -> None:
     found = readRegistry()
 
     with pytest.raises(MetadataError, match="belongs to no component"):
         found.weakReferenceAdd(documentComponent, 999_999_999)
 
 
-def testAnArchiveIdentifierAlreadyHeldIsRefused() -> None:
+def testAnArchiveIdentifierAlreadyHeldIsRejected() -> None:
     found = readRegistry()
     held = found.componentMemberFind(documentComponent).archives[0].identifier
 
@@ -194,13 +194,13 @@ def testAnArchiveIdentifierAlreadyHeldIsRefused() -> None:
         )
 
 
-def testAMemberNameAlreadyTakenIsRefused() -> None:
+def testAMemberNameAlreadyTakenIsRejected() -> None:
     package = readPackage(findDocumentPath("00-baseline"))
 
     with pytest.raises(ContainerError, match="already holds"):
         package.iwaFileAdd(findMemberName("Document"))
 
 
-def testAnArchiveGivenTheWrongNumberOfBodiesIsRefused() -> None:
+def testAnArchiveGivenTheWrongNumberOfBodiesIsRejected() -> None:
     with pytest.raises(IWAError, match="declares 1 messages"):
         createArchive(buildTileInfo(1, []), [b"", b""])

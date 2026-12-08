@@ -28,7 +28,7 @@ from .._persistence.index import (
 )
 from .._persistence.metadata import PackageRegistry, buildArchive
 from .._persistence.types import bncDataListVersion, findArchiveTypeId
-from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
+from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ..geometry import Position
 from ._lines import setUids
 from ._reset import (
@@ -301,9 +301,9 @@ def createTable(
 def findPendingTables(
     index: ArchiveIndex, document: Document
 ) -> list[tuple[Sheet, tn.SheetArchive, list[Table]]]:
-    """Return each sheet holding tables the model gained, refusing any other change.
+    """Return each sheet holding tables the model gained, rejecting any other change.
 
-    A table removed or moved is refused, since neither is supported.
+    A table removed or moved is rejected, since neither is supported.
     """
     pending: list[tuple[Sheet, tn.SheetArchive, list[Table]]] = []
     for sheet in document.sheets:
@@ -324,20 +324,20 @@ def findPendingTables(
             if table._identifier is not None
         ]
         if kept != stored:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"The tables of {sheet.name}", "are not the document's tables in "
                 "its order, and removing or reordering a table is not supported",
                 notDone=nothingWritten,
             ))
         created = sheet.tables[len(kept):]
         if any(table._identifier is not None for table in created):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"A new table on {sheet.name}", "sits before a table already in the "
                 "document", "Add it after the existing tables", nothingWritten,
             ))
         for table in created:
             if table.extent is None:
-                raise WriteError(composeRefusal(
+                raise WriteError(composeRejection(
                     str(table.reference), f"declares {table.rowCount} rows by "
                     f"{table.colCount} columns, and a table holds at least one of each",
                     notDone=nothingWritten,

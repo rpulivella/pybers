@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-The decimal128 type: its limits, its 16-byte form, and what it refuses.
+The decimal128 type: its limits, its 16-byte form, and what it rejects.
 
 Two things are asserted that a round trip through our own codec cannot establish,
 because a codec can agree with itself while both halves are wrong. Every one of the
@@ -103,7 +103,7 @@ def testTheLargeCoefficientLayoutReadsAsZero() -> None:
     assert Decimal128.fromBytes(raw).value == Decimal(0)
 
 
-def testAShortBufferIsRefused() -> None:
+def testAShortBufferIsRejected() -> None:
     with pytest.raises(Decimal128Error, match="16 bytes"):
         Decimal128.fromBytes(b"\x00" * 8)
 
@@ -146,7 +146,7 @@ def testAllThirtyFourDigitsSurviveADecode() -> None:
         "-9999999999999999999999999999999999",
         "3.141592653589793238462643383279502",
         # The exact ends of the stored-exponent range. One step past either is
-        # refused below, and used to encode silently to a different number.
+        # rejected below, and used to encode silently to a different number.
         "1E+6111", "1E-6176",
     ],
 )
@@ -179,7 +179,7 @@ def testEveryDocumentValueReEncodesToWhatNumbersWrote() -> None:
     assert examined > 5000, f"only {examined} values examined; the documents shrank"
 
 
-# ── Refusals, which fire at construction rather than at encode time ──────────
+# ── Rejections, which fire at construction rather than at encode time ──────────
 
 @pytest.mark.parametrize(
     "text, reason",
@@ -195,13 +195,13 @@ def testEveryDocumentValueReEncodesToWhatNumbersWrote() -> None:
         ("1E-6177", "exponent"),
     ],
 )
-def testWhatCannotBeRepresentedIsRefused(text: str, reason: str) -> None:
-    """Refused rather than rounded or clamped, so a lost digit is never silent."""
+def testWhatCannotBeRepresentedIsRejected(text: str, reason: str) -> None:
+    """Rejected rather than rounded or clamped, so a lost digit is never silent."""
     with pytest.raises(Decimal128Error, match=reason):
         Decimal128(Decimal(text))
 
 
-def testTheRefusalHappensWhenTheValueIsMadeNotWhenItIsWritten() -> None:
+def testTheRejectionHappensWhenTheValueIsMadeNotWhenItIsWritten() -> None:
     """The reason this is a type. A save cannot fail on a number set hours earlier."""
     with pytest.raises(Decimal128Error):
         Decimal128(Decimal("1" * 40))

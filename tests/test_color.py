@@ -93,7 +93,7 @@ def testEveryNumberSpecifyingOneFloat32HoldsOneDecimal(number: float) -> None:
     ("srgb", orange),
     (None, orange),
 ])
-def testAMalformedColorIsRefused(
+def testAMalformedColorIsRejected(
     space: ColorSpace, components: tuple[float, ...]
 ) -> None:
     with pytest.raises(ColorError):
@@ -104,13 +104,13 @@ def testAMalformedColorIsRefused(
     float("nan"), float("inf"), 1e40, True, "1", Decimal("NaN"), Decimal("sNaN"),
     Decimal("Infinity"), Decimal("1e400"),
 ])
-def testAComponentThatIsNoFiniteFloat32IsRefused(number: float) -> None:
+def testAComponentThatIsNoFiniteFloat32IsRejected(number: float) -> None:
     with pytest.raises(ColorError):
         Color(ColorSpace.DEVICE_GRAY, (number,), 1)
 
 
 @pytest.mark.parametrize("component", [-0.1, 1.5, 255])
-def testAComponentOutsideZeroToItsHeadroomIsRefused(component: float) -> None:
+def testAComponentOutsideZeroToItsHeadroomIsRejected(component: float) -> None:
     with pytest.raises(ColorError, match="headroom of 1"):
         Color(ColorSpace.SRGB, (component, 0, 0), 1)
 
@@ -122,13 +122,13 @@ def testAComponentMayReachAHeadroomAboveOne() -> None:
 
 
 @pytest.mark.parametrize("alpha", [-0.1, 1.5, float("nan")])
-def testAnAlphaOutsideZeroToOneIsRefused(alpha: float) -> None:
+def testAnAlphaOutsideZeroToOneIsRejected(alpha: float) -> None:
     with pytest.raises(ColorError, match="alpha"):
         Color(ColorSpace.DEVICE_GRAY, (1,), alpha)
 
 
 @pytest.mark.parametrize("headroom", [0, -1])
-def testAHeadroomAtOrBelowZeroIsRefused(headroom: float) -> None:
+def testAHeadroomAtOrBelowZeroIsRejected(headroom: float) -> None:
     with pytest.raises(ColorError, match="headroom"):
         Color(ColorSpace.DEVICE_GRAY, (1,), 1, headroom)
 
@@ -200,7 +200,7 @@ def testAGrayOnTheGridPrintsAsHex() -> None:
 
 
 @pytest.mark.parametrize("level", [-0.1, 1.5])
-def testAGrayLevelOutsideItsRangeIsRefused(level: float) -> None:
+def testAGrayLevelOutsideItsRangeIsRejected(level: float) -> None:
     with pytest.raises(ColorError):
         Color.gray(level, 1)
 
@@ -248,7 +248,7 @@ def testAComponentReadsBackToTheSameFloat32WhateverItsDigits() -> None:
     ("device-cmyk(0 0 0 1)", "device-cmyk(c m y k / a)"),
     ("device-gray(0.5)", "device-gray(w / a)"),
 ])
-def testTextLeavingOutAlphaIsRefusedNamingTheFormCarryingIt(
+def testTextLeavingOutAlphaIsRejectedNamingTheFormCarryingIt(
     text: str, named: str
 ) -> None:
     with pytest.raises(ColorError, match="alpha") as caught:
@@ -265,7 +265,7 @@ def testTextLeavingOutAlphaIsRefusedNamingTheFormCarryingIt(
     "rgb(255 128 0 / 1)", "rgba(255, 128, 0, 1)", "device-gray(/ 1)",
     "device-cmyk(0 0 1 / 1)", "color(srgb 1e40 0 0 / 1)", "device-gray(0 / 2)",
 ])
-def testTextThatIsNoColorIsRefused(text: str) -> None:
+def testTextThatIsNoColorIsRejected(text: str) -> None:
     with pytest.raises(ColorError):
         Color.parse(text)
 
@@ -277,7 +277,7 @@ def testTextIgnoresCaseAndSurroundingSpace() -> None:
     )
 
 
-def testAColorWithHeadroomIsRefusedATextFormNamingIt() -> None:
+def testAColorWithHeadroomIsRejectedATextFormNamingIt() -> None:
     color = Color(ColorSpace.SRGB, orange, 1, 2.5)
 
     with pytest.raises(ColorError, match="headroom of 2.5"):
@@ -354,7 +354,7 @@ def testTheJsonFormCarriesFieldsRatherThanText() -> None:
     }
 
 
-def testAJsonFormHoldingAnImpossibleColorIsRefused() -> None:
+def testAJsonFormHoldingAnImpossibleColorIsRejected() -> None:
     form = json.loads(pybers.formatJsonForm(Color.parse("#ff8000ff")))
     form["color"]["colorSpace"] = "device-cmyk"
 
@@ -376,8 +376,8 @@ def testAScriptAuthorBuildsAColorAndPrintsIt() -> None:
 def testACommandReadsAColorFromItsText() -> None:
     try:
         color = pybers.Color.parse("color(srgb 1 0.5 0)")
-    except pybers.ColorError as refused:
-        message = str(refused)
+    except pybers.ColorError as rejected:
+        message = str(rejected)
     else:
         raise AssertionError(f"{color} was accepted without its alpha")
 
@@ -385,7 +385,7 @@ def testACommandReadsAColorFromItsText() -> None:
     assert str(pybers.Color.parse("#ff8000ff")) == "#ff8000ff"
 
 
-# ── AC 9: a model Numbers stores none of is refused ─────────────────────────
+# ── AC 9: a model Numbers stores none of is rejected ─────────────────────────
 
 
 @pytest.mark.parametrize(("text", "model"), [
@@ -398,22 +398,22 @@ def testACommandReadsAColorFromItsText() -> None:
     ("color(xyz 0.1 0.2 0.3 / 1)", "XYZ"),
     ("color(xyz-d50 0.1 0.2 0.3 / 1)", "XYZ"),
 ])
-def testAModelNumbersStoresNoneOfIsRefusedNamingWhatItStores(
+def testAModelNumbersStoresNoneOfIsRejectedNamingWhatItStores(
     text: str, model: str
 ) -> None:
-    refusal = f"is in {model}, which Numbers does not store"
-    with pytest.raises(ColorError, match=refusal) as caught:
+    rejection = f"is in {model}, which Numbers does not store"
+    with pytest.raises(ColorError, match=rejection) as caught:
         Color.parse(text)
     assert "RGB" in str(caught.value)
 
 
-def testColorFunctionRefusesASpaceOnlyTheDeviceFormsSpecify() -> None:
+def testColorFunctionRejectsASpaceOnlyTheDeviceFormsSpecify() -> None:
     with pytest.raises(ColorError, match="srgb and display-p3"):
         Color.parse("color(device-gray 0.5 / 1)")
 
 
 @pytest.mark.parametrize("space", ["rec2020", "a98-rgb", "prophoto-rgb", "srgb-linear"])
-def testAnRgbSpaceNumbersStoresNoneOfIsRefused(space: str) -> None:
+def testAnRgbSpaceNumbersStoresNoneOfIsRejected(space: str) -> None:
     with pytest.raises(ColorError, match="display-p3"):
         Color.parse(f"color({space} 1 0 0 / 1)")
 

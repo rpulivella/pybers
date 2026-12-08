@@ -165,7 +165,7 @@ def testUnknownIndexReportsNoNameRatherThanRaising() -> None:
     assert findFunctionName(64000) is None
 
 
-def testUnknownNameRefusesRatherThanInventingAnIndex() -> None:
+def testUnknownNameRejectsRatherThanInventingAnIndex() -> None:
     """Authoring by a name the map lacks raises, since a guess would call
     something else."""
     with pytest.raises(UnknownFunctionError):
@@ -289,8 +289,8 @@ def testAPairedRepeatingGroupIsStillUnbounded() -> None:
     assert not sumifs.accepts(2)
 
 
-def testAuthoringByNameRefusesACountTheFunctionRejects() -> None:
-    """The ergonomic path refuses what Numbers would store as an error cell."""
+def testAuthoringByNameRejectsACountTheFunctionRejects() -> None:
+    """The ergonomic path rejects what Numbers would store as an error cell."""
     with pytest.raises(ArgumentCountError):
         FormulaFunctionCall.fromName("ROUND", 1)
     with pytest.raises(ArgumentCountError):
@@ -301,7 +301,7 @@ def testAuthoringByIndexStillWritesWhateverIsAsked() -> None:
     """The explicit path stays open, so an error cell can be written on purpose.
 
     `=ROUND(2.5)` is exactly what 18-formula-literals holds, stored by Numbers
-    as an error, so refusing to express it would make that document unwritable.
+    as an error, so declining to express it would make that document unwritable.
     """
     call = FormulaFunctionCall(index=126, argumentCount=1)
     assert call.name == "ROUND"
@@ -369,11 +369,11 @@ def testFunctionsTheAuthoringMethodsNeverReachedAreNamed() -> None:
         assert findFunction(function.index) == function
 
 
-# ── AC 11: a name Numbers declares but refuses ───────────────────────────────
+# ── AC 11: a name Numbers declares but rejects ───────────────────────────────
 
 
 def testAReservedFunctionIsNamedRatherThanDropped() -> None:
-    """Indices 281 to 284 are declared, spec-less, and refused by Numbers itself.
+    """Indices 281 to 284 are declared, spec-less, and rejected by Numbers itself.
 
     46-formula-rare-functions holds all four typed out, and Numbers answers
     "isn't a valid function name" for each, so carrying them lets a document
@@ -388,7 +388,7 @@ def testAReservedFunctionIsNamedRatherThanDropped() -> None:
 
 
 def testAReservedFunctionAcceptsNoArgumentCountAtAll() -> None:
-    """Reading one names it; authoring one is refused whatever is passed."""
+    """Reading one names it; authoring one is rejected whatever is passed."""
     altitude = findFunctionNamed("ALTITUDE")
     assert not any(altitude.accepts(count) for count in range(0, 6))
     with pytest.raises(ArgumentCountError):
@@ -410,7 +410,7 @@ def testAnInternalFunctionIsNamedSoASpilledDocumentIsLegible() -> None:
     assert findFunctionName(337) == "SPILL"
 
 
-def testAnInternalFunctionIsRefusedByNameAndAllowedByIndex() -> None:
+def testAnInternalFunctionIsRejectedByNameAndAllowedByIndex() -> None:
     """The ergonomic path declines; the explicit one stays open."""
     with pytest.raises(ArgumentCountError):
         FormulaFunctionCall.fromName("SPILL", 1)
@@ -447,7 +447,7 @@ def testLetAndLambdaCarryArgumentCountsAndNoIndex() -> None:
     )
 
 
-def testAFunctionWithNoIndexRefusesToProduceOne() -> None:
+def testAFunctionWithNoIndexRejectsToProduceOne() -> None:
     """There is no index to write, and inventing one would call something else."""
     with pytest.raises(UnknownFunctionError):
         findFunctionIndex("LET")

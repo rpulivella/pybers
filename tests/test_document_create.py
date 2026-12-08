@@ -390,7 +390,7 @@ def testACreatedDocumentSavesOnlyToAPathItIsGiven() -> None:
         document.save()
 
 
-def testCreateRefusesARegionPybersDoesNotOffer() -> None:
+def testCreateRejectsARegionPybersDoesNotOffer() -> None:
     with pytest.raises(pybers.LocaleError, match="is not a region pybers offers"):
         pybers.create("xx_YY")
 

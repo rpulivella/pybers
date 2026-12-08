@@ -32,7 +32,7 @@ from .._persistence.index import ArchiveIndex
 from .._persistence.metadata import PackageRegistry, createSiblingArchive
 from .._persistence.rows import StoredTiles, TileRow
 from ..addressing.reference import CellAddress, originOffset
-from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
+from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ._conditions import (
     ConditionalPlan,
     buildInheritedRecord,
@@ -117,7 +117,7 @@ def updateRow(
     slots = len(offsets) // offsetWidth
     beyond = [column for column in replacements if column >= slots]
     if beyond and offsetUnit != offsetUnitWord:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"Column {max(beyond) + originOffset}", f"is past the {slots} offset "
             "slots a narrow row carries, and widening a narrow row is not supported",
             notDone=nothingWritten,
@@ -144,7 +144,7 @@ def updateRow(
             continue
         # A row counting offsets in words can only name a position the unit
         # divides, so a record of any other length would silently move every
-        # record after it. Refuse rather than write a row that reads back wrong.
+        # record after it. Reject rather than write a row that reads back wrong.
         if len(rebuiltBuffer) % offsetUnit:
             raise WriteError(composeFault(
                 f"Column {column}", f"would start at byte {len(rebuiltBuffer)} of "
@@ -401,7 +401,7 @@ def updateRowColumns(
     """Rebuild one row with each record in its new column and removed ones dropped.
 
     A row carrying one offset slot per column grows or shrinks with the table; the
-    narrow shape keeps its fixed 255 slots, so a record past them is refused.
+    narrow shape keeps its fixed 255 slots, so a record past them is rejected.
     """
     slots = len(offsets) // offsetWidth
     if slots == len(columns.lines) and slots != narrowRowSlots:

@@ -5,7 +5,7 @@ The JSON Schema of the JSON form, generated from the types the form is built fro
 
 Built from the same field list and leaf rules the tree walker uses, so the schema
 cannot describe a key the writer does not write. Every dataclass and enum is one
-entry under `$defs` by its own name, every object refuses a key it does not
+entry under `$defs` by its own name, every object rejects a key it does not
 describe, and a field a reader may leave out, one with a default or one marked
 read-only, is the only kind not required. A field whose type another key decides
 states each choice as an `if` and a `then`. `schema.json` beside this module is this
@@ -112,7 +112,7 @@ def buildConcreteSchema(declared: type, definitions: dict[str, Any]) -> dict[str
 
 
 def buildDataclassSchema(form: type, definitions: dict[str, Any]) -> dict[str, Any]:
-    """Return an object's schema: its keys in order, refusing any it does not write."""
+    """Return an object's schema: its keys in order, rejecting any it does not write."""
     properties: dict[str, Any] = {}
     required: list[str] = []
     discriminator = findFamilyDiscriminator(form)

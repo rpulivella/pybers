@@ -118,7 +118,7 @@ type Field = str | tuple[str, ...] | tuple[tuple[str, str], ...]
 
 
 class IcuError(RuntimeError):
-    """ICU could not be read, or refused a call, on this machine."""
+    """ICU could not be read, or rejected a call, on this machine."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,7 +162,7 @@ class Icu:
         length: int = call(*arguments, ctypes.addressof(buffer), bufferLength,
                            ctypes.byref(failure))
         if failure.value > 0:
-            raise IcuError(f"ICU refused {call.__name__} with status {failure.value}.")
+            raise IcuError(f"ICU rejected {call.__name__} with status {failure.value}.")
         return ctypes.string_at(buffer, 2 * length).decode("utf-16-le")
 
     def versionsRead(self) -> IcuVersions:

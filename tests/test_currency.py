@@ -42,13 +42,13 @@ def testTheThirtySevenCurrenciesNumbersOffersAreListedOnce() -> None:
     assert findCurrency("EUR").name == "Euro"
 
 
-def testACurrencyNumbersDoesNotOfferIsRefusedCarryingThoseItDoes() -> None:
+def testACurrencyNumbersDoesNotOfferIsRejectedCarryingThoseItDoes() -> None:
     with pytest.raises(CurrencyError, match="not a currency Numbers offers") as raised:
         findCurrency("XYZ")
     assert raised.value.choices[:2] == ("AED", "ARS")
 
 
-def testACurrencyCloseToOneOfferedIsRefusedNamingIt() -> None:
+def testACurrencyCloseToOneOfferedIsRejectedNamingIt() -> None:
     with pytest.raises(CurrencyError, match="The closest is USD"):
         findCurrency("USX")
 
@@ -93,7 +93,7 @@ def testAnAmountMultipliesAndDividesByANumber() -> None:
 
 
 @pytest.mark.parametrize("operation", ["add", "subtract", "compare"])
-def testMixingTwoCurrenciesIsRefusedNamingBoth(operation: str) -> None:
+def testMixingTwoCurrenciesIsRejectedNamingBoth(operation: str) -> None:
     euros = CurrencyAmount(Decimal(5), "EUR")
     dollars = CurrencyAmount(Decimal(5), "USD")
     act: Callable[[], object] = {
@@ -104,7 +104,7 @@ def testMixingTwoCurrenciesIsRefusedNamingBoth(operation: str) -> None:
         act()
 
 
-def testAFloatAmountIsRefused() -> None:
+def testAFloatAmountIsRejected() -> None:
     with pytest.raises(CurrencyError, match="float"):
         CurrencyAmount(1.5, "EUR")  # type: ignore[arg-type]
 
@@ -169,7 +169,7 @@ def testANumberWrittenIntoACurrencyCellKeepsItsCurrency(tmp_path: Path) -> None:
     assert cell.value == CurrencyAmount(Decimal("12.5"), "USD")
 
 
-def testACurrencyNumbersDoesNotOfferIsRefusedOnWrite(tmp_path: Path) -> None:
+def testACurrencyNumbersDoesNotOfferIsRejectedOnWrite(tmp_path: Path) -> None:
     _, table = openFirstTable(copyDocument("12-number-currency", tmp_path))
     with pytest.raises(pybers.WriteError, match="not a currency Numbers offers"):
         table.cell("A1").value = CurrencyAmount(Decimal(1), "XYZ")

@@ -36,7 +36,7 @@ from .._persistence.metadata import (
     findMemberName,
 )
 from .._persistence.types import findArchiveTypeId
-from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
+from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ._locale import setRootLocale
 from ._theme import buildTheme, readCreatedStyles
 from .locale import findLocaleSymbols
@@ -51,7 +51,7 @@ firstSheetName: str = "Sheet 1"
 stylesheetLocator: str = "DocumentStylesheet"
 documentLocator: str = "Document"
 identifierMember: str = "Metadata/DocumentIdentifier"
-# Numbers refuses a package missing it, measured 2026-11-02.
+# Numbers rejects a package missing it, measured 2026-11-02.
 packageReadVersion: tuple[int, ...] = (2, 0, 0)
 
 # The reset's page setup, see docs/decisions.md.
@@ -74,19 +74,19 @@ class SheetStyles:
 def findSheetStyles(index: ArchiveIndex, root: tn.DocumentArchive) -> SheetStyles:
     """Return the styles the first sheet already uses, which a created sheet shares."""
     if not root.sheets:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             "This document", "holds no sheet for a new sheet to share styles with",
             notDone=nothingWritten,
         ))
     first = index.resolve(root.sheets[0], tn.SheetArchive)
     if not first.headers:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The sheet {first.name!r}", "holds no header text for a new sheet to "
             "share text styles with", notDone=nothingWritten,
         ))
     header = index.resolve(first.headers[0], tswp.StorageArchive)
     if not header.table_para_style.entries or not header.table_list_style.entries:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The sheet {first.name!r}", "holds no paragraph or list style for a new "
             "sheet to share", notDone=nothingWritten,
         ))
@@ -182,7 +182,7 @@ def createSidebarNode(registry: PackageRegistry, sheetIdentifier: int) -> int:
 def createSheets(document: Document, registry: PackageRegistry) -> None:
     """Create every sheet the model gained, and list each where the model has it.
 
-    A sheet removed or moved is refused before anything is written, since neither
+    A sheet removed or moved is rejected before anything is written, since neither
     is supported. The tables a created sheet holds are created afterward.
     """
     index = registry.index
@@ -193,7 +193,7 @@ def createSheets(document: Document, registry: PackageRegistry) -> None:
         if sheet._identifier is not None
     ]
     if kept != stored:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             "This document's sheets", "differ from those it was read with, or from "
             "their order, and removing or reordering a sheet is not supported",
             notDone=nothingWritten,
@@ -209,7 +209,7 @@ def createSheets(document: Document, registry: PackageRegistry) -> None:
         for node in nodes
     }
     if sorted(nodeFor) != sorted(stored):
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             "This document's sidebar", "lists more or fewer than its sheets, so a new "
             "sheet cannot be placed in it without disturbing what else it lists",
             notDone=nothingWritten,
@@ -351,12 +351,12 @@ def buildModelPackage(document: Document) -> NumbersPackage:
     """
     locale = document.localeIdentifier
     if locale is None:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             "This document", "specifies no language and region, so it cannot be "
             "created", "Set one, such as en_US", nothingWritten,
         ))
     if not document.sheets:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             "This document", "holds no sheet, and a document holds at least one",
             "Add one first", nothingWritten,
         ))
