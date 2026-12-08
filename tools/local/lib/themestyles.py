@@ -45,7 +45,7 @@ roleTypes: dict[str, int] = {
     "series": 5028, "referenceLine": 5030,
 }
 
-# The styles Numbers looks up by key, and composes on opening a document missing one.
+# The styles Numbers looks up by key, and builds on opening a document missing one.
 stickyCommentSizes: tuple[int, ...] = (12, 13, 14, 15, 16, 18, 22, 24, 28)
 keyedStyleNames: tuple[str, ...] = (
     "text-0-liststyle-None",
@@ -58,7 +58,7 @@ keyedStyleNames: tuple[str, ...] = (
     "captions-0-shapestyle-Object Title",
     "captions-0-shapestyle-Object Caption",
 )
-# The drawable presets Numbers composes on opening a theme offering none.
+# The drawable presets Numbers builds on opening a theme offering none.
 drawablePresetNames: tuple[str, ...] = ("gradient_fill_presets", "shadow_presets")
 
 Path_ = tuple[str, ...]

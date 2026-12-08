@@ -202,11 +202,11 @@ def buildVariationProperties(
                 setattr(properties, visibleName, line.visible)
         if line.stroke is MIXED:
             continue
-        composed = buildStroke(line.stroke)
+        built = buildStroke(line.stroke)
         for name in strokeNames:
             named.ClearField(name)
             if readStroke(getattr(root, name)) != line.stroke:
-                getattr(properties, name).CopyFrom(composed)
+                getattr(properties, name).CopyFrom(built)
     band = wanted.bandedRows
     properties.ClearField("banded_rows")
     if band.visible != root.banded_rows:
@@ -229,9 +229,9 @@ def applyTableStyle(
             setattr(properties, visibleName, line.visible)
         if line.stroke is MIXED:
             continue
-        composed = buildStroke(line.stroke)
+        built = buildStroke(line.stroke)
         for name in strokeNames:
-            getattr(properties, name).CopyFrom(composed)
+            getattr(properties, name).CopyFrom(built)
     properties.banded_rows = tableStyle.bandedRows.visible
     if isinstance(tableStyle.bandedRows.fill, Color):
         properties.banded_fill.color.CopyFrom(buildColor(tableStyle.bandedRows.fill))

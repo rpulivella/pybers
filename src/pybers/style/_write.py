@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A cell's style composed as a variation, registered in its stylesheet, and pooled.
+A cell's style built as a variation, registered in its stylesheet, and pooled.
 
 A variation keeps every property pybers does not model, a border stroke among them,
 so replacing a cell's box leaves the rest of its style as it was. Cells whose
@@ -133,7 +133,7 @@ def buildStroke(stroke: Stroke) -> tsd.StrokeArchive:
     """Return the archive a solid, dashed or empty stroke is stored as.
 
     Numbers states all six dash slots on every pattern, zero beyond `count`, and a
-    brush, frame or patterned stroke is carried as read rather than composed.
+    brush, frame or patterned stroke is carried as read rather than built.
     """
     pattern = tsd.StrokePatternArchive(phase=0, count=0)
     match stroke.pattern:
@@ -237,7 +237,7 @@ def buildCellProperties(
 def applyStyleHeader(
     header: tss.StyleArchive, stylesheetId: int, parent: int | None
 ) -> None:
-    """Place a composed style in its stylesheet and, as a variation, under `parent`.
+    """Place a built style in its stylesheet and, as a variation, under `parent`.
 
     The one place a variation is marked, since Numbers reads `is_variation` and the
     parent together.
@@ -254,7 +254,7 @@ def buildCellStyleArchive(
 ) -> tst.CellStyleArchive:
     """Return a cell style holding these properties, a variation of `parent` if given.
 
-    The one place a cell style is composed. Its `override_count` is how many
+    The one place a cell style is built. Its `override_count` is how many
     properties it states, since Numbers ignores the properties of a style whose count
     says it states none, as findings-06 measured.
     """
@@ -321,7 +321,7 @@ def buildParagraphVariation(
     """Return the style a paragraph key specifies, creating its variation if it has one.
 
     A variation states only its overrides and counts them, as `32-named-styles` holds
-    one, and is never an edit of a variation other cells name. It is composed as the
+    one, and is never an edit of a variation other cells name. It is built as the
     model holds it, so one Numbers wrote is written back with the flags it stated.
     """
     if key.variation is None:
@@ -801,7 +801,7 @@ def writeNamedStyles(
     """Write the model's named styles to the stylesheet, and return them as read back.
 
     A model style with no archive first adopts an unclaimed archive of the same kind
-    and name, which is how a created document's styles meet the package composed for
+    and name, which is how a created document's styles meet the package built for
     it. Any other new style is created, keyed and added to its menu, a changed one
     is rewritten, and a removed one is deleted.
     """

@@ -50,9 +50,9 @@ def buildConsole(stderr: bool) -> Console:
     Piped output is never wrapped, so a pasted report or JSON document keeps each
     line intact.
     """
-    composed = Console(theme=theme, highlight=False, stderr=stderr)
-    composed.soft_wrap = not composed.is_terminal
-    return composed
+    output = Console(theme=theme, highlight=False, stderr=stderr)
+    output.soft_wrap = not output.is_terminal
+    return output
 
 
 console: Console = buildConsole(stderr=False)

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A stroke read from every document pybers holds, composed back, and refused when invalid.
+A stroke read from every document pybers holds, built back, and refused when invalid.
 
 Measured against `100b-lines` for the cell border presets and `38-text-outline-shadow`
 for the brush strokes, which the text-outline menu offers and the cell menu does not.
@@ -91,12 +91,12 @@ def readBorderStrokes(stem: str, table: str) -> tuple[Stroke, ...]:
     raise AssertionError(f"{stem} holds no table named {table}")
 
 
-def testEverySolidDashedOrEmptyStrokeComposesBackToItsBytes() -> None:
+def testEverySolidDashedOrEmptyStrokeIsBuiltBackToItsBytes() -> None:
     documents = [
         path for directory in documentDirectories
         for path in sorted(directory.glob("*.numbers"))
     ]
-    composed = 0
+    built = 0
     for path in documents:
         for stored in readDocumentStrokes(path):
             stroke = readStroke(stored)
@@ -105,8 +105,8 @@ def testEverySolidDashedOrEmptyStrokeComposesBackToItsBytes() -> None:
             assert buildStroke(stroke).SerializeToString(
                 deterministic=True
             ) == stored.SerializeToString(deterministic=True), path.name
-            composed += 1
-    assert composed > 1000
+            built += 1
+    assert built > 1000
 
 
 def testABorderChosenByStyleAloneTakesTheGridlineStroke() -> None:
@@ -152,7 +152,7 @@ def testABrushReadsByItsNameBeforeItsSolidPattern() -> None:
     }
 
 
-def testABrushIsCarriedAndNeverComposed() -> None:
+def testABrushIsCarriedAndNeverBuilt() -> None:
     stroke = Stroke(width=Decimal(8), color=Color.black,
                     pattern=StrokeBrush(name="Pen", seed=7), cap=StrokeCap.ROUND)
     with pytest.raises(WriteError, match="brush stroke is read and carried"):

@@ -143,9 +143,9 @@ if TYPE_CHECKING:
     from pybers.style._dependents import ReferenceMap
 
 # Given a cell's own style, the style a write assigns it.
-type CellStyleCompose = Callable[[CellStyle | None], CellStyle | None]
+type CellStyleBuilder = Callable[[CellStyle | None], CellStyle | None]
 # Given a cell's own paragraph style and its section's, the one a write assigns it.
-type ParagraphStyleCompose = Callable[
+type ParagraphStyleBuilder = Callable[
     [ParagraphStyleApplied | None, ParagraphStyleApplied], ParagraphStyleApplied | None
 ]
 
@@ -544,16 +544,16 @@ class Document:
                 raise WriteError(refusal)
         return self._cellsWrite(
             selector, value, format=format, control=control,
-            cellStyleCompose=(
+            cellStyleBuilder=(
                 UNCHANGED if cellStyle is UNCHANGED else lambda own: cellStyle
             ),
-            paragraphStyleCompose=self._paragraphStyleSetBuild(paragraphStyle),
+            paragraphStyleBuilder=self._paragraphStyleSetBuild(paragraphStyle),
             conflict=conflict, extend=extend,
         )
 
     def _paragraphStyleSetBuild(
         self, paragraphStyle: object
-    ) -> ParagraphStyleCompose | UNCHANGED:
+    ) -> ParagraphStyleBuilder | UNCHANGED:
         """Return what gives each cell the paragraph style a set asks, or refuse it.
 
         A name follows that named style alone, and a bare variation is stated over the
@@ -595,12 +595,12 @@ class Document:
         *,
         format: CellFormat | UNCHANGED,
         control: CellControl | None | UNCHANGED,
-        cellStyleCompose: CellStyleCompose | UNCHANGED,
-        paragraphStyleCompose: ParagraphStyleCompose | UNCHANGED = UNCHANGED,
+        cellStyleBuilder: CellStyleBuilder | UNCHANGED,
+        paragraphStyleBuilder: ParagraphStyleBuilder | UNCHANGED = UNCHANGED,
         conflict: CellFormatConflict,
         extend: bool,
     ) -> CellChanges:
-        """Write each part given to every matched cell, its styles composed per cell.
+        """Write each part given to every matched cell, its styles built per cell.
 
         The one write path of `cellSet` and the style updates, so each finds its
         cells, skips a formula and reports its changes alike.
@@ -642,15 +642,15 @@ class Document:
                 refusal = findFormatRefusal(cell, where, asked, after, controlAfter)
                 if refusal is not None:
                     raise WriteError(refusal)
-            if cellStyleCompose is not UNCHANGED:
-                composed = cellStyleCompose(None if cell is None else cell.cellStyle)
-                part = None if composed is None else findUnwritablePart(composed)
+            if cellStyleBuilder is not UNCHANGED:
+                built = cellStyleBuilder(None if cell is None else cell.cellStyle)
+                part = None if built is None else findUnwritablePart(built)
                 if part is not None:
                     raise WriteError(composeRefusal(
                         str(where), f"holds {part}, and writing it is not supported",
                         "Set its whole style instead", nothingWritten,
                     ))
-            if paragraphStyleCompose is not UNCHANGED and cell is not None and (
+            if paragraphStyleBuilder is not UNCHANGED and cell is not None and (
                 cell.kind is CellKind.RICH_TEXT
             ):
                 raise WriteError(composeRefusal(
@@ -658,8 +658,8 @@ class Document:
                     "through its rich text rather than through the cell",
                     notDone=nothingWritten,
                 ))
-            if paragraphStyleCompose is not UNCHANGED:
-                applied = paragraphStyleCompose(
+            if paragraphStyleBuilder is not UNCHANGED:
+                applied = paragraphStyleBuilder(
                     None if cell is None else cell.paragraphStyle,
                     table._paragraphStyleInheritedFind(address),
                 )
@@ -691,13 +691,13 @@ class Document:
                 cell._controlRequest(control)
             if asked is not UNCHANGED:
                 cell._formatRequest(asked)
-            if cellStyleCompose is not UNCHANGED:
-                cell._cellStyleRequest(cellStyleCompose(cell.cellStyle))
-            if paragraphStyleCompose is not UNCHANGED:
+            if cellStyleBuilder is not UNCHANGED:
+                cell._cellStyleRequest(cellStyleBuilder(cell.cellStyle))
+            if paragraphStyleBuilder is not UNCHANGED:
                 section = table._paragraphStyleInheritedFind(address)
                 own = cell.paragraphStyle
                 cell._paragraphStyleRequest(self._paragraphStyleReduce(
-                    paragraphStyleCompose(own, section), own, section
+                    paragraphStyleBuilder(own, section), own, section
                 ))
             changes.append(replace(
                 change, formatAfter=cell.presentation.format,
@@ -732,7 +732,7 @@ class Document:
             raise WriteError(refusal)
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
-            cellStyleCompose=lambda own: (
+            cellStyleBuilder=lambda own: (
                 cellStyle if own is None else updateCellStyles(cellStyle, own)
             ),
             conflict=CellFormatConflict.REFUSE, extend=extend,
@@ -753,7 +753,7 @@ class Document:
             )
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
-            cellStyleCompose=lambda own: (
+            cellStyleBuilder=lambda own: (
                 None if own is None else replace(own, **{styleProperty.fieldName: None})
             ),
             conflict=CellFormatConflict.REFUSE, extend=extend,
@@ -833,7 +833,7 @@ class Document:
 
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
-            cellStyleCompose=UNCHANGED, paragraphStyleCompose=buildUpdatedStyle,
+            cellStyleBuilder=UNCHANGED, paragraphStyleBuilder=buildUpdatedStyle,
             conflict=CellFormatConflict.REFUSE, extend=extend,
         )
 
@@ -862,7 +862,7 @@ class Document:
 
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
-            cellStyleCompose=UNCHANGED, paragraphStyleCompose=buildClearedStyle,
+            cellStyleBuilder=UNCHANGED, paragraphStyleBuilder=buildClearedStyle,
             conflict=CellFormatConflict.REFUSE, extend=extend,
         )
 

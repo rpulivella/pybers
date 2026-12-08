@@ -155,9 +155,9 @@ def testAColorOfEachModelSurvivesARoundTrip(archive: tsp.Color) -> None:
 
 
 def testComposingAColorAlwaysStatesItsAlpha() -> None:
-    composed = buildColor(Color.white)
+    built = buildColor(Color.white)
 
-    assert composed.HasField("a") and composed.HasField("headroom")
+    assert built.HasField("a") and built.HasField("headroom")
 
 
 # ── AC 4: one text form in CSS syntax ───────────────────────────────────────

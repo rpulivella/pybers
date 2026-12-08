@@ -3,7 +3,7 @@
 """\
 Create the archives of a table the model gained, in the pybers reset, and register them.
 
-A created table holds only what Numbers needs, each field composed as Numbers writes
+A created table holds only what Numbers needs, each field built as Numbers writes
 it: the info, the model, its data store, the row and column UIDs, and one engine owner
 of kind 1 carrying its identity alone. Numbers rebuilds everything else on its next
 save, the other ten owners, the summary model, the category order and the hidden

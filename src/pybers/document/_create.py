@@ -4,11 +4,11 @@
 Create a document from nothing, or the archives of a sheet the model gained.
 
 A created document holds a root, a theme offering one preset of each kind a person
-adds, composed by `_theme`, the sidebar and the package metadata, beside a document
+adds, built by `_theme`, the sidebar and the package metadata, beside a document
 identifier, and one sheet created as every created sheet is. Numbers builds the rest
 on save. Measured 2026-11-02 in findings-10-creation.md. See docs/decisions.md.
 
-A created sheet is composed field by field in the pybers reset: printed 1:1 with
+A created sheet is built field by field in the pybers reset: printed 1:1 with
 autofit off, margins of 72 pt top and bottom and 54 pt left and right, and six empty
 headers and footers, since Numbers rebuilding them puts a page number in the center
 footer. Its background is the document's own sheet style, because Numbers can make no
@@ -334,7 +334,7 @@ def create(locale: str) -> Document:
     """Create a document of one empty sheet, in a language and region, `en_US`.
 
     It holds no table, since whatever works with it builds its own, and its archives
-    are composed on its first save, as every document built in memory is.
+    are built on its first save, as every document built in memory is.
     """
     findLocaleSymbols(locale)
     document = Document(styles=readCreatedStyles())

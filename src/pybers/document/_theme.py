@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-Compose a created document's theme and stylesheet: a preset of each kind a person adds.
+Build a created document's theme and stylesheet: a preset of each kind a person adds.
 
 Numbers fails when a person inserts a table, chart, shape, line, text box or image into
 a document whose theme offers no preset for it, and a person's later actions fail on a
@@ -9,7 +9,7 @@ root style missing what Numbers states on every one of its type. Each root style
 those, from the generated `themestyles` table, every table text slot names
 `pybers-base`, and the table preset carries the reset. A chart preset keeps the lengths
 of Numbers' lists, one style shared along each, its text its own. Every style Numbers
-looks up by key is composed, so Numbers adds and rewrites no style on opening one.
+looks up by key is created, so Numbers adds and rewrites no style on opening one.
 Measured 2026-11-03 and 2026-11-16 in findings-10-creation.md.
 
 Private. The document feature's archive half, reached by document creation.
@@ -119,7 +119,7 @@ themeShadeToBlack: float = 0.3
 
 
 @dataclass
-class ComposedTheme:
+class CreatedTheme:
     """A created theme's archives, by member, and the styles a created sheet names."""
 
     stylesheet: int
@@ -183,7 +183,7 @@ def buildKeyedStyle(
     """Return a style Numbers looks up by key, valued as the Blank theme's.
 
     A reference to a style no created theme holds names `pybers-base`, as Numbers
-    chose when it composed these styles itself, findings-10-creation.md.
+    chose when it created these styles itself, findings-10-creation.md.
     """
     entry = keyedStyles[key]
     style = buildStyle(archiveTypes[cast(int, entry["type"])], stylesheet)
@@ -320,7 +320,7 @@ def buildChartPreset(
     return preset
 
 
-def buildTheme(identifiers: Iterator[int]) -> ComposedTheme:
+def buildTheme(identifiers: Iterator[int]) -> CreatedTheme:
     """Return a theme of 30 color slots and one preset of each kind, with its styles."""
     stylesheet = next(identifiers)
     styleIds: dict[str, int] = {}
@@ -328,33 +328,33 @@ def buildTheme(identifiers: Iterator[int]) -> ComposedTheme:
     def addStyle(name: str, body: Message) -> int:
         identifier = next(identifiers)
         styleIds[name] = identifier
-        composed.styles.append((identifier, body))
+        created.styles.append((identifier, body))
         return identifier
 
-    composed = ComposedTheme(
+    created = CreatedTheme(
         stylesheet=stylesheet, theme=next(identifiers), sheetStyle=0, baseStyle=0,
         listStyle=0,
     )
-    # Keyed styles name one another, so each is numbered before any is composed.
+    # Keyed styles name one another, so each is numbered before any is created.
     for key in keyedStyles:
         styleIds[key] = next(identifiers)
-    composed.listStyle = styleIds[listStyleKey]
-    composed.sheetStyle = styleIds[sheetStyleKey]
-    composed.baseStyle = addStyle(
+    created.listStyle = styleIds[listStyleKey]
+    created.sheetStyle = styleIds[sheetStyleKey]
+    created.baseStyle = addStyle(
         "base",
-        buildBaseStyle(paragraphStyleKey.format(0), stylesheet, composed.listStyle),
+        buildBaseStyle(paragraphStyleKey.format(0), stylesheet, created.listStyle),
     )
-    paragraphs = [composed.baseStyle] + [
+    paragraphs = [created.baseStyle] + [
         addStyle(f"paragraph{number}", style) for number, style in enumerate(
-            buildCreatedParagraphStyles(stylesheet, composed.listStyle), start=1
+            buildCreatedParagraphStyles(stylesheet, created.listStyle), start=1
         )
     ]
-    composed.styles += [
+    created.styles += [
         (styleIds[key],
-         buildKeyedStyle(key, stylesheet, styleIds, composed.baseStyle))
+         buildKeyedStyle(key, stylesheet, styleIds, created.baseStyle))
         for key in keyedStyles
     ]
-    addStyle("chartText", buildChartText(stylesheet, composed.listStyle))
+    addStyle("chartText", buildChartText(stylesheet, created.listStyle))
     # Numbers' own themes list `None` first and key `Link` without listing it.
     (noneKey, none), (linkKey, link) = buildNumbersCharacterStyles(stylesheet)
     styleIds[noneKey] = addStyle("character", none)
@@ -392,7 +392,7 @@ def buildTheme(identifiers: Iterator[int]) -> ComposedTheme:
 
     sheet = tss.StylesheetArchive(is_locked=False, can_cull_styles=True)
     # Numbers keeps the list in identifier order and the maps in key order.
-    for identifier, _ in sorted(composed.styles, key=lambda each: each[0]):
+    for identifier, _ in sorted(created.styles, key=lambda each: each[0]):
         sheet.styles.add(identifier=identifier)
     styleIds |= {drawingLineStyle: styleIds["drawingLine"],
                  svgImportStyle: styleIds["svgImport"]}
@@ -414,14 +414,14 @@ def buildTheme(identifiers: Iterator[int]) -> ComposedTheme:
         holder.identifier_to_style_map.add(identifier=key).style.identifier = (
             styleIds[key]
         )
-    composed.styles.insert(0, (stylesheet, sheet))
+    created.styles.insert(0, (stylesheet, sheet))
 
     network = next(identifiers)
     tablePreset = next(identifiers)
     chartPreset = next(identifiers)
-    composed.document += [
+    created.document += [
         (network, buildTableNetwork(
-            styleIds["table"], styleIds["cell"], composed.baseStyle,
+            styleIds["table"], styleIds["cell"], created.baseStyle,
             styleIds["tableName"],
         )),
         (tablePreset, tstStyles.TableStylePresetArchive(
@@ -448,7 +448,7 @@ def buildTheme(identifiers: Iterator[int]) -> ComposedTheme:
     ):
         presets.add(identifier=styleIds[name])
     text = theme.super.Extensions[tswp.ThemePresetsArchive.extension]
-    text.list_style_presets.add(identifier=composed.listStyle)
+    text.list_style_presets.add(identifier=created.listStyle)
     for identifier in characters:
         text.character_style_presets.add(identifier=identifier)
     for identifier in paragraphs:
@@ -461,16 +461,16 @@ def buildTheme(identifiers: Iterator[int]) -> ComposedTheme:
         identifier=tablePreset
     )
     numbersPresets = theme.super.Extensions[tsa.ThemePresetsArchive.extension]
-    numbersPresets.caption_style_presets.add(identifier=composed.baseStyle)
+    numbersPresets.caption_style_presets.add(identifier=created.baseStyle)
     numbersPresets.svg_import_style_presets.add(identifier=styleIds["svgImport"])
-    composed.document.insert(0, (composed.theme, theme))
-    return composed
+    created.document.insert(0, (created.theme, theme))
+    return created
 
 
 def readCreatedStyles() -> DocumentStyles:
     """Return the named styles a created document's theme holds, as `open` reads them.
 
-    They are composed apart from the theme, whose chart preset draws a UUID and
+    They are created apart from the theme, whose chart preset draws a UUID and
     would shift every UUID drawn after it. Only pybers' own styles and `None` are
     presets, so Numbers lists them and not `Default` or `Link`.
     """
@@ -504,4 +504,4 @@ def readCreatedStyles() -> DocumentStyles:
     )
 
 
-__all__ = ["ComposedTheme", "buildTheme", "readCreatedStyles"]
+__all__ = ["CreatedTheme", "buildTheme", "readCreatedStyles"]

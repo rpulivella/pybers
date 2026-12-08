@@ -303,7 +303,7 @@ def buildArchive(
     weak: Collection[int] = (),
     version: tuple[int, ...] | None = None,
 ) -> Archive:
-    """Return an archive composed from its body, every reference strong but `weak`.
+    """Return an archive built from its body, every reference strong but `weak`.
 
     It carries no `field_infos`: they describe Apple's schema rather than the
     archive, and Numbers needs none on a created one, measured 2026-11-02 for

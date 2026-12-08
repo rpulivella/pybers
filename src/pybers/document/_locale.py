@@ -4,7 +4,7 @@
 A document's language and region, written into its archive as Numbers writes them.
 
 A changed region rewrites `TSK.DocumentArchive`: its locale identifier, whether a person
-chose it, and every field of its formatting symbols, each composed from the locale
+chose it, and every field of its formatting symbols, each built from the locale
 table rather than copied from another document. `TSA.DocumentArchive` takes the
 language's code. A result such as `DOLLAR` depends on the region, and Numbers does not
 recalculate on open, so the save marks every formula. See
@@ -28,17 +28,17 @@ def isLocaleChanged(document: Document, root: tn.DocumentArchive) -> bool:
 
 def buildFormattingSymbols(identifier: str) -> tsk.FormattingSymbolsArchive:
     """Return a region's formatting symbols, each field built from the locale table."""
-    composed = tsk.FormattingSymbolsArchive()
+    symbols = tsk.FormattingSymbolsArchive()
     for name, value in findLocaleSymbols(identifier).items():
         if name == "currency_symbols":
             assert isinstance(value, tuple)
             for code, symbol in value:
-                composed.currency_symbols.add(code=code, symbol=symbol)
+                symbols.currency_symbols.add(code=code, symbol=symbol)
         elif isinstance(value, tuple):
-            getattr(composed, name).extend(value)
+            getattr(symbols, name).extend(value)
         else:
-            setattr(composed, name, value)
-    return composed
+            setattr(symbols, name, value)
+    return symbols
 
 
 def writeLocale(document: Document, index: ArchiveIndex) -> bool:

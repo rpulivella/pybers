@@ -276,7 +276,9 @@ def matchAtRule(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     if atRule == fontAtRule:
         kind, scheme = "font", fontScheme
         found = [(each, each) for each in listDocumentFonts(owner)]
-        compose: Callable[[str], NamedStyleReference | FontReference] = FontReference
+        buildReference: Callable[[str], NamedStyleReference | FontReference] = (
+            FontReference
+        )
     else:
         kind, scheme = str(atRule).replace("-", " "), namedStyleScheme
         styles = (
@@ -284,7 +286,7 @@ def matchAtRule(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
             else owner.styles.characterStyles
         )
         found = [(each.name, each) for each in styles]
-        compose = partial(NamedStyleReference, atRule)
+        buildReference = partial(NamedStyleReference, atRule)
     matched = [
         (name, item) for name, item in found
         if matchName(component, name, scheme.nameMatch)
@@ -292,13 +294,15 @@ def matchAtRule(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     if not matched and component is not None:
         names = list(dict.fromkeys(name for name, _ in found))
         closest = difflib.get_close_matches(component.pattern, names, n=1)
-        validateExactMatch(
-            component, kind, "this document",
-            f"The closest is {formatQuotedReferenceText(str(compose(closest[0])))}"
-            if closest else listPresent(kind, [str(compose(each)) for each in names]),
+        references = [str(buildReference(each)) for each in names]
+        fix = (
+            "The closest is "
+            f"{formatQuotedReferenceText(str(buildReference(closest[0])))}"
+            if closest else listPresent(kind, references)
         )
+        validateExactMatch(component, kind, "this document", fix)
     return [
-        PartMatch(None, documentPart=compose(name))
+        PartMatch(None, documentPart=buildReference(name))
         for name, item in matched
         if matchConditions(group.conditions, scheme, item, matchNoPseudoClass)
     ]

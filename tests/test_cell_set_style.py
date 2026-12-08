@@ -213,10 +213,10 @@ def testReplacingTheBoxCarriesABorderTheStyleHolds() -> None:
     carried = tstStyles.CellStylePropertiesArchive(
         top_stroke=tsd.StrokeArchive(width=2), text_wrap=False
     )
-    composed = buildCellProperties(CellStyle(padding=Decimal(6)), carried)
-    assert composed.top_stroke.width == 2
-    assert not composed.HasField("text_wrap")
-    assert composed.padding.top == 6
+    built = buildCellProperties(CellStyle(padding=Decimal(6)), carried)
+    assert built.top_stroke.width == 2
+    assert not built.HasField("text_wrap")
+    assert built.padding.top == 6
 
 
 def testACommandSetsACellsBoxAndShowPrintsIt(tmp_path: Path) -> None:

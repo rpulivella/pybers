@@ -788,7 +788,7 @@ def buildParser() -> argparse.ArgumentParser:
         "`find`, which renders.",
     )
     exportParser.add_argument("number", type=parsePullRequestNumber)
-    # Mutually exclusive and required, because these never compose: each is a whole
+    # Mutually exclusive and required, because these never combine: each is a whole
     # output, not a modifier on a shared one. Same shape as github.py's.
     fieldGroup = exportParser.add_mutually_exclusive_group(required=True)
     fieldGroup.add_argument(

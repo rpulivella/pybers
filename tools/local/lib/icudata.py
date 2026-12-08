@@ -5,7 +5,7 @@ A region's formatting symbols, read from macOS's own ICU as Numbers reads them.
 
 Numbers fills `TSK.FormattingSymbolsArchive` from the ICU in `libicucore`, CLDR with
 Apple's tailoring, and from two Foundation values: CoreFoundation's version number,
-written as `version`, and `NSNumberFormatter`'s positive infinity symbol. Composed
+written as `version`, and `NSNumberFormatter`'s positive infinity symbol. Built
 this way, all 48 fields match what Numbers wrote in each of the eight regions
 `findings-12-language-and-region.md` measures.
 
