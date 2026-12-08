@@ -59,22 +59,18 @@ from tools.workflow.lib import github_commands as commands
 from tools.workflow.lib.pull_request import (
     PullRequestSummary,
     assertBranchIsPushed,
-    checkHeadIsOurs,
     closePullRequest,
-    confirmCheckRunAppears,
-    confirmChecksPassed,
-    confirmMergeApproved,
     createDraftPullRequest,
     defaultBaseBranch,
-    deleteBranch,
-    dropLogTimestamp,
-    editPullRequest,
     findBodyFindings,
     findErrorExcerpts,
     findOpenPullRequest,
     formatForkBranch,
     formatPullRequestRef,
-    markReadyForReview,
+    isCheckRunAppearing,
+    isEveryCheckPassed,
+    isHeadOurs,
+    isMergeApproved,
     mergePullRequest,
     parsePullRequestNumber,
     passingConclusions,
@@ -88,8 +84,12 @@ from tools.workflow.lib.pull_request import (
     readTemplate,
     readTicketFromSubject,
     readWorkflowRuns,
+    removeBranch,
+    removeLogTimestamp,
     rerunConclusions,
-    restartWorkflowRun,
+    runWorkflowRun,
+    setReadyForReview,
+    updatePullRequest,
     waitForTicketClosed,
 )
 from tools.workflow.lib.shared import errorExitCode
@@ -158,11 +158,11 @@ def showPullRequest(summary: PullRequestSummary) -> None:
     )
 
 
-def refuseBody(body: str) -> bool:
+def showBodyFindings(body: str) -> bool:
     """Print what is wrong with a body and report whether to stop.
 
     Kept apart from `findBodyFindings` so the checks stay logic and the terminal
-    stays here. The sanctioned headings print with the refusal, because an
+    stays here. The sanctioned headings print with the rejection, because an
     author told which heading is wrong still has to be told which are right.
     """
     template = readTemplate()
@@ -189,14 +189,14 @@ def runCreate(arguments: argparse.Namespace) -> int:
     if posted is None:
         return 1
     body = posted.text
-    github.reportTidying(posted)
-    if refuseBody(body):
+    github.showTidying(posted)
+    if showBodyFindings(body):
         return errorExitCode
 
     head = arguments.head or readCurrentBranch()
     if head == arguments.base:
         console.print(
-            f"[red]Refusing to open a pull request from {head!r} into itself.[/]"
+            f"[red]Declining to open a pull request from {head!r} into itself.[/]"
         )
         return errorExitCode
 
@@ -295,7 +295,7 @@ def runChecks(arguments: argparse.Namespace) -> int:
         line = f"{mark} [bold]{escape(run.name)}[/]  {escape(state)}"
         console.print(f"{line}  {run.duration}" if run.duration else line)
 
-    if confirmChecksPassed(runs):
+    if isEveryCheckPassed(runs):
         console.print(f"[green]{checksPassedMarker}[/] on {commit}")
         return 0
 
@@ -326,7 +326,7 @@ def runExportAsSource(arguments: argparse.Namespace) -> int:
         body = readPullRequestBody(token, arguments.number)
         return 0 if github.writeBodyForEditing(body) else 1
     else:
-        commands.printTitleAsRawString(readPullRequest(token, arguments.number).title)
+        commands.showTitleAsRawString(readPullRequest(token, arguments.number).title)
     return 0
 
 
@@ -373,8 +373,8 @@ def runEdit(arguments: argparse.Namespace) -> int:
         if posted is None:
             return 1
         body = posted.text
-        github.reportTidying(posted)
-        if refuseBody(body):
+        github.showTidying(posted)
+        if showBodyFindings(body):
             return errorExitCode
 
     if arguments.preview:
@@ -387,7 +387,7 @@ def runEdit(arguments: argparse.Namespace) -> int:
         return 0
 
     token = github.resolveToken()
-    summary = editPullRequest(token, arguments.number, arguments.title, body)
+    summary = updatePullRequest(token, arguments.number, arguments.title, body)
 
     # Read it back rather than trusting the write's echo. A body edit replaces the
     # WHOLE description and GitHub offers no conflict detection, so a revision
@@ -437,8 +437,8 @@ def runReady(arguments: argparse.Namespace) -> int:
         )
         return 0
 
-    confirmCheckRunAppears(token, summary.headSha, real=False)
-    if not markReadyForReview(token, summary.nodeId):
+    isCheckRunAppearing(token, summary.headSha, real=False)
+    if not setReadyForReview(token, summary.nodeId):
         console.print(
             f"[red]{formatPullRequestRef(summary.number)} is still a draft "
             "after the mutation reported success.[/]"
@@ -450,7 +450,7 @@ def runReady(arguments: argparse.Namespace) -> int:
         f"[bold cyan]{formatPullRequestRef(summary.number)}[/]"
     )
     console.print(summary.url)
-    if not confirmCheckRunAppears(token, summary.headSha, real=True):
+    if not isCheckRunAppearing(token, summary.headSha, real=True):
         console.print(
             f"[red]No check started on {summary.headSha[:12]} after the promotion.[/] "
             "Convert the pull request to a draft and mark it ready again."
@@ -504,7 +504,7 @@ def runLogs(arguments: argparse.Namespace) -> int:
             f"[red]FAIL[/] [bold]{escape(job.workflow)} / {escape(job.name)}[/]  "
             f"{escape(job.conclusion)}, failed steps: {escape(steps)}"
         )
-        lines = [dropLogTimestamp(line) for line in job.log.splitlines()]
+        lines = [removeLogTimestamp(line) for line in job.log.splitlines()]
         for excerpt in findErrorExcerpts(lines, arguments.context):
             console.print("[dim]…[/]")
             for line in excerpt:
@@ -540,7 +540,7 @@ def runRerun(arguments: argparse.Namespace) -> int:
 
     for run in stale:
         try:
-            restartWorkflowRun(token, run.runId)
+            runWorkflowRun(token, run.runId)
         except github.GitHubHttpError as exc:
             raise RuntimeError(f"Could not restart {run.name}: {exc}") from exc
         console.print(f"[green]Restarted[/] [bold]{escape(run.name)}[/] on {commit}")
@@ -591,7 +591,7 @@ def readMergeApproval(token: str, summary: PullRequestSummary) -> str:
         return f"approved by {', '.join(approvers)}"
     merger = github.readAuthenticatedLogin(token)
     isAdmin = github.readPermission(token, merger) == "admin"
-    if confirmMergeApproved(approvers, summary.author, merger, isAdmin):
+    if isMergeApproved(approvers, summary.author, merger, isAdmin):
         return f"unapproved, merged by its author {merger} as administrator"
     return ""
 
@@ -612,7 +612,7 @@ def runMerge(arguments: argparse.Namespace) -> int:
         )
         return errorExitCode
 
-    if not confirmChecksPassed(readCheckRuns(token, summary.headSha)):
+    if not isEveryCheckPassed(readCheckRuns(token, summary.headSha)):
         console.print(
             f"[red]CI has not passed on {formatPullRequestRef(summary.number)}.[/]"
         )
@@ -638,7 +638,7 @@ def runMerge(arguments: argparse.Namespace) -> int:
                 "[dim]kept[/] (`--delete-branch` deletes it)"
                 if not arguments.removeBranch
                 else f"would delete {summary.head}"
-                if checkHeadIsOurs(summary)
+                if isHeadOurs(summary)
                 else f"deletes nothing: {escape(formatForkBranch(summary))}"
             )
         )
@@ -694,7 +694,7 @@ def runMerge(arguments: argparse.Namespace) -> int:
         console.print(f"[dim]Kept branch[/] {escape(summary.head)}")
         return 0
 
-    if not checkHeadIsOurs(summary):
+    if not isHeadOurs(summary):
         console.print(
             f"[green]Deleted nothing:[/] {escape(formatForkBranch(summary))}"
         )
@@ -710,7 +710,7 @@ def runMerge(arguments: argparse.Namespace) -> int:
     # separately and re-raising would escape this function entirely rather than fall
     # through to the sibling clause, which would regress the whole point of this block.
     try:
-        deleteBranch(token, summary.head)
+        removeBranch(token, summary.head)
     except RuntimeError as exc:
         # 404 or 422 means the ref is already gone, which is the NORMAL outcome when the
         # repository has "automatically delete head branches" enabled. Reporting that as
@@ -788,7 +788,7 @@ def buildParser() -> argparse.ArgumentParser:
         "`find`, which renders.",
     )
     exportParser.add_argument("number", type=parsePullRequestNumber)
-    # Mutually exclusive and required, because these never compose: each is a whole
+    # Mutually exclusive and required, because these never combine: each is a whole
     # output, not a modifier on a shared one. Same shape as github.py's.
     fieldGroup = exportParser.add_mutually_exclusive_group(required=True)
     fieldGroup.add_argument(

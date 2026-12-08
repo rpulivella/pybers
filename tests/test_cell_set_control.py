@@ -58,7 +58,7 @@ def setAndSave(
     return changes
 
 
-def testRemovingASliderKeepsTheFormatItShowedThrough(working: Path) -> None:
+def testRemovingASliderKeepsTheFormatItShowed(working: Path) -> None:
     (change,) = setAndSave(working, "G1", control=None).changes
     assert isinstance(change.controlBefore, CellControlSlider)
     assert change.controlAfter is None
@@ -81,22 +81,22 @@ def testRemovingNoControlChangesNothing(working: Path) -> None:
     assert listArchiveDifferences(before, readPackage(working)) == []
 
 
-def testAControlBesideAFormatItCannotUseIsRefusedNamingBoth(working: Path) -> None:
-    refusal = (
+def testAControlBesideAFormatItCannotUseIsRejectedNamingBoth(working: Path) -> None:
+    rejection = (
         "A2 shows its value through a text format, which a slider control cannot use. "
         "The formats it uses are currency, fraction, number, numeral-system, percent "
         "and scientific. Nothing was written."
     )
-    with pytest.raises(pybers.WriteError, match=re.escape(refusal)):
+    with pytest.raises(pybers.WriteError, match=re.escape(rejection)):
         pybers.open(working).cellSet("::Table 1::A2", control=slider)
 
 
-def testAControlPybersCannotYetWriteIsRefused(working: Path) -> None:
+def testAControlPybersCannotYetWriteIsRejected(working: Path) -> None:
     with pytest.raises(pybers.WriteError, match="writing one is not supported"):
         pybers.open(working).cellSet("::Table 1::A1", control=slider)
 
 
-def testAFormatBeneathAControlIsRefusedUnlessTheControlGoes(working: Path) -> None:
+def testAFormatBeneathAControlIsRejectedUnlessTheControlGoes(working: Path) -> None:
     with pytest.raises(pybers.WriteError, match="shows its value through a control"):
         pybers.open(working).cellSet("::Table 1::G1", format=CellFormatAutomatic())
     setAndSave(working, "G1", control=None, format=CellFormatAutomatic())
@@ -118,7 +118,7 @@ def testNoneNamesNoControl() -> None:
     assert pybers.parseCellControl("none") is None
 
 
-@pytest.mark.parametrize(("text", "refusal"), [
+@pytest.mark.parametrize(("text", "rejection"), [
     ("knob", "'knob' is not a control."),
     ("slider; minimum: 0", "A slider control needs maximum and increment."),
     ("slider; minimum: x; maximum: 1; increment: 1",
@@ -126,10 +126,10 @@ def testNoneNamesNoControl() -> None:
     ("checkbox; size: 2", "'size' is not a setting of checkbox, which takes none."),
     ("pop-up-menu; items: a; starts-with-first-item: no", "not a list of quoted items"),
 ])
-def testATextFormNamingNoControlOrSettingIsRefusedSayingWhich(
-    text: str, refusal: str
+def testATextFormNamingNoControlOrSettingIsRejectedSayingWhich(
+    text: str, rejection: str
 ) -> None:
-    with pytest.raises(pybers.CellControlError, match=re.escape(refusal)):
+    with pytest.raises(pybers.CellControlError, match=re.escape(rejection)):
         pybers.parseCellControl(text)
 
 
@@ -139,7 +139,7 @@ def testACommandRemovesAControl(working: Path) -> None:
     assert readPresentation(working, "G1").control is None
 
 
-def testACommandRefusesAControlNamingNone(working: Path) -> None:
+def testACommandRejectsAControlNamingNone(working: Path) -> None:
     result = runSetCommand(str(working), "::Table 1::G1", "--cell-control", "knob")
     assert result.exit_code == 1
     assert "'knob' is not a control" in readPlainText(result.output)

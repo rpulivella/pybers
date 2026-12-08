@@ -42,7 +42,7 @@ class SelectorAttributeField[ItemT]:
 
 @dataclass(frozen=True, slots=True)
 class SelectorScheme[ItemT]:
-    """What a selector selects from, and the examples its refusals give.
+    """What a selector selects from, and the examples its rejections give.
 
     The examples, such as `Q3::B3`, `[kind=number]` and `Q*:not(Q4)`, show a person
     the form in the terms of what is selected.

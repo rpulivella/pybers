@@ -16,7 +16,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING, ClassVar, final, override
 
-from pybers._family import FamilyMember, checkFamily
+from pybers._family import FamilyMember, validateFamily
 from pybers.currency import CurrencyAmount
 from pybers.format.formats import CellFormatFamily
 
@@ -154,7 +154,7 @@ type CellControl = (
     | CellControlStepper | CellControlPopUpMenu | CellControlUnknown
 )
 
-checkFamily(CellControlBase, CellControl, "controlType")
+validateFamily(CellControlBase, CellControl, "controlType")
 
 # The format families each control shows its value through, measured across the 190
 # documents in the tests on 2026-11-10, a slider's and a stepper's together. See

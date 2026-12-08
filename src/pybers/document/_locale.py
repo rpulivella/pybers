@@ -4,7 +4,7 @@
 A document's language and region, written into its archive as Numbers writes them.
 
 A changed region rewrites `TSK.DocumentArchive`: its locale identifier, whether a person
-chose it, and every field of its formatting symbols, each composed from the locale
+chose it, and every field of its formatting symbols, each built from the locale
 table rather than copied from another document. `TSA.DocumentArchive` takes the
 language's code. A result such as `DOLLAR` depends on the region, and Numbers does not
 recalculate on open, so the save marks every formula. See
@@ -20,7 +20,7 @@ from pybers.document.locale import findLocaleSymbols
 from pybers.document.sheets import Document
 
 
-def checkLocaleChanged(document: Document, root: tn.DocumentArchive) -> bool:
+def isLocaleChanged(document: Document, root: tn.DocumentArchive) -> bool:
     """Report whether the model's region differs from the one the archive holds."""
     wanted = document.localeIdentifier
     return wanted is not None and wanted != root.super.super.locale_identifier
@@ -28,33 +28,33 @@ def checkLocaleChanged(document: Document, root: tn.DocumentArchive) -> bool:
 
 def buildFormattingSymbols(identifier: str) -> tsk.FormattingSymbolsArchive:
     """Return a region's formatting symbols, each field built from the locale table."""
-    composed = tsk.FormattingSymbolsArchive()
+    symbols = tsk.FormattingSymbolsArchive()
     for name, value in findLocaleSymbols(identifier).items():
         if name == "currency_symbols":
             assert isinstance(value, tuple)
             for code, symbol in value:
-                composed.currency_symbols.add(code=code, symbol=symbol)
+                symbols.currency_symbols.add(code=code, symbol=symbol)
         elif isinstance(value, tuple):
-            getattr(composed, name).extend(value)
+            getattr(symbols, name).extend(value)
         else:
-            setattr(composed, name, value)
-    return composed
+            setattr(symbols, name, value)
+    return symbols
 
 
 def writeLocale(document: Document, index: ArchiveIndex) -> bool:
     """Write the model's region into the document archive, reporting whether it did."""
     rootIdentifier = findRootIdentifier(index)
     root = index.identifierResolve(rootIdentifier, tn.DocumentArchive)
-    if not checkLocaleChanged(document, root):
+    if not isLocaleChanged(document, root):
         return False
     identifier = document.localeIdentifier
     assert identifier is not None
-    composeLocale(root, identifier)
+    setRootLocale(root, identifier)
     index.archiveWrite(rootIdentifier, root)
     return True
 
 
-def composeLocale(root: tn.DocumentArchive, identifier: str) -> None:
+def setRootLocale(root: tn.DocumentArchive, identifier: str) -> None:
     """Write a region into a document root as a person choosing it in Numbers does.
 
     The one place a region's fields are decided, for a change and a creation alike.
@@ -66,4 +66,4 @@ def composeLocale(root: tn.DocumentArchive, identifier: str) -> None:
     root.super.document_language = identifier.partition("_")[0]
 
 
-__all__ = ["buildFormattingSymbols", "composeLocale", "writeLocale"]
+__all__ = ["buildFormattingSymbols", "setRootLocale", "writeLocale"]

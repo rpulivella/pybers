@@ -324,7 +324,7 @@ Regular, beside Fira Sans Regular in the cell stating nothing, as the maintainer
 from the Text tab on 3 December 2026. A font stated as none is therefore drawn in
 Numbers' own default font, CSS's `initial`, rather than the named style's. No document in
 the tests holds any of the three, so pybers reads them and carries them through a save,
-and refuses to write them.
+and declines to write them.
 
 ---
 
@@ -1080,7 +1080,7 @@ on 1 December 2026, the document opens normally and shows a banner, "This spread
 a missing font.", at once, so Numbers warns about any style naming a missing font, used
 or not. Its arrow opens "Choose which fonts to replace.", listing `PybersMissing-Regular`
 with a warning beside every other font the document holds, each "(Don't Replace)". Numbers  <!-- standards-ok: Numbers' own button label, quoted -->
-neither refuses the document nor substitutes a font on its own. A PostScript name pybers
+neither rejects the document nor substitutes a font on its own. A PostScript name pybers
 does not know is therefore safe to write: the person is told and chooses.
 
 Accepting Avenir Next Regular as the replacement and saving, `109-missing-font-replaced`,

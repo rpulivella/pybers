@@ -17,7 +17,7 @@ import dataclasses
 from pathlib import Path
 
 import pytest
-from golden.builders import relocateTableReferences
+from golden.builders import moveTableReferences
 
 import pybers
 from conftest import copyDocument, findDocumentPath, goldenDirectory
@@ -87,7 +87,7 @@ def readFormulaTexts(table: Table) -> dict[str, str | None]:
     }
 
 
-def findLocationAt(document: pybers.Document, name: str) -> pybers.ReferenceLocation:
+def findCellLocation(document: pybers.Document, name: str) -> pybers.ReferenceLocation:
     """Return the one reference location in a named cell, where there is one."""
     return next(
         location
@@ -102,7 +102,7 @@ def findLocationAt(document: pybers.Document, name: str) -> pybers.ReferenceLoca
 def testACrossTableReferenceResolvesToTheTableObjectItNames() -> None:
     """AC 1. `G11` holds `=Table 2::A1`, and that is the Table 2 on Sheet 1."""
     document = openShapes()
-    assert findLocationAt(document, "G11").target is (
+    assert findCellLocation(document, "G11").target is (
         document.sheet("Sheet 1").table("Table 2")
     )
 
@@ -114,7 +114,7 @@ def testACrossSheetReferenceResolvesToTheTableOnTheOtherSheet() -> None:
     the only thing separating these two is the identity, which is the claim.
     """
     document = openShapes()
-    far = findLocationAt(document, "H11").target
+    far = findCellLocation(document, "H11").target
     assert far is document.sheet("Sheet 2").table("Table 1")
     assert far is not document.sheet(1).table("Table 1")
 
@@ -122,26 +122,28 @@ def testACrossSheetReferenceResolvesToTheTableOnTheOtherSheet() -> None:
 def testATableLocalReferenceTargetsTheTableHoldingIt() -> None:
     """AC 1. Every location has a table, so filtering by one tests no absence."""
     document = openShapes()
-    assert findLocationAt(document, "A11").target is document.sheet(1).table("Table 1")
+    table = document.sheet(1).table("Table 1")
+
+    assert findCellLocation(document, "A11").target is table
 
 
-def testTableForFindsATableByTheIdentityAFormulaNamesItBy() -> None:
+def testTableFindFindsATableByTheIdentityAFormulaSpecifies() -> None:
     """AC 1. The reverse of `tableIdentities`, and what a location resolves through."""
     document = openShapes()
     table = document.sheet("Sheet 1").table("Table 2")
     assert document.tableFind(table.identifier) is table
 
 
-def testTableForRaisesNamingAnIdentityTheDocumentDoesNotHold() -> None:
+def testTableFindRaisesNamingAnIdentityTheDocumentDoesNotHold() -> None:
     """AC 1. A miss says which identity failed rather than returning nothing."""
     with pytest.raises(pybers.SelectionError, match="ff" * 16):
         openShapes().tableFind("ff" * 16)
 
 
-def testTheWalkRefusesAReferenceIntoATableTheDocumentDoesNotHold() -> None:
+def testTheWalkRejectsAReferenceIntoATableTheDocumentDoesNotHold() -> None:
     """AC 1. Skipping it would report fewer references than the document makes.
 
-    The refusal lives in the walk rather than in `tableFind`, and the two are
+    The rejection lives in the walk rather than in `tableFind`, and the two are
     separate branches, so a test of one says nothing about the other.
     """
     document = openShapes()
@@ -220,15 +222,15 @@ def testASiteReportsWhetherItLeavesTheTableHoldingIt() -> None:
 def testASiteShowsItsReferenceAsNumbersSpellsIt() -> None:
     """AC 2. One reference on its own, without rendering the formula around it."""
     document = openShapes()
-    assert findLocationAt(document, "G11").text == "Table 2::A1"
-    assert findLocationAt(document, "H11").text == "Sheet 2::Table 1::A1"
-    assert findLocationAt(document, "F11").text == "A"
+    assert findCellLocation(document, "G11").text == "Table 2::A1"
+    assert findCellLocation(document, "H11").text == "Sheet 2::Table 1::A1"
+    assert findCellLocation(document, "F11").text == "A"
 
 
-def testASiteWhoseFormulaWasReplacedRefusesRatherThanReadingTheWrongNode() -> None:
+def testASiteWhoseFormulaWasReplacedRejectsRatherThanReadingTheWrongNode() -> None:
     """AC 2. A location views a formula, so dropping that formula invalidates it."""
     document = openShapes()
-    location = findLocationAt(document, "A11")
+    location = findCellLocation(document, "A11")
     location.cell.formula = None
     with pytest.raises(pybers.FormulaError, match="no longer the reference"):
         _ = location.content
@@ -244,8 +246,8 @@ def testCrossTableLinksSurviveASaveAndAReopen(tmp_path: Path) -> None:
 
     after = pybers.open(working)
     firstSheet, secondSheet = after.sheet("Sheet 1"), after.sheet("Sheet 2")
-    assert findLocationAt(after, "G11").target is firstSheet.table("Table 2")
-    assert findLocationAt(after, "H11").target is secondSheet.table("Table 1")
+    assert findCellLocation(after, "G11").target is firstSheet.table("Table 2")
+    assert findCellLocation(after, "H11").target is secondSheet.table("Table 1")
     assert readFormulaTexts(after.sheet(1).table("Table 1")) == originalText
 
 
@@ -286,7 +288,7 @@ def testALockedAxisDoesNotMove() -> None:
     document = openShapes()
     cell = document.sheet("Sheet 1").table("Table 2").cell("E9")
     cell.formulaText = "=B$1"
-    location = findLocationAt(document, "E9")
+    location = findCellLocation(document, "E9")
 
     assert location.shift(rows=1) is False
     assert location.text == "B$1"
@@ -297,7 +299,7 @@ def testALockedAxisDoesNotMove() -> None:
 def testABrokenReferenceStaysBroken() -> None:
     """AC 4.ii. Numbers records `#REF` as coordinates pointing nowhere on purpose."""
     document = pybers.open(findDocumentPath("21-formula-errors"))
-    location = findLocationAt(document, "C1")
+    location = findCellLocation(document, "C1")
 
     assert location.broken
     assert location.shift(rows=1, cols=7) is False
@@ -309,7 +311,7 @@ def testARangeMovesBothEndsTogether() -> None:
     document = openShapes()
     cell = document.sheet("Sheet 1").table("Table 2").cell("E10")
     cell.formulaText = "=SUM(C3:C25)"
-    location = findLocationAt(document, "E10")
+    location = findCellLocation(document, "E10")
 
     assert location.shift(rows=1) is True
     assert location.text == "C4:C26"
@@ -325,7 +327,7 @@ def testARangeLockedAtBothEndsDoesNotMove() -> None:
 def testAnUnboundedAxisHasNothingToMove() -> None:
     """AC 4. `SUM(A)` is a whole column, so its rows are absent rather than zero."""
     document = openShapes()
-    location = findLocationAt(document, "F11")
+    location = findCellLocation(document, "F11")
 
     assert location.shift(rows=1) is False
     assert location.shift(cols=7) is True
@@ -375,7 +377,7 @@ def testShiftingOneLocationLeavesTheOthersOnThatFormulaUsable() -> None:
 def testAReferenceCarriesFieldsThisModelDoesNotInterpretThroughAShift() -> None:
     """AC 4. A shift patches the node it was read as, rather than building a new one."""
     document = openShapes()
-    location = findLocationAt(document, "G11")
+    location = findCellLocation(document, "G11")
     raw = location.node.raw
 
     assert raw
@@ -389,10 +391,10 @@ def testAReferenceCarriesFieldsThisModelDoesNotInterpretThroughAShift() -> None:
 def testTheGoldensRetargetMovesSixReferences() -> None:
     """Four of the eight anchored references move, and both of Numbers' own."""
     document = pybers.open(findDocumentPath("94c-references-for-a-retarget"))
-    assert relocateTableReferences(document) == 6
+    assert moveTableReferences(document) == 6
 
 
-def testTheRetargetGoldenHoldsWhatItClaimsTo() -> None:
+def testTheRetargetGoldenHoldsItsClaims() -> None:
     """Guard the guard: a golden replaced by an unedited copy would pass silently.
 
     The two cross-table formulas are asserted structurally as well, because a
@@ -404,8 +406,8 @@ def testTheRetargetGoldenHoldsWhatItClaimsTo() -> None:
     document = pybers.open(golden)
 
     assert readFormulaTexts(document.sheet(1).table("Table 1")) == goldenRetargeted
-    assert findLocationAt(document, "C1").target is document.sheet(1).table("Table 2")
-    assert findLocationAt(document, "D1").target is document.sheet(2).table("Table 1")
+    assert findCellLocation(document, "C1").target is document.sheet(1).table("Table 2")
+    assert findCellLocation(document, "D1").target is document.sheet(2).table("Table 1")
 
 
 def testTheGoldensAnchoredReferencesRecordWhichAxisMoved() -> None:
@@ -428,10 +430,10 @@ def testTheGoldensAnchoredReferencesRecordWhichAxisMoved() -> None:
 # ── AC 5: identity outlives a name ───────────────────────────────────────────
 
 
-def testACrossTableReferenceSurvivesRenamingTheTableItPointsAt() -> None:
+def testACrossTableReferenceSurvivesRenamingItsTable() -> None:
     """AC 5. The archive stores the identity, so a rename is a display change."""
     document = openShapes()
-    location = findLocationAt(document, "G11")
+    location = findCellLocation(document, "G11")
     target = location.target
 
     target.name = "Receipts"
@@ -446,7 +448,7 @@ def testRenamingATableDoesNotDisturbAReferenceIntoADifferentOne() -> None:
     document = openShapes()
     document.sheet("Sheet 1").table("Table 2").name = "Receipts"
 
-    assert findLocationAt(document, "H11").text == "Sheet 2::Table 1::A1"
+    assert findCellLocation(document, "H11").text == "Sheet 2::Table 1::A1"
 
 
 # ── The two consumers ────────────────────────────────────────────────────────
@@ -493,10 +495,10 @@ def testACliReportsBrokenReferencesAndTheirCount() -> None:
     assert [str(location.cell.address) for location in broken] == ["C1"]
 
 
-def testATuiFollowsAReferenceToTheCellItPointsAt() -> None:
+def testATuiFollowsAReferenceToItsCell() -> None:
     """The reveal-target action: from the reference under the cursor to its cell."""
     document = openShapes()
-    location = findLocationAt(document, "G11")
+    location = findCellLocation(document, "G11")
 
     content = location.content
     assert isinstance(content, pybers.FormulaReference)
@@ -552,7 +554,7 @@ def testShiftingReturnsTheSameObjectWhenNothingCanMove() -> None:
     assert reference.shifted() is reference
 
 
-def testShiftingKeepsTheTableAReferencePointsAt() -> None:
+def testShiftingKeepsTheTableAReferenceSelects() -> None:
     """A retarget moves where inside a table, never which table."""
     identity = "ab" * 16
     moved = FormulaReference(

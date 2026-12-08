@@ -22,16 +22,16 @@ conditionalMeasurements: dict[
     str, tuple[str, str, Callable[[pybers.Table], object]]
 ] = {
     "57-conditions-row-inserted": (
-        "57-structure-refusals-base", "Conditions", lambda table: table.rowAdd(3)
+        "57-structure-rejections-base", "Conditions", lambda table: table.rowAdd(3)
     ),
     "57-conditions-row-deleted": (
-        "57-structure-refusals-base", "Conditions", lambda table: table.rowRemove(3)
+        "57-structure-rejections-base", "Conditions", lambda table: table.rowRemove(3)
     ),
     "57-conditions-column-inserted": (
-        "57-structure-refusals-base", "Conditions", lambda table: table.columnAdd(2)
+        "57-structure-rejections-base", "Conditions", lambda table: table.columnAdd(2)
     ),
     "57-conditions-column-deleted": (
-        "57-structure-refusals-base", "Conditions",
+        "57-structure-rejections-base", "Conditions",
         lambda table: table.columnRemove(3),
     ),
     "59-conditions-relative-row-inserted": (

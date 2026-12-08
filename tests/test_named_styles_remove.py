@@ -85,7 +85,7 @@ def testUnusedCharacterStyleLeavesItsMenu(tmp_path: Path) -> None:
     assert "Unused Char" not in readPresetNames(working)[1]
 
 
-def testUsedParagraphStyleIsRefusedNamingTheCell(tmp_path: Path) -> None:
+def testUsedParagraphStyleIsRejectedNamingTheCell(tmp_path: Path) -> None:
     document, _ = openBase(tmp_path)
     before = document.styles
     with pytest.raises(pybers.WriteError, match="used by Sheet 1::Table 1::B1"):
@@ -93,7 +93,7 @@ def testUsedParagraphStyleIsRefusedNamingTheCell(tmp_path: Path) -> None:
     assert document.styles == before
 
 
-def testUsedCharacterStyleIsRefusedNamingTheRunOfText(tmp_path: Path) -> None:
+def testUsedCharacterStyleIsRejectedNamingTheRunOfText(tmp_path: Path) -> None:
     document, _ = openBase(tmp_path)
     with pytest.raises(pybers.WriteError, match="run of text in Sheet 1::Table 1::C1"):
         document.characterStyleRemove("Fixture Char")
@@ -135,7 +135,7 @@ def testStyleCreatedAndRemovedBeforeASaveIsNeverWritten(tmp_path: Path) -> None:
                              .styles.characterStyles]
 
 
-def testReplacementTheKindLacksIsRefusedListingThem(tmp_path: Path) -> None:
+def testReplacementTheKindLacksIsRejectedListingThem(tmp_path: Path) -> None:
     document, _ = openBase(tmp_path)
     with pytest.raises(pybers.WriteError, match="'Nope' is not a paragraph"):
         document.paragraphStyleRemove("Fixture Para", replacement="Nope")
@@ -147,14 +147,14 @@ def testStyleCannotReplaceItself(tmp_path: Path) -> None:
         document.paragraphStyleRemove("Body", replacement="Body")
 
 
-def testThemeStyleOfADocumentNeverSavedIsRefused() -> None:
+def testThemeStyleOfADocumentNeverSavedIsRejected() -> None:
     with pytest.raises(pybers.WriteError, match="Save the document"):
         pybers.create("en_US").paragraphStyleRemove(
             "pybers-base", replacement="Default"
         )
 
 
-def testPybersBaseUsedByATableIsRefusedNamingIt(tmp_path: Path) -> None:
+def testPybersBaseUsedByATableIsRejectedNamingIt(tmp_path: Path) -> None:
     document = pybers.create("en_US")
     document.sheet().tableAdd("Prices", rows=2, cols=2)
     document.save(tmp_path / "created.numbers")

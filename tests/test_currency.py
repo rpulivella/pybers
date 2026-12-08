@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from test_cell_value_kinds import openFirstTable, readFormatEntry, writeAndReopen
 from test_cli_set import runSetCommand
-from test_writer import readRecordAt
+from test_writer import readCellRecord
 
 import pybers
 from conftest import copyDocument, findDocumentPath, listShownFields
@@ -42,13 +42,13 @@ def testTheThirtySevenCurrenciesNumbersOffersAreListedOnce() -> None:
     assert findCurrency("EUR").name == "Euro"
 
 
-def testACurrencyNumbersDoesNotOfferIsRefusedCarryingThoseItDoes() -> None:
+def testACurrencyNumbersDoesNotOfferIsRejectedCarryingThoseItDoes() -> None:
     with pytest.raises(CurrencyError, match="not a currency Numbers offers") as raised:
         findCurrency("XYZ")
     assert raised.value.choices[:2] == ("AED", "ARS")
 
 
-def testACurrencyCloseToOneOfferedIsRefusedNamingIt() -> None:
+def testACurrencyCloseToOneOfferedIsRejectedNamingIt() -> None:
     with pytest.raises(CurrencyError, match="The closest is USD"):
         findCurrency("USX")
 
@@ -93,7 +93,7 @@ def testAnAmountMultipliesAndDividesByANumber() -> None:
 
 
 @pytest.mark.parametrize("operation", ["add", "subtract", "compare"])
-def testMixingTwoCurrenciesIsRefusedNamingBoth(operation: str) -> None:
+def testMixingTwoCurrenciesIsRejectedNamingBoth(operation: str) -> None:
     euros = CurrencyAmount(Decimal(5), "EUR")
     dollars = CurrencyAmount(Decimal(5), "USD")
     act: Callable[[], object] = {
@@ -104,7 +104,7 @@ def testMixingTwoCurrenciesIsRefusedNamingBoth(operation: str) -> None:
         act()
 
 
-def testAFloatAmountIsRefused() -> None:
+def testAFloatAmountIsRejected() -> None:
     with pytest.raises(CurrencyError, match="float"):
         CurrencyAmount(1.5, "EUR")  # type: ignore[arg-type]
 
@@ -125,7 +125,7 @@ def testACustomFormatHoldingACurrencyTokenReadsAsCurrency() -> None:
     assert table.cell("E1").value == CurrencyAmount(Decimal("1234.5"), "JPY")
 
 
-def testAFormulasCurrencyResultReadsAsTheAmountItCameFrom() -> None:
+def testAFormulasCurrencyResultReadsAsItsSourceAmount() -> None:
     table = readFirstTable("88-formula-currency-results")
     euros = table.cell("A1").value
     assert isinstance(euros, CurrencyAmount)
@@ -150,7 +150,7 @@ def testWritingACurrencyAmountSetsTheAmountAndItsCurrency(tmp_path: Path) -> Non
 def testAWrittenAmountCarriesTheBitsAFormattedAmountDoes(tmp_path: Path) -> None:
     working = copyDocument("12-number-currency", tmp_path)
     writeAndReopen(working, "A1", CurrencyAmount(Decimal("99.5"), "CHF"))
-    raw = readRecordAt(working, "A1").raw
+    raw = readCellRecord(working, "A1").raw
     assert (raw[1], raw[6] & 0x02, raw[7] & 0x08) == (10, 0x02, 0x08)
 
 
@@ -169,7 +169,7 @@ def testANumberWrittenIntoACurrencyCellKeepsItsCurrency(tmp_path: Path) -> None:
     assert cell.value == CurrencyAmount(Decimal("12.5"), "USD")
 
 
-def testACurrencyNumbersDoesNotOfferIsRefusedOnWrite(tmp_path: Path) -> None:
+def testACurrencyNumbersDoesNotOfferIsRejectedOnWrite(tmp_path: Path) -> None:
     _, table = openFirstTable(copyDocument("12-number-currency", tmp_path))
     with pytest.raises(pybers.WriteError, match="not a currency Numbers offers"):
         table.cell("A1").value = CurrencyAmount(Decimal(1), "XYZ")

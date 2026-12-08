@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 from test_cell_value_kinds import readFormatEntry
 from test_cli_set import runSetCommand
-from test_writer import listArchiveDifferences, readRecordAt
+from test_writer import listArchiveDifferences, readCellRecord
 
 import pybers
 from conftest import copyDocument, readPlainText
@@ -47,7 +47,7 @@ def working(tmp_path: Path) -> Path:
 
 def readOtherParts(path: Path, address: str) -> dict[tuple[int, int], int | None]:
     """Return every reference a saved record holds beside its format and control."""
-    record = readRecordAt(path, address)
+    record = readCellRecord(path, address)
     shown = {*countedFormatSlots, displayedKindSlot, controlSlot}
     return {slot: findSlotValue(record, slot)
             for slot in listReferenceSlots(record.raw) if slot not in shown}
@@ -111,7 +111,7 @@ def testAFormatTheCellShowsAlreadyChangesNothing(working: Path) -> None:
     assert listArchiveDifferences(before, readPackage(working)) == []
 
 
-def testAFormatPybersCannotYetWriteIsRefusedAndNothingChanges(working: Path) -> None:
+def testAFormatPybersCannotYetWriteIsRejectedAndNothingChanges(working: Path) -> None:
     document = pybers.open(working)
     with pytest.raises(pybers.WriteError, match="would take a percent format"):
         document.cellSet("::Table 1::A1:B1", format=CellFormatPercent())
@@ -156,7 +156,7 @@ def testAnEmptyCellHoldsAChosenFormat(
     assert (cell.value, cell.presentation.format) == (None, chosen)
 
 
-def testAnEmptyCellRefusesAFormatPybersCannotWriteYet(tmp_path: Path) -> None:
+def testAnEmptyCellRejectsAFormatPybersCannotWriteYet(tmp_path: Path) -> None:
     document = pybers.create("en_US")
     document.sheet().tableAdd("Blank", rows=1, cols=1)
     working = tmp_path / "blank.numbers"
@@ -181,7 +181,7 @@ def testAFormulaWithNoResultHoldsItsFormatUntilNumbersCalculates(
     assert cell.presentation.format == pybers.CellFormatDateTime()
 
 
-def testAFormulaWithNoResultRefusesAFormatPybersCannotWriteForIt(
+def testAFormulaWithNoResultRejectsAFormatPybersCannotWriteForIt(
     tmp_path: Path,
 ) -> None:
     document = pybers.create("en_US")
@@ -192,7 +192,7 @@ def testAFormulaWithNoResultRefusesAFormatPybersCannotWriteForIt(
         pybers.open(working).cellSet("::Calc::A1", format=pybers.CellFormatCurrency())
 
 
-def testACallGivenNeitherPartIsRefused(working: Path) -> None:
+def testACallGivenNeitherPartIsRejected(working: Path) -> None:
     with pytest.raises(
         pybers.WriteError, match="no value, format, control, cell style or paragraph"
     ):
@@ -213,7 +213,7 @@ def testACommandSetsAValueAndAFormatTogether(working: Path) -> None:
     assert readFormat(working, "A2") == CellFormatNumber()
 
 
-def testACommandRefusesAFormatNamingNoFamily(working: Path) -> None:
+def testACommandRejectsAFormatNamingNoFamily(working: Path) -> None:
     result = runSetCommand(str(working), "::Table 1::A1", "--cell-format", "percentage")
     assert result.exit_code == 1
     assert "'percentage' is not a format family. The closest is percent." in (
@@ -221,7 +221,7 @@ def testACommandRefusesAFormatNamingNoFamily(working: Path) -> None:
     )
 
 
-def testACommandGivenNeitherPartIsRefused(working: Path) -> None:
+def testACommandGivenNeitherPartIsRejected(working: Path) -> None:
     result = runSetCommand(str(working), "::Table 1::A1")
     assert result.exit_code == 2
     shown = readPlainText(result.output)
@@ -257,10 +257,10 @@ def testAValueAloneLeavesTheCellsStyle(
 
 
 def testAValueOfTheSameKindKeepsTheFormatAPersonChose(working: Path) -> None:
-    before = findSlotValue(readRecordAt(working, "B1"), countedFormatSlots[0])
+    before = findSlotValue(readCellRecord(working, "B1"), countedFormatSlots[0])
     setAndSave(working, "B1", Decimal("0.5"))
     assert readFormat(working, "B1") == CellFormatPercent()
-    assert findSlotValue(readRecordAt(working, "B1"), countedFormatSlots[0]) == before
+    assert findSlotValue(readCellRecord(working, "B1"), countedFormatSlots[0]) == before
 
 
 def testAValueOfAnotherKindTakesTheAutomaticFormatOfItsKind(working: Path) -> None:
@@ -268,10 +268,10 @@ def testAValueOfAnotherKindTakesTheAutomaticFormatOfItsKind(working: Path) -> No
     assert readFormat(working, "B1") == CellFormatAutomatic(CellFormatText())
 
 
-def testAFormatThatCannotShowTheValueIsRefusedNamingBoth(working: Path) -> None:
+def testAFormatThatCannotShowTheValueIsRejectedNamingBoth(working: Path) -> None:
     document = pybers.open(working)
-    refusal = "A2 holds a text value, which a number format cannot show"
-    with pytest.raises(pybers.WriteError, match=refusal):
+    rejection = "A2 holds a text value, which a number format cannot show"
+    with pytest.raises(pybers.WriteError, match=rejection):
         document.cellSet("::Table 1::A2", format=CellFormatNumber())
     assert document.sheets[0].tables[0].cell("A2").presentation.format == (
         CellFormatText()
@@ -308,13 +308,13 @@ def testACommandFallsBackToAutomaticWhenAsked(working: Path) -> None:
     assert readFormat(working, "A2") == CellFormatAutomatic(CellFormatText())
 
 
-def testACommandRefusesAFormatThatCannotShowTheValue(working: Path) -> None:
+def testACommandRejectsAFormatThatCannotShowTheValue(working: Path) -> None:
     result = runSetCommand(str(working), "::Table 1::A2", "--cell-format", "number")
     assert result.exit_code == 1
     assert "which a number format cannot show" in readPlainText(result.output)
 
 
-def testABooleanFormatNoMenuOffersIsRefused(tmp_path: Path) -> None:
+def testABooleanFormatNoMenuOffersIsRejected(tmp_path: Path) -> None:
     working = copyDocument("90-values-for-booleans", tmp_path)
     with pytest.raises(pybers.WriteError, match="cannot take a boolean format"):
         pybers.open(working).cellSet(
@@ -354,12 +354,12 @@ def testAFormatAFormulasResultDoesNotFitWaitsInItsSlot(tmp_path: Path) -> None:
     document.save()
     cell = pybers.open(working).sheet("Sheet 1").table("Table 1").cell("A11")
     assert cell.presentation.format == CellFormatAutomatic(CellFormatNumber())
-    record = readRecordAt(working, "A11", "Table 1")
+    record = readCellRecord(working, "A11", "Table 1")
     assert findSlotValue(record, durationFormatSlot) is not None
     assert record.raw[6] & 0x04
 
 
-def testAChosenTextFormatOnAFormulaIsRefused(tmp_path: Path) -> None:
+def testAChosenTextFormatOnAFormulaIsRejected(tmp_path: Path) -> None:
     working = copyDocument("20-formula-shapes", tmp_path)
     with pytest.raises(pybers.WriteError, match="keeps no chosen text format"):
         pybers.open(working).cellSet(

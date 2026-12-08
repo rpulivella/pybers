@@ -68,6 +68,7 @@ from pathlib import Path
 from rich.console import Console
 from rich.markup import escape
 
+from pybers import NumbersFunctionAvailability
 from tools.local.lib.functionscan import (
     ExtractionError,
     buildTable,
@@ -82,8 +83,8 @@ from tools.local.lib.functiontable import (
 )
 from tools.local.lib.machoreader import MachOError
 from tools.local.lib.numbersapp import (
+    findNumbers,
     formatApplication,
-    locateNumbers,
 )
 from tools.workflow.lib.shared import RichHelpFormatter, repositoryRoot
 
@@ -97,10 +98,13 @@ def showTable(table: FunctionTable, showGaps: bool) -> None:
     """Print what was extracted, and everything it could not reach."""
     total = len(table.functions) + len(table.uncovered)
     values = table.functions.values()
-    reserved = sorted(f.name for f in values if f.availability == "reserved")
-    internal = sorted(f.name for f in values if f.availability == "internal")
+    reserved = sorted(f.name for f in values if f.reserved)
+    internal = sorted(
+        f.name for f in values
+        if f.availability is NumbersFunctionAvailability.INTERNAL
+    )
     withoutIndex = sorted(f.name for f in values if f.index is None)
-    unbounded = sum(1 for f in values if f.unbounded and not f.reserved)
+    unbounded = sum(1 for f in values if f.unbounded)
     console.print(
         f"\n[bold]{len(table.functions)}[/] of {total} names Numbers lists are "
         "described here."
@@ -108,7 +112,7 @@ def showTable(table: FunctionTable, showGaps: bool) -> None:
     console.print(f"  {unbounded:>4}  accept a repeating group, so no fixed maximum")
     console.print(
         f"  {len(reserved):>4}  reserved: an index and no argument spec, so "
-        "Numbers refuses the name"
+        "Numbers rejects the name"
     )
     if reserved:
         console.print(f"        {escape(', '.join(reserved))}", highlight=False)
@@ -205,7 +209,7 @@ def main() -> int:
     arguments = parser.parse_args()
 
     try:
-        application = locateNumbers(
+        application = findNumbers(
             Path(arguments.numbers) if arguments.numbers else None
         )
         table = buildTable(application)

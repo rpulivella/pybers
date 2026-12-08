@@ -65,7 +65,7 @@ def readBlockStrokes(
 
 
 @pytest.mark.parametrize("position", list(CellBorderPosition))
-def test_each_position_draws_the_sides_numbers_drew(
+def testEachPositionDrawsTheSidesNumbersDrew(
     position: CellBorderPosition,
 ) -> None:
     tableName, block = positionBlocks[position]
@@ -87,7 +87,7 @@ def test_each_position_draws_the_sides_numbers_drew(
          Color(ColorSpace.SRGB, (1, 0, 0), Decimal("0.5"))),
     ],
 )
-def test_each_line_style_stores_the_stroke_numbers_stored(
+def testEachLineStyleStoresTheStrokeNumbersStored(
     address: str, style: CellBorderStyle, width: int, color: Color | None
 ) -> None:
     document = pybers.open(findDocumentPath("100-lines-base"))
@@ -101,7 +101,7 @@ def test_each_line_style_stores_the_stroke_numbers_stored(
     )
 
 
-def test_an_outer_side_is_written_to_the_neighbor_facing_it() -> None:
+def testAnOuterSideIsWrittenToTheNeighborFacingIt() -> None:
     document = pybers.create("en_US")
     table = document.sheet().tableAdd("Lines", rows=3, cols=3)
     document.cellBordersSet("::Lines::B2", CellBorderPosition.OUTER)
@@ -110,7 +110,7 @@ def test_an_outer_side_is_written_to_the_neighbor_facing_it() -> None:
     assert table.cell("B1").borders.bottom == drawn
 
 
-def test_hidden_states_an_empty_stroke_and_none_removes_both_sides() -> None:
+def testHiddenStatesAnEmptyStrokeAndNoneRemovesBothSides() -> None:
     document = pybers.create("en_US")
     table = document.sheet().tableAdd("Lines", rows=2, cols=2)
     document.cellBordersSet("::Lines::A1:B2", CellBorderPosition.ALL,
@@ -125,7 +125,7 @@ def test_hidden_states_an_empty_stroke_and_none_removes_both_sides() -> None:
     )
 
 
-def test_drawing_what_a_block_already_holds_reports_no_change() -> None:
+def testDrawingWhatABlockAlreadyHoldsReportsNoChange() -> None:
     document = pybers.create("en_US")
     document.sheet().tableAdd("Lines", rows=2, cols=2)
     assert document.cellBordersSet("::Lines::A1:B2", CellBorderPosition.ALL).changed
@@ -136,7 +136,7 @@ def test_drawing_what_a_block_already_holds_reports_no_change() -> None:
     assert table._borders.maxOrder == order
 
 
-def test_a_later_border_prevails_by_its_order() -> None:
+def testALaterBorderPrevailsByItsOrder() -> None:
     document = pybers.create("en_US")
     table = document.sheet().tableAdd("Lines", rows=1, cols=2)
     first = table._borders.maxOrder
@@ -145,7 +145,7 @@ def test_a_later_border_prevails_by_its_order() -> None:
     assert first == 2
 
 
-def test_borders_drawn_on_a_created_table_survive_a_save(tmp_path: Path) -> None:
+def testBordersDrawnOnACreatedTableSurviveASave(tmp_path: Path) -> None:
     document = pybers.create("en_US")
     table = document.sheet().tableAdd("Lines", rows=3, cols=3)
     document.cellBordersSet("::Lines::A1:B2", CellBorderPosition.OUTER,
@@ -173,7 +173,7 @@ def test_borders_drawn_on_a_created_table_survive_a_save(tmp_path: Path) -> None
         ("*::Lines", {}, SelectionError, "one block of cells"),
     ],
 )
-def test_a_border_numbers_cannot_draw_is_refused_before_anything_changes(
+def testABorderNumbersCannotDrawIsRejectedBeforeAnythingChanges(
     selector: str, arguments: dict[str, object], error: type[Exception], message: str
 ) -> None:
     document = pybers.create("en_US")
@@ -184,7 +184,7 @@ def test_a_border_numbers_cannot_draw_is_refused_before_anything_changes(
     assert not table._borders.edges
 
 
-def test_a_merge_on_a_tables_first_row_is_bordered_along_its_top() -> None:
+def testAMergeOnATablesFirstRowIsBorderedAlongItsTop() -> None:
     document = pybers.create("en_US")
     table = document.sheet().tableAdd("Lines", rows=3, cols=3)
     table.mergeAdd("A1:B2")
@@ -193,7 +193,7 @@ def test_a_merge_on_a_tables_first_row_is_bordered_along_its_top() -> None:
     assert table.cellBorderComputed("A1", pybers.CellBorderSide.TOP) == gridline
 
 
-def test_a_moved_cell_takes_the_facing_sides_its_border_wrote() -> None:
+def testAMovedCellTakesTheFacingSidesItsBorderWrote() -> None:
     document = pybers.create("en_US")
     table = document.sheet().tableAdd("Lines", rows=6, cols=6)
     document.cellBordersSet("::Lines::B2", CellBorderPosition.OUTER)
@@ -206,7 +206,7 @@ def test_a_moved_cell_takes_the_facing_sides_its_border_wrote() -> None:
     assert table.cell("D4").borders == CellBorders(drawn, drawn, drawn, drawn)
 
 
-def test_a_move_leaves_a_side_a_neighbor_drew_for_itself() -> None:
+def testAMoveLeavesASideANeighborDrewForItself() -> None:
     table = pybers.open(findDocumentPath("63d-fill-border-base")).table("Table 1")
     table.cellsMove("D3", "F9", references=named)
     right = table.cell("C3").borders.right

@@ -30,7 +30,7 @@ from pybers.errors import PybersError, composeFault
 from pybers.interchange._leaves import (
     JsonFormError,
     Tree,
-    composeFormRefusal,
+    composeFormRejection,
     findLeafRule,
     formatTreeKind,
 )
@@ -55,7 +55,7 @@ def composeDefinitionFault(declared: object) -> JsonFormDefinitionError:
     )
 
 
-def unwrapAlias(declared: object) -> object:
+def resolveAlias(declared: object) -> object:
     """Return what a `type` alias stands for, or the type itself."""
     while isinstance(declared, TypeAliasType):
         declared = declared.__value__
@@ -64,7 +64,7 @@ def unwrapAlias(declared: object) -> object:
 
 def listUnionMembers(declared: object) -> tuple[object, ...]:
     """Return a declared type's union members, each alias unwrapped, or the type."""
-    declared = unwrapAlias(declared)
+    declared = resolveAlias(declared)
     if typing.get_origin(declared) in (Union, types.UnionType):
         return tuple(
             member for each in typing.get_args(declared)
@@ -139,13 +139,13 @@ def decodeTree(tree: Tree, declared: object, path: str) -> Any:
     declared = members[0]
     if declared is type(None):
         if tree is not None:
-            raise composeFormRefusal(
+            raise composeFormRejection(
                 path, f"is {formatTreeKind(tree)}, and must be null"
             )
         return None
     if isinstance(declared, sentinel):
         if tree != repr(declared):
-            raise composeFormRefusal(path, f"must be {repr(declared)!r}")
+            raise composeFormRejection(path, f"must be {repr(declared)!r}")
         return declared
     origin = typing.get_origin(declared)
     if origin in (tuple, list):
@@ -164,12 +164,12 @@ def decodeType(tree: Tree, declared: type, path: str) -> Any:
             return declared(tree)
         except ValueError as exc:
             choices = ", ".join(repr(each.value) for each in declared)
-            raise composeFormRefusal(
+            raise composeFormRejection(
                 path, f"holds {tree!r}, and must be one of {choices}"
             ) from exc
     if declared is bool:
         if not isinstance(tree, bool):
-            raise composeFormRefusal(
+            raise composeFormRejection(
                 path, f"is {formatTreeKind(tree)}, and must be a boolean"
             )
         return tree
@@ -178,11 +178,11 @@ def decodeType(tree: Tree, declared: type, path: str) -> Any:
         assert number is not None
         whole = number.decode(tree, path)
         if whole != whole.to_integral_value():
-            raise composeFormRefusal(path, f"is {whole}, and must be a whole number")
+            raise composeFormRejection(path, f"is {whole}, and must be a whole number")
         return int(whole)
     if declared is str:
         if not isinstance(tree, str):
-            raise composeFormRefusal(
+            raise composeFormRejection(
                 path, f"is {formatTreeKind(tree)}, and must be a string"
             )
         return tree
@@ -197,7 +197,7 @@ def decodeType(tree: Tree, declared: type, path: str) -> Any:
 def decodeSequence(tree: Tree, declared: object, origin: type, path: str) -> Any:
     """Return an array read as a tuple or a list of the declared item type."""
     if not isinstance(tree, list):
-        raise composeFormRefusal(
+        raise composeFormRejection(
             path, f"is {formatTreeKind(tree)}, and must be an array"
         )
     arguments = typing.get_args(declared)
@@ -210,7 +210,7 @@ def decodeSequence(tree: Tree, declared: object, origin: type, path: str) -> Any
 def decodeMapping(tree: Tree, declared: object, path: str) -> Any:
     """Return an object read as a mapping, its keys read back to the declared type."""
     if not isinstance(tree, dict):
-        raise composeFormRefusal(
+        raise composeFormRejection(
             path, f"is {formatTreeKind(tree)}, and must be an object"
         )
     keyType, valueType = typing.get_args(declared)
@@ -226,7 +226,7 @@ def decodeKey(key: str, keyType: object, path: str) -> Any:
     """Return an object's key as its declared type, an integer read from its text."""
     if keyType is int:
         if not key.lstrip("-").isdigit():
-            raise composeFormRefusal(
+            raise composeFormRejection(
                 path, "is not a whole number, which each key must be"
             )
         return int(key)
@@ -234,9 +234,9 @@ def decodeKey(key: str, keyType: object, path: str) -> Any:
 
 
 def decodeDataclass(tree: Tree, form: type, path: str) -> Any:
-    """Return an object read as a dataclass, refusing a key it does not write."""
+    """Return an object read as a dataclass, rejecting a key it does not write."""
     if not isinstance(tree, dict):
-        raise composeFormRefusal(
+        raise composeFormRejection(
             path, f"is {formatTreeKind(tree)}, and must be an object"
         )
     discriminator = findFamilyDiscriminator(form)
@@ -244,11 +244,13 @@ def decodeDataclass(tree: Tree, form: type, path: str) -> Any:
     if discriminator is not None:
         expected = encodeTree(getattr(form, discriminator))
         if tree.get(discriminator) != expected:
-            raise composeFormRefusal(f"{path}.{discriminator}", f"must be {expected!r}")
+            raise composeFormRejection(
+                f"{path}.{discriminator}", f"must be {expected!r}"
+            )
         known.add(discriminator)
     unknown = sorted(set(tree) - known)
     if unknown:
-        raise composeFormRefusal(
+        raise composeFormRejection(
             path, f"holds the key {unknown[0]!r}, which its form does not define",
             "Remove it",
         )
@@ -259,13 +261,13 @@ def decodeDataclass(tree: Tree, form: type, path: str) -> Any:
         where = f"{path}.{each.name}"
         if each.name not in tree:
             if isRequired(each):
-                raise composeFormRefusal(
+                raise composeFormRejection(
                     path, f"lacks the key {each.name!r}, which its form requires"
                 )
             continue
         required = each.metadata.get(jsonFormConst)
         if required is not None and tree[each.name] != required:
-            raise composeFormRefusal(where, f"must be {required!r}")
+            raise composeFormRejection(where, f"must be {required!r}")
         declared = fieldTypes[each.name]
         if each.name in choices:
             declared = chooseFieldType(tree, *choices[each.name], where)
@@ -284,28 +286,28 @@ def chooseFieldType(
     """Return the type a field is read as, which another key's value decides."""
     chosen = next((kind for kind in types if encodeTree(kind) == tree.get(key)), None)
     if chosen is None:
-        raise composeFormRefusal(
+        raise composeFormRejection(
             path, f"is read by the key {key!r} beside it, which is missing or unknown"
         )
     return types[chosen] | None
 
 
 def decodeUnion(tree: Tree, members: tuple[object, ...], path: str) -> Any:
-    """Return a tree read as whichever union member it holds, refusing an ambiguity."""
+    """Return a tree read as whichever union member it holds, rejecting an ambiguity."""
     if tree is None and type(None) in members:
         return None
     if isinstance(tree, str):
         for member in members:
             if isinstance(member, sentinel) and tree == repr(member):
                 return member
-    candidates = [member for member in members if checkTreeFits(tree, member)]
+    candidates = [member for member in members if isTreeReadable(tree, member)]
     if isinstance(tree, dict):
         candidates = selectDataclasses(tree, candidates)
     if len(candidates) == 1:
         return decodeTree(tree, candidates[0], path)
     if not candidates:
         accepted = " or ".join(dict.fromkeys(map(formatMemberKind, members)))
-        raise composeFormRefusal(
+        raise composeFormRejection(
             path, f"is {formatTreeKind(tree)}, and must be {accepted}"
         )
     raise JsonFormDefinitionError(composeFault(
@@ -331,7 +333,7 @@ def formatMemberKind(member: object) -> str:
     return "a string"
 
 
-def checkTreeFits(tree: Tree, member: object) -> bool:
+def isTreeReadable(tree: Tree, member: object) -> bool:
     """Report whether a union member could be read from a tree of this JSON kind."""
     if isinstance(member, sentinel) or member is type(None):
         return False
@@ -392,5 +394,5 @@ __all__ = [
     "jsonFormReadOnly",
     "listFormFields",
     "listUnionMembers",
-    "unwrapAlias",
+    "resolveAlias",
 ]

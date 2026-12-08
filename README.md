@@ -129,7 +129,7 @@ pybers rename report.numbers "@character-style::Book Title" "Title Italic"
 pybers remove report.numbers "@paragraph-style::Old Body" --replacement Body
 ```
 
-A document `pybers.create` makes offers pybers' own text styles in Seravek, each described under [The styles a created document offers](#the-styles-a-created-document-offers): `pybers-base` for numbers in tables, `pybers-prose` for written text, `pybers-heading` for headings, and the character styles `pybers-all-caps` and `pybers-small-caps`. A style stating numerals its font does not draw as stated is refused, naming the typeface and the combination:
+A document `pybers.create` makes offers pybers' own text styles in Seravek, each described under [The styles a created document offers](#the-styles-a-created-document-offers): `pybers-base` for numbers in tables, `pybers-prose` for written text, `pybers-heading` for headings, and the character styles `pybers-all-caps` and `pybers-small-caps`. A style stating numerals its font does not draw as stated is rejected, naming the typeface and the combination:
 
 ```bash
 pybers set notes.numbers "Sheet 1::Notes::A1" "Quarterly review" --paragraph-style pybers-heading
@@ -471,7 +471,7 @@ pybers needs the Python that `requires-python` in `pyproject.toml` specifies, an
 pip install -e .
 ```
 
-A new document starts with `pybers.create`, specifying its language and region, and holds one sheet and no table until a script adds its own. Its archives are composed when it is first saved, so it holds nothing Numbers wrote:
+A new document starts with `pybers.create`, specifying its language and region, and holds one sheet and no table until a script adds its own. Its archives are built when it is first saved, so it holds nothing Numbers wrote:
 
 ```python
 import pybers
@@ -654,7 +654,7 @@ document.paragraphStyleUpdate("pybers-prose", ParagraphStyle(fontSize=12))   # a
 document.save("notes.numbers")
 ```
 
-Each is an ordinary named style, so the calls above update, rename and remove it. pybers cannot yet apply a character style to part of a cell's text, so select the text in Numbers and choose `pybers-all-caps` or `pybers-small-caps` from its character style menu. A style stating numerals its font does not draw as stated is refused with a `WriteError` naming the typeface and the combination: Avenir Next, for one, draws oldstyle numerals only in proportional widths. pybers reads that from the font's own file on the machine it runs on, and refuses nothing for a font it cannot find there.
+Each is an ordinary named style, so the calls above update, rename and remove it. pybers cannot yet apply a character style to part of a cell's text, so select the text in Numbers and choose `pybers-all-caps` or `pybers-small-caps` from its character style menu. A style stating numerals its font does not draw as stated is rejected with a `WriteError` naming the typeface and the combination: Avenir Next, for one, draws oldstyle numerals only in proportional widths. pybers reads that from the font's own file on the machine it runs on, and rejects nothing for a font it cannot find there.
 
 ### A cell's paragraph style
 
@@ -676,9 +676,9 @@ document.save()
 
 ### OpenType features and casing
 
-A style's `fontVariant` is a tuple of its OpenType features, in the order Numbers stores them. Each is a `FontVariantValue`, named by its CSS keyword, or a `FontVariantAat` for a feature with no CSS keyword. `pybers.INITIAL` requests no features, so the font draws its defaults, and two mutually exclusive values, such as `OLDSTYLE_NUMS` and `LINING_NUMS`, are refused. `textTransform` takes a `TextTransform`, and `UPPERCASE` also turns on the font's capital forms and capital spacing.
+A style's `fontVariant` is a tuple of its OpenType features, in the order Numbers stores them. Each is a `FontVariantValue`, named by its CSS keyword, or a `FontVariantAat` for a feature with no CSS keyword. `pybers.INITIAL` requests no features, so the font draws its defaults, and two mutually exclusive values, such as `OLDSTYLE_NUMS` and `LINING_NUMS`, are rejected. `textTransform` takes a `TextTransform`, and `UPPERCASE` also turns on the font's capital forms and capital spacing.
 
-Numbers can also store a font, text color or line height set explicitly to none. pybers reads each as `INITIAL` and keeps it through a save, but refuses to write one: Numbers draws such a font in its own default font, and rewrites the color and line height when it saves:
+Numbers can also store a font, text color or line height set explicitly to none. pybers reads each as `INITIAL` and keeps it through a save, but declines to write one: Numbers draws such a font in its own default font, and rewrites the color and line height when it saves:
 
 ```python
 from pybers import FontVariantValue, ParagraphStyle, ParagraphStyleProperty, TextTransform

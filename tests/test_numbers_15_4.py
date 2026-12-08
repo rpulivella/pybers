@@ -78,7 +78,7 @@ def fillStyleSlotFor15Point4(path: Path) -> bytes:
     stylesheet.styles_for_15_4.CopyFrom(stylesheet.styles_for_10_1)
     for iwaFile in package.iwaFiles:
         if any(archive.identifier == identifier for archive in iwaFile.archives):
-            iwaFile.messageReplace(identifier, 0, stylesheet.SerializeToString())
+            iwaFile.messageSet(identifier, 0, stylesheet.SerializeToString())
     writePackage(package, path)
     return stylesheet.styles_for_15_4.SerializeToString()
 

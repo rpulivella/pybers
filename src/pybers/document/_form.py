@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from pybers.document.sheets import Document, Sheet, firstPosition
 from pybers.style.typography import DocumentStyles
-from pybers.table._form import TableForm, assignFormulas, buildTable, buildTableForm
+from pybers.table._form import TableForm, buildTable, buildTableForm, setFormulas
 from pybers.table.cells import Table
 
 # A sheet being rebuilt, and each table built for it with its form and its path.
@@ -91,7 +91,7 @@ def buildDocument(form: DocumentForm, path: str) -> Document:
         buildSheetTables(sheet, f"{path}.sheets[{index}]")
         for index, sheet in enumerate(form.sheets)
     ], ())
-    document._localeAssign(form.localeIdentifier)
+    document._localeSet(form.localeIdentifier)
     document.styles = form.styles
     return document
 
@@ -112,7 +112,7 @@ def buildPart(
     """
     table = buildTable(form, path)
     if sheetName is None:
-        assignFormulas(table, form, path)
+        setFormulas(table, form, path)
     else:
         buildStandInDocument([(Sheet(name=sheetName), [(table, form, path)])], entries)
     return table
@@ -157,10 +157,10 @@ def buildStandInDocument(
             table for table, _, _ in tables
             if not any(each is table for each in sheet.tables)
         )
-    document._ownersLink()
+    document._ownersSet()
     for _, tables in parts:
         for table, tableForm, where in tables:
-            assignFormulas(table, tableForm, where)
+            setFormulas(table, tableForm, where)
     return document
 
 

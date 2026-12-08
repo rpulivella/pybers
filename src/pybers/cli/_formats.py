@@ -3,7 +3,7 @@
 """\
 The formats every command offers, the option that chooses one, and how each is written.
 
-A command passes its result and its own text renderer to `printResult`, and never
+A command passes its result and its own text renderer to `showResult`, and never
 builds JSON itself: `--output-format json` is `pybers.formatJsonForm`, the library's one
 serializer, so a command's JSON and a script's are the same text. See
 `docs/cli-design.md`.
@@ -35,7 +35,7 @@ outputFormatOption = click.option(
 )
 
 
-def printResult[T](
+def showResult[T](
     result: T,
     outputFormat: OutputFormat,
     renderText: Callable[[T], RenderableType],
@@ -52,9 +52,9 @@ def printResult[T](
         console.print(Gutter(renderText(result)))
 
 
-def printStatus(line: RenderableType) -> None:
+def showStatus(line: RenderableType) -> None:
     """Print `Written:` or `Skipped:` on stderr, in the gutter the result sits in."""
     statusConsole.print(Gutter(line))
 
 
-__all__ = ["OutputFormat", "outputFormatOption", "printResult", "printStatus"]
+__all__ = ["OutputFormat", "outputFormatOption", "showResult", "showStatus"]

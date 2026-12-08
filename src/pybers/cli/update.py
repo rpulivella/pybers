@@ -15,15 +15,15 @@ import click
 
 import pybers
 from pybers.cli._common import (
-    composeUsageRefusal,
+    composeUsageRejection,
     findSaveTarget,
     listSelectorCompletions,
     outputOption,
     previewOption,
-    reportPybersErrors,
+    showPybersErrors,
 )
 from pybers.cli._console import showProgress
-from pybers.cli._formats import OutputFormat, outputFormatOption, printStatus
+from pybers.cli._formats import OutputFormat, outputFormatOption, showStatus
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import (
     composeMatchSkip,
@@ -33,7 +33,7 @@ from pybers.cli._named import (
     updateNamedStyle,
 )
 from pybers.cli._report import composeOutcome
-from pybers.cli.set import printCellChanges
+from pybers.cli.set import showCellChanges
 from pybers.cli.show import ShownPart
 
 
@@ -104,20 +104,20 @@ def runUpdate(
         pybers.NamedStyleKind.CHARACTER: characterStyle,
     }
     if cellStyle is None and tableStyle is None and not any(styleTexts.values()):
-        raise composeUsageRefusal(
+        raise composeUsageRejection(
             "SELECTOR", "is given with nothing to update", "Give a --cell-style, a "
             "--table-style, a --paragraph-style or a --character-style",
             pybers.nothingWritten,
         )
     target = findSaveTarget(file, output, preview)
-    with reportPybersErrors(context), showProgress() as onProgress:
+    with showPybersErrors(context), showProgress() as onProgress:
         document = pybers.open(file, onProgress=onProgress)
         matches = document.select(selector)
         changes = pybers.CellChanges(())
         if cellStyle is not None:
             stated = pybers.parseCellStyle(cellStyle)
             if stated is None:
-                raise pybers.CellStyleError(pybers.composeRefusal(
+                raise pybers.CellStyleError(pybers.composeRejection(
                     "The cell style none", "replaces a whole box, and an update "
                     "changes properties", "Give it to pybers set to remove the whole "
                     "box", pybers.nothingWritten,
@@ -169,11 +169,11 @@ def runUpdate(
         changed = changes.changed or bool(shown)
         if target is not None and changed:
             document.save(target, onProgress=onProgress)
-    printCellChanges(
+    showCellChanges(
         document, pybers.CellChanges(changes.changes, tuple(skipped)), shown,
         outputFormat,
     )
-    printStatus(composeOutcome(changed, target, "already set"))
+    showStatus(composeOutcome(changed, target, "already set"))
 
 
 __all__ = ["runUpdate"]

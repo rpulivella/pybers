@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A cell's style composed as a variation, registered in its stylesheet, and pooled.
+A cell's style built as a variation, registered in its stylesheet, and pooled.
 
 A variation keeps every property pybers does not model, a border stroke among them,
 so replacing a cell's box leaves the rest of its style as it was. Cells whose
@@ -38,13 +38,13 @@ from pybers._persistence.cells import (
     findSlotValue,
     paragraphStyleSlot,
 )
-from pybers._persistence.index import ArchiveIndex, findRoot, generateUuid
-from pybers._persistence.metadata import PackageRegistry, composeArchive
+from pybers._persistence.index import ArchiveIndex, buildUuid, findRoot
+from pybers._persistence.metadata import PackageRegistry, buildArchive
 from pybers._persistence.pool import EntryPool
 from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
-from pybers.color._archive import composeColor
+from pybers.color._archive import buildColor
 from pybers.color.colors import Color
-from pybers.errors import WriteError, composeRefusal, nothingWritten
+from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.style._read import (
     caseFeatures,
     fontVariantPairs,
@@ -129,11 +129,11 @@ strokeJoinValues: frozendict[StrokeJoin, tsd.LineJoin.ValueType] = frozendict({
 })
 
 
-def composeStroke(stroke: Stroke) -> tsd.StrokeArchive:
+def buildStroke(stroke: Stroke) -> tsd.StrokeArchive:
     """Return the archive a solid, dashed or empty stroke is stored as.
 
     Numbers states all six dash slots on every pattern, zero beyond `count`, and a
-    brush, frame or patterned stroke is carried as read rather than composed.
+    brush, frame or patterned stroke is carried as read rather than built.
     """
     pattern = tsd.StrokePatternArchive(phase=0, count=0)
     match stroke.pattern:
@@ -146,7 +146,7 @@ def composeStroke(stroke: Stroke) -> tsd.StrokeArchive:
             pattern.phase = float(phase)
             pattern.count = len(lengths)
         case other:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"A {other.patternType} stroke", "is read and carried, and writing "
                 "one is not supported", notDone=nothingWritten,
             ))
@@ -155,7 +155,7 @@ def composeStroke(stroke: Stroke) -> tsd.StrokeArchive:
         [float(each) for each in lengths] + [0.0] * (strokeDashSlots - len(lengths))
     )
     return tsd.StrokeArchive(
-        color=composeColor(stroke.color), width=float(stroke.width),
+        color=buildColor(stroke.color), width=float(stroke.width),
         cap=strokeCapValues[stroke.cap], join=strokeJoinValues[stroke.join],
         miter_limit=float(stroke.miterLimit), pattern=pattern,
     )
@@ -169,12 +169,12 @@ def addStyles(
     stylesheet = index.resolve(
         tsp.Reference(identifier=stylesheetId), tss.StylesheetArchive
     )
-    componentId = registry.componentRequire(stylesheetId)
+    componentId = registry.component(stylesheetId)
     for identifier, body in styles:
-        archive = composeArchive(identifier, body, weak={stylesheetId})
+        archive = buildArchive(identifier, body, weak={stylesheetId})
         registry.archiveAdd(componentId, archive, body)
         stylesheet.styles.add(identifier=identifier)
-        registry.objectUuidAdd(componentId, identifier, generateUuid())
+        registry.objectUuidAdd(componentId, identifier, buildUuid())
     for parent, child in children:
         entry = next(
             (
@@ -187,14 +187,14 @@ def addStyles(
             entry = stylesheet.parent_to_children_style_map.add()
             entry.parent.identifier = parent
         entry.children.add(identifier=child)
-    references = registry.strongReferencesOf(stylesheetId)
+    references = registry.strongReferencesRead(stylesheetId)
     references.extend(
         identifier for identifier, _ in styles if identifier not in references
     )
-    registry.archiveReplace(stylesheetId, stylesheet, references)
+    registry.archiveSet(stylesheetId, stylesheet, references)
 
 
-def composeCellProperties(
+def buildCellProperties(
     cellStyle: CellStyle, carried: tstStyles.CellStylePropertiesArchive
 ) -> tstStyles.CellStylePropertiesArchive:
     """Return a variation's properties: the box a cell asked for, the rest carried."""
@@ -206,17 +206,17 @@ def composeCellProperties(
         case None:
             pass
         case Color() as color:
-            properties.cell_fill.color.CopyFrom(composeColor(color))
+            properties.cell_fill.color.CopyFrom(buildColor(color))
         case FillNone():
             properties.cell_fill.SetInParent()
         case other:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"A {other.fillType} fill", "is read and carried, and writing one is "
                 "not supported", notDone=nothingWritten,
             ))
     padding = cellStyle.padding
     if isinstance(padding, tuple):
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"A padding of {len(padding)} sides", "is not supported, since Numbers "
             "offers one length for every side", "Give one length", nothingWritten,
         ))
@@ -237,7 +237,7 @@ def composeCellProperties(
 def applyStyleHeader(
     header: tss.StyleArchive, stylesheetId: int, parent: int | None
 ) -> None:
-    """Place a composed style in its stylesheet and, as a variation, under `parent`.
+    """Place a built style in its stylesheet and, as a variation, under `parent`.
 
     The one place a variation is marked, since Numbers reads `is_variation` and the
     parent together.
@@ -248,13 +248,13 @@ def applyStyleHeader(
     header.stylesheet.identifier = stylesheetId
 
 
-def composeCellStyleArchive(
+def buildCellStyleArchive(
     stylesheetId: int, properties: tstStyles.CellStylePropertiesArchive,
     parent: int | None = None,
 ) -> tst.CellStyleArchive:
     """Return a cell style holding these properties, a variation of `parent` if given.
 
-    The one place a cell style is composed. Its `override_count` is how many
+    The one place a cell style is built. Its `override_count` is how many
     properties it states, since Numbers ignores the properties of a style whose count
     says it states none, as findings-06 measured.
     """
@@ -295,7 +295,7 @@ def readStylePool(
     def writeEntry(entry: tst.TableDataList.ListEntry, key: StyleKey) -> None:
         """Point an entry at the style `key` specifies, a new variation if needed."""
         if isinstance(key, ParagraphStyleKey):
-            entry.reference.identifier = composeParagraphVariation(
+            entry.reference.identifier = buildParagraphVariation(
                 index, registry, key, findIdentifier
             )
             return
@@ -303,10 +303,10 @@ def readStylePool(
         parentStyle = index.identifierResolve(parent, tst.CellStyleArchive)
         stylesheetId = int(parentStyle.super.stylesheet.identifier)
         properties = tstStyles.CellStylePropertiesArchive.FromString(serialized)
-        identifier = registry.identifierAllocate()
+        identifier = registry.identifierBuild()
         addStyles(
             index, registry, stylesheetId,
-            [(identifier, composeCellStyleArchive(stylesheetId, properties, parent))],
+            [(identifier, buildCellStyleArchive(stylesheetId, properties, parent))],
             [(parent, identifier)],
         )
         entry.reference.identifier = identifier
@@ -314,14 +314,14 @@ def readStylePool(
     return EntryPool(dataList=dataList, noun="style", write=writeEntry, stored=stored)
 
 
-def composeParagraphVariation(
+def buildParagraphVariation(
     index: ArchiveIndex, registry: PackageRegistry, key: ParagraphStyleKey,
     findIdentifier: StyleIdentifierFinder,
 ) -> int:
     """Return the style a paragraph key specifies, creating its variation if it has one.
 
     A variation states only its overrides and counts them, as `32-named-styles` holds
-    one, and is never an edit of a variation other cells name. It is composed as the
+    one, and is never an edit of a variation other cells name. It is built as the
     model holds it, so one Numbers wrote is written back with the flags it stated.
     """
     if key.variation is None:
@@ -337,7 +337,7 @@ def composeParagraphVariation(
         variation, style.char_properties, findIdentifier, parent.char_properties
     )
     applyParagraphStyle(variation, style.para_properties, findIdentifier)
-    identifier = registry.identifierAllocate()
+    identifier = registry.identifierBuild()
     addStyles(index, registry, stylesheetId, [(identifier, style)],
               [(key.parent, identifier)])
     return identifier
@@ -360,7 +360,7 @@ def findParagraphStyleIdentifier(
             return known
     found = buildStyleIdentifierFinder(index)(tswp.ParagraphStyleArchive, applied.name)
     if found is None:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The paragraph style {applied.name!r}", "is not a named style this "
             "document holds", notDone=nothingWritten,
         ))
@@ -387,7 +387,7 @@ def writeStylePool(
     pybers wrote until the list declared them, as `99` showed.
     """
     identifier = store.styleTable.identifier
-    declared = registry.referencesReconcile(identifier, pool.dataList)
+    declared = registry.referencesUpdate(identifier, pool.dataList)
     index.archiveWrite(identifier, pool.dataList, declared)
 
 
@@ -407,7 +407,7 @@ def applyCellStyle(
         carried.CopyFrom(
             index.resolve(entry.reference, tst.CellStyleArchive).cell_properties
         )
-    properties = composeCellProperties(asked or CellStyle(), carried)
+    properties = buildCellProperties(asked or CellStyle(), carried)
     return applyPooledStyle(pool, raw, cellStyleSlot, (
         (parent, properties.SerializeToString(deterministic=True))
         if properties.ListFields() else None
@@ -427,7 +427,7 @@ def applyPooledStyle(
         if previous is not None:
             pool.release(previous)
         return applySlotValue(raw, slot, None)
-    return applySlotValue(raw, slot, pool.keyFor(key, previous))
+    return applySlotValue(raw, slot, pool.keySet(key, previous))
 
 
 # The key of a named paragraph style pybers creates, its theme's or a person's.
@@ -457,7 +457,7 @@ def applyArchiveFields(
             target = json.loads(found[2])
             identifier = findIdentifier(referenceClasses[name], target)
             if identifier is None:
-                raise WriteError(composeRefusal(
+                raise WriteError(composeRejection(
                     f"The {name} {target!r}", "specifies no style this document "
                     "holds", notDone=nothingWritten,
                 ))
@@ -574,8 +574,8 @@ def applyTextStyle(
     elif style.textColor is not None:
         archive.ClearField("font_color_null")
         archive.ClearField("tsd_fill_null")
-        archive.font_color.CopyFrom(composeColor(style.textColor))
-        archive.tsd_fill.color.CopyFrom(composeColor(style.textColor))
+        archive.font_color.CopyFrom(buildColor(style.textColor))
+        archive.tsd_fill.color.CopyFrom(buildColor(style.textColor))
     applyFontVariant(style, archive)
     if style.textTransform is TextTransform.UPPERCASE:
         applyCaseFeatures(style, archive, inherited)
@@ -644,7 +644,7 @@ def findFreeParagraphStyleKey(keys: set[str]) -> str:
     )
 
 
-def composeParagraphStyleArchive(
+def buildParagraphStyleArchive(
     named: ParagraphStyleNamed, stylesheetId: int, key: str,
     findIdentifier: StyleIdentifierFinder,
 ) -> tswp.ParagraphStyleArchive:
@@ -692,7 +692,7 @@ def applyParagraphStyle(
             setattr(paragraph, field, float(length))
 
 
-def composeCharacterStyleArchive(
+def buildCharacterStyleArchive(
     name: str, overrideCount: int, stylesheetId: int, key: str | None = None
 ) -> tswp.CharacterStyleArchive:
     """Return an empty root archive for a named character style.
@@ -709,7 +709,7 @@ def composeCharacterStyleArchive(
     return style
 
 
-def composeNumbersCharacterStyles(
+def buildNumbersCharacterStyles(
     stylesheetId: int,
 ) -> tuple[tuple[str, tswp.CharacterStyleArchive], ...]:
     """Return the archives of `None` and `Link` by key, as every Numbers document has.
@@ -717,8 +717,8 @@ def composeNumbersCharacterStyles(
     They match 106b-created-character-style-added: `None` states nothing, and `Link`
     states only an underline.
     """
-    none = composeCharacterStyleArchive("None", 0, stylesheetId, noneCharacterKey)
-    link = composeCharacterStyleArchive("Link", 1, stylesheetId, linkCharacterKey)
+    none = buildCharacterStyleArchive("None", 0, stylesheetId, noneCharacterKey)
+    link = buildCharacterStyleArchive("Link", 1, stylesheetId, linkCharacterKey)
     link.char_properties.underline = (
         tswp.CharacterStylePropertiesArchive.kSingleUnderline
     )
@@ -769,8 +769,8 @@ def updateNamedStyles(
             style.override_count = named._overrideCount
         else:
             style.ClearField("override_count")
-        registry.archiveReplace(
-            identifier, style, registry.referencesReconcile(identifier, style),
+        registry.archiveSet(
+            identifier, style, registry.referencesUpdate(identifier, style),
         )
         updated = True
     return updated
@@ -801,7 +801,7 @@ def writeNamedStyles(
     """Write the model's named styles to the stylesheet, and return them as read back.
 
     A model style with no archive first adopts an unclaimed archive of the same kind
-    and name, which is how a created document's styles meet the package composed for
+    and name, which is how a created document's styles meet the package built for
     it. Any other new style is created, keyed and added to its menu, a changed one
     is rewritten, and a removed one is deleted.
     """
@@ -816,7 +816,7 @@ def writeNamedStyles(
         each._identifier for each in modelStyles if each._identifier is not None
     } | {identifier for identifier, _ in removals}
 
-    def adopt[NamedT: (ParagraphStyleNamed, CharacterStyleNamed)](
+    def applyIdentifier[NamedT: (ParagraphStyleNamed, CharacterStyleNamed)](
         named: NamedT, held: Sequence[NamedT]
     ) -> NamedT:
         if named._identifier is not None:
@@ -831,10 +831,10 @@ def writeNamedStyles(
         return replace(named, _identifier=match._identifier)
 
     paragraphs = [
-        adopt(each, stored.paragraphStyles) for each in styles.paragraphStyles
+        applyIdentifier(each, stored.paragraphStyles) for each in styles.paragraphStyles
     ]
     characters = [
-        adopt(each, stored.characterStyles) for each in styles.characterStyles
+        applyIdentifier(each, stored.characterStyles) for each in styles.characterStyles
     ]
 
     findIdentifier = buildStyleIdentifierFinder(index)
@@ -859,8 +859,8 @@ def writeNamedStyles(
             continue
         key = findFreeParagraphStyleKey(keys)
         keys.add(key)
-        identifier = registry.identifierAllocate()
-        created.append((identifier, composeParagraphStyleArchive(
+        identifier = registry.identifierBuild()
+        created.append((identifier, buildParagraphStyleArchive(
             named, stylesheetId, key, findIdentifier
         )))
         stylesheet.identifier_to_style_map.add(
@@ -870,10 +870,10 @@ def writeNamedStyles(
         paragraphs[position] = replace(named, _identifier=identifier)
     newCharacters = [each for each in characters if each._identifier is None]
     if newCharacters:
-        for key, style in composeNumbersCharacterStyles(stylesheetId):
+        for key, style in buildNumbersCharacterStyles(stylesheetId):
             if key in keys:
                 continue
-            identifier = registry.identifierAllocate()
+            identifier = registry.identifierBuild()
             created.append((identifier, style))
             stylesheet.identifier_to_style_map.add(
                 identifier=key, style=tsp.Reference(identifier=identifier)
@@ -882,9 +882,9 @@ def writeNamedStyles(
         for position, character in enumerate(characters):
             if character._identifier is not None:
                 continue
-            identifier = registry.identifierAllocate()
+            identifier = registry.identifierBuild()
             character = resolveNamedFont(character)
-            style = composeCharacterStyleArchive(
+            style = buildCharacterStyleArchive(
                 character.name, character._overrideCount, stylesheetId
             )
             applyTextStyle(character.properties, style.char_properties, findIdentifier)
@@ -895,17 +895,17 @@ def writeNamedStyles(
         del presets.character_style_presets[:]
         presets.character_style_presets.extend(listed)
     addStyles(index, registry, stylesheetId, created, [])
-    themeReferences = registry.strongReferencesOf(themeId)
+    themeReferences = registry.strongReferencesRead(themeId)
     themeReferences.extend(identifier for identifier, _ in created)
-    registry.archiveReplace(themeId, theme, themeReferences)
+    registry.archiveSet(themeId, theme, themeReferences)
     removeNamedStyles(removals, index, registry, findIdentifier)
     # Read back, so the model matches what reopening the document would read.
     return readDocumentStyles(index)
 
 
 __all__ = [
-    "composeStroke",
-    "composeNumbersCharacterStyles",
+    "buildStroke",
+    "buildNumbersCharacterStyles",
     "writeNamedStyles",
     "CellStyleKey",
     "ParagraphStyleKey",
@@ -916,8 +916,8 @@ __all__ = [
     "applyCellStyle",
     "findParagraphStyleIdentifier",
     "resolveStyleFont",
-    "composeCellProperties",
-    "composeCellStyleArchive",
+    "buildCellProperties",
+    "buildCellStyleArchive",
     "readStylePool",
     "writeStylePool",
 ]

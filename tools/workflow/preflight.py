@@ -96,7 +96,7 @@ def runStandards() -> GateResult:
     # Its own --all scope, so this script inherits the checker's skip rules
     # rather than reimplementing them.
     scope = argparse.Namespace(paths=[], all=True)
-    files = standards.collectFiles(scope, warnings)
+    files = standards.listFiles(scope, warnings)
     for path in files:
         standards.checkFile(path, findings)
 
@@ -104,7 +104,7 @@ def runStandards() -> GateResult:
     # `sys.stdout` on every write, so redirecting is enough and nothing reaches
     # into another module's globals.
     with contextlib.redirect_stdout(buffer):
-        code = standards.report(findings, files, warnings)
+        code = standards.showFindings(findings, files, warnings)
 
     failures = sum(1 for finding in findings if finding[0] == "FAIL")
     return GateResult(
@@ -168,7 +168,7 @@ def runGates(names: list[str]) -> list[GateResult]:
     return results
 
 
-def report(results: list[GateResult]) -> int:
+def showGates(results: list[GateResult]) -> int:
     """Print every gate's verdict and return the exit code.
 
     Failing gates print their output in full, because the reason to run this
@@ -216,7 +216,7 @@ def main() -> int:
     # Done once here so that running this from anywhere is one guarantee rather
     # than four separate habits, one of which was already missing.
     with contextlib.chdir(repositoryRoot):
-        return report(runGates(chosen))
+        return showGates(runGates(chosen))
 
 
 if __name__ == "__main__":

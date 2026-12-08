@@ -27,7 +27,7 @@ from dataclasses import dataclass
 
 from pybers.addressing.ranges import CellRange
 from pybers.addressing.reference import CellAddress
-from pybers.errors import composeTextRefusal
+from pybers.errors import composeTextRejection
 from pybers.formula.nodes import (
     Coordinate,
     FormulaError,
@@ -129,7 +129,7 @@ percentPrecedence: int = 7
 # operator's precedence answers "leave it alone".
 atomPrecedence: int = 99
 
-# How deeply one expression may nest before parsing refuses. A guard on this
+# How deeply one expression may nest before parsing stops. A guard on this
 # parser's own stack rather than a measurement of Numbers: the descent spends
 # about eight frames per level, so hostile text would otherwise exhaust the
 # interpreter and raise `RecursionError` where a formula error belongs.
@@ -219,7 +219,7 @@ class FormulaSyntaxError(FormulaError):
         """Build the error, its place the formula and the column that failed."""
         self.position = position
         self.text = text
-        super().__init__(composeTextRefusal(
+        super().__init__(composeTextRejection(
             f"{formulaMarker}{text}", position + len(formulaMarker), cause, fix
         ))
 
@@ -240,18 +240,18 @@ class Token:
     qualifier: str = ""
 
 
-def unquote(text: str) -> str:
+def parseLiteral(text: str) -> str:
     """Return a quoted literal's own text, with each doubled quote read as one."""
     return text[1:-1].replace('""', '"')
 
 
-def quoteString(text: str) -> str:
+def formatString(text: str) -> str:
     """Return a string literal as Numbers writes it, doubling any quote inside."""
     escaped = text.replace('"', '""')
     return f'"{escaped}"'
 
 
-def tokenize(text: str, tables: Sequence[str] = ()) -> list[Token]:
+def parseTokens(text: str, tables: Sequence[str] = ()) -> list[Token]:
     """Return the tokens of one formula, each carrying the offset it began at.
 
     Addresses are recognized here rather than in the parser, because a qualified
@@ -333,7 +333,7 @@ def readQualifier(text: str, position: int, known: Sequence[str]) -> str:
     with no names still parses the ordinary spellings and still gets told which
     table it specified.
 
-    **A guessed prefix carrying an operator is refused when the document named its
+    **A guessed prefix carrying an operator is rejected when the document named its
     tables**, because the pattern stops only at a comma, a bracket or a quote, so
     `1-Assumptions::Table 1::$B$3` otherwise reads as a table called
     `1-Assumptions::Table 1`. With the real names in hand a guess crossing an
@@ -343,7 +343,7 @@ def readQualifier(text: str, position: int, known: Sequence[str]) -> str:
 
     What this exposes is caught one layer down. `Ledger-Two::A1` now reads `Ledger`
     on its own, and six letters are a valid base-26 column label, so it would have
-    become column 144,936,576. `toColumnNumber` refuses that, and the refusal states
+    become column 144,936,576. `toColumnNumber` rejects that, and the rejection states
     the impossible column rather than a table nobody typed.
     """
     for name in known:
@@ -415,7 +415,7 @@ def resolveQualifierIdentity(
     """Return the identity a `Table 2::` prefix specifies, or None when there is none.
 
     A table is specified in a formula by identity and never by name, so a name this
-    document does not carry is refused here rather than written as a reference
+    document does not carry is rejected here rather than written as a reference
     into nothing.
     """
     if not token.qualifier:
@@ -476,7 +476,7 @@ def buildRange(
     extent: CellRange, host: CellAddress, tableId: str | None, text: str,
     position: int,
 ) -> FormulaRange:
-    """Return the range an address selects, refusing one locked at a single end.
+    """Return the range an address selects, rejecting one locked at a single end.
 
     The file keeps an axis in either its relative field or its absolute one and
     has no third place to say that one end of it is fixed, so `$A1:B1` is a thing
@@ -509,4 +509,4 @@ def buildRange(
     return FormulaRange(columns=columns, rows=rows, tableId=tableId)
 
 
-__all__ = ["FormulaSyntaxError", "Token", "tokenize"]
+__all__ = ["FormulaSyntaxError", "Token", "parseTokens"]

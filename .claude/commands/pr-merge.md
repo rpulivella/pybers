@@ -16,7 +16,7 @@ trigger sitting on it.
    is the PR, `no-open-pull-request` means there is none, and anything else means the
    question could not be asked at all. Those are three different facts, and only one of
    them is "no pull request".
-2. **Refuse on an unclean state.** Run `git status --short --branch` and stop if either is
+2. **Reject on an unclean state.** Run `git status --short --branch` and stop if either is
    true, saying which:
    - the working tree is dirty
    - the branch is `ahead` of its remote.
@@ -41,11 +41,11 @@ trigger sitting on it.
    held.
    `--delete-branch` deletes the source branch once merged, and only when it lives in
    this repository: a fork's branch is the fork's to remove, whatever its name. The
-   tool deletes nothing without the flag, so this skill always passes it. `pr.py` refuses a draft,
+   tool deletes nothing without the flag, so this skill always passes it. `pr.py` rejects a draft,
    so a pull request that never went through `/pr-review-code` cannot arrive here, and it
-   refuses any CI state other than passed, including a state it could not read. It also
-   refuses a pull request with no approving review, unless its author is the administrator
-   merging it. No refusal is restated as a step here, because a check a skill performs is a check a
+   rejects any CI state other than passed, including a state it could not read. It also
+   rejects a pull request with no approving review, unless its author is the administrator
+   merging it. No rejection is restated as a step here, because a check a skill performs is a check a
    skimmed skill skips. A check canceled by a GitHub outage is restarted with
    `.venv/bin/python3 -m tools.workflow.pr rerun <N>`. A check that failed for any other reason
    is read with `.venv/bin/python3 -m tools.workflow.pr logs <N>` before anything is restarted.

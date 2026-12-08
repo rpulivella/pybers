@@ -22,8 +22,8 @@ from .._persistence.metadata import PackageRegistry
 from .._persistence.rows import readStoredTiles
 from ..addressing.reference import originOffset
 from ._conditions import ConditionalPlan, buildConditionalPlan
-from ._lines import GridMaps, LineMap, assignUids
-from ._merges import remapMergeStore
+from ._lines import GridMaps, LineMap, setUids
+from ._merges import moveMergeStore
 from ._read import readLineIdentities
 from .cells import Table
 
@@ -58,7 +58,7 @@ def countLineRecords(
 rowsPerBucket: int = 65536
 
 
-def remapHeaders(
+def moveHeaders(
     buckets: list[tst.HeaderStorageBucket], lines: LineMap, counts: Counter[int]
 ) -> None:
     """Move each line's header to its new index and bucket, recounting its cells.
@@ -135,24 +135,24 @@ def applyGridStructure(
 
     uidReference = model.base_column_row_uids
     uids = index.resolve(uidReference, tst.ColumnRowUIDMapArchive)
-    assignUids(uids, table)
+    setUids(uids, table)
     index.archiveWrite(uidReference.identifier, uids)
 
     rowBuckets = [
         index.resolve(reference, tst.HeaderStorageBucket)
         for reference in store.rowHeaders.buckets
     ]
-    remapHeaders(rowBuckets, maps.rows, rowCounts)
+    moveHeaders(rowBuckets, maps.rows, rowCounts)
     for reference, bucket in zip(store.rowHeaders.buckets, rowBuckets, strict=True):
         index.archiveWrite(reference.identifier, bucket)
     columnBucket = index.resolve(store.columnHeaders, tst.HeaderStorageBucket)
-    remapHeaders([columnBucket], maps.columns, columnCounts)
+    moveHeaders([columnBucket], maps.columns, columnCounts)
     index.archiveWrite(store.columnHeaders.identifier, columnBucket)
 
     model.number_of_rows = table.rowCount
     model.number_of_columns = table.colCount
     removeHiddenStates(model, table)
-    remapMergeStore(model, maps)
+    moveMergeStore(model, maps)
 
     # A cache Numbers refills, measured holding column indices that an edit makes
     # stale. A created table carries none, which Numbers rebuilds.

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A stroke read from every document pybers holds, composed back, and refused when invalid.
+A stroke read from every document pybers holds, built back, and rejected when invalid.
 
 Measured against `100b-lines` for the cell border presets and `38-text-outline-shadow`
 for the brush strokes, which the text-outline menu offers and the cell menu does not.
@@ -35,10 +35,10 @@ from pybers._persistence.index import ArchiveIndex
 from pybers._persistence.types import archiveTypes, readArchiveTypeId
 from pybers.errors import WriteError
 from pybers.style._read import readStroke
-from pybers.style._write import composeStroke
+from pybers.style._write import buildStroke
 
 
-def walkStrokes(message: Message) -> Iterator[tsd.StrokeArchive]:
+def iterateStrokes(message: Message) -> Iterator[tsd.StrokeArchive]:
     """Yield every stroke a message holds, at any depth."""
     if isinstance(message, tsd.StrokeArchive):
         yield message
@@ -49,7 +49,7 @@ def walkStrokes(message: Message) -> Iterator[tsd.StrokeArchive]:
         values = value if field.is_repeated else [value]
         for each in values:
             if isinstance(each, Message):
-                yield from walkStrokes(each)
+                yield from iterateStrokes(each)
 
 
 @cache
@@ -60,7 +60,7 @@ def readDocumentStrokes(path: Path) -> tuple[tsd.StrokeArchive, ...]:
         stroke
         for identifier, archive in index.byIdentifier.items()
         if readArchiveTypeId(archive) in archiveTypes
-        for stroke in walkStrokes(
+        for stroke in iterateStrokes(
             index.identifierResolve(
                 identifier, archiveTypes[readArchiveTypeId(archive)]
             )
@@ -91,32 +91,32 @@ def readBorderStrokes(stem: str, table: str) -> tuple[Stroke, ...]:
     raise AssertionError(f"{stem} holds no table named {table}")
 
 
-def test_every_solid_dashed_or_empty_stroke_composes_back_to_its_bytes() -> None:
+def testEverySolidDashedOrEmptyStrokeIsBuiltBackToItsBytes() -> None:
     documents = [
         path for directory in documentDirectories
         for path in sorted(directory.glob("*.numbers"))
     ]
-    composed = 0
+    built = 0
     for path in documents:
         for stored in readDocumentStrokes(path):
             stroke = readStroke(stored)
             if not isinstance(stroke.pattern, StrokeSolid | StrokeDash | StrokeEmpty):
                 continue
-            assert composeStroke(stroke).SerializeToString(
+            assert buildStroke(stroke).SerializeToString(
                 deterministic=True
             ) == stored.SerializeToString(deterministic=True), path.name
-            composed += 1
-    assert composed > 1000
+            built += 1
+    assert built > 1000
 
 
-def test_a_border_chosen_by_style_alone_takes_the_gridline_stroke() -> None:
+def testABorderChosenByStyleAloneTakesTheGridlineStroke() -> None:
     assert readBorderStrokes("100b-lines", "Table 1")[0] == Stroke(
         width=Decimal("0.35"), color=Color.black, pattern=StrokeSolid()
     )
 
 
 @pytest.mark.parametrize("width", [Decimal(1), Decimal(5)])
-def test_a_cell_border_dash_is_in_multiples_of_its_width(width: Decimal) -> None:
+def testACellBorderDashIsInMultiplesOfItsWidth(width: Decimal) -> None:
     strokes = readBorderStrokes("100b-lines", "Table 1")
     dashed = {each.pattern for each in strokes
               if each.width == width and isinstance(each.pattern, StrokeDash)}
@@ -126,20 +126,20 @@ def test_a_cell_border_dash_is_in_multiples_of_its_width(width: Decimal) -> None
     }
 
 
-def test_a_dotted_cell_border_has_a_round_cap_and_join() -> None:
+def testADottedCellBorderHasARoundCapAndJoin() -> None:
     strokes = readBorderStrokes("100b-lines", "Table 1")
     dot = StrokeDash(lengths=(Decimal("0.001"), Decimal(2)))
     dotted = {(each.cap, each.join) for each in strokes if each.pattern == dot}
     assert dotted == {(StrokeCap.ROUND, StrokeJoin.ROUND)}
 
 
-def test_a_border_color_keeps_its_alpha() -> None:
+def testABorderColorKeepsItsAlpha() -> None:
     strokes = readBorderStrokes("100b-lines", "Table 1")
     translucent = {each.color for each in strokes if each.color.alpha != 1}
     assert translucent == {Color(ColorSpace.SRGB, (1, 0, 0), Decimal("0.5"))}
 
 
-def test_a_brush_reads_by_its_name_before_its_solid_pattern() -> None:
+def testABrushReadsByItsNameBeforeItsSolidPattern() -> None:
     brushes = [
         stroke for stored in readDocumentStrokes(
             findDocumentPath("38-text-outline-shadow")
@@ -152,11 +152,11 @@ def test_a_brush_reads_by_its_name_before_its_solid_pattern() -> None:
     }
 
 
-def test_a_brush_is_carried_and_never_composed() -> None:
+def testABrushIsCarriedAndNeverBuilt() -> None:
     stroke = Stroke(width=Decimal(8), color=Color.black,
                     pattern=StrokeBrush(name="Pen", seed=7), cap=StrokeCap.ROUND)
     with pytest.raises(WriteError, match="brush stroke is read and carried"):
-        composeStroke(stroke)
+        buildStroke(stroke)
 
 
 @pytest.mark.parametrize(
@@ -171,7 +171,7 @@ def test_a_brush_is_carried_and_never_composed() -> None:
         ({"join": StrokeCap.ROUND}, "is not a StrokeJoin"),
     ],
 )
-def test_a_stroke_numbers_cannot_store_is_refused(
+def testAStrokeNumbersCannotStoreIsRejected(
     arguments: dict[str, object], message: str
 ) -> None:
     stated: dict[str, object] = {
@@ -189,7 +189,7 @@ def test_a_stroke_numbers_cannot_store_is_refused(
         ((Decimal(1), Decimal(-1)), "1, -1 hold a negative length"),
     ],
 )
-def test_a_dash_numbers_cannot_store_is_refused(
+def testADashNumbersCannotStoreIsRejected(
     lengths: tuple[Decimal, ...], message: str
 ) -> None:
     with pytest.raises(StrokeError, match=message):

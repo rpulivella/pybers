@@ -5,7 +5,7 @@ A cell value read from text, its kind inferred or specified, and the text it rea
 
 One ordered table of parsers decides the kind: inference tries each in turn and the
 first that accepts the text wins, so text, which accepts anything, comes last. A kind
-specified outright uses its own parser and refuses text that parser cannot read.
+specified outright uses its own parser and rejects text that parser cannot read.
 
 `formatCellValue` writes the one text form each kind reads back from, so a value
 printed by the command line is written again as the same value and kind.
@@ -17,7 +17,7 @@ from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 
 from pybers.currency import CurrencyAmount, CurrencyError, findCurrency
-from pybers.errors import WriteError, composeChoiceRefusal, composeRefusal
+from pybers.errors import WriteError, composeChoiceRejection, composeRejection
 from pybers.interchange._leaves import parseIsoDuration
 from pybers.table.cell import CellValue
 from pybers.table.kinds import CellKind
@@ -42,7 +42,7 @@ microsecondsPerSecond: int = 1_000_000
 
 
 def parseNumber(text: str) -> Decimal:
-    """Return the exact number text writes, refusing one no cell can hold."""
+    """Return the exact number text writes, rejecting one no cell can hold."""
     try:
         number = Decimal(text)
     except InvalidOperation as exc:
@@ -88,7 +88,7 @@ def parseDateTime(text: str) -> datetime.datetime:
 
 
 def toMicroseconds(amount: str, unit: int) -> int:
-    """Return a count of one unit in microseconds, refusing a finer part."""
+    """Return a count of one unit in microseconds, rejecting a finer part."""
     exact = Decimal(amount) * unit
     if exact != exact.to_integral_value():
         raise ValueError(amount)
@@ -167,23 +167,23 @@ def parseCellValue(text: str, kind: CellKind | str | None = None) -> CellValue:
                 return parser(text)
             except ValueError:
                 continue
-        raise WriteError(composeRefusal(repr(text), "reads as no kind of value"))
+        raise WriteError(composeRejection(repr(text), "reads as no kind of value"))
     named = toValueKind(kind)
     try:
         return namedParsers[named](text)
     except ValueError as exc:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             repr(text), f"is not a {named.value}", f"Write it as {kindForms[named]}"
         )) from exc
 
 
 def toValueKind(kind: CellKind | str) -> CellKind:
-    """Return the kind specified, refusing one no parser reads."""
+    """Return the kind specified, rejecting one no parser reads."""
     named = kind if isinstance(kind, CellKind) else kindNames.get(kind)
     if named is None and kind in CellKind:
         named = CellKind(kind)
     if named not in valueParsers:
-        raise composeChoiceRefusal(
+        raise composeChoiceRejection(
             WriteError, kind, "a kind read from text", list(kindNames)
         )
     return named

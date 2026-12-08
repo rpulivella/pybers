@@ -15,17 +15,17 @@ from pathlib import Path
 
 import pytest
 from golden.builders import kindWrites
-from test_cell_kinds import findFirstEmptyRecord, forgeRecordType, unmeasuredTypeByte
+from test_cell_kinds import buildRecordType, findFirstEmptyRecord, unmeasuredTypeByte
 from test_format_refcounts import readDisplayedKind, readFormatLedger, readTableModels
-from test_writer import listArchiveDifferences, readRecordAt
+from test_writer import listArchiveDifferences, readCellRecord
 
 import pybers
 from conftest import (
-    checkFormatChosen,
     copyDocument,
     findDocumentPath,
     findShownFamily,
     goldenDirectory,
+    isReadFormatChosen,
 )
 from pybers import CellKind
 from pybers._generated import TSTArchives_pb2 as tst
@@ -79,7 +79,7 @@ def readOtherRecords(path: Path, address: str) -> dict[str, bytes]:
     """Return every record of the first table but one, by address."""
     _, table = openFirstTable(path)
     return {
-        str(cell.address): readRecordAt(path, str(cell.address)).raw
+        str(cell.address): readCellRecord(path, str(cell.address)).raw
         for cell in table.cells.values()
         if str(cell.address) != address and cell.kind is not CellKind.EMPTY
     }
@@ -87,7 +87,7 @@ def readOtherRecords(path: Path, address: str) -> dict[str, bytes]:
 
 def readFormatEntry(path: Path, address: str) -> tst.TableDataList.ListEntry:
     """Return the format list entry a cell displays with."""
-    record = readRecordAt(path, address)
+    record = readCellRecord(path, address)
     kind, _ = readDisplayedKind(record)
     assert kind is not None
     key = findSlotValue(record, countedFormatSlots[kind - 1])
@@ -181,11 +181,11 @@ def testAWriteChangesOnlyTheArchivesHoldingTheCell(tmp_path: Path) -> None:
 def testAnUnrecognizedRecordElsewhereSurvivesAWrite(tmp_path: Path) -> None:
     working = copyDocument("65-series-base", tmp_path)
     row, column = findFirstEmptyRecord(working)
-    forgeRecordType(working, row, column, unmeasuredTypeByte)
+    buildRecordType(working, row, column, unmeasuredTypeByte)
     address = f"{pybers.toColumnLetter(column)}{row}"
-    before = readRecordAt(working, address).raw
+    before = readCellRecord(working, address).raw
     writeAndReopen(working, "A2", True)
-    assert readRecordAt(working, address).raw == before
+    assert readCellRecord(working, address).raw == before
 
 
 # ── AC 5: what cannot be stored ─────────────────────────────────────────────
@@ -197,35 +197,35 @@ def testAnUnrecognizedRecordElsewhereSurvivesAWrite(tmp_path: Path) -> None:
     (Decimal("1." + "1" * 40), "at most 34 significant digits"),
     (datetime.time(9, 30), "cannot hold a time. Give a Decimal"),
 ])
-def testAValueThatCannotBeStoredIsRefusedAndTheTableKept(
+def testAValueThatCannotBeStoredIsRejectedAndTheTableKept(
     value: object, reason: str, tmp_path: Path
 ) -> None:
     _, table = openFirstTable(copyDocument(baseStem, tmp_path))
     cell = table.cell("A1")
-    with pytest.raises(pybers.WriteError, match=reason) as refused:
+    with pytest.raises(pybers.WriteError, match=reason) as rejected:
         cell.value = value  # type: ignore[assignment]
-    assert "A1" in str(refused.value)
+    assert "A1" in str(rejected.value)
     assert cell.value == Decimal("1234.5")
     assert cell.kind is CellKind.NUMBER
 
 
-def testAFloatIsRefusedNamingDecimal(tmp_path: Path) -> None:
+def testAFloatIsRejectedNamingDecimal(tmp_path: Path) -> None:
     _, table = openFirstTable(copyDocument(baseStem, tmp_path))
     with pytest.raises(pybers.WriteError, match=r"A1 .*Decimal\('0.1'\)"):
         table.cell("A1").value = 0.1  # type: ignore[assignment]
 
 
-def testAValueOverAnUnrecognizedRecordIsRefusedAndTheFileKept(tmp_path: Path) -> None:
+def testAValueOverAnUnrecognizedRecordIsRejectedAndTheFileKept(tmp_path: Path) -> None:
     working = copyDocument("65-series-base", tmp_path)
     row, column = findFirstEmptyRecord(working)
-    forgeRecordType(working, row, column, unmeasuredTypeByte)
+    buildRecordType(working, row, column, unmeasuredTypeByte)
     unchanged = working.read_bytes()
     document, table = openFirstTable(working)
     table.cell(row=row, col=column).value = True
 
-    with pytest.raises(pybers.WriteError) as refused:
+    with pytest.raises(pybers.WriteError) as rejected:
         document.save()
-    assert str(refused.value) == (
+    assert str(rejected.value) == (
         f"The cell in column {column} holds a value of a type pybers does not "
         f"recognize, {unmeasuredTypeByte}, so pybers cannot tell where its value ends. "
         "Nothing was written."
@@ -267,10 +267,10 @@ def testACellWhoseKindChangesShowsTheAutomaticFormat(
     address = "A2" if isinstance(value, Decimal) else "A1"
     writeAndReopen(working, address, value)
 
-    kind, held = readDisplayedKind(readRecordAt(working, address))
+    kind, held = readDisplayedKind(readCellRecord(working, address))
     assert (kind, displayed in held) == (displayed, True)
     assert readFormatEntry(working, address).format.format_type == formatType
-    assert not readRecordAt(working, address).raw[6]
+    assert not readCellRecord(working, address).raw[6]
 
 
 @pytest.mark.parametrize(("value", "pattern"), [
@@ -292,13 +292,13 @@ def testABooleanTakesTheFormatAFormulaResultTakes(tmp_path: Path) -> None:
     assert str(entry.format).split() == ["format_type:", "1"]
 
 
-def testAChosenTextFormatGoesWithTheTextItWasChosenFor(tmp_path: Path) -> None:
+def testAChosenTextFormatStaysWithItsText(tmp_path: Path) -> None:
     working = copyDocument(baseStem, tmp_path)
     document, table = openFirstTable(working)
     table.cell("A1").textLiteralSet("=1+1")
     document.save()
     cell = writeAndReopen(working, "A1", Decimal("2"))
-    assert not checkFormatChosen(cell)
+    assert not isReadFormatChosen(cell)
 
 
 def testTheFormatCountsMatchTheCellsAfterEveryKindIsWritten(tmp_path: Path) -> None:
@@ -363,7 +363,7 @@ def testTheZoneIsSetAfterOpeningByName(tmp_path: Path) -> None:
     assert table.cell("C1").value == datetime.datetime(2026, 10, 20, 9)
 
 
-def testAZoneNoOneKnowsIsRefusedBeforeTheFileIsRead(tmp_path: Path) -> None:
+def testAZoneNoOneKnowsIsRejectedBeforeTheFileIsRead(tmp_path: Path) -> None:
     with pytest.raises(pybers.TimeZoneError, match="'Mars/Olympus'"):
         pybers.open(tmp_path / "absent.numbers", timeZone="Mars/Olympus")
 
@@ -392,10 +392,10 @@ def testAValueOfTheControlsKindKeepsTheControl(
     address: str, value: Writable, tmp_path: Path
 ) -> None:
     working = copyDocument(baseStem, tmp_path)
-    control = findSlotValue(readRecordAt(working, address), controlSlot)
+    control = findSlotValue(readCellRecord(working, address), controlSlot)
     cell = writeAndReopen(working, address, value)
     assert cell.value == value
-    assert findSlotValue(readRecordAt(working, address), controlSlot) == control
+    assert findSlotValue(readCellRecord(working, address), controlSlot) == control
 
 
 @pytest.mark.parametrize(("address", "value"), [
@@ -408,7 +408,7 @@ def testAValueTheControlCannotShowDropsTheControlAndKeepsTheValue(
     working = copyDocument(baseStem, tmp_path)
     cell = writeAndReopen(working, address, value)
     assert cell.value == value
-    assert findSlotValue(readRecordAt(working, address), controlSlot) is None
+    assert findSlotValue(readCellRecord(working, address), controlSlot) is None
     shown = (pybers.CellFormatFamily.NUMBER, pybers.CellFormatFamily.TEXT)
     assert findShownFamily(cell) in shown
 
@@ -421,14 +421,14 @@ def testAValueAtTheControlsEdgeKeepsIt(
     address: str, value: Writable, tmp_path: Path
 ) -> None:
     working = copyDocument(baseStem, tmp_path)
-    control = findSlotValue(readRecordAt(working, address), controlSlot)
+    control = findSlotValue(readCellRecord(working, address), controlSlot)
     writeAndReopen(working, address, value)
-    assert findSlotValue(readRecordAt(working, address), controlSlot) == control
+    assert findSlotValue(readCellRecord(working, address), controlSlot) == control
 
 
 def testADroppedControlIsReleasedAndItsEntryRemoved(tmp_path: Path) -> None:
     working = copyDocument(baseStem, tmp_path)
-    key = findSlotValue(readRecordAt(working, "I1"), controlSlot)
+    key = findSlotValue(readCellRecord(working, "I1"), controlSlot)
     writeAndReopen(working, "I1", "Banana")
     index, model = readTableModels(working)[0]
     controls = index.resolve(
@@ -443,12 +443,12 @@ def testAValueOfAnotherKindDropsTheControlAndReleasesIt(tmp_path: Path) -> None:
     controls = index.resolve(
         model.base_data_store.control_cell_spec_table, tst.TableDataList
     )
-    key = findSlotValue(readRecordAt(working, "F1"), controlSlot)
+    key = findSlotValue(readCellRecord(working, "F1"), controlSlot)
     assert key in {entry.key for entry in controls.entries}
 
     writeAndReopen(working, "F1", True)
 
-    assert findSlotValue(readRecordAt(working, "F1"), controlSlot) is None
+    assert findSlotValue(readCellRecord(working, "F1"), controlSlot) is None
     index, model = readTableModels(working)[0]
     controls = index.resolve(
         model.base_data_store.control_cell_spec_table, tst.TableDataList
@@ -459,7 +459,7 @@ def testAValueOfAnotherKindDropsTheControlAndReleasesIt(tmp_path: Path) -> None:
 # ── AC 6: the goldens ───────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("name", kindWrites)
-def testTheKindGoldensHoldWhatTheyClaimTo(name: str) -> None:
+def testTheKindGoldensHoldTheirClaims(name: str) -> None:
     golden = goldenDirectory / f"{name}.numbers"
     _, table = openFirstTable(golden)
     _, writes = kindWrites[name]

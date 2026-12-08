@@ -3,7 +3,7 @@
 """\
 Create the archives of a table the model gained, in the pybers reset, and register them.
 
-A created table holds only what Numbers needs, each field composed as Numbers writes
+A created table holds only what Numbers needs, each field built as Numbers writes
 it: the info, the model, its data store, the row and column UIDs, and one engine owner
 of kind 1 carrying its identity alone. Numbers rebuilds everything else on its next
 save, the other ten owners, the summary model, the category order and the hidden
@@ -22,15 +22,15 @@ from .._generated import TSPMessages_pb2 as tsp
 from .._generated import TSTArchives_pb2 as tst
 from .._persistence.index import (
     ArchiveIndex,
-    assignUuid,
-    assignUuidWords,
-    generateUuid,
+    buildUuid,
+    setUuid,
+    setUuidWords,
 )
-from .._persistence.metadata import PackageRegistry, composeArchive
+from .._persistence.metadata import PackageRegistry, buildArchive
 from .._persistence.types import bncDataListVersion, findArchiveTypeId
-from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
+from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ..geometry import Position
-from ._lines import assignUids
+from ._lines import setUids
 from ._reset import (
     DocumentStyles,
     ResetStyles,
@@ -38,7 +38,7 @@ from ._reset import (
     findDocumentStyles,
     findSlotStyle,
 )
-from .cells import Table, generateOwnerIdentity
+from .cells import Table, buildOwnerIdentity
 
 if TYPE_CHECKING:
     # Guarded because the document feature imports this one to create its tables.
@@ -113,7 +113,7 @@ class EngineState:
 
 def findEngineState(index: ArchiveIndex, registry: PackageRegistry) -> EngineState:
     """Find the calculation engine and its archive identifier."""
-    engineId = registry.componentNamed("CalculationEngine")
+    engineId = registry.locatorComponentFind("CalculationEngine")
     return EngineState(
         identifier=engineId,
         engine=index.resolve(
@@ -140,7 +140,7 @@ def measureTableBottom(index: ArchiveIndex, info: tst.TableInfoArchive) -> float
     return float(info.super.geometry.position.y) + height
 
 
-def composeInfo(
+def buildInfo(
     table: Table, sheetId: int, modelId: int, origin: Position
 ) -> tst.TableInfoArchive:
     """Return the drawable a table sits on its sheet as, at its place and size."""
@@ -162,7 +162,7 @@ def composeInfo(
     return info
 
 
-def composeModel(
+def buildModel(
     table: Table,
     styles: DocumentStyles,
     reset: ResetStyles,
@@ -206,19 +206,19 @@ def composeModel(
     return model
 
 
-def composeOwner(
+def buildOwner(
     base: int, internalId: int, infoId: int
 ) -> tsce.FormulaOwnerDependenciesArchive:
     """Return a table's owner of kind 1, carrying its identity and nothing else."""
     owner = tsce.FormulaOwnerDependenciesArchive(
         internal_formula_owner_id=internalId, owner_kind=1
     )
-    assignUuid(owner.formula_owner_uid, base)
+    setUuid(owner.formula_owner_uid, base)
     owner.formula_owner.identifier = infoId
     return owner
 
 
-def composeTile() -> tst.Tile:
+def buildFirstTile() -> tst.Tile:
     """Return the empty first tile a table's rows are written into."""
     return tst.Tile(
         maxColumn=0, maxRow=0, numCells=0, numrows=0,
@@ -237,30 +237,30 @@ def createTable(
 ) -> int:
     """Create one table's archives and its engine owner, and return its info archive."""
     if not table.identifier:
-        table.identifier = generateOwnerIdentity()
+        table.identifier = buildOwnerIdentity()
     base = readIdentityValue(table.identifier)
-    infoId, modelId, ownerId = (registry.identifierAllocate() for _ in range(3))
+    infoId, modelId, ownerId = (registry.identifierBuild() for _ in range(3))
     parts = {
-        name: registry.identifierAllocate()
+        name: registry.identifierBuild()
         for name in (
             "tile", "rowHeaders", "columnHeaders", "uids",
             *(field for field, _, _ in storeLists),
         )
     }
 
-    tile = composeTile()
-    registry.componentAdd(composeArchive(parts["tile"], tile), "Tables/Tile", tile)
+    tile = buildFirstTile()
+    registry.componentAdd(buildArchive(parts["tile"], tile), "Tables/Tile", tile)
     for name in ("rowHeaders", "columnHeaders"):
         bucket = tst.HeaderStorageBucket(bucketHashFunction=bucketHashFunction)
         registry.componentAdd(
-            composeArchive(parts[name], bucket), "Tables/HeaderStorageBucket", bucket
+            buildArchive(parts[name], bucket), "Tables/HeaderStorageBucket", bucket
         )
     for field, listType, bnc in storeLists:
         dataList = tst.TableDataList(listType=listType, nextListID=1)
         if bnc:
             dataList.is_new_for_bnc = True
         registry.componentAdd(
-            composeArchive(
+            buildArchive(
                 parts[field], dataList, version=bncDataListVersion if bnc else None
             ),
             "Tables/DataList",
@@ -268,15 +268,15 @@ def createTable(
         )
 
     uids = tst.ColumnRowUIDMapArchive()
-    assignUids(uids, table)
-    model = composeModel(table, styles, reset, parts)
-    info = composeInfo(table, sheetId, modelId, origin)
+    setUids(uids, table)
+    model = buildModel(table, styles, reset, parts)
+    info = buildInfo(table, sheetId, modelId, origin)
     tracker = state.engine.dependency_tracker
     internalId = 1 + max(
         (entry.internal_owner_id for entry in tracker.owner_id_map.map_entry),
         default=0,
     )
-    owner = composeOwner(base, internalId, infoId)
+    owner = buildOwner(base, internalId, infoId)
     for identifier, body, weak in (
         (parts["uids"], uids, ()),
         (modelId, model, (styles.preset,)),
@@ -284,16 +284,16 @@ def createTable(
         (ownerId, owner, (infoId,)),
     ):
         registry.archiveAdd(
-            state.identifier, composeArchive(identifier, body, weak=weak), body
+            state.identifier, buildArchive(identifier, body, weak=weak), body
         )
     for identifier in (infoId, modelId):
-        registry.objectUuidAdd(state.identifier, identifier, generateUuid())
+        registry.objectUuidAdd(state.identifier, identifier, buildUuid())
     registry.weakReferenceAdd(state.identifier, sheetId)
     registry.weakReferenceAdd(state.identifier, styles.preset)
 
     tracker.formula_owner_dependencies.add(identifier=ownerId)
     entry = tracker.owner_id_map.map_entry.add(internal_owner_id=internalId)
-    assignUuidWords(entry.owner_id, base)
+    setUuidWords(entry.owner_id, base)
     tracker.number_of_formulas += formulasPerTable
     return infoId
 
@@ -301,9 +301,9 @@ def createTable(
 def findPendingTables(
     index: ArchiveIndex, document: Document
 ) -> list[tuple[Sheet, tn.SheetArchive, list[Table]]]:
-    """Return each sheet holding tables the model gained, refusing any other change.
+    """Return each sheet holding tables the model gained, rejecting any other change.
 
-    A table removed or moved is refused, since neither is supported.
+    A table removed or moved is rejected, since neither is supported.
     """
     pending: list[tuple[Sheet, tn.SheetArchive, list[Table]]] = []
     for sheet in document.sheets:
@@ -314,29 +314,30 @@ def findPendingTables(
         sheetArchive = index.resolve(
             tsp.Reference(identifier=sheet._identifier), tn.SheetArchive
         )
+        infoType = findArchiveTypeId(tst.TableInfoArchive)
         stored = [
             reference.identifier for reference in sheetArchive.drawable_infos
-            if index.typeOf(reference) == findArchiveTypeId(tst.TableInfoArchive)
+            if index.referenceTypeFind(reference) == infoType
         ]
         kept = [
             table._identifier for table in sheet.tables
             if table._identifier is not None
         ]
         if kept != stored:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"The tables of {sheet.name}", "are not the document's tables in "
                 "its order, and removing or reordering a table is not supported",
                 notDone=nothingWritten,
             ))
         created = sheet.tables[len(kept):]
         if any(table._identifier is not None for table in created):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"A new table on {sheet.name}", "sits before a table already in the "
                 "document", "Add it after the existing tables", nothingWritten,
             ))
         for table in created:
             if table.extent is None:
-                raise WriteError(composeRefusal(
+                raise WriteError(composeRejection(
                     str(table.reference), f"declares {table.rowCount} rows by "
                     f"{table.colCount} columns, and a table holds at least one of each",
                     notDone=nothingWritten,
@@ -364,7 +365,8 @@ def createTables(document: Document, registry: PackageRegistry) -> None:
                 )
                 + tableGap
                 for reference in sheetArchive.drawable_infos
-                if index.typeOf(reference) == findArchiveTypeId(tst.TableInfoArchive)
+                if index.referenceTypeFind(reference)
+                == findArchiveTypeId(tst.TableInfoArchive)
             ),
             default=0.0,
         )
@@ -380,17 +382,17 @@ def createTables(document: Document, registry: PackageRegistry) -> None:
             table._identifier = identifier
             tableIds.append(identifier)
             sheetArchive.drawable_infos.add(identifier=identifier)
-        references = registry.strongReferencesOf(sheetId)
+        references = registry.strongReferencesRead(sheetId)
         references.extend(tableIds)
-        registry.archiveReplace(sheetId, sheetArchive, references)
+        registry.archiveSet(sheetId, sheetArchive, references)
 
     tracker = state.engine.dependency_tracker
-    engineReferences = registry.strongReferencesOf(state.identifier)
+    engineReferences = registry.strongReferencesRead(state.identifier)
     engineReferences.extend(
         reference.identifier for reference in tracker.formula_owner_dependencies
         if reference.identifier not in engineReferences
     )
-    registry.archiveReplace(state.identifier, state.engine, engineReferences)
+    registry.archiveSet(state.identifier, state.engine, engineReferences)
 
 
 def readSheetIdentifier(sheet: Sheet) -> int:

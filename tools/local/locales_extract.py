@@ -73,7 +73,7 @@ def main() -> int:
     try:
         icu = Icu()
         versions = icu.versionsRead()
-        table = {each: icu.symbolsCompose(each) for each in icu.localesList()}
+        table = {each: icu.symbolsBuild(each) for each in icu.localesList()}
     except IcuError as exc:
         console.print(f"[red]{escape(str(exc))}[/]")
         return 1

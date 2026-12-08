@@ -110,7 +110,7 @@ def testSettingTheBoxATableHoldsWritesNothing(tmp_path: Path) -> None:
      "gradient fill is read and carried"),
     ("background: yellow", "stating every property"),
 ])
-def testABoxPybersCannotHoldIsRefusedChangingNothing(box: object, reason: str) -> None:
+def testABoxPybersCannotHoldIsRejectedChangingNothing(box: object, reason: str) -> None:
     table = pybers.create("en_US").sheet().tableAdd("T", rows=3, cols=3)
     held = table.tableStyle
     with pytest.raises(TableStyleError, match=reason):
@@ -148,7 +148,7 @@ def testEveryPrintedDeclarationReadsBackUnchanged() -> None:
     ("body-padding: 6", "The padding '6' is not a length in points"),
     ("body-margin: 6pt", "The closest is body-padding"),
 ])
-def testADeclarationPybersCannotReadIsRefused(text: str, reason: str) -> None:
+def testADeclarationPybersCannotReadIsRejected(text: str, reason: str) -> None:
     style = pybers.create("en_US").sheet().tableAdd("T", rows=3, cols=3).tableStyle
     with pytest.raises(TableStyleError, match=reason):
         pybers.parseTableStyle(text, style)

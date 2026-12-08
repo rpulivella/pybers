@@ -60,7 +60,7 @@ class FormulaBlockMove:
         return hostInTarget if tableId is None else tableId == self.targetTable
 
 
-def placeCoordinate(
+def setCoordinate(
     coordinate: Coordinate, target: int, host: int
 ) -> Coordinate:
     """Return an axis selecting `target` from a formula at `host`, in its own form."""
@@ -70,7 +70,7 @@ def placeCoordinate(
     return Coordinate(value, coordinate.absolute)
 
 
-def placeSpan(span: Span, begin: int, end: int, host: int) -> Span:
+def setSpan(span: Span, begin: int, end: int, host: int) -> Span:
     """Return a range axis covering `begin` to `end` from a formula at `host`."""
     shift = 0 if span.absolute else host
     last = None if span.end is None else end - shift
@@ -78,7 +78,7 @@ def placeSpan(span: Span, begin: int, end: int, host: int) -> Span:
     return span if moved == span else moved
 
 
-def relocateReference(
+def moveReference(
     reference: FormulaReference,
     host: CellAddress,
     landed: CellAddress,
@@ -96,19 +96,19 @@ def relocateReference(
         and move.covers(row, column)
     ):
         row, column = row + move.rowShift, column + move.columnShift
-    placedRow = None if reference.row is None or row is None else placeCoordinate(
+    placedRow = None if reference.row is None or row is None else setCoordinate(
         reference.row, row, landed.row
     )
     placedColumn = (
         None if reference.column is None or column is None
-        else placeCoordinate(reference.column, column, landed.col)
+        else setCoordinate(reference.column, column, landed.col)
     )
     if placedRow is reference.row and placedColumn is reference.column:
         return reference
     return FormulaReference(placedColumn, placedRow, reference.tableId)
 
 
-def relocateRange(
+def moveRange(
     extent: FormulaRange,
     host: CellAddress,
     landed: CellAddress,
@@ -125,10 +125,10 @@ def relocateRange(
         and move.covers(rows[0], columns[0]) and move.covers(rows[1], columns[1])
     ):
         rowShift, columnShift = move.rowShift, move.columnShift
-    placedRows = None if extent.rows is None or rows is None else placeSpan(
+    placedRows = None if extent.rows is None or rows is None else setSpan(
         extent.rows, rows[0] + rowShift, rows[1] + rowShift, landed.row
     )
-    placedColumns = None if extent.columns is None or columns is None else placeSpan(
+    placedColumns = None if extent.columns is None or columns is None else setSpan(
         extent.columns, columns[0] + columnShift, columns[1] + columnShift, landed.col
     )
     if placedRows is extent.rows and placedColumns is extent.columns:
@@ -136,7 +136,7 @@ def relocateRange(
     return FormulaRange(placedColumns, placedRows, extent.tableId)
 
 
-def relocateFormula(
+def moveFormula(
     formula: Formula,
     host: CellAddress,
     landed: CellAddress,
@@ -151,11 +151,11 @@ def relocateFormula(
     reference keeps the cell it selected.
     """
     return mapFormulaNodes(
-        formula, lambda node: relocateNode(node, host, landed, move, hostInTarget)
+        formula, lambda node: moveNode(node, host, landed, move, hostInTarget)
     )
 
 
-def relocateNode(
+def moveNode(
     node: FormulaNode,
     host: CellAddress,
     landed: CellAddress,
@@ -166,9 +166,9 @@ def relocateNode(
     content = node.content
     moved: FormulaReference | FormulaRange
     if isinstance(content, FormulaReference):
-        moved = relocateReference(content, host, landed, move, hostInTarget)
+        moved = moveReference(content, host, landed, move, hostInTarget)
     elif isinstance(content, FormulaRange):
-        moved = relocateRange(content, host, landed, move, hostInTarget)
+        moved = moveRange(content, host, landed, move, hostInTarget)
     else:
         return node
     return node if moved is content else FormulaNode(node.nodeType, moved, node.raw)
@@ -213,5 +213,5 @@ __all__ = [
     "FormulaBlockMove",
     "FormulaReferenceRelocation",
     "clampFormulaRanges",
-    "relocateFormula",
+    "moveFormula",
 ]

@@ -4,7 +4,7 @@
 The two consoles every command prints through, and the theme naming each style by role.
 
 `console` carries results on stdout and `statusConsole` carries spinners, progress
-and refusals on stderr, so a piped or pasted result never holds a spinner frame.
+and rejections on stderr, so a piped or pasted result never holds a spinner frame.
 Lines are soft-wrapped, so a pasted report keeps each fact on one line, and a tree
 draws two-column guides rather than Rich's four. See `docs/cli-design.md`.
 """
@@ -44,19 +44,19 @@ theme: Theme = Theme(themeStyles)
 
 
 
-def composeConsole(stderr: bool) -> Console:
+def buildConsole(stderr: bool) -> Console:
     """Return a console that wraps a long line at a space, only in a terminal.
 
     Piped output is never wrapped, so a pasted report or JSON document keeps each
     line intact.
     """
-    composed = Console(theme=theme, highlight=False, stderr=stderr)
-    composed.soft_wrap = not composed.is_terminal
-    return composed
+    output = Console(theme=theme, highlight=False, stderr=stderr)
+    output.soft_wrap = not output.is_terminal
+    return output
 
 
-console: Console = composeConsole(stderr=False)
-statusConsole: Console = composeConsole(stderr=True)
+console: Console = buildConsole(stderr=False)
+statusConsole: Console = buildConsole(stderr=True)
 
 
 class TreeCompact(Tree):
@@ -89,7 +89,7 @@ class ProgressDisplay:
 
     def __call__(self, step: pybers.ProgressStep) -> None:
         if step.total is None:
-            self.progressStop()
+            self.progressClose()
             if self.status is None:
                 self.status = statusConsole.status(
                     step.message, spinner=spinnerName, spinner_style="value"
@@ -97,7 +97,7 @@ class ProgressDisplay:
                 self.status.start()
             self.status.update(step.message)
             return
-        self.statusStop()
+        self.statusClose()
         if self.progress is None:
             self.progress = Progress(
                 SpinnerColumn(spinnerName, style="value"),
@@ -120,13 +120,13 @@ class ProgressDisplay:
             self.progress.reset(self.task, total=step.total, description=step.message)
         self.progress.update(self.task, completed=step.completed, total=step.total)
 
-    def statusStop(self) -> None:
+    def statusClose(self) -> None:
         """Stop the spinner, if one shows, leaving nothing behind."""
         if self.status is not None:
             self.status.stop()
             self.status = None
 
-    def progressStop(self) -> None:
+    def progressClose(self) -> None:
         """Stop the bar, if one shows, leaving nothing behind."""
         if self.progress is not None:
             self.progress.stop()
@@ -140,8 +140,8 @@ def showProgress() -> Generator[ProgressDisplay]:
     try:
         yield display
     finally:
-        display.statusStop()
-        display.progressStop()
+        display.statusClose()
+        display.progressClose()
 
 
 __all__ = [

@@ -12,7 +12,7 @@ Nothing here asks you to say which parts a tool wrote. If you want to describe h
 
 ## Agents must follow house rules
 
-An agent working in this repository follows `CLAUDE.md` and the skills under `.claude/commands/`, exactly as specified. Together they set the naming, the commit format, the tests a change earns and the writing standards the prose gate enforces. A contribution that ignores them is refused, whatever produced it. Resubmitting work already closed as slop, or repeatedly ignoring this policy, such as using an AI tool to spam tickets or tests, is misconduct under the [code of conduct](../CODE_OF_CONDUCT.md).
+An agent working in this repository follows `CLAUDE.md` and the skills under `.claude/commands/`, exactly as specified. Together they set the naming, the commit format, the tests a change earns and the writing standards the prose gate enforces. A contribution that ignores them is rejected, whatever produced it. Resubmitting work already closed as slop, or repeatedly ignoring this policy, such as using an AI tool to spam tickets or tests, is misconduct under the [code of conduct](../CODE_OF_CONDUCT.md).
 
 ## Unguided contributions
 

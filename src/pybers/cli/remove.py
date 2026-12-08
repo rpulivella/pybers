@@ -14,19 +14,19 @@ import click
 
 import pybers
 from pybers.cli._common import (
-    composeUsageChoiceRefusal,
+    composeUsageChoiceRejection,
     findSaveTarget,
     listSelectorCompletions,
     outputOption,
     previewOption,
-    reportPybersErrors,
+    showPybersErrors,
 )
 from pybers.cli._console import showProgress
-from pybers.cli._formats import OutputFormat, outputFormatOption, printStatus
+from pybers.cli._formats import OutputFormat, outputFormatOption, showStatus
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import composeMatchSkip, findAmbiguousSkip
 from pybers.cli._report import composeOutcome
-from pybers.cli.set import printCellChanges
+from pybers.cli.set import showCellChanges
 from pybers.cli.show import ShownPart
 
 
@@ -74,7 +74,7 @@ def runRemove(
     """Remove each named style SELECTOR matches, or a property of each cell."""
     properties = [each.value for each in pybers.CellStyleProperty]
     if cellStyleProperty is not None and cellStyleProperty not in properties:
-        raise composeUsageChoiceRefusal(
+        raise composeUsageChoiceRejection(
             cellStyleProperty, "a cell style property", properties, "remove",
             pybers.nothingWritten,
         )
@@ -82,13 +82,13 @@ def runRemove(
     if paragraphStyleProperty is not None and (
         paragraphStyleProperty not in textProperties
     ):
-        raise composeUsageChoiceRefusal(
+        raise composeUsageChoiceRejection(
             paragraphStyleProperty, "a paragraph style property", textProperties,
             "remove", pybers.nothingWritten,
         )
     cellProperty = cellStyleProperty is not None or paragraphStyleProperty is not None
     target = findSaveTarget(file, output, preview)
-    with reportPybersErrors(context), showProgress() as onProgress:
+    with showPybersErrors(context), showProgress() as onProgress:
         document = pybers.open(file, onProgress=onProgress)
         matches = document.select(selector)
         changes = pybers.CellChanges(())
@@ -134,11 +134,11 @@ def runRemove(
         changed = changes.changed or bool(removed)
         if target is not None and changed:
             document.save(target, onProgress=onProgress)
-    printCellChanges(
+    showCellChanges(
         document, pybers.CellChanges(changes.changes, tuple(skipped)), removed,
         outputFormat, reassigned,
     )
-    printStatus(composeOutcome(changed, target, "already clear"))
+    showStatus(composeOutcome(changed, target, "already clear"))
 
 
 __all__ = ["runRemove"]

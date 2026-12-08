@@ -2,7 +2,7 @@
 
 pybers adopts the Contributor Covenant 3.0, set out below, and adds these terms of its own.
 
-This project refuses disrespect toward any person, hostility, commentary that helps nobody, deliberate distraction, and clutter left in an issue or a pull request. The standard applies alike to every space of this repository: issues, pull requests, comments, commit messages, reviews and discussions. The maintainers hold themselves to it as well.
+This project rejects disrespect toward any person, hostility, commentary that helps nobody, deliberate distraction, and clutter left in an issue or a pull request. The standard applies alike to every space of this repository: issues, pull requests, comments, commit messages, reviews and discussions. The maintainers hold themselves to it as well.
 
 ## Contributor Covenant 3.0
 

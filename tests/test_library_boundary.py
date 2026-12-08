@@ -126,7 +126,7 @@ def listCodeStrings(tree: ast.Module) -> list[ast.Constant]:
     ]
 
 def testNoLibraryMessageNamesACommandOrAnOption() -> None:
-    """A refusal reads alike in a script and at a command line, so it names neither."""
+    """A rejection reads alike in a script and at a shell, so it names neither."""
     found = []
     for path in sorted(pybersDirectory.rglob("*.py")):
         parts = path.relative_to(pybersDirectory).parts

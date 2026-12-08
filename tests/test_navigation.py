@@ -33,21 +33,21 @@ def openDocument(name: str) -> Document:
 
 # ── AC 1: a sheet and a table by name or by position ─────────────────────────
 
-def test_aSheetComesBackByNameAndByPosition() -> None:
+def testASheetComesBackByNameAndByPosition() -> None:
     """`26-multi-sheets` names its three tabs, and the first is `Sheet 1`."""
     document = openDocument("26-multi-sheets")
     assert document.sheet("Sheet 1").name == "Sheet 1"
     assert document.sheet(2).name == "Duplicate of Sheet 1 and I have a tab color"
 
 
-def test_aTableComesBackByNameAndByPosition() -> None:
+def testATableComesBackByNameAndByPosition() -> None:
     """`25-multi-tables` puts `Table 1`, `Lower` and `Right` on one sheet."""
     sheet = openDocument("25-multi-tables").sheet(1)
     assert sheet.table("Lower").name == "Lower"
     assert sheet.table(3).name == "Right"
 
 
-def test_positionCountsFromOne() -> None:
+def testPositionCountsFromOne() -> None:
     """AC 1.i. Position 1 is the first sheet, and position 0 is nothing at all."""
     document = openDocument("26-multi-sheets")
     assert document.sheet(1) is document.sheets[0]
@@ -55,7 +55,7 @@ def test_positionCountsFromOne() -> None:
         document.sheet(0)
 
 
-def test_theListsRemainSoAnOrdinaryLoopStillWorks() -> None:
+def testTheListsRemainSoAnOrdinaryLoopStillWorks() -> None:
     """AC 1.ii. Selection is added beside `sheets` and `tables`, not in place of
     them."""
     document = openDocument("25-multi-tables")
@@ -67,7 +67,7 @@ def test_theListsRemainSoAnOrdinaryLoopStillWorks() -> None:
     ]
 
 
-def test_neitherANameNorAPositionIsRefusedRatherThanCoerced() -> None:
+def testNeitherANameNorAPositionIsRejectedRatherThanCoerced() -> None:
     """A bool is an int in Python, and `True` is not position 1 in anyone's intent."""
     sheet = openDocument("25-multi-tables").sheet(1)
     with pytest.raises(SelectionError):
@@ -78,7 +78,7 @@ def test_neitherANameNorAPositionIsRefusedRatherThanCoerced() -> None:
 
 # ── AC 2: position is the document's own order ───────────────────────────────
 
-def test_positionIsThePlaceInTheFilesOwnList() -> None:
+def testPositionIsThePlaceInTheFilesOwnList() -> None:
     """Selection by position agrees with the list the reader built, cell for cell.
 
     That list is `TN.DocumentArchive.sheets` and `TN.SheetArchive.drawable_infos`,
@@ -96,7 +96,7 @@ def test_positionIsThePlaceInTheFilesOwnList() -> None:
 
 # ── AC 3: an absent name says what was asked for and what is present ─────────
 
-def test_anAbsentSheetNameIsReportedWithWhatIsPresent() -> None:
+def testAnAbsentSheetNameIsReportedWithWhatIsPresent() -> None:
     document = openDocument("26-multi-sheets")
     with pytest.raises(SelectionError) as raised:
         document.sheet("Sheet 9")
@@ -106,7 +106,7 @@ def test_anAbsentSheetNameIsReportedWithWhatIsPresent() -> None:
         assert repr(name) in message
 
 
-def test_anAbsentTableNameIsReportedWithWhatIsPresent() -> None:
+def testAnAbsentTableNameIsReportedWithWhatIsPresent() -> None:
     sheet = openDocument("25-multi-tables").sheet(1)
     with pytest.raises(SelectionError) as raised:
         sheet.table("Upper")
@@ -115,14 +115,14 @@ def test_anAbsentTableNameIsReportedWithWhatIsPresent() -> None:
     assert "'Table 1'" in message and "'Lower'" in message and "'Right'" in message
 
 
-def test_aPositionBeyondTheEndSaysHowManyThereAre() -> None:
+def testAPositionBeyondTheEndSaysHowManyThereAre() -> None:
     sheet = openDocument("25-multi-tables").sheet(1)
     with pytest.raises(SelectionError) as raised:
         sheet.table(4)
     assert "3 tables" in str(raised.value)
 
 
-def test_askingAnEmptyContainerSaysNothingIsPresent() -> None:
+def testAskingAnEmptyContainerSaysNothingIsPresent() -> None:
     """An empty list still has to produce a sentence, not a dangling colon."""
     with pytest.raises(SelectionError) as raised:
         Sheet(name="Empty").table("Anything")
@@ -132,7 +132,7 @@ def test_askingAnEmptyContainerSaysNothingIsPresent() -> None:
     assert str(raised.value).endswith("It holds no sheets.")
 
 
-def test_aTableNameMatchesRegardlessOfCase() -> None:
+def testATableNameMatchesRegardlessOfCase() -> None:
     """AC 3.i. Numbers treats two table names differing only in case as one name and
     will not create both, stated by the cells of `42-table-titles-captions`, so
     matching caselessly cannot merge two tables a document distinguishes."""
@@ -140,7 +140,7 @@ def test_aTableNameMatchesRegardlessOfCase() -> None:
     assert sheet.table("lower") is sheet.table("LOWER") is sheet.table("Lower")
 
 
-def test_aSheetNameMatchesExactly() -> None:
+def testASheetNameMatchesExactly() -> None:
     """The counterpart, and it is not an oversight.
 
     Nothing shows Numbers enforcing anything about sheet names, so folding their
@@ -153,7 +153,7 @@ def test_aSheetNameMatchesExactly() -> None:
 
 # ── AC 4: a repeated name raises rather than picking the first ───────────────
 
-def test_twoSheetsSharingANameSelectNeither() -> None:
+def testTwoSheetsSharingANameSelectNeither() -> None:
     """Constructed in the test: no document holds two sheets sharing a name, and
     nothing shows Numbers preventing it either, so the case is covered rather than
     assumed away."""
@@ -164,7 +164,7 @@ def test_twoSheetsSharingANameSelectNeither() -> None:
     assert document.sheet(2) is document.sheets[1]
 
 
-def test_twoTablesSharingANameSelectNeither() -> None:
+def testTwoTablesSharingANameSelectNeither() -> None:
     """Numbers appends `-1` to prevent this, so it only arises through this library."""
     sheet = Sheet(name="Sheet 1", tables=[Table(name="Costs"), Table(name="COSTS")])
     with pytest.raises(SelectionError) as raised:
@@ -174,7 +174,7 @@ def test_twoTablesSharingANameSelectNeither() -> None:
 
 # ── AC 5: the iteration, in a stated order ───────────────────────────────────
 
-def test_theIterationTakesSheetsThenTablesThenRowsThenColumns() -> None:
+def testTheIterationTakesSheetsThenTablesThenRowsThenColumns() -> None:
     """`20-formula-shapes` is two sheets, three tables, and a table whose cells run
     down column A and then across rows 11 and 12."""
     document = openDocument("20-formula-shapes")
@@ -193,7 +193,7 @@ def test_theIterationTakesSheetsThenTablesThenRowsThenColumns() -> None:
     )
 
 
-def test_theIterationTakesTablesInSheetOrder() -> None:
+def testTheIterationTakesTablesInSheetOrder() -> None:
     document = openDocument("20-formula-shapes")
     seen: list[tuple[str, str]] = []
     for sheet, table, _ in document.cellsIterate():
@@ -206,7 +206,7 @@ def test_theIterationTakesTablesInSheetOrder() -> None:
     ]
 
 
-def test_aCellArrivesWithTheTableAndSheetHoldingIt() -> None:
+def testACellArrivesWithTheTableAndSheetHoldingIt() -> None:
     """AC 5.i. `20-formula-shapes` holds three cells at A1, in three tables, two of
     which are named `Table 1` on different sheets. The reference alone tells them
     apart in none of the three cases."""
@@ -223,7 +223,7 @@ def test_aCellArrivesWithTheTableAndSheetHoldingIt() -> None:
     ]
 
 
-def test_theYieldedCellIsTheTablesOwnCellAndNotACopy() -> None:
+def testTheYieldedCellIsTheTablesOwnCellAndNotACopy() -> None:
     document = openDocument("20-formula-shapes")
     sheet, table, cell = next(iter(document.cellsIterate()))
     assert cell is table.cells[cell.address]
@@ -231,7 +231,7 @@ def test_theYieldedCellIsTheTablesOwnCellAndNotACopy() -> None:
     assert isinstance(cell, Cell)
 
 
-def test_theIterationCoversStoredCellsAndNotAnEmptyRectangle() -> None:
+def testTheIterationCoversStoredCellsAndNotAnEmptyRectangle() -> None:
     """AC 5.ii. `22-merge-2x2` declares a 2 by 13 grid, 26 positions, and stores 18
     cells: the rest are empty or swallowed by one of its five merges, and neither
     kind has a record in a tile at all."""
@@ -244,7 +244,7 @@ def test_theIterationCoversStoredCellsAndNotAnEmptyRectangle() -> None:
     assert "A1" in yielded and "B1" not in yielded
 
 
-def test_aDocumentWithNoTablesYieldsNothing() -> None:
+def testADocumentWithNoTablesYieldsNothing() -> None:
     """`34-shape` holds only drawables that are not tables."""
     assert list(openDocument("34-shape").cellsIterate()) == []
 
@@ -252,7 +252,7 @@ def test_aDocumentWithNoTablesYieldsNothing() -> None:
 @pytest.mark.parametrize(
     "path", allDocuments, ids=lambda path: path.stem
 )
-def test_everyDocumentYieldsEveryCellItStores(path: Path) -> None:
+def testEveryDocumentYieldsEveryCellItStores(path: Path) -> None:
     """Totality: across the documents every stored cell is yielded exactly once."""
     document = openSharedDocument(path)
     stored = sum(
@@ -265,12 +265,12 @@ def test_everyDocumentYieldsEveryCellItStores(path: Path) -> None:
 
 # ── AC 6: the iteration drives an edit that survives a save ─────────────────
 
-def test_theIterationDrivesAnEditThatSurvivesAReopen(tmp_path: Path) -> None:
+def testTheIterationDrivesAnEditThatSurvivesAReopen(tmp_path: Path) -> None:
     """Read each cell's value and type as it arrives, change it, count as it goes,
     then save and reopen and find the same order and the new values.
 
     Only the typed numbers are edited. Rows 11 and 12 of `Table 1` are the formula
-    row and its commentary, and the writer refuses a formula-backed cell rather than
+    row and its commentary, and the writer rejects a formula-backed cell rather than
     discarding the formula, which is a stated limit of the write path rather than
     anything about the iteration.
     """

@@ -18,24 +18,26 @@ coordinates = github.BoardCoordinates(
 )
 
 
-def patchReadBack(monkeypatch: pytest.MonkeyPatch, boardReads: str) -> None:
+def applyReadBack(monkeypatch: pytest.MonkeyPatch, boardReads: str) -> None:
     """Answer the mutation with nothing and the read-back with `boardReads`."""
-    def request(token: str, query: str, variables: dict[str, Any]) -> dict[str, Any]:
+    def requestStandIn(
+        token: str, query: str, variables: dict[str, Any]
+    ) -> dict[str, Any]:
         if "mutation" in query:
             return {}
         return {"node": {"fieldValueByName": {"name": boardReads}}}
-    monkeypatch.setattr(github, "requestGraphql", request)
+    monkeypatch.setattr(github, "requestGraphql", requestStandIn)
 
 
 def testStatusThatLandedPasses(monkeypatch: pytest.MonkeyPatch) -> None:
-    patchReadBack(monkeypatch, "In Progress")
+    applyReadBack(monkeypatch, "In Progress")
     github.setBoardStatus(
         "synthetic-token", coordinates, "PVTI_synthetic", "In Progress"
     )
 
 
 def testStatusTheBoardDoesNotHoldFailsLoudly(monkeypatch: pytest.MonkeyPatch) -> None:
-    patchReadBack(monkeypatch, "Todo")
+    applyReadBack(monkeypatch, "Todo")
     with pytest.raises(RuntimeError, match="reads 'Todo'"):
         github.setBoardStatus(
             "synthetic-token", coordinates, "PVTI_synthetic", "In Progress"

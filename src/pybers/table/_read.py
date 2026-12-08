@@ -50,7 +50,7 @@ from ..absence import UNCHANGED
 from ..addressing import CellRange
 from ..addressing.reference import CellAddress, originOffset
 from ..currency import CurrencyAmount
-from ..errors import ReadError, composeFault, composeReadRefusal
+from ..errors import ReadError, composeFault, composeReadRejection
 from ..format._controls import readControls
 from ..format._read import currencyFormatType, readRecordControl, readRecordFormat
 from ..format.controls import CellControl
@@ -378,7 +378,7 @@ def iterateCellRecords(
             records = stored.records
         except CellDecodeError as exc:
             # By identifier, never by name, so a check report stays publishable.
-            raise ReadError(composeReadRefusal(
+            raise ReadError(composeReadRejection(
                 source or "An unsaved document", f"holds a cell record pybers cannot "
                 f"decode, in table {model.table_id}, row {stored.row + originOffset}",
             )) from exc

@@ -4,7 +4,7 @@
 
 One edit moves four things together: the cells past the edit, the merges, every
 formula in the document that reaches into the table, and the identity each line
-carries. Everything is computed before anything is assigned, so a refused edit
+carries. Everything is computed before anything is assigned, so a rejected edit
 leaves the table and the document exactly as they were.
 
 **A line keeps its identity wherever it moves**, which is how a row hidden before
@@ -33,10 +33,10 @@ from pybers.addressing.reference import (
     toColumnNumber,
 )
 from pybers.addressing.text import ReferenceError
-from pybers.errors import composeFault, composeRefusal, nothingWritten
+from pybers.errors import composeFault, composeRejection, nothingWritten
 from pybers.formula.nodes import Formula
 from pybers.formula.restructure import FormulaRestructure, mapFormula
-from pybers.table.headers import mapHeaders, refuseHeadersUnfit
+from pybers.table.headers import mapHeaders, validateHeaderCounts
 from pybers.table.merges import MergeRange
 
 if TYPE_CHECKING:
@@ -44,7 +44,7 @@ if TYPE_CHECKING:
     from pybers.table.cells import Table
 
 
-def generateLineIdentities(count: int) -> list[int]:
+def buildLineIdentities(count: int) -> list[int]:
     """Return fresh identities for new rows or columns, as Numbers gives each one."""
     return [uuid.uuid4().int for _ in range(count)]
 
@@ -56,7 +56,7 @@ def toLineNumber(line: int | str, rows: bool) -> int:
     if isinstance(line, int) and not isinstance(line, bool):
         return line
     axis = "row" if rows else "column"
-    raise ReferenceError(composeRefusal(
+    raise ReferenceError(composeRejection(
         f"The {axis} {line!r}", f"is not a {axis} number", notDone=nothingWritten
     ))
 
@@ -64,7 +64,7 @@ def toLineNumber(line: int | str, rows: bool) -> int:
 def buildGridEdit(
     table: Table, line: int | str, count: int, *, rows: bool, removing: bool
 ) -> GridEdit:
-    """Return the edit a caller asked for, refusing one the table cannot take.
+    """Return the edit a caller asked for, rejecting one the table cannot take.
 
     Added lines may go anywhere from the first line to just past the last. Removed
     lines must all exist, and at least one line has to remain, since Numbers keeps
@@ -75,37 +75,37 @@ def buildGridEdit(
     held = table.rowCount if rows else table.colCount
     limit = lastRow if rows else lastColumn
     if not isinstance(count, int) or isinstance(count, bool) or count < 1:
-        raise ReferenceError(composeRefusal(
+        raise ReferenceError(composeRejection(
             f"A count of {count!r} {axis}", "is not a whole number 1 or more",
             notDone=nothingWritten,
         ))
     if removing:
         if at < 1 or at + count - 1 > held:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 str(table.reference), f"holds {held} {axis}, so {count} starting at "
                 f"{at} cannot be removed", notDone=nothingWritten,
             ))
         if count >= held:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 f"Removing {count} of the {held} {axis} in {table.reference}",
                 "would leave none, and a Numbers table always keeps at least one",
                 notDone=nothingWritten,
             ))
     else:
         if not 1 <= at <= held + 1:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 str(table.reference), f"holds {held} {axis}, so new ones go in from 1 "
                 f"to {held + 1}, and {at} is outside that", notDone=nothingWritten,
             ))
         if held + count > limit:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 str(table.reference), f"would hold {held + count} {axis}, past the "
                 f"{limit} a Numbers table holds", notDone=nothingWritten,
             ))
     edit = GridEdit(rows=rows, at=at, count=count, removing=removing)
     after = held - count if removing else held + count
     lines = axis[:-1] if count == 1 else axis
-    refuseHeadersUnfit(
+    validateHeaderCounts(
         mapHeaders(table.headers, edit, held),
         after if rows else table.rowCount,
         table.colCount if rows else after,
@@ -182,7 +182,7 @@ def countBrokenReferences(formula: Formula | None) -> int:
     return sum(1 for reference in formula.references if reference.broken)
 
 
-def editGrid(table: Table, edit: GridEdit) -> list[Cell]:
+def updateGrid(table: Table, edit: GridEdit) -> list[Cell]:
     """Apply one structural edit, and return each cell it left newly broken.
 
     The document's other tables are rewritten too, since a formula there can
@@ -213,7 +213,7 @@ def editGrid(table: Table, edit: GridEdit) -> list[Cell]:
     conditions: dict[int, tuple[Formula, ...]] = {}
     broken: list[Cell] = []
     for host in tables:
-        rows, columns = edit.axisMaps()
+        rows, columns = edit.axisMapsSplit()
         change = FormulaRestructure(
             rows=rows,
             columns=columns,
@@ -264,7 +264,7 @@ def editGrid(table: Table, edit: GridEdit) -> list[Cell]:
         table._borders.linesRemove(edit.rows, identities[start:start + edit.count])
         del identities[start:start + edit.count]
     else:
-        added = generateLineIdentities(edit.count)
+        added = buildLineIdentities(edit.count)
         table._borders.linesAdd(
             edit.rows, added,
             previous=identities[start - 1] if start > 0 else None,

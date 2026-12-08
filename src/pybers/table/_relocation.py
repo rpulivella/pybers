@@ -14,7 +14,7 @@ carries nothing else, as Numbers left them in `61b-move-styles-cut-pasted`.
 
 **A copied record is duplicated whole** and claims every entry it names, and rich
 text is given an entry of its own. A record referring to an entry this library cannot
-count is refused rather than guessed.
+count is rejected rather than guessed.
 
 Private. Part of the table feature's archive half.
 """
@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from .._generated import TSTArchives_pb2 as tst
 from .._persistence.cells import (
     CellRecord,
-    carriesFormula,
+    applySlotValue,
     conditionalSlot,
     controlSlot,
     countedFormatSlots,
@@ -34,16 +34,16 @@ from .._persistence.cells import (
     findSlotValue,
     formulaFlagBit,
     formulaFlagOffset,
+    isFormulaBacked,
     listReferenceSlots,
     matchSlot,
     offsetWidth,
-    patchSlotValue,
 )
 from .._persistence.index import ArchiveIndex
 from .._persistence.metadata import PackageRegistry
 from .._persistence.rows import readStoredTiles
 from ..addressing.reference import CellAddress, originOffset
-from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
+from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ..formula._read import readFormula
 from ._conditions import readConditionalPlan, writeConditionalCounts
 from ._lines import GridMaps
@@ -52,7 +52,7 @@ from ._structure import countLineRecords, rowsPerBucket
 from ._tiles import (
     TileRange,
     buildTileRange,
-    rewriteRow,
+    updateRow,
     writeTileRange,
 )
 from .cell import Cell
@@ -69,7 +69,7 @@ class CellCopies:
 
     None leaves the copied position with no record. A position a merge covers is
     `covered`, since the model cannot say whether a record sits under it, so one
-    absent there is copied as absent rather than refused.
+    absent there is copied as absent rather than rejected.
     """
 
     records: dict[tuple[int, int], tuple[int, int] | None]
@@ -146,7 +146,7 @@ def findCellCopies(table: Table) -> CellCopies:
             continue
         source = copy.source
         if table.cells.get(source.address) is not source:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 str(cell.reference), "was copied from a "
                 "cell its table no longer holds, so there is no record to copy",
                 notDone=nothingWritten,
@@ -171,7 +171,7 @@ class RecordMoves:
     columns: frozenset[int]
 
 
-def placeRecords(
+def setRecords(
     registry: PackageRegistry,
     store: tst.DataStore,
     tileRange: TileRange,
@@ -183,7 +183,7 @@ def placeRecords(
     created = False
     for row in sorted(set(removals) | set(placements)):
         created |= row // tileSize not in tileRange.tiles
-        target = tileRange.rowFor(row)
+        target = tileRange.rowRead(row)
         tile, rowInfo = target.tile, target.info
         placed = placements.get(row, {})
         slots = len(rowInfo.cell_offsets) // offsetWidth
@@ -194,7 +194,7 @@ def placeRecords(
                 f"past the {slots} offset slots row {row + originOffset} carries",
                 nothingWritten,
             ))
-        rowInfo.cell_offsets, rowInfo.cell_storage_buffer = rewriteRow(
+        rowInfo.cell_offsets, rowInfo.cell_storage_buffer = updateRow(
             rowInfo.cell_offsets, rowInfo.cell_storage_buffer, target.unit, placed,
             frozenset(removals.get(row, set()) - placed.keys()),
         )
@@ -235,11 +235,11 @@ def moveCellRecords(
         removals.setdefault(row, set()).add(column)
         newRow, newColumn = moves[(row, column)]
         placements.setdefault(newRow, {})[newColumn] = record.raw
-    placeRecords(registry, store, tileRange, removals, placements)
+    setRecords(registry, store, tileRange, removals, placements)
     return RecordMoves(
         formulas=[
             (stored, moves[stored])
-            for stored, record in lifted.items() if carriesFormula(record)
+            for stored, record in lifted.items() if isFormulaBacked(record)
         ],
         rows=frozenset(
             line for stored, landed in moves.items() for line in (stored[0], landed[0])
@@ -258,11 +258,11 @@ class RecordCopies:
     displaced: dict[tuple[int, int], CellRecord]
 
 
-def refuseUncopyableRecord(record: CellRecord, where: CellAddress) -> None:
-    """Refuse a record whose duplicate would refer to an entry nobody counted."""
+def validateRecordCopyable(record: CellRecord, where: CellAddress) -> None:
+    """Reject a record whose duplicate would refer to an entry nobody counted."""
     for at, bit in listReferenceSlots(record.raw):
         if (at, bit) not in copyableSlots:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 str(where), f"refers to an entry through byte {at} bit {bit:#04x}, "
                 "which pybers does not identify, so copying it is not supported",
                 notDone=nothingWritten,
@@ -308,7 +308,7 @@ def copyCellRecords(
         if stored is not None and stored in found
     }
     for (row, column), record in placed.items():
-        refuseUncopyableRecord(
+        validateRecordCopyable(
             record, CellAddress(row + originOffset, column + originOffset)
         )
     displaced = {landed: found[landed] for landed in records if landed in found}
@@ -319,7 +319,7 @@ def copyCellRecords(
     for (row, column), record in placed.items():
         where = CellAddress(row + originOffset, column + originOffset)
         placements.setdefault(row, {})[column] = claim(record, where)
-    placeRecords(registry, store, tileRange, removals, placements)
+    setRecords(registry, store, tileRange, removals, placements)
     return RecordCopies(placed, displaced)
 
 
@@ -355,13 +355,13 @@ def applyConditionChanges(
             )
             if not cell._conditions or cell._conditions == stored:
                 continue
-            moved = plan.keyForConditions(key, cell._conditions)
-            replacements[record.column] = patchSlotValue(
+            moved = plan.conditionsKeySet(key, cell._conditions)
+            replacements[record.column] = applySlotValue(
                 record.raw, conditionalSlot, moved
             )
         if replacements:
             rowInfo = walked.info
-            rowInfo.cell_offsets, rowInfo.cell_storage_buffer = rewriteRow(
+            rowInfo.cell_offsets, rowInfo.cell_storage_buffer = updateRow(
                 rowInfo.cell_offsets, rowInfo.cell_storage_buffer, walked.unit,
                 replacements,
             )
@@ -370,7 +370,7 @@ def applyConditionChanges(
         writeConditionalCounts(plan, tiles)
 
 
-def carriesOnlyCount(header: tst.HeaderStorageBucket.Header) -> bool:
+def isCountOnly(header: tst.HeaderStorageBucket.Header) -> bool:
     """Report whether a header says nothing beyond how many cells its line holds."""
     return (
         header.size == 0
@@ -392,7 +392,7 @@ def updateHeaderCounts(
                 bucket.headers.add(
                     index=line, size=0, hidingState=0, numberOfCells=counts[line]
                 )
-        elif counts[line] or not carriesOnlyCount(header):
+        elif counts[line] or not isCountOnly(header):
             header.numberOfCells = counts[line]
         else:
             bucket.headers.remove(header)
@@ -400,7 +400,7 @@ def updateHeaderCounts(
         bucket.headers.sort(key=lambda held: held.index)
 
 
-def recountLineHeaders(
+def countLineHeaders(
     index: ArchiveIndex,
     store: tst.DataStore,
     rows: Iterable[int],
@@ -429,7 +429,7 @@ def applyCellCopies(
 ) -> RecordCopies:
     """Carry every copied cell into its records, headers and highlighting counts."""
     copied = copyCellRecords(index, registry, store, copies, claim)
-    recountLineHeaders(
+    countLineHeaders(
         index, store,
         {row for row, _ in copies.records}, {column for _, column in copies.records},
     )
@@ -449,7 +449,7 @@ def applyCellMoves(
     """Carry every moved cell into its records and headers."""
     store = model.base_data_store
     moved = moveCellRecords(index, registry, store, moves)
-    recountLineHeaders(index, store, moved.rows, moved.columns)
+    countLineHeaders(index, store, moved.rows, moved.columns)
     return moved
 
 

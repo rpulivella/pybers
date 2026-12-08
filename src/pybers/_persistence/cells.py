@@ -25,7 +25,7 @@ import datetime
 import struct
 from dataclasses import dataclass
 
-from ..errors import PybersError, composeRefusal
+from ..errors import PybersError, composeRejection
 from .decimal128 import Decimal128
 
 # A date counts wall-clock seconds from 2001-01-01 in no zone, as PYB-218 measured.
@@ -135,7 +135,7 @@ def decodeCellValue(typeByte: int, body: bytes) -> tuple[object, int]:
 def decodeRecord(column: int, record: bytes) -> CellRecord:
     """Decode one cell record from a row's storage buffer."""
     if len(record) < valueOffset:
-        raise CellDecodeError(composeRefusal(
+        raise CellDecodeError(composeRejection(
             f"The cell in column {column}", f"has a record of {len(record)} bytes, "
             f"shorter than its {valueOffset}-byte header",
         ))
@@ -186,7 +186,7 @@ def findFormulaKeySlot(record: CellRecord) -> int:
     return preceding.bit_count() + alsoPreceding.bit_count()
 
 
-def carriesFormula(record: CellRecord) -> bool:
+def isFormulaBacked(record: CellRecord) -> bool:
     """Report whether a cell record is backed by a formula."""
     return (
         len(record.raw) > formulaFlagOffset
@@ -205,7 +205,7 @@ def findChosenBit(raw: bytes) -> int:
     return chosenFormatBits[displayed - 1]
 
 
-def carriesChosenFormat(record: CellRecord) -> bool:
+def isFormatChosen(record: CellRecord) -> bool:
     """Report whether a cell record displays with a format a person chose."""
     return (
         len(record.raw) > chosenFormatOffset
@@ -231,7 +231,7 @@ paragraphStyleSlot: tuple[int, int] = (8, 0x40)
 
 # The slot specifying a cell's conditional highlighting, and the slot caching which of
 # its rules matched: the rule's index, or 15 when none did. Measured against the
-# values every highlighted cell of `57-structure-refusals-base` holds.
+# values every highlighted cell of `57-structure-rejections-base` holds.
 conditionalSlot: tuple[int, int] = (8, 0x80)
 matchSlot: tuple[int, int] = (9, 0x01)
 noMatch: int = 15
@@ -286,14 +286,6 @@ def findSlotValue(record: CellRecord, slot: tuple[int, int]) -> int | None:
     if slot not in slots:
         return None
     return int(record.references[slots.index(slot)])
-
-
-def patchSlotValue(raw: bytes, slot: tuple[int, int], value: int) -> bytes:
-    """Return a record with one filled slot holding a different reference."""
-    slots = listReferenceSlots(raw)
-    at = len(raw) - (len(slots) - slots.index(slot)) * referenceWidth
-    encoded = value.to_bytes(referenceWidth, "little")
-    return raw[:at] + encoded + raw[at + referenceWidth:]
 
 
 def applySlotValue(raw: bytes, slot: tuple[int, int], value: int | None) -> bytes:
@@ -352,7 +344,7 @@ def decodeRow(
 
     beyond = [column for column, at in populated if at >= len(storageBuffer)]
     if beyond:
-        raise CellDecodeError(composeRefusal(
+        raise CellDecodeError(composeRejection(
             f"{len(beyond)} of {len(populated)} cell offsets", f"fall outside the "
             f"{len(storageBuffer)}-byte storage buffer, the first at column "
             f"{beyond[0]}, counted in units of {offsetUnit} bytes",

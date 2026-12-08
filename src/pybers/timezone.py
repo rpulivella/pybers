@@ -11,7 +11,7 @@ import time
 from typing import override
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pybers.errors import PybersError, composeRefusal
+from pybers.errors import PybersError, composeRejection
 
 unixEpoch: datetime.datetime = datetime.datetime(1970, 1, 1, tzinfo=datetime.UTC)
 oneSecond: datetime.timedelta = datetime.timedelta(seconds=1)
@@ -83,7 +83,7 @@ def toTimeZone(zone: TimeZoneLike) -> datetime.tzinfo:
     try:
         return ZoneInfo(zone)
     except (ZoneInfoNotFoundError, ValueError) as exc:
-        raise TimeZoneError(composeRefusal(
+        raise TimeZoneError(composeRejection(
             repr(zone), "specifies no time zone Python knows",
             "Specify one as 'America/New_York' does",
         )) from exc

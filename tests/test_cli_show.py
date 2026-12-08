@@ -159,7 +159,7 @@ def listPresentations() -> list[pybers.CellPresentation]:
             for _, _, cell in pybers.open(findDocumentPath(stem)).cellsIterate()]
 
 
-def testEveryFormatShowsAsTheTextFormItReadsBackFrom() -> None:
+def testEveryFormatShowsAsATextFormItReadsBack() -> None:
     for presentation in listPresentations():
         shown = presentation.format
         line = formatFormat(shown)
@@ -171,7 +171,7 @@ def testEveryFormatShowsAsTheTextFormItReadsBackFrom() -> None:
             assert pybers.parseCellFormat(line) == shown, line
 
 
-def testEveryControlShowsAsTheTextFormItReadsBackFrom() -> None:
+def testEveryControlShowsAsATextFormItReadsBack() -> None:
     for presentation in listPresentations():
         control = presentation.control
         line = formatControl(control)
@@ -304,7 +304,7 @@ def testAPatternMatchingNothingPrintsNothing() -> None:
     assert result.stdout == ""
 
 
-def testASelectorSelectingNothingIsRefusedWithWhatTheDocumentHolds() -> None:
+def testASelectorSelectingNothingIsRejectedWithWhatTheDocumentHolds() -> None:
     result = runShowCommand(shapesPath, "Ledger")
     assert result.exit_code == 1
     assert result.stdout == ""
@@ -314,7 +314,7 @@ def testASelectorSelectingNothingIsRefusedWithWhatTheDocumentHolds() -> None:
     ]
 
 
-def testAMalformedSelectorIsRefusedAtTheColumnItGoesWrong() -> None:
+def testAMalformedSelectorIsRejectedAtTheColumnItGoesWrong() -> None:
     result = runShowCommand(shapesPath, "Sheet 1::Table 1[kind=nmber]")
     assert result.exit_code == 1
     assert result.stderr.startswith(
@@ -322,7 +322,7 @@ def testAMalformedSelectorIsRefusedAtTheColumnItGoesWrong() -> None:
     )
 
 
-def testACellOutsideItsTableIsRefusedWithTheTablesSize() -> None:
+def testACellOutsideItsTableIsRejectedWithTheTablesSize() -> None:
     result = runShowCommand(shapesPath, "::Table 2::F1")
     assert result.exit_code == 1
     assert result.stderr.splitlines() == [
@@ -330,7 +330,7 @@ def testACellOutsideItsTableIsRefusedWithTheTablesSize() -> None:
     ]
 
 
-def testAMissingDocumentIsRefused(tmp_path: Path) -> None:
+def testAMissingDocumentIsRejected(tmp_path: Path) -> None:
     missing = tmp_path / "missing.numbers"
     result = runShowCommand(missing)
     assert result.exit_code == 1

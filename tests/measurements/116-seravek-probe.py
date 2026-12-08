@@ -40,45 +40,45 @@ proportional, tabular = (
 )
 
 
-def composeCase(
+def buildCase(
     label: str, text: str, style: str, variation: ParagraphStyle | None = None
 ) -> GoldenCase:
     """Return a case writing `text` in the named style, under a variation if given."""
-    def apply(document: pybers.Document, reference: str) -> None:
+    def applyParagraphStyle(document: pybers.Document, reference: str) -> None:
         document.cellSet(
             reference, text, paragraphStyle=ParagraphStyleApplied(style, variation)
         )
-    return GoldenCase(f"written by pybers as {label}", apply)
+    return GoldenCase(f"written by pybers as {label}", applyParagraphStyle)
 
 
 cases = (
-    composeCase("pybers-base, Seravek lining-nums tabular-nums", numerals,
+    buildCase("pybers-base, Seravek lining-nums tabular-nums", numerals,
                 "pybers-base"),
-    composeCase("Seravek, no font-variant, its default figures", numerals,
+    buildCase("Seravek, no font-variant, its default figures", numerals,
                 "pybers-base", ParagraphStyle(fontVariant=pybers.INITIAL)),
-    composeCase("pybers-heading, Seravek lining-nums proportional-nums", numerals,
+    buildCase("pybers-heading, Seravek lining-nums proportional-nums", numerals,
                 "pybers-heading"),
-    composeCase("pybers-prose, Seravek oldstyle-nums proportional-nums", numerals,
+    buildCase("pybers-prose, Seravek oldstyle-nums proportional-nums", numerals,
                 "pybers-prose"),
-    composeCase("Seravek oldstyle-nums tabular-nums", numerals, "pybers-prose",
+    buildCase("Seravek oldstyle-nums tabular-nums", numerals, "pybers-prose",
                 ParagraphStyle(fontVariant=[oldstyle, tabular])),
-    composeCase("pybers-prose, common-ligatures", prose, "pybers-prose"),
-    composeCase("pybers-prose, variation no-common-ligatures", prose,
+    buildCase("pybers-prose, common-ligatures", prose, "pybers-prose"),
+    buildCase("pybers-prose, variation no-common-ligatures", prose,
                 "pybers-prose", ParagraphStyle(fontVariant=[
                     oldstyle, proportional,
                     FontVariantValue.NO_COMMON_LIGATURES,
                 ])),
-    composeCase("pybers-prose, variation text-transform: uppercase, as "
+    buildCase("pybers-prose, variation text-transform: uppercase, as "
                 "pybers-all-caps states", prose, "pybers-prose",
                 ParagraphStyle(textTransform=TextTransform.UPPERCASE)),
-    composeCase("pybers-prose, text typed in capitals, no text-transform",
+    buildCase("pybers-prose, text typed in capitals, no text-transform",
                 capitals, "pybers-prose"),
-    composeCase("pybers-prose, variation all-small-caps, as pybers-small-caps "
+    buildCase("pybers-prose, variation all-small-caps, as pybers-small-caps "
                 "states", prose, "pybers-prose",
                 ParagraphStyle(fontVariant=[FontVariantValue.ALL_SMALL_CAPS])),
-    composeCase("pybers-prose, variation small-caps", prose, "pybers-prose",
+    buildCase("pybers-prose, variation small-caps", prose, "pybers-prose",
                 ParagraphStyle(fontVariant=[FontVariantValue.SMALL_CAPS])),
-    composeCase("pybers-heading, prose text", prose, "pybers-heading"),
+    buildCase("pybers-heading, prose text", prose, "pybers-heading"),
 )
 
 document = pybers.create("en_US")

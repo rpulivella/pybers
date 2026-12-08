@@ -4,7 +4,7 @@
 Every reference reads back from the text it prints, and only the grammar writes it.
 
 A reference printed by one reader and read by another drifted once: `document.table`
-refused the `Sheet 1::Table 1` its own refusal offered. Each reference type here
+rejected the `Sheet 1::Table 1` its own rejection offered. Each reference type here
 round-trips through its own `parse` and through the resolver over names holding every
 special character, and the source is scanned for any other module writing reference
 text itself.

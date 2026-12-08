@@ -69,7 +69,7 @@ def testTheRegionADocumentHoldsWritesNothing(working: Path) -> None:
     assert working.read_bytes() == before
 
 
-def testARegionPybersDoesNotOfferIsRefused(working: Path) -> None:
+def testARegionPybersDoesNotOfferIsRejected(working: Path) -> None:
     result = runLocaleCommand(working, "de_XX")
     assert result.exit_code == 1
     assert result.stdout == ""
@@ -79,7 +79,7 @@ def testARegionPybersDoesNotOfferIsRefused(working: Path) -> None:
     assert pybers.open(working).localeIdentifier == "en_US"
 
 
-def testANewFileThatExistsIsRefusedLeavingIt(working: Path, tmp_path: Path) -> None:
+def testANewFileThatExistsIsRejectedLeavingIt(working: Path, tmp_path: Path) -> None:
     existing = copyDocument("00-baseline", tmp_path)
     before = existing.read_bytes()
     result = runLocaleCommand(working, "de_DE", "-o", existing)
@@ -104,7 +104,7 @@ def testJsonIsTheRegionUnderItsJsonFormKey(working: Path) -> None:
 
 
 @pytest.mark.parametrize("arguments", [("Sheet 1",), ("Sheet 1::Table 1::A1", "1")])
-def testALocaleGivenWithASelectorIsRefusedWritingNothing(
+def testALocaleGivenWithASelectorIsRejectedWritingNothing(
     working: Path, arguments: tuple[str, ...]
 ) -> None:
     before = working.read_bytes()
@@ -116,7 +116,7 @@ def testALocaleGivenWithASelectorIsRefusedWritingNothing(
     assert working.read_bytes() == before
 
 
-def testSetGivenNeitherASelectorNorALocaleIsRefused(working: Path) -> None:
+def testSetGivenNeitherASelectorNorALocaleIsRejected(working: Path) -> None:
     result = runner.invoke(app, ["set", str(working)])
     assert result.exit_code == 2
     assert "SELECTOR is missing. Give a SELECTOR, or --locale." in readPlainText(

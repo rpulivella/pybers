@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from test_cli_set import runSetCommand
 from test_cli_show import runShowCommand
-from test_writer import listArchiveDifferences, readRecordAt, tableInfoTypeId
+from test_writer import listArchiveDifferences, readCellRecord, tableInfoTypeId
 
 import pybers
 from conftest import copyDocument, findDocumentPath, removeGutter
@@ -35,7 +35,7 @@ from pybers._persistence.index import ArchiveIndex, findRoot
 from pybers._persistence.metadata import PackageRegistry
 from pybers._persistence.types import findArchiveTypeId
 from pybers.formula.relocation import FormulaReferenceRelocation
-from pybers.style._write import composeCellProperties
+from pybers.style._write import buildCellProperties
 from pybers.table._read import iterateCellRecords
 from pybers.table._refcounts import listStyleClaims
 from pybers.table.fill import CellValueFill
@@ -87,7 +87,7 @@ def testAClearedStyleLeavesTheCellNamingNone(tmp_path: Path) -> None:
     assert changes.changed
     reopened.save()
     assert pybers.open(path).sheet("Sheet 1").table("T").cell("A1").cellStyle is None
-    assert findSlotValue(readRecordAt(path, "A1", "T"), cellStyleSlot) is None
+    assert findSlotValue(readCellRecord(path, "A1", "T"), cellStyleSlot) is None
 
 
 def testAMergedBlockTakesTheStyleOnce(tmp_path: Path) -> None:
@@ -99,7 +99,7 @@ def testAMergedBlockTakesTheStyleOnce(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("fill", [FillGradient(), FillImage()])
-def testAFillPybersOnlyCarriesIsRefusedNamingItsType(
+def testAFillPybersOnlyCarriesIsRejectedNamingItsType(
     tmp_path: Path, fill: FillGradient | FillImage
 ) -> None:
     document, _ = createTable(tmp_path)
@@ -108,7 +108,7 @@ def testAFillPybersOnlyCarriesIsRefusedNamingItsType(
     assert document.sheets[0].table("T").cells.get(pybers.CellAddress(1, 1)) is None
 
 
-def testUnevenPaddingIsRefused(tmp_path: Path) -> None:
+def testUnevenPaddingIsRejected(tmp_path: Path) -> None:
     document, _ = createTable(tmp_path)
     sides = (Decimal(0), Decimal(2), Decimal(2), Decimal(2))
     with pytest.raises(pybers.WriteError, match="one length for every side"):
@@ -116,7 +116,7 @@ def testUnevenPaddingIsRefused(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("padding", [Decimal("-1"), 1.5, True])
-def testAPaddingThatIsNoLengthOfPointsIsRefused(
+def testAPaddingThatIsNoLengthOfPointsIsRejected(
     tmp_path: Path, padding: object
 ) -> None:
     document, _ = createTable(tmp_path)
@@ -166,7 +166,7 @@ def testCellsStyledAlikeShareOneStoredStyle(tmp_path: Path) -> None:
     document.cellSet("Sheet 1::T::D4", 9, cellStyle=boxed)
     document.save(path)
     keys = {
-        findSlotValue(readRecordAt(path, each, "T"), cellStyleSlot)
+        findSlotValue(readCellRecord(path, each, "T"), cellStyleSlot)
         for each in ("A1", "B1", "A2", "B2", "D4")
     }
     assert len(keys) == 1
@@ -188,11 +188,11 @@ def testAStyleLeavesTheValueFormatAndParagraphStyleAsTheyWere(
     tmp_path: Path,
 ) -> None:
     working = copyDocument("98b-cell-box-styles", tmp_path)
-    before = readRecordAt(working, "G1")
+    before = readCellRecord(working, "G1")
     document = pybers.open(working)
     document.cellSet("::Table 1::G1", cellStyle=CellStyle(background=yellow))
     document.save()
-    after = readRecordAt(working, "G1")
+    after = readCellRecord(working, "G1")
     cell = pybers.open(working).sheets[0].tables[0].cell("G1")
     assert cell.value == Decimal(1)
     assert cell.cellStyle == CellStyle(background=yellow)
@@ -213,10 +213,10 @@ def testReplacingTheBoxCarriesABorderTheStyleHolds() -> None:
     carried = tstStyles.CellStylePropertiesArchive(
         top_stroke=tsd.StrokeArchive(width=2), text_wrap=False
     )
-    composed = composeCellProperties(CellStyle(padding=Decimal(6)), carried)
-    assert composed.top_stroke.width == 2
-    assert not composed.HasField("text_wrap")
-    assert composed.padding.top == 6
+    built = buildCellProperties(CellStyle(padding=Decimal(6)), carried)
+    assert built.top_stroke.width == 2
+    assert not built.HasField("text_wrap")
+    assert built.padding.top == 6
 
 
 def testACommandSetsACellsBoxAndShowPrintsIt(tmp_path: Path) -> None:
@@ -245,7 +245,7 @@ def testACommandClearsACellsBoxWithNone(tmp_path: Path) -> None:
         "'center' is not a vertical-align value. The choices are top, middle and",
     ),
 ])
-def testACommandRefusesAStyleItCannotWriteAndWritesNothing(
+def testACommandRejectsAStyleItCannotWriteAndWritesNothing(
     tmp_path: Path, declared: str, reason: str
 ) -> None:
     working = copyDocument("98b-cell-box-styles", tmp_path)
@@ -270,7 +270,7 @@ def listStyleCountMismatches(path: Path) -> list[tuple[int, int, int]]:
     mismatched: list[tuple[int, int, int]] = []
     for sheet in findRoot(index).sheets:
         for drawable in index.resolve(sheet, tn.SheetArchive).drawable_infos:
-            if index.typeOf(drawable) != tableInfoTypeId:
+            if index.referenceTypeFind(drawable) != tableInfoTypeId:
                 continue
             info = index.resolve(drawable, tst.TableInfoArchive)
             model = index.resolve(info.tableModel, tst.TableModelArchive)
@@ -357,10 +357,10 @@ def testAScriptStylesACellsBoxAndReadsItBack(tmp_path: Path) -> None:
 def readFillVariation(path: Path, address: str, table: str) -> tst.CellStyleArchive:
     """Return the cell style variation a cell's record specifies."""
     index = ArchiveIndex(readPackage(path))
-    key = findSlotValue(readRecordAt(path, address, table), cellStyleSlot)
+    key = findSlotValue(readCellRecord(path, address, table), cellStyleSlot)
     for sheet in findRoot(index).sheets:
         for drawable in index.resolve(sheet, tn.SheetArchive).drawable_infos:
-            if index.typeOf(drawable) != tableInfoTypeId:
+            if index.referenceTypeFind(drawable) != tableInfoTypeId:
                 continue
             info = index.resolve(drawable, tst.TableInfoArchive)
             model = index.resolve(info.tableModel, tst.TableModelArchive)
@@ -404,14 +404,14 @@ def testTheStyleListDeclaresEveryStyleItNames(tmp_path: Path) -> None:
     index = ArchiveIndex(readPackage(path))
     for sheet in findRoot(index).sheets:
         for drawable in index.resolve(sheet, tn.SheetArchive).drawable_infos:
-            if index.typeOf(drawable) != tableInfoTypeId:
+            if index.referenceTypeFind(drawable) != tableInfoTypeId:
                 continue
             info = index.resolve(drawable, tst.TableInfoArchive)
             model = index.resolve(info.tableModel, tst.TableModelArchive)
             store = model.base_data_store
             styles = index.resolve(store.styleTable, tst.TableDataList)
             registry = PackageRegistry(index)
-            declared = registry.strongReferencesOf(store.styleTable.identifier)
+            declared = registry.strongReferencesRead(store.styleTable.identifier)
             named = {int(entry.reference.identifier) for entry in styles.entries}
             assert named <= set(declared)
 
@@ -426,7 +426,8 @@ def testEveryCellStyleACreatedDocumentHoldsCountsTheOverridesItStates(
     counted = [
         (style.override_count, len(style.cell_properties.ListFields()))
         for identifier in index.byIdentifier
-        if index.typeOf(tsp.Reference(identifier=identifier)) == cellStyleTypeId
+        if index.referenceTypeFind(tsp.Reference(identifier=identifier))
+        == cellStyleTypeId
         for style in [index.identifierResolve(identifier, tst.CellStyleArchive)]
     ]
     assert len(counted) == 2

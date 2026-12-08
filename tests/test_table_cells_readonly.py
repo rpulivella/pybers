@@ -31,13 +31,13 @@ def testTheCellsReadAsAMapping() -> None:
     assert len(table.cells) == len(list(table.cells)) > 0
 
 
-def testAssigningACellThroughCellsIsRefused() -> None:
+def testAssigningACellThroughCellsIsRejected() -> None:
     table = openTable()
     with pytest.raises(TypeError):
         table.cells[CellReference.parse("A1")] = table.cell("A2")  # type: ignore[index]
 
 
-def testDeletingACellThroughCellsIsRefused() -> None:
+def testDeletingACellThroughCellsIsRejected() -> None:
     table = openTable()
     with pytest.raises(TypeError):
         del table.cells[CellReference.parse("A1")]  # type: ignore[attr-defined]
@@ -60,7 +60,7 @@ def testTheTableStillChangesItsOwnCells() -> None:
     assert empty in table.cells
 
 
-def testMypyRefusesAWriteThroughCells(
+def testMypyRejectsAWriteThroughCells(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     script = tmp_path / "write.py"

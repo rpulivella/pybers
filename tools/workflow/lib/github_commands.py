@@ -37,7 +37,7 @@ def showComments(comments: list[github.CommentSummary]) -> None:
         console.print(f"[dim]{comment.url}[/]\n")
 
 
-def printTitleAsRawString(title: str) -> None:
+def showTitleAsRawString(title: str) -> None:
     """Write a ticket or pull request title with nothing added but its newline.
 
     Deliberately bare: /changelog-add copies a title verbatim into CHANGELOG.md, and
@@ -46,7 +46,9 @@ def printTitleAsRawString(title: str) -> None:
     print(title)
 
 
-def verifyCommentBody(token: str, comment: github.CommentSummary, sent: str) -> bool:
+def isCommentBodyMatching(
+    token: str, comment: github.CommentSummary, sent: str
+) -> bool:
     """Read one comment back and report whether it matches what was sent.
 
     The same duty `edit` performs on a ticket body, and for the same reason: a
@@ -84,12 +86,12 @@ def postCommentFromFile(arguments: argparse.Namespace, reference: str) -> int:
         return 0
     token = github.resolveToken()
     comment = github.postComment(token, arguments.number, body)
-    github.reportTidying(posted)
+    github.showTidying(posted)
     console.print(
         f"[green]Commented on[/] [bold cyan]{reference}[/] "
         f"as comment [bold cyan]{comment.id}[/]"
     )
-    return 0 if verifyCommentBody(token, comment, body) else 1
+    return 0 if isCommentBodyMatching(token, comment, body) else 1
 
 
 def runCommentExport(arguments: argparse.Namespace) -> int:
@@ -125,9 +127,9 @@ def runCommentEdit(arguments: argparse.Namespace) -> int:
         return 0
     token = github.resolveToken()
     comment = github.updateComment(token, arguments.commentId, body)
-    github.reportTidying(posted)
+    github.showTidying(posted)
     console.print(f"[green]Edited comment[/] [bold cyan]{comment.id}[/]")
-    return 0 if verifyCommentBody(token, comment, body) else 1
+    return 0 if isCommentBodyMatching(token, comment, body) else 1
 
 
 def runCommentDelete(arguments: argparse.Namespace) -> int:
@@ -146,6 +148,6 @@ def runCommentDelete(arguments: argparse.Namespace) -> int:
     if arguments.preview:
         console.print("[yellow]Preview. Nothing was removed.[/]")
         return 0
-    github.deleteComment(token, arguments.commentId)
+    github.removeComment(token, arguments.commentId)
     console.print("[green]Deleted.[/]")
     return 0

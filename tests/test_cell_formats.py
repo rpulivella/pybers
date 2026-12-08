@@ -37,7 +37,7 @@ from pybers import (
     CellFormatText,
     CellFormatUnknown,
 )
-from pybers._family import FamilyMember, checkFamily, listFamilyMembers
+from pybers._family import FamilyMember, listFamilyMembers, validateFamily
 
 percentPath = findDocumentPath("13-number-percent")
 
@@ -134,7 +134,7 @@ def testAFamilyHoldingAnotherAliasIsCheckedThroughIt() -> None:
     type ShapeFlat = Square
     type ShapeAny = ShapeFlat
     with pytest.raises(TypeError, match="disagree on .*Circle"):
-        checkFamily(Shape, ShapeAny, "shapeType")
+        validateFamily(Shape, ShapeAny, "shapeType")
 
 
 def testAScriptFindsEveryCellShownAsAPercentage() -> None:
@@ -169,16 +169,16 @@ def testAutomaticAloneNamesAFormatTheSaveChooses() -> None:
     assert pybers.parseCellFormat("automatic") == CellFormatAutomatic()
 
 
-@pytest.mark.parametrize(("text", "refusal"), [
+@pytest.mark.parametrize(("text", "rejection"), [
     ("percentage", "'percentage' is not a format family. The closest is percent."),
     ("unknown", "'unknown' is not a format family."),
     ("percent; fraction-digits: 1",
      "'fraction-digits' is not a setting of percent, which takes none."),
 ])
-def testATextFormNamingNoFamilyOrSettingIsRefusedSayingWhich(
-    text: str, refusal: str
+def testATextFormNamingNoFamilyOrSettingIsRejectedSayingWhich(
+    text: str, rejection: str
 ) -> None:
-    with pytest.raises(pybers.CellFormatError, match=re.escape(refusal)):
+    with pytest.raises(pybers.CellFormatError, match=re.escape(rejection)):
         pybers.parseCellFormat(text)
 
 

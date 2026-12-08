@@ -99,7 +99,7 @@ def testAnyCasingReplacesNumbersSyntheticSmallCaps() -> None:
     assert "capitalization" not in style.archiveFields
 
 
-def testSyntheticSmallCapsAloneIsCarriedThrough() -> None:
+def testSyntheticSmallCapsAloneIsPreserved() -> None:
     assert CharacterStyle(archiveFields=smallCapsField).archiveFields == smallCapsField
 
 

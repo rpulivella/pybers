@@ -11,7 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from test_writer import readRecordAt
+from test_writer import readCellRecord
 
 import pybers
 from conftest import copyDocument
@@ -38,7 +38,7 @@ def readFormat(path: Path, address: str) -> object:
     return pybers.open(path).sheets[0].tables[0].cell(address).presentation.format
 
 
-def editAndSave(path: Path, edit: Callable[[pybers.Table], object]) -> None:
+def updateAndSave(path: Path, edit: Callable[[pybers.Table], object]) -> None:
     """Make one edit to the first table and save the document."""
     document = pybers.open(path)
     edit(document.sheets[0].tables[0])
@@ -73,7 +73,7 @@ def testARangeTakesAFormatAndEveryValueStays(working: Path) -> None:
 def testAChosenFormatTravelsWithItsCell(
     edit: Callable[[pybers.Table], object], address: str, working: Path
 ) -> None:
-    editAndSave(working, edit)
+    updateAndSave(working, edit)
     assert readFormat(working, address) == CellFormatPercent()
 
 
@@ -93,10 +93,10 @@ def testAFormatSetBeforeACopyOrMoveIsSavedWhereTheCellLands(
 
 def testAFormatPybersCannotReadIsCarriedThroughAnEdit(tmp_path: Path) -> None:
     working = copyDocument("86-custom-text-and-currency", tmp_path)
-    before = readRecordAt(working, "A1").raw
+    before = readCellRecord(working, "A1").raw
     assert isinstance(readFormat(working, "A1"), CellFormatUnknown)
     document = pybers.open(working)
     document.cellSet("::Table 1::A2", "edited")
     document.save()
-    assert readRecordAt(working, "A1").raw == before
+    assert readCellRecord(working, "A1").raw == before
     assert isinstance(readFormat(working, "A1"), CellFormatUnknown)

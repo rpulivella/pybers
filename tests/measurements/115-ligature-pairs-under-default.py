@@ -29,7 +29,7 @@ fonts = {
 }
 
 
-def composePairs(*selectors: int) -> str:
+def buildPairs(*selectors: int) -> str:
     """Return ligature pairs of type 1 as protobuf text, in the order given."""
     return " ".join(
         f"font_features {{ feature_type: 1 feature_selector: {each} }}"
@@ -41,15 +41,15 @@ useNone = "ligatures: kRequiredLigatures"
 cases = [
     ("Ligatures Use Default, no pairs", frozendict()),
     ("Ligatures Use Default, Typography rare on",
-     frozendict({"font_features": composePairs(4)})),
+     frozendict({"font_features": buildPairs(4)})),
     ("Ligatures Use Default, Typography common off, rare on",
-     frozendict({"font_features": composePairs(3, 4)})),
+     frozendict({"font_features": buildPairs(3, 4)})),
     ("Ligatures Use Default, Typography common off",
-     frozendict({"font_features": composePairs(3)})),
+     frozendict({"font_features": buildPairs(3)})),
     ("Ligatures Use Default, Typography historical on",
-     frozendict({"font_features": composePairs(20)})),
+     frozendict({"font_features": buildPairs(20)})),
     ("Ligatures Use None, Typography historical on",
-     frozendict({"ligatures": useNone, "font_features": composePairs(20)})),
+     frozendict({"ligatures": useNone, "font_features": buildPairs(20)})),
 ]
 columns = "ABCDEFGHIJ"
 

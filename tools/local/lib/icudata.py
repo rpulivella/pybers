@@ -5,7 +5,7 @@ A region's formatting symbols, read from macOS's own ICU as Numbers reads them.
 
 Numbers fills `TSK.FormattingSymbolsArchive` from the ICU in `libicucore`, CLDR with
 Apple's tailoring, and from two Foundation values: CoreFoundation's version number,
-written as `version`, and `NSNumberFormatter`'s positive infinity symbol. Composed
+written as `version`, and `NSNumberFormatter`'s positive infinity symbol. Built
 this way, all 48 fields match what Numbers wrote in each of the eight regions
 `findings-12-language-and-region.md` measures.
 
@@ -118,7 +118,7 @@ type Field = str | tuple[str, ...] | tuple[tuple[str, str], ...]
 
 
 class IcuError(RuntimeError):
-    """ICU could not be read, or refused a call, on this machine."""
+    """ICU could not be read, or rejected a call, on this machine."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,7 +130,7 @@ class IcuVersions:
     coreFoundation: str
 
 
-def assignSignatures(library: ctypes.CDLL, signatures: tuple[Signature, ...]) -> None:
+def setSignatures(library: ctypes.CDLL, signatures: tuple[Signature, ...]) -> None:
     """Give each call a library exports its result and argument types."""
     for name, result, arguments in signatures:
         call = getattr(library, name)
@@ -150,9 +150,9 @@ class Icu:
             self.objectiveC = ctypes.CDLL(str(objectiveCPath))
         except OSError as exc:
             raise IcuError(f"macOS's ICU could not be opened: {exc}.") from exc
-        assignSignatures(self.library, icuSignatures)
-        assignSignatures(self.foundation, foundationSignatures)
-        assignSignatures(self.objectiveC, objectiveCSignatures)
+        setSignatures(self.library, icuSignatures)
+        setSignatures(self.foundation, foundationSignatures)
+        setSignatures(self.objectiveC, objectiveCSignatures)
         self.currencies = self.currenciesList()
 
     def textRead(self, call: Any, *arguments: object) -> str:
@@ -162,7 +162,7 @@ class Icu:
         length: int = call(*arguments, ctypes.addressof(buffer), bufferLength,
                            ctypes.byref(failure))
         if failure.value > 0:
-            raise IcuError(f"ICU refused {call.__name__} with status {failure.value}.")
+            raise IcuError(f"ICU rejected {call.__name__} with status {failure.value}.")
         return ctypes.string_at(buffer, 2 * length).decode("utf-16-le")
 
     def versionsRead(self) -> IcuVersions:
@@ -326,7 +326,7 @@ class Icu:
         self.library.unumsys_close(handle)
         return name
 
-    def symbolsCompose(self, identifier: str) -> dict[str, Field]:
+    def symbolsBuild(self, identifier: str) -> dict[str, Field]:
         """Return every field of a region's formatting symbols, keyed by its name."""
         locale = identifier.encode()
         found: dict[str, Field] = {

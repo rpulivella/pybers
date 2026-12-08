@@ -8,7 +8,7 @@ Selecting anything in a document one way, by the selector and its one resolver.
 quarter is four rows by three columns, a header row and a footer row, numbers down
 column B, a duration in C2 and a formula in B4. Fields pybers reads only from a file
 are selected in documents Numbers made: `12-number-currency` for a format,
-`81-control-formats` for a control and `57-structure-refusals-base` for
+`81-control-formats` for a control and `57-structure-rejections-base` for
 conditional highlighting.
 """
 
@@ -148,7 +148,7 @@ def testADurationIsSelectedByItsKind(ledger: pybers.Document) -> None:
 @pytest.mark.parametrize(("stem", "selector", "first"), [
     ("12-number-currency", "[format=currency]", "Sheet 1::Table 1::B1"),
     ("81-control-formats", "[control=slider]", "Sheet 1::Table 1::A1"),
-    ("57-structure-refusals-base", "[conditional]", "Sheet 1::Conditions::A1"),
+    ("57-structure-rejections-base", "[conditional]", "Sheet 1::Conditions::A1"),
 ])
 def testAnAttributeReadsWhatPybersModels(stem: str, selector: str, first: str) -> None:
     found = pybers.open(findDocumentPath(stem)).select(selector)
@@ -276,7 +276,7 @@ def testTheLibraryTakesTheSelectorTypeAndItsTextAlike(ledger: pybers.Document) -
                    "'Q3' and 'Notes'."),
     ("Budget::Notes::Z9", "Z9 is outside Notes, which is 2 rows by 2 columns."),
 ])
-def testAnExactNameNothingCarriesIsRefusedListingWhatIsThere(
+def testAnExactNameNothingCarriesIsRejectedListingWhatIsThere(
     ledger: pybers.Document, selector: str, message: str
 ) -> None:
     with pytest.raises(pybers.PybersError) as raised:
@@ -320,7 +320,7 @@ def testACellSomeTablesLackIsReturnedFromThoseHoldingIt(
     ("[conditional=yes]", "`[conditional=yes]`, column 1, gives `[conditional]` a "
                           "value, and it takes none."),
 ])
-def testAMalformedSelectorIsRefusedNamingThePartAndWhereItSits(
+def testAMalformedSelectorIsRejectedNamingThePartAndWhereItSits(
     text: str, message: str
 ) -> None:
     with pytest.raises(pybers.SelectorError) as raised:
@@ -328,7 +328,7 @@ def testAMalformedSelectorIsRefusedNamingThePartAndWhereItSits(
     assert str(raised.value).startswith(message)
 
 
-def testACellsPositionThatIsNoAddressIsRefusedWhereItSits(
+def testACellsPositionThatIsNoAddressIsRejectedWhereItSits(
     ledger: pybers.Document,
 ) -> None:
     with pytest.raises(pybers.SelectorError) as raised:
@@ -338,7 +338,7 @@ def testACellsPositionThatIsNoAddressIsRefusedWhereItSits(
     )
 
 
-def testNoRefusalAsksAQuestion(ledger: pybers.Document) -> None:
+def testNoRejectionAsksAQuestion(ledger: pybers.Document) -> None:
     for selector in ("Ledger", "Budget::Q4", "Budget::Notes::Z9", "a::b::c::d"):
         with pytest.raises(pybers.PybersError) as raised:
             ledger.select(selector)
@@ -371,7 +371,7 @@ def testAWriteMatchingNothingChangesNothing(ledger: pybers.Document) -> None:
     assert changes.changes == () and not changes.changed
 
 
-def testAValueNoCellHoldsIsRefusedBeforeAnyIsWritten(
+def testAValueNoCellHoldsIsRejectedBeforeAnyIsWritten(
     ledger: pybers.Document,
 ) -> None:
     before = [each.value for each in ledger.sheet("Budget").table("Q1").cells.values()]
@@ -435,7 +435,7 @@ def testAScriptSeesWhatASelectorMatchesBeforeActing(
 
 # Regressions found in review
 
-def testTwoSheetsOfOneNameAreRefusedRatherThanMerged() -> None:
+def testTwoSheetsOfOneNameAreRejectedRatherThanMerged() -> None:
     document = pybers.create("en_US")
     document.sheetAdd("Sheet 1")
     with pytest.raises(pybers.SelectionError) as raised:

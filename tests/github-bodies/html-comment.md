@@ -16,7 +16,7 @@ As a maintainer I want every deterministic check to run on GitHub and report one
 6. A comment is posted when everything passes, because a report that appears only on failure cannot be told apart from a check that never ran.
 7. Every check is named with its own result, and one that was skipped says so rather than being left out.
 8. The comment records when it ran, because an advisory that does not exist today may exist next week against the same commit.
-9. Red fails a required status check, so `pr.py merge` refuses on it without needing anything new.
+9. Red fails a required status check, so `pr.py merge` stops on it without needing anything new.
 10. The comment's structure is rendered by this repository's own code rather than composed freely at the time of writing.
 11. The half that reads the branch has no write access, and the half that posts the comment runs no code from the branch.
 12. All of it costs nothing beyond the minutes GitHub already includes.

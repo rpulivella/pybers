@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import override
 
-from pybers.errors import PybersError, composeChoiceRefusal, composeRefusal
+from pybers.errors import PybersError, composeChoiceRejection, composeRejection
 
 
 class CurrencyError(PybersError, ValueError):
@@ -76,11 +76,11 @@ isoCodePattern: re.Pattern[str] = re.compile(r"[A-Z]{3}")
 
 
 def findCurrency(code: str) -> Currency:
-    """Return the currency Numbers offers under an ISO 4217 code, refusing any other."""
+    """Return the currency Numbers offers for an ISO 4217 code, rejecting any other."""
     for each in currencies:
         if each.code == code:
             return each
-    raise composeChoiceRefusal(
+    raise composeChoiceRejection(
         CurrencyError, code, "a currency Numbers offers", sorted(currencyCodes)
     )
 
@@ -90,7 +90,7 @@ def findCurrency(code: str) -> Currency:
 class CurrencyAmount:
     """An exact amount in one currency, which adds and compares only with its own.
 
-    A `float` amount is refused, since it carries binary rounding error.
+    A `float` amount is rejected, since it carries binary rounding error.
     """
 
     amount: Decimal
@@ -98,14 +98,14 @@ class CurrencyAmount:
 
     def __post_init__(self) -> None:
         if isinstance(self.amount, bool) or not isinstance(self.amount, Decimal | int):
-            raise CurrencyError(composeRefusal(
+            raise CurrencyError(composeRejection(
                 repr(self.amount), f"is a {type(self.amount).__name__}, not an exact "
                 "amount", "Give a `Decimal` or an `int`",
             ))
         object.__setattr__(self, "amount", Decimal(self.amount))
         code = self.currency
         if not isinstance(code, str) or not isoCodePattern.fullmatch(code):
-            raise CurrencyError(composeRefusal(
+            raise CurrencyError(composeRejection(
                 repr(code), "is not an ISO 4217 currency code",
                 "Write it as three capital letters, such as 'EUR'",
             ))
@@ -114,10 +114,10 @@ class CurrencyAmount:
     def __str__(self) -> str:
         return f"{self.amount} {self.currency}"
 
-    def _currencyMatchCheck(self, other: CurrencyAmount, operation: str) -> None:
-        """Refuse to combine two currencies, since no rate converts between them."""
+    def _currencyMatchValidate(self, other: CurrencyAmount, operation: str) -> None:
+        """Decline to combine two currencies, since no rate converts between them."""
         if other.currency != self.currency:
-            raise CurrencyError(composeRefusal(
+            raise CurrencyError(composeRejection(
                 f"{self} and {other}", f"are in two currencies, so they cannot be "
                 f"{operation}, since no rate converts between them",
             ))
@@ -125,13 +125,13 @@ class CurrencyAmount:
     def __add__(self, other: object) -> CurrencyAmount:
         if not isinstance(other, CurrencyAmount):
             return NotImplemented
-        self._currencyMatchCheck(other, "added")
+        self._currencyMatchValidate(other, "added")
         return CurrencyAmount(self.amount + other.amount, self.currency)
 
     def __sub__(self, other: object) -> CurrencyAmount:
         if not isinstance(other, CurrencyAmount):
             return NotImplemented
-        self._currencyMatchCheck(other, "subtracted")
+        self._currencyMatchValidate(other, "subtracted")
         return CurrencyAmount(self.amount - other.amount, self.currency)
 
     def __mul__(self, factor: object) -> CurrencyAmount:
@@ -155,7 +155,7 @@ class CurrencyAmount:
     def __lt__(self, other: object) -> bool:
         if not isinstance(other, CurrencyAmount):
             return NotImplemented
-        self._currencyMatchCheck(other, "compared")
+        self._currencyMatchValidate(other, "compared")
         return self.amount < other.amount
 
 

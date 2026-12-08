@@ -53,7 +53,7 @@ class GoldenBuilder:
 
     name: str
     source: str | None
-    mutate: Callable[[pybers.Document], None]
+    updateDocument: Callable[[pybers.Document], None]
     labeled: bool = False
     sourceReason: str = ""
 
@@ -255,14 +255,14 @@ def buildGolden(builder: GoldenBuilder, into: Path) -> Path:
         if builder.source is None:
             working = into / f"{builder.name}.numbers"
             document = pybers.create(createdLocale)
-            builder.mutate(document)
+            builder.updateDocument(document)
             document.save(working)
             return working
         working = copyDocument(builder.source, into)
         document = pybers.open(working)
         table = findFirstTable(document)
         before = readMeasuredCells(table) if builder.labeled else {}
-        builder.mutate(document)
+        builder.updateDocument(document)
         if builder.labeled:
             writeGoldenLabels(table, before)
         document.save()
@@ -279,12 +279,12 @@ def writeValues(
 ) -> Callable[[pybers.Document], None]:
     """Return a mutation writing each value into the first table, in order."""
 
-    def mutate(document: pybers.Document) -> None:
+    def updateDocument(document: pybers.Document) -> None:
         table = findFirstTable(document)
         for address, value in writes:
             table.cell(address).value = value
 
-    return mutate
+    return updateDocument
 
 
 def writeFormulaTexts(
@@ -292,12 +292,12 @@ def writeFormulaTexts(
 ) -> Callable[[pybers.Document], None]:
     """Return a mutation writing each formula as text into one table, in order."""
 
-    def mutate(document: pybers.Document) -> None:
+    def updateDocument(document: pybers.Document) -> None:
         target = document.sheet(sheet).table(table)
         for address, text in formulas:
             target.cell(address).formulaText = text
 
-    return mutate
+    return updateDocument
 
 
 # ── 11: values written over each kind ───────────────────────────────────────
@@ -361,7 +361,7 @@ def writeLiterals(document: pybers.Document) -> None:
 # ── 18 and 19: formulas edited as nodes ─────────────────────────────────────
 
 
-def editLiteral(document: pybers.Document) -> None:
+def updateLiteral(document: pybers.Document) -> None:
     """Change `A1`'s `=1+1` to `=1+5` by replacing one literal node."""
     cell = findFirstTable(document).cell("A1")
     assert cell.formula is not None
@@ -370,7 +370,7 @@ def editLiteral(document: pybers.Document) -> None:
     cell.formula = Formula(nodes=tuple(nodes))
 
 
-def editSharedRange(document: pybers.Document) -> None:
+def updateSharedRange(document: pybers.Document) -> None:
     """Narrow `F2`, one of two cells sharing an archive, to end at column 3."""
     table = findFirstTable(document)
     formula = table.cell("F2").formula
@@ -387,7 +387,7 @@ def editSharedRange(document: pybers.Document) -> None:
     table.cell("F2").formula = Formula(nodes=tuple(nodes))
 
 
-def attachAndDetach(document: pybers.Document) -> None:
+def setAndDetach(document: pybers.Document) -> None:
     """Attach `A1`'s formula to the text at `B1`, and detach `C1`'s."""
     table = findFirstTable(document)
     table.cell("B1").formula = table.cell("A1").formula
@@ -449,7 +449,7 @@ anchoredFormulas: tuple[tuple[str, str], ...] = (
 )
 
 
-def editEveryNumber(document: pybers.Document) -> None:
+def updateEveryNumber(document: pybers.Document) -> None:
     """Add 1000 to every number in rows 1 to 10 of every table on every sheet."""
     for _, _, cell in document.cellsIterate():
         # Rows 11 and 12 are the formula row and its labels, never numbers to edit.
@@ -464,7 +464,7 @@ def writeFirstText(document: pybers.Document) -> None:
     table.cell("A3").value = "and a row with no storage"
 
 
-def editPrecedent(document: pybers.Document) -> None:
+def updatePrecedent(document: pybers.Document) -> None:
     """Give `Table 2` two inputs and a formula, save, then point it at the other."""
     table = document.sheet("Sheet 1").table("Table 2")
     table.cell("A1").value = Decimal(2)
@@ -474,7 +474,7 @@ def editPrecedent(document: pybers.Document) -> None:
     table.cell("B1").formulaText = "=A2*3"
 
 
-def relocateTableReferences(document: pybers.Document) -> int:
+def moveTableReferences(document: pybers.Document) -> int:
     """Write the anchored formulas, move each reference into `Table 1`, and count."""
     target = document.sheet("Sheet 1").table("Table 1")
     for address, text in anchoredFormulas:
@@ -486,9 +486,9 @@ def relocateTableReferences(document: pybers.Document) -> int:
     )
 
 
-def relocateTable(document: pybers.Document) -> None:
+def moveTable(document: pybers.Document) -> None:
     """Retarget `Table 1` as the golden does, the count being the test's to check."""
-    relocateTableReferences(document)
+    moveTableReferences(document)
 
 
 def addFormulaTables(document: pybers.Document) -> None:
@@ -550,11 +550,11 @@ def setHeaders(document: pybers.Document) -> None:
 def fillAcross(rule: FormulaReferenceRelocation) -> Callable[[pybers.Document], None]:
     """Return a mutation filling `A1` across `A1:D1` under a reference rule."""
 
-    def mutate(document: pybers.Document) -> None:
+    def updateDocument(document: pybers.Document) -> None:
         table = findFirstTable(document)
         table.cellsFill("A1", "A1:D1", references=rule, values=repeat)
 
-    return mutate
+    return updateDocument
 
 
 # ── 20: whole-axis ranges and booleans, typed in Numbers in `70` ────────────
@@ -591,33 +591,33 @@ def removeMerges(document: pybers.Document) -> None:
 def setLocale(identifier: str) -> Callable[[pybers.Document], None]:
     """Return a mutation changing the document's language and region."""
 
-    def mutate(document: pybers.Document) -> None:
+    def updateDocument(document: pybers.Document) -> None:
         document.localeSet(identifier)
 
-    return mutate
+    return updateDocument
 
 
 def mergeRange(extent: str) -> Callable[[pybers.Document], None]:
     """Return a mutation merging one range of the first table."""
 
-    def mutate(document: pybers.Document) -> None:
+    def updateDocument(document: pybers.Document) -> None:
         findFirstTable(document).mergeAdd(extent)
 
-    return mutate
+    return updateDocument
 
 
 # ── 56 and 61: lines added and removed ──────────────────────────────────────
 
 
-def editStructure(
+def updateStructure(
     edit: Callable[[pybers.Table], object],
 ) -> Callable[[pybers.Document], None]:
     """Return a mutation applying one structural edit to `Sheet 1 / Table 1`."""
 
-    def mutate(document: pybers.Document) -> None:
+    def updateDocument(document: pybers.Document) -> None:
         edit(document.sheet(1).table("Table 1"))
 
-    return mutate
+    return updateDocument
 
 
 def addLinesBesideNoBorder(document: pybers.Document) -> None:
@@ -633,30 +633,30 @@ def addLinesBesideNoBorder(document: pybers.Document) -> None:
 def moveBlock(rule: FormulaReferenceRelocation) -> Callable[[pybers.Document], None]:
     """Return a mutation moving `B2:D5` to `F8` under a reference rule."""
 
-    def mutate(document: pybers.Document) -> None:
+    def updateDocument(document: pybers.Document) -> None:
         findFirstTable(document).cellsMove("B2:D5", "F8", references=rule)
 
-    return mutate
+    return updateDocument
 
 
 def copyBlock(rule: FormulaReferenceRelocation) -> Callable[[pybers.Document], None]:
     """Return a mutation copying `B2:D5` to `F8` under a reference rule."""
 
-    def mutate(document: pybers.Document) -> None:
+    def updateDocument(document: pybers.Document) -> None:
         findFirstTable(document).cellsCopy("B2:D5", "F8", references=rule)
 
-    return mutate
+    return updateDocument
 
 
 def fillBlock(source: str, through: str) -> Callable[[pybers.Document], None]:
     """Return a mutation filling a block of the first table, repeating its values."""
 
-    def mutate(document: pybers.Document) -> None:
+    def updateDocument(document: pybers.Document) -> None:
         findFirstTable(document).cellsFill(
             source, through, references=relative, values=repeat
         )
 
-    return mutate
+    return updateDocument
 
 
 def findSeedCount(index: int) -> int:
@@ -687,12 +687,12 @@ def fillCase(table: pybers.Table, direction: str, index: int) -> None:
 def fillSeriesCases(direction: str) -> Callable[[pybers.Document], None]:
     """Return a mutation filling all twenty cases of a `66` base in one direction."""
 
-    def mutate(document: pybers.Document) -> None:
+    def updateDocument(document: pybers.Document) -> None:
         table = findFirstTable(document)
         for index in range(20):
             fillCase(table, direction, index)
 
-    return mutate
+    return updateDocument
 
 
 seedCountsByColumn: dict[str, int] = {
@@ -853,7 +853,7 @@ updatedBase: pybers.CellStyle = pybers.CellStyle(
     textWrap=pybers.CellStyleTextWrap.WRAP,
 )
 
-def composeBoxCase(change: pybers.CellStyle | pybers.CellStyleProperty) -> GoldenCase:
+def buildBoxCase(change: pybers.CellStyle | pybers.CellStyleProperty) -> GoldenCase:
     """Return a case boxing a cell as the base, then updating or clearing part of it."""
     if isinstance(change, pybers.CellStyle):
         left = updateCellStyles(change, updatedBase)
@@ -862,14 +862,14 @@ def composeBoxCase(change: pybers.CellStyle | pybers.CellStyleProperty) -> Golde
         left = dataclasses.replace(updatedBase, **{change.fieldName: None})
         how = f"{change.value} removed"
 
-    def apply(document: pybers.Document, reference: str) -> None:
+    def applyCellStyle(document: pybers.Document, reference: str) -> None:
         document.cellSet(reference, wrappingText, cellStyle=updatedBase)
         if isinstance(change, pybers.CellStyle):
             document.cellStyleUpdate(reference, change)
         else:
             document.cellStylePropertyRemove(reference, change)
 
-    return GoldenCase(f"{how}, leaving {pybers.formatCellStyle(left)}", apply)
+    return GoldenCase(f"{how}, leaving {pybers.formatCellStyle(left)}", applyCellStyle)
 
 
 def setUpdatedBase(document: pybers.Document, reference: str) -> None:
@@ -879,10 +879,10 @@ def setUpdatedBase(document: pybers.Document, reference: str) -> None:
 
 # Each change to the base, one per column, then the base untouched.
 boxUpdateCases: tuple[GoldenCase, ...] = (
-    composeBoxCase(pybers.CellStyle(background=pybers.Color.parse("#0a84ffff"))),
-    composeBoxCase(pybers.CellStyle(padding=Decimal(16))),
-    composeBoxCase(pybers.CellStyle(verticalAlign=pybers.CellStyleVerticalAlign.BOTTOM)),
-    *(composeBoxCase(each) for each in pybers.CellStyleProperty),
+    buildBoxCase(pybers.CellStyle(background=pybers.Color.parse("#0a84ffff"))),
+    buildBoxCase(pybers.CellStyle(padding=Decimal(16))),
+    buildBoxCase(pybers.CellStyle(verticalAlign=pybers.CellStyleVerticalAlign.BOTTOM)),
+    *(buildBoxCase(each) for each in pybers.CellStyleProperty),
     GoldenCase(
         f"set by pybers to {pybers.formatCellStyle(updatedBase)}", setUpdatedBase
     ),
@@ -894,16 +894,16 @@ def updateCellBoxes(document: pybers.Document) -> None:
     buildCaseTable(document, "Updated", boxUpdateCases)
 
 
-def composeSectionCase(label: str, declarations: str) -> GoldenTableCase:
+def buildSectionCase(label: str, declarations: str) -> GoldenTableCase:
     """Return a case setting a table's section boxes by their declarations."""
 
-    def apply(document: pybers.Document, table: pybers.Table) -> None:
+    def applyTableStyle(document: pybers.Document, table: pybers.Table) -> None:
         if declarations:
             table.tableStyleSet(
                 pybers.parseTableStyle(declarations, table.tableStyle)
             )
 
-    return GoldenTableCase(label, apply)
+    return GoldenTableCase(label, applyTableStyle)
 
 
 def setOwnPadding(document: pybers.Document, table: pybers.Table) -> None:
@@ -918,20 +918,20 @@ def setOwnPadding(document: pybers.Document, table: pybers.Table) -> None:
 
 # Each section's box changed alone, then a header cell keeping its own style.
 sectionBoxCases: tuple[GoldenTableCase, ...] = (
-    composeSectionCase("The reset unchanged", ""),
-    composeSectionCase(
+    buildSectionCase("The reset unchanged", ""),
+    buildSectionCase(
         "Header rows yellow and middle",
         "header-rows-background: #ffd60aff; header-rows-vertical-align: middle",
     ),
-    composeSectionCase(
+    buildSectionCase(
         "Header columns blue and bottom",
         "header-columns-background: #0a84ffff; header-columns-vertical-align: bottom",
     ),
-    composeSectionCase(
+    buildSectionCase(
         "Body padded 12pt and wrapping",
         "body-padding: 12pt; body-text-wrap: wrap",
     ),
-    composeSectionCase("Footer rows green", "footer-rows-background: #34c759ff"),
+    buildSectionCase("Footer rows green", "footer-rows-background: #34c759ff"),
     GoldenTableCase("Header rows yellow over B1 padded 12pt", setOwnPadding),
 )
 
@@ -1132,7 +1132,7 @@ def setBandedRows(document: pybers.Document) -> None:
     table.cell("A7").value = "footer, banded position"
 
 
-def editBorderedLines(document: pybers.Document) -> None:
+def updateBorderedLines(document: pybers.Document) -> None:
     """Add and remove a row inside a red line, and move an empty bordered cell."""
     sheet = document.sheet()
     edits: tuple[tuple[str, Callable[[pybers.Table], object], str], ...] = (
@@ -1226,7 +1226,7 @@ namedStyleEdits: tuple[tuple[str, str], ...] = (
 )
 
 
-def editNamedStyles(document: pybers.Document) -> None:
+def updateCreatedNamedStyles(document: pybers.Document) -> None:
     """Update the style every created table's text uses, and rename two created ones.
 
     Numbers should restyle every cell, though no cell is written.
@@ -1394,7 +1394,7 @@ def addLoremStyle(document: pybers.Document) -> None:
     document.paragraphStyleAdd("Lorem", loremStyle, source="pybers-base")
 
 
-def composeParagraphCase(
+def buildParagraphCase(
     shown: str, given: pybers.ParagraphStyleApplied | None = None,
     text: str = loremText,
 ) -> GoldenCase:
@@ -1404,10 +1404,10 @@ def composeParagraphCase(
     """
     paragraphStyle = given or pybers.parseParagraphStyleApplied(shown)
 
-    def apply(document: pybers.Document, reference: str) -> None:
+    def applyParagraphStyle(document: pybers.Document, reference: str) -> None:
         document.cellSet(reference, text, paragraphStyle=paragraphStyle)
 
-    return GoldenCase(f"set by pybers to {shown}", apply)
+    return GoldenCase(f"set by pybers to {shown}", applyParagraphStyle)
 
 
 def setThenRemoveParagraphStyle(document: pybers.Document, reference: str) -> None:
@@ -1419,12 +1419,12 @@ def setThenRemoveParagraphStyle(document: pybers.Document, reference: str) -> No
 # Each way to set a cell's paragraph style, one per column.
 paragraphSetCases: tuple[GoldenCase, ...] = (
     *(
-        composeParagraphCase(text) for text in (
+        buildParagraphCase(text) for text in (
             "Lorem", "Lorem; text-align: center", "text-align: right",
             "font-weight: bold; text-color: #ff3b30ff", "Default",
         )
     ),
-    composeParagraphCase(
+    buildParagraphCase(
         "Lorem; font: AvenirNext-DemiBold",
         pybers.ParagraphStyleApplied(
             "Lorem", pybers.ParagraphStyle(font="AvenirNext-DemiBold")
@@ -1443,7 +1443,7 @@ featureStyleName: str = "Fira Features"
 
 # Each feature or letter case set over `Fira Features`, one per column.
 featureCases: tuple[GoldenCase, ...] = tuple(
-    composeParagraphCase(shown, text=featureText) for shown in (
+    buildParagraphCase(shown, text=featureText) for shown in (
         featureStyleName,
         f"{featureStyleName}; font-variant: all-small-caps",
         f"{featureStyleName}; font-variant: oldstyle-nums styleset(3)",
@@ -1480,7 +1480,7 @@ def setFontVariants(document: pybers.Document) -> None:
 createdStyleText: str = "Office (Lorem) [IPSUM] 0123456789 1111 fjord — Dolor"
 # Each paragraph style a created theme offers, one per column.
 createdStyleCases: tuple[GoldenCase, ...] = tuple(
-    composeParagraphCase(shown, text=createdStyleText)
+    buildParagraphCase(shown, text=createdStyleText)
     for shown in ("pybers-base", "pybers-prose", "pybers-heading")
 )
 
@@ -1504,12 +1504,12 @@ def setCellParagraphStyles(document: pybers.Document) -> None:
 paragraphBase: str = "Lorem; text-align: center"
 
 
-def composeParagraphUpdateCase(
+def buildParagraphUpdateCase(
     change: pybers.ParagraphStyle | pybers.ParagraphStyleProperty, how: str
 ) -> GoldenCase:
     """Return a case setting a cell to the base, then changing or clearing part."""
 
-    def apply(document: pybers.Document, reference: str) -> None:
+    def applyParagraphStyle(document: pybers.Document, reference: str) -> None:
         document.cellSet(
             reference, loremText,
             paragraphStyle=pybers.parseParagraphStyleApplied(paragraphBase),
@@ -1519,7 +1519,9 @@ def composeParagraphUpdateCase(
         else:
             document.cellParagraphStylePropertyRemove(reference, change)
 
-    return GoldenCase(f"set by pybers to {paragraphBase}, then {how}", apply)
+    return GoldenCase(
+        f"set by pybers to {paragraphBase}, then {how}", applyParagraphStyle
+    )
 
 
 def updateSectionText(document: pybers.Document, reference: str) -> None:
@@ -1532,18 +1534,18 @@ def updateSectionText(document: pybers.Document, reference: str) -> None:
 
 # Each change to the base, one per column, then a cell of no style of its own.
 paragraphUpdateCases: tuple[GoldenCase, ...] = (
-    composeParagraphUpdateCase(
+    buildParagraphUpdateCase(
         pybers.parseParagraphStyle("font-weight: bold"),
         "updated with font-weight: bold",
     ),
-    composeParagraphUpdateCase(
+    buildParagraphUpdateCase(
         pybers.parseParagraphStyle("font-size: 14pt"), "updated with font-size: 14pt"
     ),
-    composeParagraphUpdateCase(
+    buildParagraphUpdateCase(
         pybers.parseParagraphStyle("text-align: right"),
         "updated with text-align: right",
     ),
-    composeParagraphUpdateCase(
+    buildParagraphUpdateCase(
         pybers.ParagraphStyleProperty.TEXT_ALIGN, "text-align removed"
     ),
     GoldenCase(
@@ -1615,7 +1617,7 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   labeled=True),
     GoldenBuilder("00-created-table-lines-set-by-pybers", None, setTableLines,
                   labeled=True),
-    GoldenBuilder("00-created-borders-edited-by-pybers", None, editBorderedLines,
+    GoldenBuilder("00-created-borders-edited-by-pybers", None, updateBorderedLines,
                   labeled=True),
     GoldenBuilder("00-created-table-lines-deep-bands-by-pybers", None,
                   setDeepBandLines, labeled=True),
@@ -1623,8 +1625,8 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   labeled=True),
     GoldenBuilder("00-created-named-styles-by-pybers", None, addNamedStyles,
                   labeled=True),
-    GoldenBuilder("00-created-named-styles-edited-by-pybers", None, editNamedStyles,
-                  labeled=True),
+    GoldenBuilder("00-created-named-styles-edited-by-pybers", None,
+                  updateCreatedNamedStyles, labeled=True),
     GoldenBuilder("00-created-named-styles-removed-by-pybers", None, removeNamedStyles,
                   labeled=True),
     GoldenBuilder("00-created-named-styles-flags-by-pybers", None, addFlagStyles,
@@ -1659,15 +1661,15 @@ confirmedOnNumbersDocuments: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("11-text-literal-written", "90d-values-for-literal-text",
                   writeLiterals, labeled=True),
     GoldenBuilder("18-formula-attached-and-detached", "93-formulas-for-attaching",
-                  attachAndDetach, labeled=True),
+                  setAndDetach, labeled=True),
     GoldenBuilder("18-formula-created-in-empty-cell", "93b-empty-for-a-formula",
                   createFormulaInEmptyCell, labeled=True),
     GoldenBuilder("18-formula-literals-A1-changed", "93c-formula-for-a-literal-change",
-                  editLiteral, labeled=True),
+                  updateLiteral, labeled=True),
     GoldenBuilder("18-merged-over-a-formula", "93d-formulas-for-a-merge",
                   mergeRange("A1:B1"), labeled=True),
     GoldenBuilder("19-formula-dragged-F2-narrowed", "19-formula-dragged",
-                  editSharedRange),
+                  updateSharedRange),
     GoldenBuilder("20-cells-filled-named-by-pybers", "94-values-for-a-named-fill",
                   fillAcross(named), labeled=True),
     GoldenBuilder("20-cells-filled-relative-by-pybers",
@@ -1679,13 +1681,13 @@ confirmedOnNumbersDocuments: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("20-formula-brackets", "20-formula-shapes",
                   writeFormulaTexts("Sheet 1", "Table 2", bracketedFormulas)),
     GoldenBuilder("20-formula-precedent-replaced", "20-formula-shapes",
-                  editPrecedent),
+                  updatePrecedent),
     GoldenBuilder("20-formula-retargeted", "94c-references-for-a-retarget",
-                  relocateTable, labeled=True),
+                  moveTable, labeled=True),
     GoldenBuilder("20-formula-rows-created", "20-formula-shapes",
                   writeFormulaTexts("Sheet 1", "Table 2", createdRowFormulas)),
     GoldenBuilder("20-formula-shapes-multisheet-edited", "20-formula-shapes",
-                  editEveryNumber),
+                  updateEveryNumber),
     GoldenBuilder("20-formulas-in-created-tables", "20-formula-shapes",
                   addFormulaTables),
     GoldenBuilder("20-functions-added-in-15-4-by-pybers", "20-formula-shapes",
@@ -1699,13 +1701,13 @@ confirmedOnNumbersDocuments: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("22c-merged-by-pybers", "22c-merge-overpaints", mergeRange("L3:M3")),
     GoldenBuilder("45-merged-by-pybers", "45-columns-over-255", mergeRange("KI7:KJ7")),
     GoldenBuilder("56-column-added-by-pybers", "56-structure-base",
-                  editStructure(lambda table: table.columnAdd("E"))),
+                  updateStructure(lambda table: table.columnAdd("E"))),
     GoldenBuilder("56-column-removed-by-pybers", "56-structure-base",
-                  editStructure(lambda table: table.columnRemove("E"))),
+                  updateStructure(lambda table: table.columnRemove("E"))),
     GoldenBuilder("56-row-added-by-pybers", "56-structure-base",
-                  editStructure(lambda table: table.rowAdd(3))),
+                  updateStructure(lambda table: table.rowAdd(3))),
     GoldenBuilder("56-row-removed-by-pybers", "56-structure-base",
-                  editStructure(lambda table: table.rowRemove(8))),
+                  updateStructure(lambda table: table.rowRemove(8))),
     GoldenBuilder("60-move-cut-pasted-by-pybers", "60-move-base", moveBlock(relative)),
     GoldenBuilder("60-move-dragged-by-pybers", "60-move-base", moveBlock(named)),
     GoldenBuilder("61-cells-filled-by-pybers", "61-move-styles-base",

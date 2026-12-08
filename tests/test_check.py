@@ -41,7 +41,7 @@ emptyCellsPath: Path = findDocumentPath("19-formula-dragged")
 untestedType: int = 99999
 
 
-def retypeArchive(package: NumbersPackage, fromType: int, toType: int) -> None:
+def setArchive(package: NumbersPackage, fromType: int, toType: int) -> None:
     """Give the first archive of `fromType` the type `toType`."""
     for iwaFile in package.iwaFiles:
         for position, archive in enumerate(iwaFile.archives):
@@ -60,7 +60,7 @@ def retypeArchive(package: NumbersPackage, fromType: int, toType: int) -> None:
     raise AssertionError(f"No archive of type {fromType}")
 
 
-def rewriteFirstRow(
+def updateFirstRow(
     package: NumbersPackage, rewrite: Callable[[tst.TileRowInfo], bool]
 ) -> None:
     """Apply `rewrite` to rows holding records until it accepts one."""
@@ -73,7 +73,7 @@ def rewriteFirstRow(
             tile.ParseFromString(archive.messages[0].data)
             for rowInfo in tile.rowInfos:
                 if rowInfo.cell_storage_buffer and rewrite(rowInfo):
-                    iwaFile.messageReplace(
+                    iwaFile.messageSet(
                         archive.identifier, 0, tile.SerializeToString()
                     )
                     return
@@ -91,7 +91,7 @@ def findPopulatedOffsets(rowInfo: tst.TileRowInfo) -> list[tuple[int, int]]:
     ]
 
 
-def retypeEmptyRecord(rowInfo: tst.TileRowInfo, toType: int) -> bool:
+def setEmptyRecord(rowInfo: tst.TileRowInfo, toType: int) -> bool:
     """Retype the row's first empty record, which reads identically at any type."""
     buffer = bytearray(rowInfo.cell_storage_buffer)
     for _, at in findPopulatedOffsets(rowInfo):
@@ -127,7 +127,7 @@ def testAScriptChecksADocumentThroughImportPybers() -> None:
     assert check.unrecognizedCellTypes == frozendict()
 
 
-def testTheEnvironmentReportsWhatPybersRunsOn() -> None:
+def testTheEnvironmentReportsThePlatformPybersUses() -> None:
     found = pybers.checkDocument(baselinePath).environment
     assert found.pybersVersion == metadata.version("pybers")
     assert found.pythonVersion == platform.python_version()
@@ -139,10 +139,10 @@ def testAnUninstalledPybersReportsItsVersionAsUndetermined() -> None:
     uninstalled = (
         "from importlib import metadata\n"
         "installed = metadata.version\n"
-        "def refuse(name):\n"
+        "def readVersion(name):\n"
         "    if name == 'pybers': raise metadata.PackageNotFoundError(name)\n"
         "    return installed(name)\n"
-        "metadata.version = refuse\n"
+        "metadata.version = readVersion\n"
         "import pybers\n"
         "print(pybers.checkDocument(__import__('sys').argv[1]).environment.pybersVersion)\n"
     )
@@ -164,7 +164,7 @@ def testTestedArchiveTypesAreEveryTypeTheTestDocumentsHold() -> None:
 
 def testAnArchiveTypeNoTestDocumentHoldsIsCounted(tmp_path: Path) -> None:
     package = readPackage(baselinePath)
-    retypeArchive(package, 210, untestedType)
+    setArchive(package, 210, untestedType)
     check = pybers.checkDocument(writePackageCopy(package, tmp_path))
     assert check.failure is None
     assert check.untestedArchiveTypes == {untestedType: 1}
@@ -172,14 +172,14 @@ def testAnArchiveTypeNoTestDocumentHoldsIsCounted(tmp_path: Path) -> None:
 
 def testACellTypePybersDoesNotRecognizeIsCounted(tmp_path: Path) -> None:
     package = readPackage(emptyCellsPath)
-    rewriteFirstRow(package, lambda rowInfo: retypeEmptyRecord(rowInfo, 4))
+    updateFirstRow(package, lambda rowInfo: setEmptyRecord(rowInfo, 4))
     check = pybers.checkDocument(writePackageCopy(package, tmp_path))
     assert check.unrecognizedCellTypes == frozendict({4: 1})
 
 
 def testTheReaderKeepsTheTypeOfARecordItDoesNotRecognize(tmp_path: Path) -> None:
     package = readPackage(emptyCellsPath)
-    rewriteFirstRow(package, lambda rowInfo: retypeEmptyRecord(rowInfo, 4))
+    updateFirstRow(package, lambda rowInfo: setEmptyRecord(rowInfo, 4))
     document = pybers.open(writePackageCopy(package, tmp_path))
     found = [
         cell.unrecognizedTypeCode
@@ -193,7 +193,7 @@ def testTheReaderKeepsTheTypeOfARecordItDoesNotRecognize(tmp_path: Path) -> None
 
 def testAFailureKeepsItsErrorToRaise(tmp_path: Path) -> None:
     package = readPackage(baselinePath)
-    retypeArchive(package, 1, untestedType)
+    setArchive(package, 1, untestedType)
     failure = pybers.checkDocument(writePackageCopy(package, tmp_path)).failure
     assert failure is not None
     assert isinstance(failure.error, pybers.ReadError)
@@ -202,7 +202,7 @@ def testAFailureKeepsItsErrorToRaise(tmp_path: Path) -> None:
 
 def testNamesLocateEachUnrecognizedCell(tmp_path: Path) -> None:
     package = readPackage(emptyCellsPath)
-    rewriteFirstRow(package, lambda rowInfo: retypeEmptyRecord(rowInfo, 4))
+    updateFirstRow(package, lambda rowInfo: setEmptyRecord(rowInfo, 4))
     path = writePackageCopy(package, tmp_path)
     sheets = pybers.checkDocument(path, names=True).sheets
     assert sheets is not pybers.UNDETERMINED
@@ -231,7 +231,7 @@ def testNamesListEachSheetAndTableWithItsSize() -> None:
 
 def testNamesAreUnknownWhenTheDocumentCannotBeOpened(tmp_path: Path) -> None:
     package = readPackage(recordsPath)
-    retypeArchive(package, 6005, untestedType)
+    setArchive(package, 6005, untestedType)
     check = pybers.checkDocument(writePackageCopy(package, tmp_path), names=True)
     assert check.failure is not None
     assert check.sheets is pybers.UNDETERMINED
@@ -241,7 +241,7 @@ def testNamesAreUnknownWhenTheDocumentCannotBeOpened(tmp_path: Path) -> None:
 
 def testADocumentPybersCannotOpenReportsWhy(tmp_path: Path) -> None:
     package = readPackage(baselinePath)
-    retypeArchive(package, 1, untestedType)
+    setArchive(package, 1, untestedType)
     failure = pybers.checkDocument(writePackageCopy(package, tmp_path)).failure
     assert failure is not None
     assert failure.errorType == "ReadError"
@@ -258,7 +258,7 @@ def testARowThatFailsToDecodeNamesItsTableByIdentifier(
     document = pybers.open(recordsPath)
     tableNames = [table.name for sheet in document.sheets for table in sheet.tables]
     package = readPackage(recordsPath)
-    rewriteFirstRow(package, moveOffsetPastBuffer)
+    updateFirstRow(package, moveOffsetPastBuffer)
     check = pybers.checkDocument(writePackageCopy(package, tmp_path))
     assert check.failure is not None
     assert check.failure.message is not pybers.WITHHELD

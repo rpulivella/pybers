@@ -3,7 +3,7 @@
 """\
 A created sheet and table hold only what Numbers needs, each field as Numbers writes it.
 
-Every archive pybers composes is paired with the one Numbers wrote for an inserted
+Every archive pybers builds is paired with the one Numbers wrote for an inserted
 table in `48-table-inserted` and an inserted sheet in `49-sheet-inserted`. A field
 pybers holds carries Numbers' value, apart from identities, placement and the pybers
 reset, and a field it leaves out is one the ladder in findings-10-creation.md found
@@ -200,11 +200,11 @@ def findSheetParts(index: ArchiveIndex, position: int) -> dict[str, Message]:
 
 
 def readPartDifferences(
-    composed: dict[str, Message], numbers: dict[str, Message]
+    built: dict[str, Message], numbers: dict[str, Message]
 ) -> dict[str, tuple[set[str], set[str], set[str]]]:
     """Return, by role, the fields differing, held only by pybers, and left out."""
     found = {}
-    for role, message in composed.items():
+    for role, message in built.items():
         mine, theirs = listFieldValues(message), listFieldValues(numbers[role])
         found[role] = (
             {path for path in mine if path in theirs and mine[path] != theirs[path]},

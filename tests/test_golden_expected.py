@@ -143,8 +143,8 @@ def testAFormatNobodyChoseIsAutomatic() -> None:
 
 
 def testOnlyACurrencyOrAControlNeedsTheInspector() -> None:
-    assert not report.checkNeedsInspector(buildCell())
-    assert report.checkNeedsInspector(buildCell(currencyMenu="Euro (€)"))
+    assert not report.isInspectorNeeded(buildCell())
+    assert report.isInspectorNeeded(buildCell(currencyMenu="Euro (€)"))
 
 
 def testASliderIsInspectedForItsRange() -> None:

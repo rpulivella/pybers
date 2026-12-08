@@ -36,7 +36,7 @@ class ProgressStep:
 type ProgressListener = Callable[[ProgressStep], None]
 
 
-def findPhraseRefusal(phrase: str) -> str | None:
+def findPhraseRejection(phrase: str) -> str | None:
     """Return why a status phrase is malformed, or None when it reads as one.
 
     The one place a phrase's form is decided: lowercase first, no closing mark.
@@ -52,9 +52,9 @@ def findPhraseRefusal(phrase: str) -> str | None:
 
 def composeProgressStep(phrase: str) -> ProgressStep:
     """Return a step whose total is unknown, `reading the document…`."""
-    refusal = findPhraseRefusal(phrase)
-    if refusal is not None:
-        raise ValueError(refusal)
+    rejection = findPhraseRejection(phrase)
+    if rejection is not None:
+        raise ValueError(rejection)
     return ProgressStep(f"{phrase}{ellipsis}")
 
 
@@ -65,7 +65,7 @@ def composeProgressCount(phrase: str, completed: int, total: int) -> ProgressSte
     return ProgressStep(composeProgressStep(phrase).message, completed, total)
 
 
-def dropProgress(step: ProgressStep) -> None:
+def removeProgress(step: ProgressStep) -> None:
     """Hear a step and do nothing, for a call given no listener."""
 
 
@@ -80,9 +80,9 @@ class PartSkip:
     reason: str
 
     def __post_init__(self) -> None:
-        refusal = findPhraseRefusal(self.reason)
-        if refusal is not None:
-            raise ValueError(refusal)
+        rejection = findPhraseRejection(self.reason)
+        if rejection is not None:
+            raise ValueError(rejection)
 
 
 __all__ = [
@@ -91,5 +91,5 @@ __all__ = [
     "ProgressStep",
     "composeProgressCount",
     "composeProgressStep",
-    "dropProgress",
+    "removeProgress",
 ]

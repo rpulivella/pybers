@@ -22,13 +22,13 @@ from pathlib import Path
 from typing import Any, override
 
 from pybers.absence import UNDETERMINED
-from pybers.addressing.text import quoteReferenceText
+from pybers.addressing.text import formatQuotedReferenceText
 from pybers.color.colors import Color
 from pybers.errors import (
     PybersError,
     WriteError,
-    composeChoiceRefusal,
-    composeRefusal,
+    composeChoiceRejection,
+    composeRejection,
     nothingWritten,
 )
 from pybers.format.text import parseSettingName
@@ -214,12 +214,12 @@ class FontVariantAat:
     featureSelector: int
 
     def __post_init__(self) -> None:
-        """Refuse a type or selector Numbers cannot store, each 32 bits unsigned."""
+        """Reject a type or selector Numbers cannot store, each 32 bits unsigned."""
         for name, number in (
             ("type", self.featureType), ("selector", self.featureSelector),
         ):
             if not 0 <= number <= aatNumberLimit:
-                raise TextStyleError(composeRefusal(
+                raise TextStyleError(composeRejection(
                     f"The feature {name} {number}", "is outside the 0 to "
                     f"{aatNumberLimit} Numbers stores",
                     "Give a whole number in that range",
@@ -232,14 +232,14 @@ class FontVariantAat:
 
     @classmethod
     def parse(cls, text: str) -> FontVariantAat:
-        """Return the pair `aat(99 0)` specifies, refusing any other text."""
+        """Return the pair `aat(99 0)` specifies, rejecting any other text."""
         body = text.strip().removeprefix("aat(").removesuffix(")")
         numbers = body.split()
         if (
             not text.strip().startswith("aat(") or not text.strip().endswith(")")
             or len(numbers) != 2 or not all(each.isdigit() for each in numbers)
         ):
-            raise TextStyleError(composeRefusal(
+            raise TextStyleError(composeRejection(
                 f"The feature {text!r}", "is not a pair of whole numbers",
                 "Write it as aat(TYPE SELECTOR), such as aat(99 0)",
             ))
@@ -271,13 +271,13 @@ def findFontVariantConflict(
     return None
 
 
-def checkFontVariant(entries: Sequence[FontVariantEntry]) -> None:
-    """Refuse a value conflicting with one before it, naming both."""
+def validateFontVariant(entries: Sequence[FontVariantEntry]) -> None:
+    """Reject a value conflicting with one before it, naming both."""
     found = findFontVariantConflict(entries)
     if found is None:
         return
     earlier, later = found
-    raise TextStyleError(composeRefusal(
+    raise TextStyleError(composeRejection(
         f"The font-variant values {earlier} and {later}",
         "choose the same feature differently", "Keep one of them",
     ))
@@ -307,8 +307,8 @@ numeralTags: frozendict[FontVariantValue, str] = frozendict({
 })
 
 
-def checkNumeralsDrawn(style: TextStyleBase, stated: TextStyleBase) -> None:
-    """Refuse numerals `style` shows that its font does not draw as stated.
+def validateNumeralsDrawn(style: TextStyleBase, stated: TextStyleBase) -> None:
+    """Reject numerals `style` shows that its font does not draw as stated.
 
     The one place this is decided, from the font's own file on this machine, and only
     when `stated`, what a call gives, sets a font or features. A font pybers cannot
@@ -340,15 +340,15 @@ def checkNumeralsDrawn(style: TextStyleBase, stated: TextStyleBase) -> None:
         " ".join(value for value, tag in numeralTags.items() if tag in drawnTags)
         for drawnTags in drawn
     ]
-    raise composeChoiceRefusal(
+    raise composeChoiceRejection(
         WriteError, " ".join(each.value for each in numerals),
-        f"a numeral combination the typeface {quoteReferenceText(known.typeface)} "
-        "draws", choices, nothingWritten,
+        "a numeral combination the typeface "
+        f"{formatQuotedReferenceText(known.typeface)} draws", choices, nothingWritten,
     )
 
 
-def checkExplicitNone(style: TextStyleBase | None) -> None:
-    """Refuse a font, text color or line height a caller sets explicitly to none.
+def validateExplicitNone(style: TextStyleBase | None) -> None:
+    """Reject a font, text color or line height a caller sets explicitly to none.
 
     The one place this is decided. Numbers rewrites each on saving, the font as
     Helvetica, the color as a transparent No Fill and the line height as nothing
@@ -364,7 +364,7 @@ def checkExplicitNone(style: TextStyleBase | None) -> None:
         ) if value is INITIAL
     ]
     if stated:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The {' and '.join(stated)} initial", "states none, which Numbers "
             "rewrites on saving as Helvetica, a transparent No Fill or nothing",
             "Leave the property unstated so the text beneath decides, or give "
@@ -379,7 +379,7 @@ def findFontFlags(
     """Return a font's PostScript name and both flags, each the font's own trait.
 
     A flag a run inherits overrules the font a style names, so both are stated, false
-    included, and a flag contradicting the font is refused (findings-04-text.md). A
+    included, and a flag contradicting the font is rejected (findings-04-text.md). A
     bare PostScript name keeps the flags given, for the save to resolve.
     """
     if not isinstance(font, TypefaceFont):
@@ -394,7 +394,7 @@ def findFontFlags(
         (fontWeight, weight, "font-weight"), (fontSlant, slant, "font-slant"),
     ):
         if stated is not None and stated != trait:
-            raise TextStyleError(composeRefusal(
+            raise TextStyleError(composeRejection(
                 f"The {name} {stated}", f"contradicts the font {font.postScriptName}, "
                 f"whose own {name} is {trait}, so Numbers would draw another font",
                 "Choose the font with that trait, or omit the flag",
@@ -423,7 +423,7 @@ class TextStyleBase:
     archiveFields: frozendict[str, str] = field(default_factory=frozendict)
     _boldGuessed: bool = field(default=False, init=False, repr=False, compare=False)
 
-    def _characterAssign(
+    def _characterSet(
         self, font: TextStyleFont | INITIAL | None,
         fontWeight: TypefaceWeight | None,
         fontSlant: TypefaceSlant | None, fontSize: Decimal | int | None,
@@ -439,7 +439,7 @@ class TextStyleBase:
         """
         if fontVariant is not None and fontVariant is not INITIAL:
             fontVariant = tuple(fontVariant)
-            checkFontVariant(fontVariant)
+            validateFontVariant(fontVariant)
             if any(
                 isinstance(each, FontVariantValue)
                 and each.group in ligaturesMenuGroups for each in fontVariant
@@ -494,7 +494,7 @@ class CharacterStyle(TextStyleBase):
         archiveFields: frozendict[str, str] = frozendict(),
     ) -> None:
         """Set a run's character properties; None leaves a property unstated."""
-        self._characterAssign(
+        self._characterSet(
             font, fontWeight, fontSlant, fontSize, textColor, textTransform,
             fontVariant, archiveFields,
         )
@@ -532,7 +532,7 @@ class ParagraphStyle(TextStyleBase):
         archiveParagraphFields: frozendict[str, str] = frozendict(),
     ) -> None:
         """Set a paragraph's properties; None leaves a property unstated."""
-        self._characterAssign(
+        self._characterSet(
             font, fontWeight, fontSlant, fontSize, textColor, textTransform,
             fontVariant, archiveFields,
         )
@@ -795,7 +795,7 @@ class DocumentStyles:
     characterStyles: tuple[CharacterStyleNamed, ...] = ()
 
 
-def checkAppliedFollows(
+def isFollowingNamedStyle(
     applied: ParagraphStyleApplied, named: ParagraphStyleNamed
 ) -> bool:
     """Report whether a part's paragraph style follows a named style.
@@ -811,22 +811,22 @@ def checkAppliedFollows(
 def findStyleNamed[NamedT: (ParagraphStyleNamed, CharacterStyleNamed)](
     held: Sequence[NamedT], name: str, kind: str
 ) -> tuple[int, NamedT]:
-    """Return a named style and its position in `held`, refusing a name none has.
+    """Return a named style and its position in `held`, rejecting a name none has.
 
-    A name several styles carry is refused too, since Numbers' themes hold six
+    A name several styles carry is rejected too, since Numbers' themes hold six
     unlisted `Table Title 1` styles and a name cannot say which (findings-06).
     """
     found = [
         (position, each) for position, each in enumerate(held) if each.name == name
     ]
     if len(found) > 1:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The name {name!r}", f"is carried by {len(found)} {kind} styles, so it "
             "specifies none of them", notDone=nothingWritten,
         ))
     if found:
         return found[0]
-    raise composeChoiceRefusal(
+    raise composeChoiceRejection(
         WriteError, name, f"a named {kind} style", list(dict.fromkeys(
             each.name for each in held
         )), nothingWritten,
@@ -836,12 +836,12 @@ def findStyleNamed[NamedT: (ParagraphStyleNamed, CharacterStyleNamed)](
 def findAppliedNamed(
     styles: DocumentStyles, applied: ParagraphStyleApplied
 ) -> ParagraphStyleNamed:
-    """Return the named style a part's paragraph style follows, refusing none held.
+    """Return the named style a part's paragraph style follows, rejecting none held.
 
-    Its archive decides where known, as `checkAppliedFollows` says, else its name.
+    Its archive decides where known, as `isFollowingNamedStyle` says, else its name.
     """
     held = styles.paragraphStyles
-    found = [each for each in held if checkAppliedFollows(applied, each)]
+    found = [each for each in held if isFollowingNamedStyle(applied, each)]
     if len(found) == 1:
         return found[0]
     return findStyleNamed(held, applied.name, "paragraph")[1]
@@ -854,8 +854,9 @@ __all__ = [
     "ParagraphStyleNamed", "ParagraphStyleProperty", "TextAlign", "TextLineHeight",
     "TextLineHeightMode", "TextStyleBase", "TextTransform", "TextStyleError",
     "TypefaceWeight",
-    "boldWeight", "checkAppliedFollows", "checkFontVariant", "checkExplicitNone",
-    "findFontVariantConflict", "checkNumeralsDrawn", "numeralTags",
+    "boldWeight", "isFollowingNamedStyle", "validateFontVariant",
+    "validateExplicitNone",
+    "findFontVariantConflict", "validateNumeralsDrawn", "numeralTags",
     "countStatedProperties",
     "findAppliedNamed", "findStyleNamed", "findFontFlags",
     "findTextOverrides", "removeTextStyleProperty", "updateFontVariant",

@@ -45,12 +45,12 @@ def testAnIntIsWrittenAsThatExactNumber(working: Path) -> None:
     assert isinstance(change.valueAfter, Decimal)
 
 
-def testAFloatIsRefusedNamingTheDecimalMeant(working: Path) -> None:
+def testAFloatIsRejectedNamingTheDecimalMeant(working: Path) -> None:
     with pytest.raises(pybers.WriteError, match=r"Decimal\('0.1'\)"):
         pybers.open(working).cellSet("::Table 2::B2", 0.1)
 
 
-def testAValueNoCellHoldsIsRefused(working: Path) -> None:
+def testAValueNoCellHoldsIsRejected(working: Path) -> None:
     with pytest.raises(pybers.WriteError, match="cannot hold a list"):
         pybers.open(working).cellSet("::Table 2::B2", [1])
 
@@ -67,7 +67,7 @@ def testOneNumberWrittenWithMoreDigitsIsAChange(working: Path) -> None:
     assert document.cellSet("::Table 2::B2", Decimal("7.0")).changed
 
 
-def testAnAddressOutsideTheTableIsRefusedWithoutExtend(working: Path) -> None:
+def testAnAddressOutsideTheTableIsRejectedWithoutExtend(working: Path) -> None:
     with pytest.raises(pybers.ReferenceError, match="10 rows by 5 columns"):
         pybers.open(working).cellSet("::Table 2::G12", 1)
 
@@ -81,7 +81,7 @@ def testExtendGrowsTheTableToHoldTheAddress(working: Path) -> None:
     assert (table.rowCount, table.colCount) == (12, 7)
 
 
-def testARefusedValueLeavesTheTableUngrown(working: Path) -> None:
+def testARejectedValueLeavesTheTableUngrown(working: Path) -> None:
     document = pybers.open(working)
     with pytest.raises(pybers.WriteError):
         document.cellSet("::Table 2::G12", 0.5, extend=True)
@@ -107,14 +107,14 @@ def testAssigningAnIntToACellWritesThatExactNumber() -> None:
     assert isinstance(cell.value, Decimal)
 
 
-def testAssigningAFloatToACellIsRefusedAtOnce() -> None:
+def testAssigningAFloatToACellIsRejectedAtOnce() -> None:
     cell = pybers.Table(name="Table 1", rowCount=2, colCount=2).cell("A1")
     with pytest.raises(pybers.WriteError, match=r"Decimal\('0.1'\)"):
         cell.value = 0.1  # type: ignore[assignment]
     assert cell.value is None
 
 
-def testAssigningOverAFormulaIsRefusedAtOnce(working: Path) -> None:
+def testAssigningOverAFormulaIsRejectedAtOnce(working: Path) -> None:
     document = pybers.open(working)
     formulaCell = next(
         cell for _, _, cell in document.cellsIterate() if cell.formula is not None

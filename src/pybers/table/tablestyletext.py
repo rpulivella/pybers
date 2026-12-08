@@ -18,7 +18,7 @@ from typing import Any
 
 from pybers.absence import MIXED
 from pybers.color.colors import Color, ColorError
-from pybers.errors import composeChoiceRefusal, composeRefusal
+from pybers.errors import composeChoiceRejection, composeRejection
 from pybers.format.text import splitDeclarations
 from pybers.style.cells import CellStyle, CellStyleProperty, updateCellStyles
 from pybers.style.fills import Fill
@@ -56,7 +56,7 @@ from pybers.table.tablestyle import (
     TableLine,
     TableStyle,
     TableStyleError,
-    composeBandRefusal,
+    composeBandRejection,
     flagNames,
     sectionFields,
     tableStrokePresets,
@@ -128,7 +128,7 @@ def formatTableBand(band: TableBand) -> str:
 
 
 def parseBandFill(text: str, name: str) -> Fill:
-    """Return the fill a band's text specifies, refusing text that is not one."""
+    """Return the fill a band's text specifies, rejecting text that is not one."""
     try:
         return parseFill(text, name)
     except CellStyleError as exc:
@@ -150,7 +150,7 @@ def parseBandColor(text: str, band: TableBand, name: str) -> Fill:
     fill = parseBandFill(text, name)
     if isinstance(fill, Color) or fill == band.fill:
         return fill
-    raise TableStyleError(composeBandRefusal(fill))
+    raise TableStyleError(composeBandRejection(fill))
 
 
 def formatTableStyle(tableStyle: TableStyle) -> list[str]:
@@ -201,11 +201,11 @@ def parseLineStyle(text: str, line: TableLine, name: str) -> TableLine:
     if text == "none":
         return replace(line, visible=False)
     if text not in tableStrokePresets:
-        raise composeChoiceRefusal(
+        raise composeChoiceRejection(
             TableStyleError, text, "a line style", [*tableStrokePresets, "none"]
         )
     if line.stroke is MIXED:
-        raise TableStyleError(composeRefusal(
+        raise TableStyleError(composeRejection(
             f"The {name}", "stores a different stroke in each band",
             "Give its width, style and color together",
         ))
@@ -227,7 +227,7 @@ def parseLineShorthand(text: str, line: TableLine, name: str) -> TableLine:
     if stroke == ["mixed"] and line.stroke is MIXED:
         return TableLine(visible, MIXED)
     if len(stroke) != 3:
-        raise TableStyleError(composeRefusal(
+        raise TableStyleError(composeRejection(
             f"The {name} {text!r}", "is not none, or a width, a style and a color",
             "Write it as `1pt solid black`",
         ))
@@ -240,7 +240,7 @@ def parseLineShorthand(text: str, line: TableLine, name: str) -> TableLine:
 
 
 def parseLineWidth(text: str, name: str) -> Decimal:
-    """Return a line's width in points, refusing anything else."""
+    """Return a line's width in points, rejecting anything else."""
     try:
         return parseLength(text, name)
     except CellStyleError as exc:
@@ -248,7 +248,7 @@ def parseLineWidth(text: str, name: str) -> Decimal:
 
 
 def parseLineColor(text: str, name: str) -> Color:
-    """Return a line's color, refusing text that is not one."""
+    """Return a line's color, rejecting text that is not one."""
     try:
         return Color.parse(text)
     except ColorError as exc:
@@ -262,7 +262,7 @@ def parseLonghand(
     if part == "style":
         return parseLineStyle(text, line, name)
     if line.stroke is MIXED:
-        raise TableStyleError(composeRefusal(
+        raise TableStyleError(composeRejection(
             f"The {name}", "stores a different stroke in each band",
             "Give its width, style and color together",
         ))
@@ -281,7 +281,7 @@ def parseSectionName(text: str, name: str) -> str:
     """
     parsed = parseParagraphStyleApplied(text)
     if not isinstance(parsed, ParagraphStyleApplied) or parsed.variation is not None:
-        raise TableStyleError(composeRefusal(
+        raise TableStyleError(composeRejection(
             f"The {name} {text!r}", "is not one named style",
             "Give each override as its own declaration, such as "
             f"{name.removesuffix('paragraph-style')}text-align",
@@ -306,13 +306,13 @@ def parseTableStyle(
     overrides: dict[str, list[str]] = {}
     for name, value in [(firstName.strip(), firstValue.strip()), *declarations]:
         if name in seen:
-            raise TableStyleError(composeRefusal(
+            raise TableStyleError(composeRejection(
                 f"The property {name}", "is stated twice", "State it once"
             ))
         seen.add(name)
         if name in flagNames:
             if value not in ("yes", "no"):
-                raise composeChoiceRefusal(
+                raise composeChoiceRejection(
                     TableStyleError, value, f"a {name} value", ["yes", "no"]
                 )
             flag: dict[str, Any] = {flagNames[name]: value == "yes"}
@@ -357,7 +357,7 @@ def parseTableStyle(
             field = lineNames[longhand[1]]
             line = parseLonghand(longhand[2], value, getattr(changed, field), name)
         else:
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 TableStyleError, name, "a table style property", [
                     *lineNames, *flagNames, bandName, bandFillName,
                     *sectionDeclarations, *sectionParagraphDeclarations,

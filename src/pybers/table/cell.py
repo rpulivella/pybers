@@ -16,7 +16,7 @@ from pybers.absence import UNCHANGED, UNDETERMINED
 from pybers.addressing.ranges import CellRange
 from pybers.addressing.reference import CellAddress, CellReference
 from pybers.currency import CurrencyAmount, CurrencyError, findCurrency
-from pybers.errors import WriteError, composeRefusal, nothingWritten
+from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.format.controls import CellControl
 from pybers.format.formats import (
     CellFormat,
@@ -97,14 +97,14 @@ def toCellValue(
     """Return a value as a cell holds it: an `int` exact, a date as wall-clock time.
 
     A `date` is midnight and an aware `datetime` is converted to `zone`, since a
-    cell stores wall-clock time alone. A `float` is refused.
+    cell stores wall-clock time alone. A `float` is rejected.
     """
     if isinstance(value, bool) or value is None:
         return value
     if isinstance(value, int):
         return Decimal(value)
     if isinstance(value, float):
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The float {value!r} given for {address}", "carries binary rounding "
             "error", f"Give Decimal({str(value)!r}) instead", nothingWritten,
         ))
@@ -119,7 +119,7 @@ def toCellValue(
         try:
             Decimal128(value)
         except Decimal128Error as exc:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 str(address), f"cannot hold {value}, since Numbers stores a finite "
                 "number of at most 34 significant digits", notDone=nothingWritten,
             )) from exc
@@ -128,7 +128,7 @@ def toCellValue(
         try:
             findCurrency(value.currency)
         except CurrencyError as exc:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 str(address), f"cannot hold {value}, since {value.currency!r} is not "
                 "a currency Numbers offers", notDone=nothingWritten,
             )) from exc
@@ -136,7 +136,7 @@ def toCellValue(
         return value
     if isinstance(value, str | datetime.timedelta):
         return value
-    raise WriteError(composeRefusal(
+    raise WriteError(composeRejection(
         str(address), f"cannot hold a {type(value).__name__}", "Give a Decimal, a "
         "CurrencyAmount, an int, a str, a bool, a datetime, a date, a timedelta or "
         "None", nothingWritten,
@@ -166,9 +166,9 @@ def isSameValue(before: CellValue, after: CellValue) -> bool:
     return before == after
 
 
-def refuseValueOverFormula(where: CellReference | CellAddress) -> NoReturn:
-    """Refuse a value written over a cell a formula backs, which would discard it."""
-    raise WriteError(composeRefusal(
+def raiseValueOverFormula(where: CellReference | CellAddress) -> NoReturn:
+    """Reject a value written over a cell a formula backs, which would discard it."""
+    raise WriteError(composeRejection(
         str(where), "holds a formula, so a value written there would discard it",
         "Replace the formula, or clear it first", nothingWritten,
     ))
@@ -348,8 +348,8 @@ class Cell:
 
     @value.setter
     def value(self, value: CellValue | int | datetime.date) -> None:
-        """Set this cell's value whatever it held, refusing a `float`."""
-        self._valueChange(value)
+        """Set this cell's value whatever it held, rejecting a `float`."""
+        self._valueSet(value)
 
     @property
     def valueCached(self) -> bool:
@@ -362,7 +362,7 @@ class Cell:
         document = None if self.table is None else self.table.document
         return machineTimeZone if document is None else document.timeZone
 
-    def _valueChange(self, value: object) -> CellChange:
+    def _valueSet(self, value: object) -> CellChange:
         """Set this cell's value and return the change.
 
         A value of another kind takes that kind's Automatic format when saved, so
@@ -371,7 +371,7 @@ class Cell:
         """
         written = findWrittenValue(value, self.address, self.timeZone, self._value)
         if self.formula is not None:
-            refuseValueOverFormula(self.reference)
+            raiseValueOverFormula(self.reference)
         valueBefore, before = self._value, self.kind
         shownBefore = self.presentation
         formatBefore, controlBefore = shownBefore.format, shownBefore.control
@@ -379,7 +379,7 @@ class Cell:
         if not (after is before and isSameValue(valueBefore, written)):
             self._value = written
             control = self._stored.presentation.control
-            dropped = control is not None and not self._controlKept()
+            dropped = control is not None and not self._isControlKept()
             if after is not before or dropped:
                 self._formatAsked = (
                     CellFormatCurrency() if isinstance(written, CurrencyAmount)
@@ -399,7 +399,7 @@ class Cell:
         ):
             self._formatAsked = cellFormat
 
-    def _controlKept(self) -> bool:
+    def _isControlKept(self) -> bool:
         """Report whether a save keeps the stored control, which shows the value."""
         control = self._stored.presentation.control
         if control is None:
@@ -421,7 +421,7 @@ class Cell:
         ):
             self._formatAsked = CellFormatAutomatic()
 
-    def _storageCheck(self) -> bool:
+    def _isStorageNeeded(self) -> bool:
         """Report whether a save must store a record for this cell, for a style too."""
         return (
             self.formula is not None or self.value is not None
@@ -432,7 +432,7 @@ class Cell:
             )
         )
 
-    def _formatChosenCheck(self) -> bool:
+    def _isFormatChosen(self) -> bool:
         """Report whether a person chose the format this cell's save writes.
 
         A chosen format a save must choose afresh is UNDETERMINED to a caller, and
@@ -463,7 +463,7 @@ class Cell:
             CellFormatAutomatic()
             if isinstance(presentation.format, CellFormatAutomatic) else UNDETERMINED
         )
-        if presentation.control is not None and not self._controlKept():
+        if presentation.control is not None and not self._isControlKept():
             presentation = replace(presentation, control=None, format=pending)
         if self.kind is not self._stored.kind:
             presentation = replace(presentation, format=pending)
@@ -492,7 +492,7 @@ class Cell:
         writes nothing.
         """
         inherited = CellStyle() if self.table is None else (
-            self.table._cellStyleInherited(self.address)
+            self.table._cellStyleInheritedFind(self.address)
         )
         wanted = findOverrides(cellStyle, inherited)
         if wanted != findOverrides(self.cellStyle, inherited):
@@ -533,15 +533,15 @@ class Cell:
     def textLiteralSet(self, text: str) -> None:
         """Hold text Numbers will not interpret, as a cell formatted Text before typing.
 
-        `=SUM(A1:A5)` then stays that text when somebody edits the cell. Refused on a
+        `=SUM(A1:A5)` then stays that text when somebody edits the cell. Rejected on a
         cell holding a formula, which this would discard.
         """
         if not isinstance(text, str):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 f"The literal text {text!r}", "is not a str", None, nothingWritten
             ))
         if self.formula is not None:
-            refuseValueOverFormula(self.reference)
+            raiseValueOverFormula(self.reference)
         self._value = text
         self._formatRequest(CellFormatText())
 
@@ -586,5 +586,5 @@ __all__ = [
     "Cell", "CellChange", "CellChanges", "CellCopy", "CellValue",
     "decimal128Context",
     "findWrittenValue",
-    "refuseValueOverFormula", "toCellValue",
+    "raiseValueOverFormula", "toCellValue",
 ]

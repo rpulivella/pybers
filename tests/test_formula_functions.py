@@ -62,7 +62,7 @@ def openFirstTable(name: str) -> pybers.Table:
     return pybers.open(findDocumentPath(name)).sheets[0].tables[0]
 
 
-def collectCalls(table: pybers.Table) -> list[FormulaFunctionCall]:
+def listCalls(table: pybers.Table) -> list[FormulaFunctionCall]:
     """Return every function call in a table's formulas, in cell iteration order."""
     return [
         node.content
@@ -86,7 +86,7 @@ def testEveryKnownPairMatchesTheMeasurementThatEstablishedIt() -> None:
 
 def testFormulaLiteralsMeasurementNamesItsCalls() -> None:
     """18 carries SUM, ROUND twice and IF, which is what the map must report."""
-    named = sorted(call.name or str(call.index) for call in collectCalls(openFirstTable(
+    named = sorted(call.name or str(call.index) for call in listCalls(openFirstTable(
         "18-formula-literals"
     )))
     assert named == ["IF", "ROUND", "ROUND", "SUM"]
@@ -94,7 +94,7 @@ def testFormulaLiteralsMeasurementNamesItsCalls() -> None:
 
 def testFormulaShapesMeasurementNamesItsCalls() -> None:
     """20 adds SUMIFS over ranges, so the map covers more than the arithmetic ones."""
-    named = sorted(call.name or str(call.index) for call in collectCalls(openFirstTable(
+    named = sorted(call.name or str(call.index) for call in listCalls(openFirstTable(
         "20-formula-shapes"
     )))
     assert named == ["IF", "SUM", "SUM", "SUM", "SUM", "SUMIFS"]
@@ -165,7 +165,7 @@ def testUnknownIndexReportsNoNameRatherThanRaising() -> None:
     assert findFunctionName(64000) is None
 
 
-def testUnknownNameRefusesRatherThanInventingAnIndex() -> None:
+def testUnknownNameRejectsRatherThanInventingAnIndex() -> None:
     """Authoring by a name the map lacks raises, since a guess would call
     something else."""
     with pytest.raises(UnknownFunctionError):
@@ -289,8 +289,8 @@ def testAPairedRepeatingGroupIsStillUnbounded() -> None:
     assert not sumifs.accepts(2)
 
 
-def testAuthoringByNameRefusesACountTheFunctionRejects() -> None:
-    """The ergonomic path refuses what Numbers would store as an error cell."""
+def testAuthoringByNameRejectsACountTheFunctionRejects() -> None:
+    """The ergonomic path rejects what Numbers would store as an error cell."""
     with pytest.raises(ArgumentCountError):
         FormulaFunctionCall.fromName("ROUND", 1)
     with pytest.raises(ArgumentCountError):
@@ -301,7 +301,7 @@ def testAuthoringByIndexStillWritesWhateverIsAsked() -> None:
     """The explicit path stays open, so an error cell can be written on purpose.
 
     `=ROUND(2.5)` is exactly what 18-formula-literals holds, stored by Numbers
-    as an error, so refusing to express it would make that document unwritable.
+    as an error, so declining to express it would make that document unwritable.
     """
     call = FormulaFunctionCall(index=126, argumentCount=1)
     assert call.name == "ROUND"
@@ -369,11 +369,11 @@ def testFunctionsTheAuthoringMethodsNeverReachedAreNamed() -> None:
         assert findFunction(function.index) == function
 
 
-# ── AC 11: a name Numbers declares but refuses ───────────────────────────────
+# ── AC 11: a name Numbers declares but rejects ───────────────────────────────
 
 
 def testAReservedFunctionIsNamedRatherThanDropped() -> None:
-    """Indices 281 to 284 are declared, spec-less, and refused by Numbers itself.
+    """Indices 281 to 284 are declared, spec-less, and rejected by Numbers itself.
 
     46-formula-rare-functions holds all four typed out, and Numbers answers
     "isn't a valid function name" for each, so carrying them lets a document
@@ -388,7 +388,7 @@ def testAReservedFunctionIsNamedRatherThanDropped() -> None:
 
 
 def testAReservedFunctionAcceptsNoArgumentCountAtAll() -> None:
-    """Reading one names it; authoring one is refused whatever is passed."""
+    """Reading one names it; authoring one is rejected whatever is passed."""
     altitude = findFunctionNamed("ALTITUDE")
     assert not any(altitude.accepts(count) for count in range(0, 6))
     with pytest.raises(ArgumentCountError):
@@ -410,7 +410,7 @@ def testAnInternalFunctionIsNamedSoASpilledDocumentIsLegible() -> None:
     assert findFunctionName(337) == "SPILL"
 
 
-def testAnInternalFunctionIsRefusedByNameAndAllowedByIndex() -> None:
+def testAnInternalFunctionIsRejectedByNameAndAllowedByIndex() -> None:
     """The ergonomic path declines; the explicit one stays open."""
     with pytest.raises(ArgumentCountError):
         FormulaFunctionCall.fromName("SPILL", 1)
@@ -447,7 +447,7 @@ def testLetAndLambdaCarryArgumentCountsAndNoIndex() -> None:
     )
 
 
-def testAFunctionWithNoIndexRefusesToProduceOne() -> None:
+def testAFunctionWithNoIndexRejectsToProduceOne() -> None:
     """There is no index to write, and inventing one would call something else."""
     with pytest.raises(UnknownFunctionError):
         findFunctionIndex("LET")
@@ -459,8 +459,8 @@ def testAFunctionWithNoIndexRefusesToProduceOne() -> None:
 
 def testComparisonReportsAnAddedFunction() -> None:
     """A function Numbers gained appears as added rather than silently arriving."""
-    before = {"ABS": functiontable.NumbersFunction("ABS", 1, 1, 1, 0)}
-    added = functiontable.NumbersFunction("NEWONE", 2, 1, 1, 0)
+    before = {"ABS": pybers.NumbersFunction("ABS", 1, 1, 1, 0)}
+    added = pybers.NumbersFunction("NEWONE", 2, 1, 1, 0)
     after = dict(before) | {"NEWONE": added}
     comparison = functiontable.compareTables(after, before)
     assert [f.name for f in comparison.added] == ["NEWONE"]
@@ -471,13 +471,13 @@ def testComparisonReportsAnAddedFunction() -> None:
 def testComparisonReportsARemovedAndAChangedFunction() -> None:
     """A withdrawn index and one whose counts moved are different findings."""
     before = {
-        "ABS": functiontable.NumbersFunction("ABS", 1, 1, 1, 0),
-        "GONE": functiontable.NumbersFunction("GONE", 2, 1, 1, 0),
-        "NOW": functiontable.NumbersFunction("NOW", 3, 1, 1, 0),
+        "ABS": pybers.NumbersFunction("ABS", 1, 1, 1, 0),
+        "GONE": pybers.NumbersFunction("GONE", 2, 1, 1, 0),
+        "NOW": pybers.NumbersFunction("NOW", 3, 1, 1, 0),
     }
     after = {
-        "ABS": functiontable.NumbersFunction("ABS", 1, 1, 1, 0),
-        "NOW": functiontable.NumbersFunction("NOW", 3, 1, 4, 0),
+        "ABS": pybers.NumbersFunction("ABS", 1, 1, 1, 0),
+        "NOW": pybers.NumbersFunction("NOW", 3, 1, 4, 0),
     }
     comparison = functiontable.compareTables(after, before)
     assert [f.name for f in comparison.removed] == ["GONE"]
@@ -504,16 +504,4 @@ def testTheCommittedTableMatchesWhatTheLibraryLoads() -> None:
     committed = functiontable.readCommitted(
         repositoryRoot / "src" / "pybers" / "_generated" / "functions.py"
     )
-    assert committed is not None
-    def listFields(function: object) -> tuple[object, ...]:
-        return tuple(
-            getattr(function, attribute)
-            for attribute in ("name", "index", "minimumArguments",
-                              "maximumArguments", "repeatingGroupSize", "reserved")
-        )
-
-    # Compared field by field: the extractor and the model each define their own
-    # NumbersFunction, so two identical rows are never the same type.
-    assert {name: listFields(f) for name, f in committed.items()} == {
-        name: listFields(f) for name, f in functionsByName.items()
-    }
+    assert committed == dict(functionsByName)

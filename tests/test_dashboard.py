@@ -17,10 +17,10 @@ from tools.workflow.lib.dashboard import (
     findFocusKey,
     formatStage,
     formatStatusLine,
+    moveMergedTicket,
     parseBoard,
     readStatusKey,
     recentLimit,
-    recordMerge,
     renderBoard,
     setBlockers,
     sortTasks,
@@ -91,7 +91,7 @@ def testTheStatusLineGivesItsKeyOrNone() -> None:
 
 def testAMergeLeavesTheTasksAndQueueForTheRecentList() -> None:
     board = parseBoard(dashboard)
-    recordMerge(board, "PYB-156", 212)
+    moveMergedTicket(board, "PYB-156", 212)
     assert board.completed[0] == "PYB-156 merged as PR #212"
     assert board.queue == ["PYB-164 accept pull requests from anyone"]
 
@@ -99,7 +99,7 @@ def testAMergeLeavesTheTasksAndQueueForTheRecentList() -> None:
 def testTheRecentListKeepsOnlyTheNewest() -> None:
     merged = [f"PYB-{n} merged as PR #{n}" for n in range(recentLimit)]
     board = Dashboard(completed=merged)
-    recordMerge(board, "PYB-999", 999)
+    moveMergedTicket(board, "PYB-999", 999)
     assert len(board.completed) == recentLimit
     assert board.completed[0] == "PYB-999 merged as PR #999"
 
@@ -109,7 +109,7 @@ def testTheRecentListKeepsOnlyTheNewest() -> None:
     "None\n\n## Notes\nsomething\n",
     "None\nstray line\n",
 ])
-def testADashboardOutOfShapeIsRefused(text: str) -> None:
+def testADashboardOutOfShapeIsRejected(text: str) -> None:
     with pytest.raises(DashboardError):
         parseBoard(text)
 
@@ -129,7 +129,7 @@ def testABlockedByNoteNamesTheOpenBlockersAlone(
 
 def testAMergeOfTheTicketInFocusClearsTheFocus() -> None:
     board = parseBoard(dashboard)
-    recordMerge(board, "PYB-211", 212)
+    moveMergedTicket(board, "PYB-211", 212)
     assert board.status == "None"
 
 
@@ -163,8 +163,8 @@ def testOffATicketBranchTheStatusLineDecides(monkeypatch: pytest.MonkeyPatch) ->
 
 def testRecordingAMergeTwiceKeepsOneLine() -> None:
     board = parseBoard(dashboard)
-    recordMerge(board, "PYB-211", 212)
-    recordMerge(board, "PYB-211", 212)
+    moveMergedTicket(board, "PYB-211", 212)
+    moveMergedTicket(board, "PYB-211", 212)
     assert board.completed.count("PYB-211 merged as PR #212") == 1
 
 
@@ -176,7 +176,7 @@ def testAnUnchangedDashboardIsNotRewritten() -> None:
     assert dashboardModule.dashboardPath.stat().st_mtime_ns == modified
 
 
-def patchGitHubReads(
+def applyGitHubReads(
     monkeypatch: pytest.MonkeyPatch, draft: bool | None, status: str,
     blockers: dict[int, list[int]],
 ) -> None:
@@ -201,7 +201,7 @@ def patchGitHubReads(
 def testADraftPullRequestReadsDprAndLeavesTheQueue(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    patchGitHubReads(monkeypatch, draft=True, status="In Progress", blockers={})
+    applyGitHubReads(monkeypatch, draft=True, status="In Progress", blockers={})
     board = parseBoard(dashboard)
     updateDashboard("token", board, "PYB-156")
     assert board.status == "dPR · PYB-156: Ticket 156"
@@ -211,7 +211,7 @@ def testADraftPullRequestReadsDprAndLeavesTheQueue(
 def testAnUnstartedTicketReadsDashesAndBlockersRebuild(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    patchGitHubReads(monkeypatch, draft=None, status="Todo", blockers={156: [157]})
+    applyGitHubReads(monkeypatch, draft=None, status="Todo", blockers={156: [157]})
     monkeypatch.setattr(
         "tools.workflow.lib.dashboard.readCurrentBranch", lambda: "develop"
     )
@@ -225,7 +225,7 @@ def testAnUnstartedTicketReadsDashesAndBlockersRebuild(
 
 
 def testClearingTheFocusReadsNone(monkeypatch: pytest.MonkeyPatch) -> None:
-    patchGitHubReads(monkeypatch, draft=None, status="", blockers={})
+    applyGitHubReads(monkeypatch, draft=None, status="", blockers={})
     board = parseBoard(dashboard)
     updateDashboard("token", board, "")
     assert board.status == "None"

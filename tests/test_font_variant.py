@@ -40,7 +40,7 @@ allSmallCaps = FontVariantValue.ALL_SMALL_CAPS
 cells: str = "Sheet 1::T::A1:B1"
 
 
-def composeFeatures(*pairs: tuple[int, int]) -> tswp.CharacterStylePropertiesArchive:
+def buildFeatures(*pairs: tuple[int, int]) -> tswp.CharacterStylePropertiesArchive:
     """Return character properties storing these feature pairs in this order."""
     archive = tswp.CharacterStylePropertiesArchive()
     for featureType, featureSelector in pairs:
@@ -71,19 +71,19 @@ def testThemeStylesStatingNoFeaturesReadAsInitial() -> None:
 
 
 def testPairNamingNoValueReadsAsItsTypeAndSelector() -> None:
-    assert readFontVariant(composeFeatures((99, 0), (21, 0))) == (
+    assert readFontVariant(buildFeatures((99, 0), (21, 0))) == (
         FontVariantAat(99, 0), oldstyle,
     )
 
 
 def testBothSmallCapitalPairsReadAsOneValueInEitherOrder() -> None:
-    assert readFontVariant(composeFeatures((37, 1), (6, 1), (38, 1))) == (
+    assert readFontVariant(buildFeatures((37, 1), (6, 1), (38, 1))) == (
         allSmallCaps, proportional,
     )
 
 
 def testPairContradictingAnEarlierValueReadsAsItsTypeAndSelector() -> None:
-    assert readFontVariant(composeFeatures((21, 0), (21, 1))) == (
+    assert readFontVariant(buildFeatures((21, 0), (21, 1))) == (
         oldstyle, FontVariantAat(21, 1),
     )
 
@@ -99,7 +99,7 @@ def testAllSmallCapsWritesBothPairsAsNumbersStoresThem() -> None:
 
 
 def testInitialWritesFeaturesStatedAsNone() -> None:
-    archive = composeFeatures((21, 0))
+    archive = buildFeatures((21, 0))
     applyFontVariant(CharacterStyle(fontVariant=INITIAL), archive)
     assert list(archive.font_features) == [] and archive.font_features_null
 
@@ -115,12 +115,12 @@ def testNoFeaturesGivenIsInitial() -> None:
     assert CharacterStyle(fontVariant=()).fontVariant is INITIAL
 
 
-def testTwoValuesOfOneChoiceAreRefused() -> None:
+def testTwoValuesOfOneChoiceAreRejected() -> None:
     with pytest.raises(TextStyleError, match="oldstyle-nums and lining-nums"):
         CharacterStyle(fontVariant=[oldstyle, FontVariantValue.LINING_NUMS])
 
 
-def testSuperscriptAndOrdinalsAreRefusedSinceNumbersStoresOnePosition() -> None:
+def testSuperscriptAndOrdinalsAreRejectedSinceNumbersStoresOnePosition() -> None:
     with pytest.raises(TextStyleError, match="super and ordinal"):
         CharacterStyle(fontVariant=[FontVariantValue.SUPER, FontVariantValue.ORDINAL])
 
@@ -167,7 +167,7 @@ def testLonghandReplacesWhatTheShorthandStatesForIt() -> None:
     )
 
 
-def testLonghandNormalIsRefusedPointingAtTheRemoval() -> None:
+def testLonghandNormalIsRejectedPointingAtTheRemoval() -> None:
     with pytest.raises(TextStyleError, match="Remove the property font-variant-caps"):
         parseParagraphStyle("font-variant-caps: normal")
 
@@ -258,22 +258,22 @@ def testCommandRemovesOneLonghandKeepingTheRest(tmp_path: Path) -> None:
     assert readCellFeatures(path) == [(FontVariantValue.SMALL_CAPS,)] * 2
 
 
-def testValueWithNoNumbersEquivalentIsRefusedNamingIt() -> None:
+def testValueWithNoNumbersEquivalentIsRejectedNamingIt() -> None:
     with pytest.raises(TextStyleError, match="'titling-caps' is not a font-variant"):
         parseCharacterStyle("font-variant: titling-caps")
 
 
-def testValueInAnotherLonghandIsRefusedNamingItsOwn() -> None:
+def testValueInAnotherLonghandIsRejectedNamingItsOwn() -> None:
     with pytest.raises(TextStyleError, match="belongs to font-variant-numeric"):
         parseCharacterStyle("font-variant-caps: oldstyle-nums")
 
 
-def testPairInALonghandIsRefused() -> None:
+def testPairInALonghandIsRejected() -> None:
     with pytest.raises(TextStyleError, match="not a font-variant-numeric value"):
         parseCharacterStyle("font-variant-numeric: aat(21 0)")
 
 
-def testMalformedPairIsRefused() -> None:
+def testMalformedPairIsRejected() -> None:
     with pytest.raises(TextStyleError, match="not a pair of whole numbers"):
         parseCharacterStyle("font-variant: aat(40)")
 
@@ -310,7 +310,7 @@ def testRareLigaturesWithCommonOffWriteBothPairsUnderUseDefault() -> None:
 
 
 def testUseNoneOverridesHistoricalLigaturesAsNumbersDrawsThem() -> None:
-    archive = composeFeatures((1, 20))
+    archive = buildFeatures((1, 20))
     archive.ligatures = tswp.CharacterStylePropertiesArchive.kRequiredLigatures
     assert readDrawnLigatures(archive, readFontVariant(archive)) == (
         FontVariantValue.NO_COMMON_LIGATURES,
@@ -318,7 +318,7 @@ def testUseNoneOverridesHistoricalLigaturesAsNumbersDrawsThem() -> None:
 
 
 def testUseNoneOverrulesARareLigaturePairAsNumbersDrawsIt() -> None:
-    archive = composeFeatures((1, 4))
+    archive = buildFeatures((1, 4))
     archive.ligatures = tswp.CharacterStylePropertiesArchive.kRequiredLigatures
     assert readDrawnLigatures(archive, readFontVariant(archive)) == (
         FontVariantValue.NO_COMMON_LIGATURES,
@@ -326,7 +326,7 @@ def testUseNoneOverrulesARareLigaturePairAsNumbersDrawsIt() -> None:
 
 
 def testUseAllOverrulesACommonLigaturesOffPairAsNumbersDrawsIt() -> None:
-    archive = composeFeatures((21, 0), (1, 3))
+    archive = buildFeatures((21, 0), (1, 3))
     archive.ligatures = tswp.CharacterStylePropertiesArchive.kAllLigatures
     assert readDrawnLigatures(archive, readFontVariant(archive)) == (
         oldstyle, FontVariantValue.DISCRETIONARY_LIGATURES,
@@ -334,7 +334,7 @@ def testUseAllOverrulesACommonLigaturesOffPairAsNumbersDrawsIt() -> None:
 
 
 def testHistoricalFormMadeInNumbersReadsAsHistoricalForms() -> None:
-    assert readFontVariant(composeFeatures((40, 0))) == (
+    assert readFontVariant(buildFeatures((40, 0))) == (
         FontVariantValue.HISTORICAL_FORMS,
     )
 
@@ -425,12 +425,12 @@ def testRemovingALonghandFromFeaturesSetToNoneKeepsThem() -> None:
 
 
 @pytest.mark.parametrize("text", ["aat(4294967296 0)", "aat(40 4294967296)"])
-def testAPairBeyondWhatNumbersStoresIsRefused(text: str) -> None:
+def testAPairBeyondWhatNumbersStoresIsRejected(text: str) -> None:
     with pytest.raises(TextStyleError, match="outside the 0 to 4294967295"):
         FontVariantAat.parse(text)
 
 
 def testRareLigaturesWithCommonOffMadeInNumbersReadAsBoth() -> None:
-    assert readFontVariant(composeFeatures((1, 3), (1, 4))) == (
+    assert readFontVariant(buildFeatures((1, 3), (1, 4))) == (
         FontVariantValue.NO_COMMON_LIGATURES, FontVariantValue.DISCRETIONARY_LIGATURES,
     )

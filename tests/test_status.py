@@ -40,19 +40,19 @@ def testACountCarriesItsTotal() -> None:
     "Reading the document", "reading the document.", "reading the document…", "",
     " reading",
 ])
-def testAMalformedPhraseIsRefused(phrase: str) -> None:
+def testAMalformedPhraseIsRejected(phrase: str) -> None:
     with pytest.raises(ValueError, match="status phrase"):
         composeProgressStep(phrase)
 
 
 @pytest.mark.parametrize(("completed", "total"), [(-1, 3), (4, 3)])
-def testACountOutsideItsTotalIsRefused(completed: int, total: int) -> None:
+def testACountOutsideItsTotalIsRejected(completed: int, total: int) -> None:
     with pytest.raises(ValueError, match="out of its range"):
         composeProgressCount("reading the tables", completed, total)
 
 
 @pytest.mark.parametrize(("completed", "total"), [(3, None), (None, 5)])
-def testACountWithoutItsTotalIsRefused(
+def testACountWithoutItsTotalIsRejected(
     completed: int | None, total: int | None
 ) -> None:
     with pytest.raises(ValueError, match="together"):

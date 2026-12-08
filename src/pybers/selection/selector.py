@@ -27,9 +27,9 @@ from pybers.addressing.text import (
 )
 from pybers.errors import (
     PybersError,
-    composeChoiceRefusal,
-    composeRefusal,
-    composeTextRefusal,
+    composeChoiceRejection,
+    composeRejection,
+    composeTextRejection,
     formatChoiceList,
 )
 from pybers.selection.conditions import (
@@ -177,7 +177,7 @@ class Selector:
 
     def __post_init__(self) -> None:
         if not self.groups:
-            raise SelectorError(composeRefusal(
+            raise SelectorError(composeRejection(
                 "A selector", "holds no group",
                 f"Write at least one, such as `{self.scheme.groupExample}`",
             ))
@@ -186,19 +186,19 @@ class Selector:
     def parse(
         cls, text: str, scheme: SelectorScheme[Any] = documentScheme
     ) -> Selector:
-        """Return the selector text writes, refusing it with the part and place.
+        """Return the selector text writes, rejecting it with the part and place.
 
         `scheme` is what it selects from, a document's sheets, tables and cells
         unless given.
         """
         example = scheme.groupExample
         if not isinstance(text, str):
-            raise SelectorError(composeRefusal(
+            raise SelectorError(composeRejection(
                 repr(text), "is not a selector, since a selector is text",
                 f"Write it as a string, such as '{example}'",
             ))
         if not text.strip():
-            raise SelectorError(composeRefusal(
+            raise SelectorError(composeRejection(
                 "The selector", "is empty", f"Write one, such as `{example}`"
             ))
         groups = tuple(
@@ -220,12 +220,12 @@ def toSelector(
 ) -> Selector:
     """Return a `Selector` for whichever of its forms was given.
 
-    One parsed for something else is refused, since its conditions read other fields.
+    One parsed for something else is rejected, since its conditions read other fields.
     """
     if not isinstance(selector, Selector):
         return Selector.parse(selector, scheme)
     if selector.scheme is not scheme:
-        raise SelectorError(composeRefusal(
+        raise SelectorError(composeRejection(
             f"`{selector}`", f"was parsed to select {formatChoiceList(
                 selector.scheme.positions)}, not {formatChoiceList(scheme.positions)}",
             "Give it as text",
@@ -282,22 +282,22 @@ class SelectorParser:
     def fault(
         self, cause: str, fix: str | None = None, index: int | None = None
     ) -> SelectorError:
-        """Return the refusal of the part at an index, here unless given."""
+        """Return the rejection of the part at an index, here unless given."""
         where = self.index if index is None else index
-        return SelectorError(composeTextRefusal(self.text, where, cause, fix))
+        return SelectorError(composeTextRejection(self.text, where, cause, fix))
 
-    def skipSpaces(self) -> None:
+    def spacesSkip(self) -> None:
         while self.index < self.end and self.text[self.index] == " ":
             self.index += 1
 
-    def startsWith(self, token: str) -> bool:
+    def matchesToken(self, token: str) -> bool:
         return self.text.startswith(token, self.index) and (
             self.index + len(token) <= self.end
         )
 
-    def findPseudoName(self) -> str | None:
+    def pseudoNameFind(self) -> str | None:
         """Return the condition name after a single colon here, or None."""
-        if not self.startsWith(":") or self.startsWith(referenceSeparator):
+        if not self.matchesToken(":") or self.matchesToken(referenceSeparator):
             return None
         found = pseudoName.match(self.text, self.index + 1, self.end)
         if found is None or found.group() not in {
@@ -308,12 +308,12 @@ class SelectorParser:
 
     def groupParse(self) -> SelectorGroup:
         """Return the group between this parser's start and end."""
-        self.skipSpaces()
+        self.spacesSkip()
         if self.index >= self.end:
             raise self.fault("is an empty group", "Remove the extra comma")
-        if self.scheme is documentScheme and self.startsWith(atMarker):
+        if self.scheme is documentScheme and self.matchesToken(atMarker):
             return self.atRuleGroupParse()
-        fromRight = self.startsWith(referenceSeparator)
+        fromRight = self.matchesToken(referenceSeparator)
         if fromRight:
             self.index += len(referenceSeparator)
         components: list[SelectorComponent] = []
@@ -328,7 +328,7 @@ class SelectorParser:
                 )
             component = self.componentParse()
             components.append(component)
-            if self.startsWith(referenceSeparator):
+            if self.matchesToken(referenceSeparator):
                 self.index += len(referenceSeparator)
                 continue
             break
@@ -351,7 +351,7 @@ class SelectorParser:
         written = "" if found is None else found.group()
         rules = [*(each.value for each in NamedStyleKind), fontAtRule]
         if written not in rules:
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 SelectorError, f"{atMarker}{written}", "an at-rule pybers selects",
                 [f"{atMarker}{each}" for each in rules],
             )
@@ -361,10 +361,10 @@ class SelectorParser:
         )
         self.scheme = fontScheme if atRule == fontAtRule else namedStyleScheme
         components: tuple[SelectorComponent, ...] = ()
-        if self.startsWith(referenceSeparator):
+        if self.matchesToken(referenceSeparator):
             self.index += len(referenceSeparator)
             components = (self.componentParse(),)
-            if self.startsWith(referenceSeparator):
+            if self.matchesToken(referenceSeparator):
                 raise self.fault(
                     "begins a second name, and an at-rule selects by one",
                     "Write a `::` inside a name as `\\:\\:`",
@@ -388,10 +388,10 @@ class SelectorParser:
                 written += self.text[self.index:self.index + 2]
                 self.index += 2
                 continue
-            if self.startsWith(referenceSeparator) or character == "[":
+            if self.matchesToken(referenceSeparator) or character == "[":
                 break
-            name = self.findPseudoName()
-            if name == pseudoNegation and not self.negatesConditions():
+            name = self.pseudoNameFind()
+            if name == pseudoNegation and not self.isNegatingConditions():
                 exclusions += self.exclusionsParse()
                 continue
             if name is not None:
@@ -412,7 +412,7 @@ class SelectorParser:
             )
         return SelectorComponent(pattern, tuple(exclusions))
 
-    def negatesConditions(self) -> bool:
+    def isNegatingConditions(self) -> bool:
         """Report whether the `:not(` here holds conditions rather than names."""
         inner = self.index + len(pseudoNegation) + 2
         while inner < self.end and self.text[inner] == " ":
@@ -421,7 +421,7 @@ class SelectorParser:
 
     def parenthesesRead(self) -> tuple[int, int]:
         """Return the span inside the parentheses opening here, and move past them."""
-        if not self.startsWith("("):
+        if not self.matchesToken("("):
             raise self.fault("lacks the `(` that opens a condition's argument")
         depth = 0
         index = self.index
@@ -460,18 +460,18 @@ class SelectorParser:
         """Return the conditions from here to the group's end."""
         conditions: list[SelectorCondition] = []
         while True:
-            self.skipSpaces()
+            self.spacesSkip()
             if self.index >= self.end:
                 return tuple(conditions)
-            if self.startsWith(referenceSeparator):
+            if self.matchesToken(referenceSeparator):
                 raise self.fault(
                     "holds a `::` after a condition, and conditions follow every "
                     "component",
                     "Move the conditions to the end",
                 )
-            if self.startsWith("["):
+            if self.matchesToken("["):
                 conditions.append(self.attributeParse())
-            elif self.startsWith(":"):
+            elif self.matchesToken(":"):
                 conditions.append(self.pseudoClassParse())
             else:
                 examples = " or ".join(
@@ -499,7 +499,7 @@ class SelectorParser:
         raise self.fault("opens a `[` that is never closed", "Close it with `]`")
 
     def attributeParse(self) -> SelectorAttribute:
-        """Return the attribute condition here, refusing one its scheme lacks."""
+        """Return the attribute condition here, rejecting one its scheme lacks."""
         start = self.index
         close = self.attributeEndFind()
         found = attributePattern.fullmatch(self.text, start + 1, close)
@@ -513,7 +513,7 @@ class SelectorParser:
         attributes = self.scheme.attributes
         attribute = attributes.get(name)
         if attribute is None:
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 SelectorError, f"[{name}]", "a selector condition",
                 [f"[{each}]" for each in attributes],
             )
@@ -541,7 +541,7 @@ class SelectorParser:
                 f"Remove the `{exactFlag}`", start,
             )
         if attribute.values is not None and value not in attribute.values:
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 SelectorError, value, f"a value of `[{name}]`", attribute.values
             )
         if attribute.parse is not None:
@@ -578,7 +578,7 @@ class SelectorParser:
         takes = self.scheme.pseudoClasses.get(name)
         pseudoNames = (*self.scheme.pseudoClasses, pseudoNegation)
         if takes is None:
-            raise composeChoiceRefusal(
+            raise composeChoiceRejection(
                 SelectorError, f":{name}", "a selector condition",
                 [f":{each}" for each in pseudoNames],
             )

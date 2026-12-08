@@ -38,24 +38,24 @@ def openTable(stem: str, table: str = "Table 1") -> pybers.Table:
     return pybers.open(findDocumentPath(stem)).sheet(1).table(table)
 
 
-def test_a_cell_with_no_border_reads_none_on_every_side() -> None:
+def testACellWithNoBorderReadsNoneOnEverySide() -> None:
     assert openTable("100b-lines").cell("G2").borders == CellBorders()
 
 
-def test_an_outer_side_is_stored_on_the_selected_cell_alone() -> None:
+def testAnOuterSideIsStoredOnTheSelectedCellAlone() -> None:
     borders = openTable("100b-lines", "Positions Top").cell("A1").borders
     assert borders.left == CellBorder(gridline, None, prevails=True)
     assert borders.top == CellBorder(gridline, None, prevails=True)
     assert borders.right is None
 
 
-def test_an_inner_line_is_stored_on_both_facing_sides() -> None:
+def testAnInnerLineIsStoredOnBothFacingSides() -> None:
     borders = openTable("100b-lines", "Positions Top").cell("C1").borders
     assert borders.right == CellBorder(gridline, gridline, prevails=True)
     assert not borders.right.disagrees
 
 
-def test_two_facing_strokes_that_differ_are_reported() -> None:
+def testTwoFacingStrokesThatDifferAreReported() -> None:
     right = openTable("63d-fill-border-base").cell("C3").borders.right
     assert right is not None
     assert isinstance(right.stroke, Stroke) and right.stroke.width == 3
@@ -63,7 +63,7 @@ def test_two_facing_strokes_that_differ_are_reported() -> None:
     assert right.disagrees
 
 
-def test_a_row_added_above_a_border_moves_it_before_any_save() -> None:
+def testARowAddedAboveABorderMovesItBeforeAnySave() -> None:
     table = openTable("61-move-styles-base")
     before = table.cell("C3").borders
     table.rowAdd(2)
@@ -71,13 +71,13 @@ def test_a_row_added_above_a_border_moves_it_before_any_save() -> None:
     assert isStrokeless(table.cell("C3").borders)
 
 
-def test_a_removed_row_takes_its_borders_with_it() -> None:
+def testARemovedRowTakesItsBordersWithIt() -> None:
     table = openTable("61-move-styles-base")
     table.rowRemove(3)
     assert all(isStrokeless(cell.borders) for cell in table.gridIterate())
 
 
-def test_a_moved_block_carries_its_borders() -> None:
+def testAMovedBlockCarriesItsBorders() -> None:
     table = openTable("61-move-styles-base")
     before = table.cell("C3").borders
     table.cellsMove(
@@ -87,7 +87,7 @@ def test_a_moved_block_carries_its_borders() -> None:
     assert isStrokeless(table.cell("C3").borders)
 
 
-def test_a_copied_block_draws_its_borders_at_both() -> None:
+def testACopiedBlockDrawsItsBordersAtBoth() -> None:
     table = openTable("61-move-styles-base")
     before = table.cell("C3").borders
     table.cellsCopy(
@@ -96,7 +96,7 @@ def test_a_copied_block_draws_its_borders_at_both() -> None:
     assert table.cell("G9").borders == before == table.cell("C3").borders
 
 
-def test_borders_read_the_same_after_a_save(tmp_path: Path) -> None:
+def testBordersReadTheSameAfterASave(tmp_path: Path) -> None:
     document = pybers.open(findDocumentPath("61-move-styles-base"))
     table = document.sheet(1).table("Table 1")
     table.rowAdd(2)
@@ -110,7 +110,7 @@ def test_borders_read_the_same_after_a_save(tmp_path: Path) -> None:
     assert {cell.address: cell.borders for cell in reread.gridIterate()} == expected
 
 
-def test_two_tables_differing_only_in_a_border_are_unequal() -> None:
+def testTwoTablesDifferingOnlyInABorderAreUnequal() -> None:
     bordered = pybers.create("en_US")
     bordered.sheet().tableAdd("Lines", rows=2, cols=2)
     plain = pybers.parseJsonForm(pybers.formatJsonForm(bordered))
@@ -122,7 +122,7 @@ def test_two_tables_differing_only_in_a_border_are_unequal() -> None:
     assert pybers.parseJsonForm(pybers.formatJsonForm(bordered)) == bordered
 
 
-def test_a_row_added_at_a_seam_numbers_split_takes_no_border() -> None:
+def testARowAddedAtASeamNumbersSplitTakesNoBorder() -> None:
     table = openTable("57-borders-row-deleted", "Borders")
     table.rowAdd(3)
     right = table.cell("C3").borders.right
@@ -131,7 +131,7 @@ def test_a_row_added_at_a_seam_numbers_split_takes_no_border() -> None:
     assert table.cell("C4").borders.right is not None
 
 
-def test_a_row_added_inside_one_run_continues_it() -> None:
+def testARowAddedInsideOneRunContinuesIt() -> None:
     table = openTable("57-borders-row-deleted", "Borders")
     table.rowAdd(5)
     right = table.cell("C5").borders.right

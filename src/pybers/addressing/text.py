@@ -14,7 +14,7 @@ for any other module that writes or splits on `::`.
 
 import re
 
-from pybers.errors import PybersError, composeRefusal
+from pybers.errors import PybersError, composeRejection
 
 referenceSeparator: str = "::"
 escapeMarker: str = "\\"
@@ -41,7 +41,7 @@ def escapeSelectorName(name: str) -> str:
     )
 
 
-def quoteReferenceText(text: str) -> str:
+def formatQuotedReferenceText(text: str) -> str:
     """Return reference text as a message quotes it, verbatim, so it pastes back.
 
     The one place a message quotes reference text, since `repr` doubles a backslash.
@@ -87,15 +87,16 @@ def splitReferenceText(text: str) -> list[str]:
 
 
 def readReferenceName(written: str, text: str) -> str:
-    """Return the name one part of reference text spells, refusing an unescaped special.
+    """Return the name a part of reference text spells, rejecting an unescaped special.
 
     A reference selects one thing, so a wildcard or a comma in it is a mistake to
     point at rather than a pattern to honor.
     """
     trimmed = normalizeWrittenText(written)
     if trimmed.endswith(escapeMarker) and not findEscaped(trimmed, len(trimmed) - 1):
-        raise ReferenceError(composeRefusal(
-            quoteReferenceText(text), "ends in a backslash, which escapes nothing",
+        raise ReferenceError(composeRejection(
+            formatQuotedReferenceText(text),
+            "ends in a backslash, which escapes nothing",
             "Write a backslash in a name as `\\\\`",
         ))
     for index, character in enumerate(trimmed):
@@ -103,20 +104,20 @@ def readReferenceName(written: str, text: str) -> str:
             findEscaped(trimmed, index)
         ):
             name = readEscapedText(trimmed)
-            raise ReferenceError(composeRefusal(
-                quoteReferenceText(text), f"holds `{character}` in a name without "
-                "escaping it",
-                f"Write {quoteReferenceText(escapeSelectorName(name))}",
+            raise ReferenceError(composeRejection(
+                formatQuotedReferenceText(text),
+                f"holds `{character}` in a name without escaping it",
+                f"Write {formatQuotedReferenceText(escapeSelectorName(name))}",
             ))
     name = readEscapedText(trimmed)
     if not name:
         raise ReferenceError(
-            composeRefusal(quoteReferenceText(text), "leaves a name empty")
+            composeRejection(formatQuotedReferenceText(text), "leaves a name empty")
         )
     return name
 
 
-def composeReferenceText(*parts: str) -> str:
+def formatReferenceText(*parts: str) -> str:
     """Return reference text from parts already written, joined by `::`."""
     return referenceSeparator.join(parts)
 
@@ -126,9 +127,9 @@ __all__ = [
     "atMarker",
     "escapeMarker",
     "findEscaped",
-    "composeReferenceText",
+    "formatReferenceText",
     "escapeSelectorName",
-    "quoteReferenceText",
+    "formatQuotedReferenceText",
     "readEscapedText",
     "readReferenceName",
     "referenceSeparator",

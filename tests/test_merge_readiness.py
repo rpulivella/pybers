@@ -232,20 +232,20 @@ def testThePublishedPercentIsReadFromTheBadge(monkeypatch: pytest.MonkeyPatch) -
 
 
 def testNoCoverageBranchYetReadsAsNothing(monkeypatch: pytest.MonkeyPatch) -> None:
-    def refuse(*args: object, **kwargs: object) -> None:
+    def raiseNotFound(*args: object, **kwargs: object) -> None:
         raise github.GitHubHttpError(404, "Not Found")
 
-    monkeypatch.setattr(github, "requestJson", refuse)
+    monkeypatch.setattr(github, "requestJson", raiseNotFound)
     assert checks.readPublishedCoverage("token") == ""
 
 
 def testAnyOtherFailureReadingThePercentIsRaised(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def refuse(*args: object, **kwargs: object) -> None:
+    def raiseServerError(*args: object, **kwargs: object) -> None:
         raise github.GitHubHttpError(500, "Server Error")
 
-    monkeypatch.setattr(github, "requestJson", refuse)
+    monkeypatch.setattr(github, "requestJson", raiseServerError)
     with pytest.raises(github.GitHubHttpError):
         checks.readPublishedCoverage("token")
 
@@ -313,13 +313,13 @@ def testTheHeadingCarriesTheWorstVerdictAndASkipNeverColoursIt() -> None:
         *withDecision, checks.CheckResult("Checklist", checks.failed, "1 unresolved")
     ]
 
-    def heading(results: list[checks.CheckResult]) -> str:
+    def renderHeading(results: list[checks.CheckResult]) -> str:
         body = presenter.renderComment(results, buildFacts(), datetime.now(UTC))
         return body.splitlines()[1]
 
-    assert heading(skippedOnly) == f"## ✅ {presenter.commentHeading}"
-    assert heading(withDecision) == f"## ⚠️ {presenter.commentHeading}"
-    assert heading(withFailure) == f"## ❌ {presenter.commentHeading}"
+    assert renderHeading(skippedOnly) == f"## ✅ {presenter.commentHeading}"
+    assert renderHeading(withDecision) == f"## ⚠️ {presenter.commentHeading}"
+    assert renderHeading(withFailure) == f"## ❌ {presenter.commentHeading}"
 
 
 def testEachTroubledPackageGetsItsOwnLine() -> None:
@@ -335,24 +335,26 @@ def testEachTroubledPackageGetsItsOwnLine() -> None:
 
 
 def testTheSummaryCountsTheChecksInOneLine() -> None:
-    def summarize(*statuses: str) -> str:
+    def renderChecks(*statuses: str) -> str:
         return presenter.renderSummary(
             [checks.CheckResult(f"Check {n}", status, "") for n, status in
              enumerate(statuses)]
         )
 
-    assert summarize(checks.passed, checks.passed) == "All checks passed"
-    assert summarize(checks.passed, checks.skipped) == "All checks passed with 1 skip"
-    assert summarize(checks.passed, checks.skipped, checks.skipped) == (
+    assert renderChecks(checks.passed, checks.passed) == "All checks passed"
+    assert renderChecks(checks.passed, checks.skipped) == (
+        "All checks passed with 1 skip"
+    )
+    assert renderChecks(checks.passed, checks.skipped, checks.skipped) == (
         "All checks passed with 2 skips"
     )
-    assert summarize(checks.passed, checks.failed, checks.skipped) == (
+    assert renderChecks(checks.passed, checks.failed, checks.skipped) == (
         "1 check passed, 1 failed, 1 skip"
     )
-    assert summarize(checks.passed, checks.passed, checks.attention) == (
+    assert renderChecks(checks.passed, checks.passed, checks.attention) == (
         "2 checks passed, 1 needs a decision"
     )
-    assert summarize(checks.failed, checks.skipped) == "1 failed, 1 skip"
+    assert renderChecks(checks.failed, checks.skipped) == "1 failed, 1 skip"
 
 
 def testADetailReachesTheCommentWhateverPunctuationItCarries() -> None:
@@ -383,13 +385,13 @@ def testOnlyAFailureOrADecisionBecomesAnAnnotation() -> None:
 def testAGoldenTheBranchDeletedIsNotCountedAsTouched(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def gitStandIn(arguments: list[str]) -> str:
+    def runGitStandIn(arguments: list[str]) -> str:
         if "--name-only" in arguments:
             deleted = "tests/golden/20-formula-filled-across.numbers"
             kept = "tests/golden/20-sheets-added.numbers"
             return kept if "--diff-filter=d" in arguments else f"{deleted}\n{kept}"
         return ""
 
-    monkeypatch.setattr(checks, "runGit", gitStandIn)
-    facts = checks.collectBranchFacts("develop", 262, "chore/255-x", "a" * 40)
+    monkeypatch.setattr(checks, "runGit", runGitStandIn)
+    facts = checks.listBranchFacts("develop", 262, "chore/255-x", "a" * 40)
     assert facts.goldensTouched == ["20-sheets-added.numbers"]

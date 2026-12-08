@@ -118,7 +118,7 @@ class Image:
         for _ in range(struct.unpack_from("<I", self.data, 16)[0]):
             command, size = struct.unpack_from("<2I", self.data, offset)
             if command == segment64Command:
-                self._readSegment(offset)
+                self._segmentRead(offset)
             elif command == symbolTableCommand:
                 symbolTable = struct.unpack_from("<4I", self.data, offset + 8)
             elif command == functionStartsCommand:
@@ -126,13 +126,13 @@ class Image:
             offset += size
 
         if symbolTable is not None:
-            self._readSymbols(*symbolTable)
+            self._symbolsRead(*symbolTable)
         if starts is not None:
-            self._readFunctionStarts(*starts)
+            self._functionStartsRead(*starts)
         if "__TEXT,__text" not in self.sections:
             raise MachOError(f"{binary} carries no __TEXT,__text section.")
 
-    def _readSegment(self, offset: int) -> None:
+    def _segmentRead(self, offset: int) -> None:
         """Record one segment and each of its sections."""
         name = self.data[offset + 8:offset + 24].rstrip(b"\0").decode()
         address, size, fileOffset, fileSize = struct.unpack_from(
@@ -153,7 +153,7 @@ class Image:
             )
             cursor += sectionRecordSize
 
-    def _readSymbols(
+    def _symbolsRead(
         self, symbolOffset: int, count: int, stringOffset: int, stringSize: int
     ) -> None:
         """Record every symbol by address, which is how call targets are named."""
@@ -165,7 +165,7 @@ class Image:
             end = table.find(b"\0", nameIndex)
             self.symbols[value] = table[nameIndex:end].decode("ascii", "replace")
 
-    def _readFunctionStarts(self, offset: int, size: int) -> None:
+    def _functionStartsRead(self, offset: int, size: int) -> None:
         """Decode the ULEB128 deltas that give every function's exact extent.
 
         Needed because most of the interesting functions here carry no symbol,
@@ -186,23 +186,23 @@ class Image:
             address += value
             self.functionStarts.append(address)
 
-    def fileOffset(self, address: int) -> int | None:
+    def fileOffsetFind(self, address: int) -> int | None:
         """Return the file offset an address maps to, or None when unmapped."""
         for start, size, offset in self.segments:
             if start <= address < start + size:
                 return offset + (address - start)
         return None
 
-    def pointerAt(self, address: int) -> int:
+    def pointerRead(self, address: int) -> int:
         """Return the pointer stored at an address, chained fixups decoded."""
-        offset = self.fileOffset(address)
+        offset = self.fileOffsetFind(address)
         if offset is None or offset + 8 > len(self.data):
             return 0
         return struct.unpack_from("<Q", self.data, offset)[0] & chainedTargetMask
 
-    def stringAt(self, address: int) -> str | None:
+    def stringRead(self, address: int) -> str | None:
         """Return the C string at an address, or None when it is not one."""
-        offset = self.fileOffset(address)
+        offset = self.fileOffsetFind(address)
         if offset is None:
             return None
         end = self.data.find(b"\0", offset)
@@ -211,21 +211,21 @@ class Image:
         except UnicodeDecodeError:
             return None
 
-    def constantStringAt(self, address: int) -> str | None:
+    def constantStringRead(self, address: int) -> str | None:
         """Return the text of a compiled `@"..."` literal, or None.
 
         The four fields are a class pointer, flags, the bytes, and the length.
         The length is checked against the text so that a wrong guess at an
         address fails here rather than returning a plausible neighbor.
         """
-        offset = self.fileOffset(address)
+        offset = self.fileOffsetFind(address)
         if offset is None or offset + 32 > len(self.data):
             return None
         _isa, _flags, pointer, length = struct.unpack_from("<4Q", self.data, offset)
-        text = self.stringAt(pointer & chainedTargetMask)
+        text = self.stringRead(pointer & chainedTargetMask)
         return text if text is not None and len(text) == length else None
 
-    def functionBounds(self, address: int) -> tuple[int, int] | None:
+    def functionBoundsFind(self, address: int) -> tuple[int, int] | None:
         """Return the start and end of the function containing an address."""
         index = bisect.bisect_right(self.functionStarts, address) - 1
         if index < 0:
@@ -239,7 +239,7 @@ class Image:
         )
         return start, end
 
-    def objectiveCClasses(self) -> dict[str, ObjectiveCClass]:
+    def objectiveCClassesRead(self) -> dict[str, ObjectiveCClass]:
         """Return every Objective-C class in the image, by name.
 
         Both method lists are decoded, since a class method such as
@@ -254,42 +254,42 @@ class Image:
             if raw >> 63:
                 continue
             address = raw & chainedTargetMask
-            name = self._className(address)
+            name = self._classNameRead(address)
             if name is None:
                 continue
             classes[name] = ObjectiveCClass(
                 name=name,
                 address=address,
                 instanceMethods=self._methods(address),
-                classMethods=self._methods(self.pointerAt(address)),
+                classMethods=self._methods(self.pointerRead(address)),
             )
         return classes
 
-    def _readOnlyData(self, classAddress: int) -> int | None:
+    def _readOnlyDataFind(self, classAddress: int) -> int | None:
         """Return the file offset of one class's read-only data block."""
-        offset = self.fileOffset(classAddress + 32)
+        offset = self.fileOffsetFind(classAddress + 32)
         if offset is None:
             return None
-        return self.fileOffset(self.pointerAt(classAddress + 32) & ~0x7)
+        return self.fileOffsetFind(self.pointerRead(classAddress + 32) & ~0x7)
 
-    def _className(self, classAddress: int) -> str | None:
+    def _classNameRead(self, classAddress: int) -> str | None:
         """Return one class's name, or None when the address is not a class."""
-        base = self._readOnlyData(classAddress)
+        base = self._readOnlyDataFind(classAddress)
         if base is None or base + 32 > len(self.data):
             return None
-        return self.stringAt(
+        return self.stringRead(
             struct.unpack_from("<Q", self.data, base + 24)[0] & chainedTargetMask
         )
 
     def _methods(self, classAddress: int) -> dict[str, int]:
         """Return one method list as selector to implementation address."""
-        base = self._readOnlyData(classAddress)
+        base = self._readOnlyDataFind(classAddress)
         if base is None or base + 40 > len(self.data):
             return {}
         listAddress = (
             struct.unpack_from("<Q", self.data, base + 32)[0] & chainedTargetMask
         )
-        listOffset = self.fileOffset(listAddress)
+        listOffset = self.fileOffsetFind(listAddress)
         if not listAddress or listOffset is None:
             return {}
         entrySize, count = struct.unpack_from("<2I", self.data, listOffset)
@@ -310,14 +310,14 @@ class Image:
                 )
                 # The name field points at a pointer to the selector, not at
                 # the selector itself, which is the one asymmetry in this form.
-                selector = self.stringAt(self.pointerAt(entryAddress + nameDelta))
+                selector = self.stringRead(self.pointerRead(entryAddress + nameDelta))
                 implementation = entryAddress + 8 + implementationDelta
             else:
                 selectorAddress, _types, implementation = (
                     value & chainedTargetMask
                     for value in struct.unpack_from("<3Q", self.data, entryOffset)
                 )
-                selector = self.stringAt(selectorAddress)
+                selector = self.stringRead(selectorAddress)
             if selector:
                 methods[selector] = implementation
         return methods

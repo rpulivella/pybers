@@ -47,7 +47,7 @@ def testAddCreatesAStyleThatShowThenPrints(working: Path) -> None:
     assert "    font-size: 18pt" in shown
 
 
-def testAddingAParagraphStyleWithoutASourceIsRefused(working: Path) -> None:
+def testAddingAParagraphStyleWithoutASourceIsRejected(working: Path) -> None:
     result = runPybers("add", working, "@paragraph-style::X", "--paragraph-style",
                        "font-size: 9pt")
     assert result.exit_code == 2
@@ -86,16 +86,16 @@ def testRenameKeepsTheStyleUnderItsNewName(working: Path) -> None:
     assert "Muted" in names and "Gray" not in names
 
 
-def testRenamingASheetIsRefusedAsNotSupported(working: Path) -> None:
+def testRenamingASheetIsRejectedAsNotSupported(working: Path) -> None:
     result = runPybers("rename", working, "Sheet 1", "Q3")
     assert result.exit_code == 1
     assert "matches a sheet, and renaming one is not supported" in result.stderr
 
 
-def testRemovingAStyleInUseIsRefusedUntilAReplacementIsGiven(working: Path) -> None:
-    refused = runPybers("remove", working, "@paragraph-style::Fixture Para")
-    assert refused.exit_code == 1
-    assert "is used by Sheet 1::Table 1::B1" in refused.stderr
+def testRemovingAStyleInUseIsRejectedUntilAReplacementIsGiven(working: Path) -> None:
+    rejected = runPybers("remove", working, "@paragraph-style::Fixture Para")
+    assert rejected.exit_code == 1
+    assert "is used by Sheet 1::Table 1::B1" in rejected.stderr
     removed = runPybers(
         "remove", working, "@paragraph-style::Fixture Para", "--replacement", "Body"
     )

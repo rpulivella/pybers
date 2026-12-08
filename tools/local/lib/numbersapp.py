@@ -43,7 +43,7 @@ class NumbersApplication:
     build: str
     bundleIdentifier: str
 
-    def frameworkBinary(self, name: str) -> Path:
+    def frameworkBinaryFind(self, name: str) -> Path:
         """Return the binary of one bundled framework, by framework name.
 
         The iWork frameworks are versioned bundles, so the binary sits under
@@ -67,7 +67,7 @@ class NumbersApplication:
             )
         return binary
 
-    def localizedStrings(self, name: str, language: str = "en") -> dict[str, str]:
+    def localizedStringsRead(self, name: str, language: str = "en") -> dict[str, str]:
         """Return one localized .strings table from the application resources.
 
         Read through `plistlib` because a modern .strings file is a binary
@@ -121,7 +121,7 @@ def readBundleIdentity(bundlePath: Path) -> NumbersApplication | None:
     )
 
 
-def locateNumbers(requestedPath: Path | None) -> NumbersApplication:
+def findNumbers(requestedPath: Path | None) -> NumbersApplication:
     """Find the Numbers install to read from, searching only if it is not where
     expected.
 

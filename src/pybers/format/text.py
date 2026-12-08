@@ -20,8 +20,8 @@ from pybers._family import listFamilyMembers
 from pybers.absence import UNDETERMINED
 from pybers.errors import (
     PybersError,
-    composeChoiceRefusal,
-    composeRefusal,
+    composeChoiceRejection,
+    composeRejection,
     formatChoiceList,
 )
 from pybers.format.controls import (
@@ -91,15 +91,15 @@ def splitDeclarations(text: str) -> tuple[str, list[tuple[str, str]]]:
     ]
 
 
-def refuseSetting[ErrorType: PybersError](
+def composeSettingRejection[ErrorType: PybersError](
     errorType: type[ErrorType], given: str, owner: str, settings: list[str]
 ) -> ErrorType:
-    """Return the refusal of a setting a format or a control does not take."""
+    """Return the rejection of a setting a format or a control does not take."""
     if not settings:
-        return errorType(composeRefusal(
+        return errorType(composeRejection(
             repr(given), f"is not a setting of {owner}, which takes none", "Remove it"
         ))
-    return composeChoiceRefusal(errorType, given, f"a setting of {owner}", settings)
+    return composeChoiceRejection(errorType, given, f"a setting of {owner}", settings)
 
 
 def formatSettingName(field: str) -> str:
@@ -145,20 +145,22 @@ def formatCellFormat(cellFormat: CellFormat | UNDETERMINED) -> str:
 
 
 def parseCellFormatShown(text: str) -> CellFormatShown:
-    """Return the shown format a text form specifies, refusing what it cannot build."""
+    """Return the shown format a text form specifies, rejecting what it cannot build."""
     family, declarations = splitDeclarations(text)
     member = next(
         (each for named, each in formatsByFamily.items() if named.value == family), None
     )
     if member is None:
-        raise composeChoiceRefusal(
+        raise composeChoiceRejection(
             CellFormatError, family, "a format family",
             ["automatic", *(each.value for each in formatsByFamily)],
         )
     shown = member()
     if declarations:
         settings = [formatSettingName(each.name) for each in dataclasses.fields(shown)]
-        raise refuseSetting(CellFormatError, declarations[0][0], family, settings)
+        raise composeSettingRejection(
+            CellFormatError, declarations[0][0], family, settings
+        )
     return shown
 
 
@@ -199,27 +201,27 @@ def formatCellControl(control: CellControl) -> str:
 
 
 def parseControlSetting(where: str, declared: object, text: str) -> object:
-    """Return one setting of a control read from its text, refusing what it is not."""
+    """Return one setting of a control read from its text, rejecting what it is not."""
     if declared is bool and text in ("yes", "no"):
         return text == "yes"
     if declared is Decimal:
         try:
             return Decimal(text)
         except InvalidOperation as exc:
-            raise CellControlError(composeRefusal(
+            raise CellControlError(composeRejection(
                 repr(text), f"is not a number, and {where} takes one"
             )) from exc
     if typing.get_origin(declared) is tuple:
         items = quotedItems.findall(text)
         if "".join(quotedItems.split(text)[::2]).strip() == "" and items:
             return tuple(parseEscapedText(item) for item in items)
-        raise CellControlError(composeRefusal(
+        raise CellControlError(composeRejection(
             repr(text), f"is not a list of quoted items, and {where} takes one",
             'Write it as `"Low", "High"`',
         ))
     kind = "yes or no" if declared is bool else "a value"
     raise CellControlError(
-        composeRefusal(repr(text), f"is not {kind}, and {where} takes {kind}")
+        composeRejection(repr(text), f"is not {kind}, and {where} takes {kind}")
     )
 
 
@@ -232,7 +234,7 @@ def parseCellControl(text: str) -> CellControl | None:
         (each for kind, each in controlsByType.items() if kind.value == name), None
     )
     if member is None:
-        raise composeChoiceRefusal(
+        raise composeChoiceRejection(
             CellControlError, name, "a control",
             ["none", *(kind.value for kind in controlsByType)],
         )
@@ -246,11 +248,13 @@ def parseCellControl(text: str) -> CellControl | None:
     for setting, value in declarations:
         field = settings.get(setting)
         if field is None:
-            raise refuseSetting(CellControlError, setting, name, list(settings))
+            raise composeSettingRejection(
+                CellControlError, setting, name, list(settings)
+            )
         given[field] = parseControlSetting(f"{name} {setting}", hints[field], value)
     missing = [setting for setting, field in settings.items() if field not in given]
     if missing:
-        raise CellControlError(composeRefusal(
+        raise CellControlError(composeRejection(
             f"A {name} control", f"needs {formatChoiceList(missing)}",
             f"Write each as `{missing[0]}: value`",
         ))

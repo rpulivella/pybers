@@ -4,11 +4,11 @@
 Create a document from nothing, or the archives of a sheet the model gained.
 
 A created document holds a root, a theme offering one preset of each kind a person
-adds, composed by `_theme`, the sidebar and the package metadata, beside a document
+adds, built by `_theme`, the sidebar and the package metadata, beside a document
 identifier, and one sheet created as every created sheet is. Numbers builds the rest
 on save. Measured 2026-11-02 in findings-10-creation.md. See docs/decisions.md.
 
-A created sheet is composed field by field in the pybers reset: printed 1:1 with
+A created sheet is built field by field in the pybers reset: printed 1:1 with
 autofit off, margins of 72 pt top and bottom and 54 pt left and right, and six empty
 headers and footers, since Numbers rebuilding them puts a page number in the center
 footer. Its background is the document's own sheet style, because Numbers can make no
@@ -27,18 +27,18 @@ from .._generated import TNArchives_pb2 as tn
 from .._generated import TSKArchives_pb2 as tsk
 from .._generated import TSPArchiveMessages_pb2 as tspArchive
 from .._generated import TSWPArchives_pb2 as tswp
-from .._persistence import IWAFile, NumbersPackage, StoredMember, composeMemberInfo
-from .._persistence.index import ArchiveIndex, findRoot, generateUuid
+from .._persistence import IWAFile, NumbersPackage, StoredMember, buildMemberInfo
+from .._persistence.index import ArchiveIndex, buildUuid, findRoot
 from .._persistence.metadata import (
     PackageRegistry,
-    composeArchive,
+    buildArchive,
     documentComponentId,
     findMemberName,
 )
 from .._persistence.types import findArchiveTypeId
-from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
-from ._locale import composeLocale
-from ._theme import composeTheme, readCreatedStyles
+from ..errors import WriteError, composeFault, composeRejection, nothingWritten
+from ._locale import setRootLocale
+from ._theme import buildTheme, readCreatedStyles
 from .locale import findLocaleSymbols
 from .sheets import Document, Sheet
 
@@ -51,7 +51,7 @@ firstSheetName: str = "Sheet 1"
 stylesheetLocator: str = "DocumentStylesheet"
 documentLocator: str = "Document"
 identifierMember: str = "Metadata/DocumentIdentifier"
-# Numbers refuses a package missing it, measured 2026-11-02.
+# Numbers rejects a package missing it, measured 2026-11-02.
 packageReadVersion: tuple[int, ...] = (2, 0, 0)
 
 # The reset's page setup, see docs/decisions.md.
@@ -74,19 +74,19 @@ class SheetStyles:
 def findSheetStyles(index: ArchiveIndex, root: tn.DocumentArchive) -> SheetStyles:
     """Return the styles the first sheet already uses, which a created sheet shares."""
     if not root.sheets:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             "This document", "holds no sheet for a new sheet to share styles with",
             notDone=nothingWritten,
         ))
     first = index.resolve(root.sheets[0], tn.SheetArchive)
     if not first.headers:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The sheet {first.name!r}", "holds no header text for a new sheet to "
             "share text styles with", notDone=nothingWritten,
         ))
     header = index.resolve(first.headers[0], tswp.StorageArchive)
     if not header.table_para_style.entries or not header.table_list_style.entries:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The sheet {first.name!r}", "holds no paragraph or list style for a new "
             "sheet to share", notDone=nothingWritten,
         ))
@@ -98,7 +98,7 @@ def findSheetStyles(index: ArchiveIndex, root: tn.DocumentArchive) -> SheetStyle
     )
 
 
-def composeStorage(styles: SheetStyles) -> tswp.StorageArchive:
+def buildStorage(styles: SheetStyles) -> tswp.StorageArchive:
     """Return an empty header or footer, as `49-sheet-inserted` holds one.
 
     Every one is of kind HEADER, footers included, as Numbers writes them.
@@ -118,7 +118,7 @@ def composeStorage(styles: SheetStyles) -> tswp.StorageArchive:
     return storage
 
 
-def composeSheet(
+def buildSheetArchive(
     name: str, styles: SheetStyles, headers: list[int], footers: list[int]
 ) -> tn.SheetArchive:
     """Return a sheet in the reset's page setup, specifying its headers and footers.
@@ -151,38 +151,38 @@ def composeSheet(
 
 def createSheet(registry: PackageRegistry, sheet: Sheet, styles: SheetStyles) -> int:
     """Create one sheet's archives and return the sheet's identifier."""
-    sheetId = registry.identifierAllocate()
+    sheetId = registry.identifierBuild()
     headers, footers = (
-        [registry.identifierAllocate() for _ in range(headerFooterCount)]
+        [registry.identifierBuild() for _ in range(headerFooterCount)]
         for _ in range(2)
     )
     for identifier in (*headers, *footers):
-        storage = composeStorage(styles)
+        storage = buildStorage(styles)
         registry.archiveAdd(
             documentComponentId,
-            composeArchive(identifier, storage, weak={styles.stylesheet}),
+            buildArchive(identifier, storage, weak={styles.stylesheet}),
             storage,
         )
-    body = composeSheet(sheet.name, styles, headers, footers)
-    registry.archiveAdd(documentComponentId, composeArchive(sheetId, body), body)
+    body = buildSheetArchive(sheet.name, styles, headers, footers)
+    registry.archiveAdd(documentComponentId, buildArchive(sheetId, body), body)
     for identifier in (sheetId, *headers, *footers):
-        registry.objectUuidAdd(documentComponentId, identifier, generateUuid())
+        registry.objectUuidAdd(documentComponentId, identifier, buildUuid())
     return sheetId
 
 
 def createSidebarNode(registry: PackageRegistry, sheetIdentifier: int) -> int:
     """Create the sidebar tree entry for a sheet, and return its identifier."""
-    identifier = registry.identifierAllocate()
+    identifier = registry.identifierBuild()
     node = tsk.TreeNode()
     node.object.identifier = sheetIdentifier
-    registry.archiveAdd(documentComponentId, composeArchive(identifier, node), node)
+    registry.archiveAdd(documentComponentId, buildArchive(identifier, node), node)
     return identifier
 
 
 def createSheets(document: Document, registry: PackageRegistry) -> None:
     """Create every sheet the model gained, and list each where the model has it.
 
-    A sheet removed or moved is refused before anything is written, since neither
+    A sheet removed or moved is rejected before anything is written, since neither
     is supported. The tables a created sheet holds are created afterward.
     """
     index = registry.index
@@ -193,7 +193,7 @@ def createSheets(document: Document, registry: PackageRegistry) -> None:
         if sheet._identifier is not None
     ]
     if kept != stored:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             "This document's sheets", "differ from those it was read with, or from "
             "their order, and removing or reordering a sheet is not supported",
             notDone=nothingWritten,
@@ -209,7 +209,7 @@ def createSheets(document: Document, registry: PackageRegistry) -> None:
         for node in nodes
     }
     if sorted(nodeFor) != sorted(stored):
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             "This document's sidebar", "lists more or fewer than its sheets, so a new "
             "sheet cannot be placed in it without disturbing what else it lists",
             notDone=nothingWritten,
@@ -235,23 +235,23 @@ def createSheets(document: Document, registry: PackageRegistry) -> None:
         if archive.messages
         and archive.messages[0].typeId == findArchiveTypeId(tn.DocumentArchive)
     )
-    rootReferences = registry.strongReferencesOf(rootIdentifier)
+    rootReferences = registry.strongReferencesRead(rootIdentifier)
     rootReferences.extend(
         identifier for identifier in order if identifier not in rootReferences
     )
-    registry.archiveReplace(rootIdentifier, root, rootReferences)
+    registry.archiveSet(rootIdentifier, root, rootReferences)
 
     del sidebar.children[:]
     for identifier in order:
         sidebar.children.add(identifier=nodeFor[identifier])
-    registry.archiveReplace(
+    registry.archiveSet(
         root.sidebar_order.identifier,
         sidebar,
         [nodeFor[identifier] for identifier in order],
     )
 
 
-def composeDocumentRoot(
+def buildDocumentRoot(
     locale: str, stylesheet: int, theme: int, sidebar: int
 ) -> tn.DocumentArchive:
     """Return a document root in a region a person chose, its sheets not yet listed."""
@@ -259,12 +259,12 @@ def composeDocumentRoot(
     root.stylesheet.identifier = stylesheet
     root.sidebar_order.identifier = sidebar
     root.theme.identifier = theme
-    composeLocale(root, locale)
+    setRootLocale(root, locale)
     root.super.super.creation_locale_identifier = locale
     return root
 
 
-def composeMetadata(stylesheet: int, last: int) -> tspArchive.PackageMetadata:
+def buildMetadata(stylesheet: int, last: int) -> tspArchive.PackageMetadata:
     """Return the registry of a created document's two components."""
     metadata = tspArchive.PackageMetadata(last_object_identifier=last)
     metadata.read_version.extend(packageReadVersion)
@@ -275,13 +275,13 @@ def composeMetadata(stylesheet: int, last: int) -> tspArchive.PackageMetadata:
     return metadata
 
 
-def composePackage(locale: str, sheetName: str = firstSheetName) -> NumbersPackage:
+def buildPackage(locale: str, sheetName: str = firstSheetName) -> NumbersPackage:
     """Return a new document's package: its theme, and one sheet in the pybers reset."""
     identifiers = itertools.count(firstCreatedIdentifier)
-    theme = composeTheme(identifiers)
+    theme = buildTheme(identifiers)
     sidebar = next(identifiers)
-    root = composeDocumentRoot(locale, theme.stylesheet, theme.theme, sidebar)
-    metadata = composeMetadata(theme.stylesheet, next(identifiers) - 1)
+    root = buildDocumentRoot(locale, theme.stylesheet, theme.theme, sidebar)
+    metadata = buildMetadata(theme.stylesheet, next(identifiers) - 1)
     stylesheetMember = findMemberName(stylesheetLocator)
     members: dict[str, list[tuple[int, Message]]] = {
         findMemberName(documentLocator): [
@@ -298,18 +298,18 @@ def composePackage(locale: str, sheetName: str = firstSheetName) -> NumbersPacka
             name=name,
             # A style's reference back to its stylesheet is weak, as Numbers writes it.
             archives=[
-                composeArchive(identifier, body, weak={theme.stylesheet} - {identifier}
+                buildArchive(identifier, body, weak={theme.stylesheet} - {identifier}
                                if name == stylesheetMember else ())
                 for identifier, body in bodies
             ],
             modified=True,
         ))
-        package.members.append(composeMemberInfo(name, moment))
+        package.members.append(buildMemberInfo(name, moment))
     # Numbers cannot read a package whose every member sits under `Index/`.
     package.otherMembers.append(
         StoredMember(identifierMember, str(uuid.uuid4()).upper().encode())
     )
-    package.members.append(composeMemberInfo(identifierMember, moment))
+    package.members.append(buildMemberInfo(identifierMember, moment))
 
     index = ArchiveIndex(package)
     registry = PackageRegistry(index)
@@ -320,11 +320,11 @@ def composePackage(locale: str, sheetName: str = firstSheetName) -> NumbersPacka
     sheet = createSheet(registry, Sheet(name=sheetName), styles)
     node = createSidebarNode(registry, sheet)
     root.sheets.add(identifier=sheet)
-    rootReferences = [*registry.strongReferencesOf(rootIdentifier), sheet]
-    registry.archiveReplace(rootIdentifier, root, rootReferences)
+    rootReferences = [*registry.strongReferencesRead(rootIdentifier), sheet]
+    registry.archiveSet(rootIdentifier, root, rootReferences)
     sidebarNode = tsk.TreeNode()
     sidebarNode.children.add(identifier=node)
-    registry.archiveReplace(sidebar, sidebarNode, [node])
+    registry.archiveSet(sidebar, sidebarNode, [node])
     registry.gained.update({rootIdentifier, theme.stylesheet})
     registry.save()
     return package
@@ -334,16 +334,16 @@ def create(locale: str) -> Document:
     """Create a document of one empty sheet, in a language and region, `en_US`.
 
     It holds no table, since whatever works with it builds its own, and its archives
-    are composed on its first save, as every document built in memory is.
+    are built on its first save, as every document built in memory is.
     """
     findLocaleSymbols(locale)
     document = Document(styles=readCreatedStyles())
     document.sheetAdd(firstSheetName)
-    document._localeAssign(locale)
+    document._localeSet(locale)
     return document
 
 
-def composeModelPackage(document: Document) -> NumbersPackage:
+def buildModelPackage(document: Document) -> NumbersPackage:
     """Give a document built in memory a created package, its first sheet created.
 
     Every other sheet and table is created by the save, as one a script adds is. A
@@ -351,20 +351,20 @@ def composeModelPackage(document: Document) -> NumbersPackage:
     """
     locale = document.localeIdentifier
     if locale is None:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             "This document", "specifies no language and region, so it cannot be "
             "created", "Set one, such as en_US", nothingWritten,
         ))
     if not document.sheets:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             "This document", "holds no sheet, and a document holds at least one",
             "Add one first", nothingWritten,
         ))
     findLocaleSymbols(locale)
     first = document.sheets[0]
-    package = composePackage(locale, first.name)
+    package = buildPackage(locale, first.name)
     first._identifier = findRoot(ArchiveIndex(package)).sheets[0].identifier
     return package
 
 
-__all__ = ["composeModelPackage", "create", "createSheets"]
+__all__ = ["buildModelPackage", "create", "createSheets"]

@@ -6,7 +6,7 @@ A closed family of frozen dataclasses: an abstract base and the union a `match` 
 The base gives every member its behavior, and the union is what mypy checks a `match`
 against for exhaustiveness. Each member names itself by a class attribute the base
 declares, its discriminator, which the JSON form writes beside its fields.
-`checkFamily` runs once at import, so a member that is not a frozen, slotted
+`validateFamily` runs once at import, so a member that is not a frozen, slotted
 dataclass, that the union forgets, or whose discriminator is missing or repeated,
 stops the import.
 
@@ -16,7 +16,7 @@ Private. Infrastructure the model families share.
 from enum import StrEnum
 from typing import TypeAliasType, get_args, override
 
-from pybers.errors import composeRefusal
+from pybers.errors import composeRejection
 
 # Each family's base and the attribute its members name themselves by.
 familyDiscriminators: dict[type[FamilyMember], str] = {}
@@ -35,7 +35,7 @@ class FamilyMember:
                     and issubclass(base, FamilyMember)
                     and FamilyMember not in base.__bases__]
         if extended:
-            raise TypeError(composeRefusal(
+            raise TypeError(composeRejection(
                 cls.__name__, f"extends {extended[0].__name__}, a member of a closed "
                 "family", "Add a member to the family instead",
             ))
@@ -52,17 +52,17 @@ def listFamilyMembers(declared: object) -> tuple[type, ...]:
     return tuple(member for each in arguments for member in listFamilyMembers(each))
 
 
-def checkFamily(
+def validateFamily(
     base: type[FamilyMember], union: TypeAliasType, discriminator: str
 ) -> None:
-    """Refuse a family whose members and union disagree, or whose member is mutable."""
+    """Reject a family whose members and union disagree, or whose member is mutable."""
     members = listFamilyMembers(union)
     # By name, since `slots=True` leaves the class it replaced among the subclasses.
     named = {member.__qualname__ for member in members}
     subclassed = {each.__qualname__ for each in base.__subclasses__()}
     if named != subclassed:
         disagreeing = sorted(named ^ subclassed)
-        raise TypeError(composeRefusal(
+        raise TypeError(composeRejection(
             f"{union.__name__} and {base.__name__}", f"disagree on {disagreeing}"
         ))
     for member in members:
@@ -70,16 +70,16 @@ def checkFamily(
         slotted = "__slots__" in vars(member)
         if parameters is None or not parameters.frozen or not slotted:
             raise TypeError(
-                composeRefusal(member.__name__, "is not a frozen, slotted dataclass")
+                composeRejection(member.__name__, "is not a frozen, slotted dataclass")
             )
     names = [getattr(member, discriminator, None) for member in members]
     if not all(isinstance(name, StrEnum) for name in names):
-        raise TypeError(composeRefusal(
+        raise TypeError(composeRejection(
             f"A member of {union.__name__}", f"leaves {discriminator} unset",
             f"Set {discriminator} on every member",
         ))
     if len(set(names)) != len(names):
-        raise TypeError(composeRefusal(
+        raise TypeError(composeRejection(
             f"Two members of {union.__name__}", f"share a {discriminator}"
         ))
     familyDiscriminators[base] = discriminator
@@ -94,5 +94,5 @@ def findFamilyDiscriminator(member: type) -> str | None:
 
 
 __all__ = [
-    "FamilyMember", "checkFamily", "familyDiscriminators", "findFamilyDiscriminator",
+    "FamilyMember", "validateFamily", "familyDiscriminators", "findFamilyDiscriminator",
 ]

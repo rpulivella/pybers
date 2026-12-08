@@ -112,10 +112,10 @@ def testRemovingAReferencedColumnBreaksAFormulaInAnotherTable() -> None:
         (lambda table: table.rowAdd(1, 1000000), "past the 1000000"),
     ],
 )
-def testARefusedEditLeavesTheDocumentAsItWas(
+def testARejectedEditLeavesTheDocumentAsItWas(
     edit: Callable[[pybers.Table], object], message: str
 ) -> None:
-    """Every refusal is checked before anything moves."""
+    """Every rejection is checked before anything moves."""
     document = openBase()
     before = reduceModel(document)
     with pytest.raises(CellReferenceError, match=message):

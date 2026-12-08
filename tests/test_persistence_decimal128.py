@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-The decimal128 type: its limits, its 16-byte form, and what it refuses.
+The decimal128 type: its limits, its 16-byte form, and what it rejects.
 
 Two things are asserted that a round trip through our own codec cannot establish,
 because a codec can agree with itself while both halves are wrong. Every one of the
@@ -55,7 +55,7 @@ def readEveryDecimal(path: Path) -> list[tuple[Decimal, bytes]]:
 
 # ── The limits come from the standard library, not from hand arithmetic ──────
 
-def test_theFormatLimitsMatchTheStandardLibrary() -> None:
+def testTheFormatLimitsMatchTheStandardLibrary() -> None:
     """A hand-derived ceiling here was wrong once, so they are derived and pinned.
 
     `maximumBiasedExponent` was written as 2^14 - 1 on the reasoning that the field
@@ -70,7 +70,7 @@ def test_theFormatLimitsMatchTheStandardLibrary() -> None:
 
 # ── Decoding, pinned against buffers built from the layout by hand ───────────
 
-def test_aValueDecodesExactlyRatherThanApproximately() -> None:
+def testAValueDecodesExactlyRatherThanApproximately() -> None:
     """1234.5 is exact, which is the whole reason values are not floats.
 
     Assembled in the test rather than read from a file, so this tests the decoder and
@@ -83,14 +83,14 @@ def test_aValueDecodesExactlyRatherThanApproximately() -> None:
     assert Decimal128.fromBytes(raw).value != Decimal("1234.4999999999999")
 
 
-def test_theSignIsTheTopBitRatherThanAField() -> None:
+def testTheSignIsTheTopBitRatherThanAField() -> None:
     raw = (12345).to_bytes(8, "little") + (
         (1 << 63) | ((exponentBias - 1) << 49)
     ).to_bytes(8, "little")
     assert Decimal128.fromBytes(raw).value == Decimal("-1234.5")
 
 
-def test_theLargeCoefficientLayoutReadsAsZero() -> None:
+def testTheLargeCoefficientLayoutReadsAsZero() -> None:
     """The second BID layout decodes, and a non-canonical coefficient is zero.
 
     Setting both selector bits selects the form whose coefficient carries an implied
@@ -103,13 +103,13 @@ def test_theLargeCoefficientLayoutReadsAsZero() -> None:
     assert Decimal128.fromBytes(raw).value == Decimal(0)
 
 
-def test_aShortBufferIsRefused() -> None:
+def testAShortBufferIsRejected() -> None:
     with pytest.raises(Decimal128Error, match="16 bytes"):
         Decimal128.fromBytes(b"\x00" * 8)
 
 
 @pytest.mark.parametrize("precision", [3, 6, 10, 28, 50])
-def test_decodingIgnoresTheCallersDecimalContext(precision: int) -> None:
+def testDecodingIgnoresTheCallersDecimalContext(precision: int) -> None:
     """A regression. `scaleb` is arithmetic, so it obeyed the thread-local context.
 
     Under the default precision of 28 that rounded away the 34 digits decimal128
@@ -126,7 +126,7 @@ def test_decodingIgnoresTheCallersDecimalContext(precision: int) -> None:
         decimal.getcontext().prec = previous
 
 
-def test_allThirtyFourDigitsSurviveADecode() -> None:
+def testAllThirtyFourDigitsSurviveADecode() -> None:
     """The format holds 34 significant digits and the decoder returns them all."""
     value = Decimal("3.141592653589793238462643383279502")
     assert len(value.as_tuple().digits) == maximumSignificantDigits
@@ -146,11 +146,11 @@ def test_allThirtyFourDigitsSurviveADecode() -> None:
         "-9999999999999999999999999999999999",
         "3.141592653589793238462643383279502",
         # The exact ends of the stored-exponent range. One step past either is
-        # refused below, and used to encode silently to a different number.
+        # rejected below, and used to encode silently to a different number.
         "1E+6111", "1E-6176",
     ],
 )
-def test_aValueRoundTripsThroughItsBytes(text: str) -> None:
+def testAValueRoundTripsThroughItsBytes(text: str) -> None:
     """Identity including trailing zeros, which carry a cell's displayed precision."""
     value = Decimal(text)
     decoded = Decimal128.fromBytes(Decimal128(value).asBytes()).value
@@ -158,11 +158,11 @@ def test_aValueRoundTripsThroughItsBytes(text: str) -> None:
     assert str(decoded) == str(value), "the scale changed, so trailing zeros moved"
 
 
-def test_theEncodedFormIsSixteenBytes() -> None:
+def testTheEncodedFormIsSixteenBytes() -> None:
     assert len(Decimal128(Decimal("1")).asBytes()) == 16
 
 
-def test_everyDocumentValueReEncodesToWhatNumbersWrote() -> None:
+def testEveryDocumentValueReEncodesToWhatNumbersWrote() -> None:
     """The encoder reproduces Apple's own bytes, not merely a valid encoding.
 
     Measured on 2026-09-01 over all 6,091 decimal128 values in the documents.
@@ -179,7 +179,7 @@ def test_everyDocumentValueReEncodesToWhatNumbersWrote() -> None:
     assert examined > 5000, f"only {examined} values examined; the documents shrank"
 
 
-# ── Refusals, which fire at construction rather than at encode time ──────────
+# ── Rejections, which fire at construction rather than at encode time ──────────
 
 @pytest.mark.parametrize(
     "text, reason",
@@ -195,13 +195,13 @@ def test_everyDocumentValueReEncodesToWhatNumbersWrote() -> None:
         ("1E-6177", "exponent"),
     ],
 )
-def test_whatCannotBeRepresentedIsRefused(text: str, reason: str) -> None:
-    """Refused rather than rounded or clamped, so a lost digit is never silent."""
+def testWhatCannotBeRepresentedIsRejected(text: str, reason: str) -> None:
+    """Rejected rather than rounded or clamped, so a lost digit is never silent."""
     with pytest.raises(Decimal128Error, match=reason):
         Decimal128(Decimal(text))
 
 
-def test_theRefusalHappensWhenTheValueIsMadeNotWhenItIsWritten() -> None:
+def testTheRejectionHappensWhenTheValueIsMadeNotWhenItIsWritten() -> None:
     """The reason this is a type. A save cannot fail on a number set hours earlier."""
     with pytest.raises(Decimal128Error):
         Decimal128(Decimal("1" * 40))

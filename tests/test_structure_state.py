@@ -3,7 +3,7 @@
 """\
 Borders, bands, spills and merges carried through a structural edit.
 
-Each against one edit Numbers made to `57-structure-refusals-base`.
+Each against one edit Numbers made to `57-structure-rejections-base`.
 """
 
 from collections.abc import Callable
@@ -18,9 +18,9 @@ import pybers
 from conftest import findDocumentPath
 from pybers.errors import WriteError
 
-# One edit each against the table of `57-structure-refusals-base` it belongs to,
+# One edit each against the table of `57-structure-rejections-base` it belongs to,
 # with the measurement Numbers made of the same edit.
-refusalMeasurements: dict[str, tuple[str, Callable[[pybers.Table], object]]] = {
+rejectionMeasurements: dict[str, tuple[str, Callable[[pybers.Table], object]]] = {
     "57-borders-row-inserted": ("Borders", lambda table: table.rowAdd(3)),
     "57-borders-row-deleted": ("Borders", lambda table: table.rowRemove(3)),
     "57-borders-column-inserted": ("Borders", lambda table: table.columnAdd(3)),
@@ -37,11 +37,11 @@ refusalMeasurements: dict[str, tuple[str, Callable[[pybers.Table], object]]] = {
 }
 
 
-@pytest.mark.parametrize("name", sorted(refusalMeasurements))
+@pytest.mark.parametrize("name", sorted(rejectionMeasurements))
 def testBordersBandsAndSpillsFollowTheEdit(name: str, tmp_path: Path) -> None:
     """PYB-17: the state that has no cells of its own, against Numbers' own edit."""
-    table, edit = refusalMeasurements[name]
-    document = pybers.open(findDocumentPath("57-structure-refusals-base"))
+    table, edit = rejectionMeasurements[name]
+    document = pybers.open(findDocumentPath("57-structure-rejections-base"))
     edit(document.sheet(1).table(table))
     target = tmp_path / f"{name}.numbers"
     document.save(target)
@@ -59,14 +59,14 @@ def testBordersBandsAndSpillsFollowTheEdit(name: str, tmp_path: Path) -> None:
         lambda table: table.columnRemove(4),
     ],
 )
-def testAnEditInsideASpillIsRefused(
+def testAnEditInsideASpillIsRejected(
     edit: Callable[[pybers.Table], object], tmp_path: Path
 ) -> None:
     """Numbers re-flows a spill an edit cuts, which means evaluating the formula."""
-    document = pybers.open(findDocumentPath("57-structure-refusals-base"))
+    document = pybers.open(findDocumentPath("57-structure-rejections-base"))
     edit(document.sheet(1).table("Engine"))
     with pytest.raises(WriteError, match="inside a formula's spill"):
-        document.save(tmp_path / "refused.numbers")
+        document.save(tmp_path / "rejected.numbers")
 
 
 mergeMeasurements: dict[str, tuple[str, Callable[[pybers.Table], object]]] = {
@@ -83,7 +83,7 @@ mergeMeasurements: dict[str, tuple[str, Callable[[pybers.Table], object]]] = {
 def testAMergeLosingItsAnchorOrItsSecondCell(name: str, tmp_path: Path) -> None:
     """PYB-17 AC 3: the merged value outlives its anchor, and one cell unmerges."""
     tableName, edit = mergeMeasurements[name]
-    document = pybers.open(findDocumentPath("57-structure-refusals-base"))
+    document = pybers.open(findDocumentPath("57-structure-rejections-base"))
     edit(document.sheet(1).table(tableName))
     ours = document.sheet(1).table(tableName)
     theirs = pybers.open(findDocumentPath(name)).sheet(1).table(tableName)

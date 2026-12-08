@@ -265,7 +265,8 @@ def listStyleEntries(
     typeId = findArchiveTypeId(archiveClass)
     dataList = index.resolve(dataStore.styleTable, tst.TableDataList)
     return [
-        entry for entry in dataList.entries if index.typeOf(entry.reference) == typeId
+        entry for entry in dataList.entries
+        if index.referenceTypeFind(entry.reference) == typeId
     ]
 
 
@@ -476,7 +477,7 @@ def readTextTransform(
     return found
 
 
-def dropCaseFeatures(
+def removeCaseFeatures(
     fontVariant: tuple[FontVariantEntry, ...] | INITIAL | None,
     textTransform: TextTransform | None,
 ) -> tuple[FontVariantEntry, ...] | INITIAL | None:
@@ -540,7 +541,7 @@ def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
         named = named | {"capitalization"}
     if textTransform is TextTransform.TITLE_CASE:
         named = named | {"capitalization_uses_linguistics"}
-    fontVariant = dropCaseFeatures(
+    fontVariant = removeCaseFeatures(
         readDrawnLigatures(archive, readFontVariant(archive)), textTransform
     )
     if isinstance(fontVariant, tuple) and any(

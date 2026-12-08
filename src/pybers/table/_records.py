@@ -27,7 +27,7 @@ from .._persistence import decodeRecord
 from .._persistence.cells import (
     CellRecord,
     appleEpoch,
-    carriesFormula,
+    applySlotValue,
     cellStyleSlot,
     checkboxFormatSlot,
     chosenFormatBit,
@@ -41,10 +41,10 @@ from .._persistence.cells import (
     durationFormatSlot,
     findChosenBit,
     findSlotValue,
+    isFormulaBacked,
     listReferenceSlots,
     numberFormatSlot,
     paragraphStyleSlot,
-    patchSlotValue,
     referenceWidth,
     slotOrder,
     textFormatSlot,
@@ -57,7 +57,7 @@ from .._persistence.rows import readStoredTiles
 from ..absence import UNDETERMINED
 from ..addressing.reference import originOffset
 from ..currency import CurrencyAmount
-from ..errors import WriteError, composeFault, composeRefusal, nothingWritten
+from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ..format._read import currencyFormatType, findFormatOfType
 from ..format._write import (
     buildCurrencyFormat,
@@ -68,10 +68,10 @@ from ..format._write import (
 from ..format.formats import CellFormat, CellFormatAutomatic, findFormatShown
 from ._read import currencyTypeByte, storedKinds
 from ._refcounts import stringTypeByte
-from .cell import Cell, CellValue, refuseValueOverFormula
+from .cell import Cell, CellValue, raiseValueOverFormula
 from .kinds import CellKind
 
-# How a refusal states what a cell holds, in the words a person would use.
+# How a rejection states what a cell holds, in the words a person would use.
 kindPhrases: frozendict[CellKind, str] = frozendict({
     CellKind.NUMBER: "a number",
     CellKind.CURRENCY: "a currency amount",
@@ -138,8 +138,8 @@ currencyCellOffset: int = 7
 currencyCellBit: int = 0x08
 
 
-def refuseUncreatableCell(cell: Cell) -> None:
-    """Refuse a cell whose record pybers would build without part of what it holds.
+def validateCellCreatable(cell: Cell) -> None:
+    """Reject a cell whose record pybers would build without part of what it holds.
 
     The one place a new record's presentation is decided: a format is kept only when
     `findFormatEntry` has an entry for it, so a family the writer learns to write is
@@ -155,27 +155,27 @@ def refuseUncreatableCell(cell: Cell) -> None:
         if asked is not UNDETERMINED and findFormatEntry(asked, cell.value) is None:
             part = f"a {asked.formatFamily} format"
     if part is not None:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             str(cell.reference), f"holds {part}, and creating it is not supported",
             None, nothingWritten,
         ))
 
 
-def patchRichTextKey(raw: bytes, key: int) -> bytes:
+def applyRichTextKey(raw: bytes, key: int) -> bytes:
     """Return a rich-text record referring to a different rich-text entry."""
     encoded = key.to_bytes(recordShapes[richTextTypeByte].width, "little")
     return raw[:valueOffset] + encoded + raw[valueOffset + len(encoded):]
 
 
-def refuseFormulaOverwrite(cell: Cell, record: CellRecord) -> None:
-    """Refuse to write a value over a cell a formula backs, and say why.
+def validateFormulaKept(cell: Cell, record: CellRecord) -> None:
+    """Decline to write a value over a cell a formula backs, and say why.
 
-    The one refusal that stays. Overwriting would discard the formula and leave the
+    The one rejection that stays. Overwriting would discard the formula and leave the
     document's displayed number and its stored formula disagreeing until Numbers
     recalculated, which is a silent loss wearing the shape of a success.
     """
-    if carriesFormula(record):
-        refuseValueOverFormula(cell.reference)
+    if isFormulaBacked(record):
+        raiseValueOverFormula(cell.reference)
 
 
 def formatStoredValue(record: CellRecord) -> str:
@@ -215,12 +215,12 @@ def encodeCellValue(
     value = cell.value
     if isinstance(value, str):
         if pool is None:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 str(cell.reference), "holds text, and writing text into a table "
                 "that has never held any is not supported", notDone=nothingWritten,
             ))
         own = record.typeByte == stringTypeByte and not borrowed
-        key = pool.keyFor(
+        key = pool.keySet(
             value, record.value if own and isinstance(record.value, int) else None
         )
         width = recordShapes[stringTypeByte].width
@@ -263,19 +263,19 @@ def buildWrittenRecord(
     into an empty `J1` changed `I1` from `Item 1` to the new text, with nothing
     raised. Found by the golden on 2026-09-14.
     """
-    refuseFormulaOverwrite(cell, record)
+    validateFormulaKept(cell, record)
     if borrowed:
-        record = decodeRecord(record.column, borrowShape(record))
+        record = decodeRecord(record.column, copyShape(record))
     typeByte, encoded = encodeCellValue(cell, record, pool, borrowed)
     if typeByte == record.typeByte and not borrowed:
-        patched = patchValue(record, encoded)
+        patched = applyRecordValue(record, encoded)
         if isinstance(cell.value, CurrencyAmount):
-            patched = patchCurrencyCode(patched, record, cell, formatFor, formatOf)
+            patched = applyCurrencyCode(patched, record, cell, formatFor, formatOf)
         return patched
     own = record.typeByte == stringTypeByte and not borrowed
     if own and pool is not None and isinstance(record.value, int):
         pool.release(record.value)
-    retyped = retypeRecord(
+    retyped = setRecord(
         record, typeByte, encoded,
         formatKey=formatFor(findAutomaticFormat(cell.value)),
     )
@@ -287,7 +287,7 @@ def buildWrittenRecord(
     return bytes(header) + retyped[valueOffset:]
 
 
-def patchCurrencyCode(
+def applyCurrencyCode(
     raw: bytes,
     record: CellRecord,
     cell: Cell,
@@ -304,7 +304,7 @@ def patchCurrencyCode(
     if current is not None and current.currency_code == cell.value.currency:
         return raw
     if current is not None and current.format_type != currencyFormatType:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             str(cell.reference), "shows its currency through a custom format, and "
             f"changing it to {cell.value.currency} is not supported", None,
             nothingWritten,
@@ -319,14 +319,14 @@ def patchCurrencyCode(
             str(cell.reference), "holds no currency format to change to "
             f"{cell.value.currency}", nothingWritten,
         ))
-    return patchSlotValue(raw, currencyFormatSlot, fresh)
+    return applySlotValue(raw, currencyFormatSlot, fresh)
 
 
 def applyChosenFormat(raw: bytes, cell: Cell) -> bytes:
     """Return a record carrying the chosen bit its cell holds, for the slot it shows."""
     header = bytearray(raw[:valueOffset])
     chosenBit = findChosenBit(raw)
-    if cell._formatChosenCheck():
+    if cell._isFormatChosen():
         header[chosenFormatOffset] |= chosenBit
     else:
         header[chosenFormatOffset] &= ~chosenBit
@@ -334,10 +334,10 @@ def applyChosenFormat(raw: bytes, cell: Cell) -> bytes:
 
 
 def findRecordShape(record: CellRecord) -> RecordShape:
-    """Return how a record holds its value, refusing a type pybers cannot replace."""
+    """Return how a record holds its value, rejecting a type pybers cannot replace."""
     shape = recordShapes.get(record.typeByte)
     if shape is None:
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             f"The cell in column {record.column + originOffset}",
             f"{formatStoredValue(record)}, so pybers cannot tell where its value ends",
             None, nothingWritten,
@@ -350,7 +350,7 @@ def findRecordShape(record: CellRecord) -> RecordShape:
     return shape
 
 
-def patchValue(record: CellRecord, encoded: bytes) -> bytes:
+def applyRecordValue(record: CellRecord, encoded: bytes) -> bytes:
     """Return one record with its value replaced and every other byte kept."""
     width = findRecordShape(record).width
     return record.raw[:valueOffset] + encoded + record.raw[valueOffset + width:]
@@ -382,7 +382,7 @@ def findTemplateRecord(
     fallback: CellRecord | None = None
     for stored in readStoredTiles(index, store):
         for record in stored.records:
-            if carriesFormula(record) or record.typeByte not in recordShapes:
+            if isFormulaBacked(record) or record.typeByte not in recordShapes:
                 continue
             if record.typeByte == typeByte:
                 return record
@@ -397,7 +397,7 @@ plainNumberRecord: bytes = bytes.fromhex(
 )
 
 
-def borrowShape(record: CellRecord) -> bytes:
+def copyShape(record: CellRecord) -> bytes:
     """Return a sibling's record reduced to what a new cell may take from it: its style.
 
     A control describes the cell it was built for: writing into an empty cell gave
@@ -443,13 +443,13 @@ def applyAutomaticFormat(
     """
     record = decodeRecord(0, raw)
     width = findRecordShape(record).width
-    return retypeRecord(
+    return setRecord(
         record, record.typeByte, raw[valueOffset:valueOffset + width],
         formatKey=formatFor(findAutomaticFormat(value)),
     )
 
 
-def retypeRecord(
+def setRecord(
     record: CellRecord,
     typeByte: int,
     value: bytes,
@@ -561,13 +561,13 @@ def applyAskedFormat(
 __all__ = [
     "applyChosenFormat",
     "applyAskedFormat",
-    "borrowShape",
+    "copyShape",
     "buildWrittenRecord",
     "findFormatKey",
     "findTemplateRecord",
     "findWrittenTypeByte",
     "numberTypeByte",
-    "patchRichTextKey",
+    "applyRichTextKey",
     "plainNumberRecord",
     "recordShapes",
     "applyAutomaticFormat",

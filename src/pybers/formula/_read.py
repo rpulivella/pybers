@@ -24,7 +24,7 @@ from typing import cast
 from .._generated import TSCEArchives_pb2 as tsce
 from .._generated import TSPMessages_pb2 as tsp
 from .._generated import TSTArchives_pb2 as tst
-from .._persistence import carriesFormula
+from .._persistence import isFormulaBacked
 from .._persistence.cells import CellRecord, findFormulaKeySlot
 from .._persistence.decimal128 import Decimal128
 from .._persistence.index import (
@@ -34,7 +34,7 @@ from .._persistence.index import (
     readUuidValue,
 )
 from ..addressing.reference import originOffset
-from ..errors import ReadError, composeRefusal, nothingRead
+from ..errors import ReadError, composeRejection, nothingRead
 from .nodes import (
     Coordinate,
     Formula,
@@ -326,23 +326,23 @@ def resolveFormula(
 ) -> Formula | None:
     """Return the formula behind a cell, or None when the cell has none.
 
-    **A record specifying a formula the pool does not hold is refused, not dropped.**
+    **A record specifying a formula the pool does not hold is rejected, not dropped.**
     Returning None there left the cell looking as though it never held one, and a
     save then removed the formula from the file: six of the eight in
-    47-formula-cell-attributes, and 416 across one real document. Refusing to read
+    47-formula-cell-attributes, and 416 across one real document. Declining to read
     is recoverable and silently deleting a person's work is not.
     """
-    if not carriesFormula(record):
+    if not isFormulaBacked(record):
         return None
     slot = findFormulaKeySlot(record)
     if len(record.references) <= slot:
-        raise ReadError(composeRefusal(
+        raise ReadError(composeRejection(
             f"The cell in column {record.column}", "is marked as holding a formula "
             "and carries no key for it", notDone=nothingRead,
         ))
     key = record.references[slot]
     if key not in formulas:
-        raise ReadError(composeRefusal(
+        raise ReadError(composeRejection(
             f"The cell in column {record.column}", f"refers to formula {key}, which "
             "its table does not hold", notDone=nothingRead,
         ))

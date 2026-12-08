@@ -20,7 +20,7 @@ from tools.workflow.lib import pull_request as pullRequest
 repositoryRoot: Path = Path(__file__).resolve().parent.parent
 
 
-def loadPrTool() -> ModuleType:
+def readPrTool() -> ModuleType:
     """Return tools/workflow/pr.py as a module, which is where the checks live."""
     return importlib.import_module("tools.workflow.pr")
 
@@ -31,12 +31,12 @@ def template() -> str:
     return pullRequest.readTemplate()
 
 
-def testAMissingTemplateRefusesRatherThanSkipping(
+def testAMissingTemplateRejectsRatherThanSkipping(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Passing a body because the authority went missing is a silent yes.
 
-    Deleting the template makes every pull request refuse to open, which is the
+    Deleting the template makes every pull request decline to open, which is the
     intended consequence: there is nothing left to check a body against, and a
     check that disappears with its rule is worse than no check.
     """
@@ -53,7 +53,7 @@ def testTheTemplatePassesItsOwnCheck(template: str) -> None:
     assert pullRequest.findBodyFindings(template, template) == []
 
 
-def testAnInventedHeadingIsRefusedAndNamed(template: str) -> None:
+def testAnInventedHeadingIsRejectedAndNamed(template: str) -> None:
     """The failure that prompted this ticket: a section nobody sanctioned."""
     findings = pullRequest.findBodyFindings(
         template + "\n## What a reviewer should push on\n\nSomething.\n", template
@@ -62,7 +62,7 @@ def testAnInventedHeadingIsRefusedAndNamed(template: str) -> None:
     assert "What a reviewer should push on" in findings[0]
 
 
-def testAMissingHeadingIsRefused(template: str) -> None:
+def testAMissingHeadingIsRejected(template: str) -> None:
     """The template asks for `None` under a heading rather than for it to go."""
     body = template.replace("## Breaking Changes", "Breaking Changes")
     findings = pullRequest.findBodyFindings(body, template)
@@ -73,7 +73,7 @@ def testAMissingHeadingIsRefused(template: str) -> None:
 # ── AC 6: order ──────────────────────────────────────────────────────────────
 
 
-def testHeadingsOutOfOrderAreRefused(template: str) -> None:
+def testHeadingsOutOfOrderAreRejected(template: str) -> None:
     """A record reads back the same way only if every body orders it alike."""
     headings = pullRequest.readHeadings(template)
     body = template.replace(headings[0], "PLACEHOLDER")
@@ -106,7 +106,7 @@ def testBoldInsideALineIsNotAHeading(template: str) -> None:
 # ── AC 8: checkboxes, checked in one direction ───────────────────────────────
 
 
-def testARewordedCheckboxLabelIsRefused(template: str) -> None:
+def testARewordedCheckboxLabelIsRejected(template: str) -> None:
     """The label belongs to the template even when the state belongs to the author."""
     label = pullRequest.readCheckboxLabels(template)[0]
     body = template.replace(label, f"{label} probably")
@@ -149,7 +149,7 @@ def testHtmlCommentsAreNotCountedAsProse(template: str) -> None:
     assert pullRequest.countProseWords(template) < len(template.split())
 
 
-def testABodyOverTheCeilingIsRefusedWithBothCounts(template: str) -> None:
+def testABodyOverTheCeilingIsRejectedWithBothCounts(template: str) -> None:
     """Reporting one number leaves an author guessing what to cut to."""
     multiple = pullRequest.maximumBodyLengthMultiple
     ceiling = pullRequest.countProseWords(template) * multiple
@@ -167,11 +167,11 @@ def testABodyUnderTheCeilingIsAccepted(template: str) -> None:
 
 
 def testAMergeSubjectNamesItsTicket() -> None:
-    assert loadPrTool().readTicketFromSubject("[76] feat: a thing") == 76
+    assert readPrTool().readTicketFromSubject("[76] feat: a thing") == 76
 
 
 def testAHotfixSubjectNamesNoTicketToReopen() -> None:
-    assert loadPrTool().readTicketFromSubject("[hotfix] docs: a fix") is None
+    assert readPrTool().readTicketFromSubject("[hotfix] docs: a fix") is None
 
 
 # ── One entry per check, whatever history a commit carries ──────────────────

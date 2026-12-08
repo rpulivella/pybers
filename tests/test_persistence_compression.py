@@ -53,7 +53,7 @@ def readEveryFrame(path: Path) -> list[bytes]:
 @pytest.mark.parametrize(
     "length", [0, 1, 2, 3, 4, 5, 11, 12, 59, 60, 61, 63, 64, 67, 68, 255, 256, 65536]
 )
-def test_incompressibleInputOfEveryTagBoundaryLengthSurvives(length: int) -> None:
+def testIncompressibleInputOfEveryTagBoundaryLengthSurvives(length: int) -> None:
     """Random bytes cannot be matched, so this exercises the literal tags alone.
 
     The lengths are the boundaries of the literal encoding: 59 is the largest that
@@ -66,24 +66,24 @@ def test_incompressibleInputOfEveryTagBoundaryLengthSurvives(length: int) -> Non
 @pytest.mark.parametrize(
     "length", [4, 5, 11, 12, 63, 64, 67, 68, 69, 128, 1000, 70000]
 )
-def test_aSingleRepeatedByteSurvives(length: int) -> None:
+def testASingleRepeatedByteSurvives(length: int) -> None:
     """The maximally compressible input, and the one that splits a long copy.
 
     A run this uniform is encoded as one literal and then copies that overlap
-    themselves, so it exercises both the run splitting in `emitCopy` and the
+    themselves, so it exercises both the run splitting in `addCopy` and the
     overlapping path in the decoder.
     """
     blob = b"\xa5" * length
     assert decompressRaw(compressRaw(blob)) == blob
 
 
-def test_aRepeatingPatternLongerThanOneCopyTagSurvives() -> None:
+def testARepeatingPatternLongerThanOneCopyTagSurvives() -> None:
     """Lengths past 64 must split into several tags without losing a byte."""
     blob = (b"pybers-" * 5000)[:35000]
     assert decompressRaw(compressRaw(blob)) == blob
 
 
-def test_matchesReachingBackPastTheShortCopyWindowSurvive() -> None:
+def testMatchesReachingBackPastTheShortCopyWindowSurvive() -> None:
     """A copy offset above 2047 cannot use the one-byte form and must widen."""
     blob = random.Random(7).randbytes(9000)
     doubled = blob + blob
@@ -91,7 +91,7 @@ def test_matchesReachingBackPastTheShortCopyWindowSurvive() -> None:
 
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
-def test_everyFrameOfEveryDocumentReEncodesToItself(path: Path) -> None:
+def testEveryFrameOfEveryDocumentReEncodesToItself(path: Path) -> None:
     """The sweep: real protobuf payloads, encoded by us, decoded by us."""
     payloads = readEveryFrame(path)
     assert payloads, f"{path.name} yielded no frames to encode"
@@ -103,7 +103,7 @@ def test_everyFrameOfEveryDocumentReEncodesToItself(path: Path) -> None:
 
 # ── Size: the reason this is a matcher and not a literal emitter ─────────────
 
-def test_theEncoderKeepsEmittingBackReferences() -> None:
+def testTheEncoderKeepsEmittingBackReferences() -> None:
     """Guard the ratio against Apple's own, so a regression to literals is caught.
 
     Measured against Apple on the same payloads rather than a fixed bound, because

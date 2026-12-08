@@ -59,7 +59,7 @@ def findFirstTable(document: pybers.Document) -> Table:
     return document.sheets[0].tables[0]
 
 
-def testTheFixtureHoldsExactlyTheThreeMergesItWasMadeWith() -> None:
+def testTheFixtureHoldsExactlyItsThreeMadeMerges() -> None:
     """Every other check here looks a merge up, so none of them would see a fourth."""
     table = findFirstTable(pybers.open(multiRowFixture))
     assert len(table.mergeRanges) == len(extents)
@@ -75,7 +75,7 @@ def testEachMergeReportsTheExtentNumbersDisplays(anchor: str, extent: str) -> No
 
 
 @pytest.mark.parametrize("reference", coveredPositions)
-def testACoveredPositionIsRefused(reference: str) -> None:
+def testACoveredPositionIsRejected(reference: str) -> None:
     table = findFirstTable(pybers.open(multiRowFixture))
     with pytest.raises(CellReferenceError, match="covered by the merge"):
         table.cell(reference)

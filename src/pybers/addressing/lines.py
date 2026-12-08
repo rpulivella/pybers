@@ -86,7 +86,7 @@ class GridEdit:
             return None
         return (first, final)
 
-    def axisMaps(self) -> tuple[LineMapping, LineMapping]:
+    def axisMapsSplit(self) -> tuple[LineMapping, LineMapping]:
         """Return this edit as a row mapping and a column mapping, in that order."""
         if self.rows:
             return self, LinesUnchanged()

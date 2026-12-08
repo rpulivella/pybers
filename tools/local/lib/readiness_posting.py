@@ -44,8 +44,8 @@ def findReportComment(token: str, number: int) -> int | None:
         page += 1
 
 
-def confirmCheckedPullRequest(token: str, number: int, headSha: str) -> None:
-    """Refuse to post unless the pull request's head is the commit this run checked.
+def validateCheckedPullRequest(token: str, number: int, headSha: str) -> None:
+    """Decline to post unless the pull request's head is the commit this run checked.
 
     The number arrives in a file the pull request's own job wrote, so it is held
     against the run's head commit, which GitHub supplies and no branch can set.

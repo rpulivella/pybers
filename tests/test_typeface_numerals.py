@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-Which numeral combinations a font draws, read from its own tables, and the refusal.
+Which numeral combinations a font draws, read from its own tables, and the rejection.
 
 Each font here is built by the test itself, so no font's data is committed.
 """
@@ -65,7 +65,7 @@ def buildNumeralFont(
     return path
 
 
-def composeSubstitution(tag: str, source: str, target: str) -> str:
+def buildSubstitution(tag: str, source: str, target: str) -> str:
     """Return a feature substituting every digit with its suffixed form, in feaLib."""
     rules = " ".join(
         f"sub {name}{source} by {name}.{target};" for name in digitNames
@@ -76,18 +76,18 @@ def composeSubstitution(tag: str, source: str, target: str) -> str:
 def buildAvenirLike(path: Path) -> Path:
     """Write a font drawing lining tabular, and only proportional oldstyle numerals."""
     return buildNumeralFont(
-        path, {"osf": proportionalWidths}, composeSubstitution("onum", "", "osf")
+        path, {"osf": proportionalWidths}, buildSubstitution("onum", "", "osf")
     )
 
 
 def buildComplete(path: Path) -> Path:
     """Write a font drawing all four numeral combinations."""
     features = " ".join([
-        composeSubstitution("onum", "", "tosf"),
+        buildSubstitution("onum", "", "tosf"),
         "feature onum { "
         + " ".join(f"sub {name}.lf by {name}.osf;" for name in digitNames)
         + " } onum;",
-        composeSubstitution("pnum", "", "lf"),
+        buildSubstitution("pnum", "", "lf"),
         "feature pnum { "
         + " ".join(f"sub {name}.tosf by {name}.osf;" for name in digitNames)
         + " } pnum;",
@@ -169,13 +169,13 @@ def testAFontReplacedOnDiskIsReadAgain(tmp_path: Path) -> None:
 
 
 @onMacWithAvenirNext
-def testScriptAddingAStyleAvenirNextCannotDrawIsRefused() -> None:
+def testScriptAddingAStyleAvenirNextCannotDrawIsRejected() -> None:
     document = pybers.create("en_US")
-    with pytest.raises(pybers.WriteError) as refused:
+    with pytest.raises(pybers.WriteError) as rejected:
         document.paragraphStyleAdd("Ledger", ParagraphStyle(
             font="AvenirNext-Regular", fontVariant=[oldstyle, tabular],
         ), source="pybers-base")
-    assert str(refused.value) == (
+    assert str(rejected.value) == (
         "'oldstyle-nums tabular-nums' is not a numeral combination the typeface "
         "'Avenir Next' draws. The closest is lining-nums tabular-nums. "
         "Nothing was written."
@@ -213,7 +213,7 @@ def testUpdatingAPropertyOtherThanFontOrNumeralsChecksNothing() -> None:
 
 
 @onMacWithAvenirNext
-def testACharacterStyleUpdateStatingAvenirNextNumeralsItCannotDrawIsRefused() -> None:
+def testACharacterStyleUpdateStatingAvenirNextNumeralsItCannotDrawIsRejected() -> None:
     document = pybers.create("en_US")
     with pytest.raises(pybers.WriteError, match="'Avenir Next' draws"):
         document.characterStyleUpdate("pybers-small-caps", pybers.CharacterStyle(
@@ -229,7 +229,7 @@ def findCharacterFont(document: pybers.Document, name: str) -> object:
     ).properties.font
 
 
-def testAFontPybersDoesNotKnowIsRefusedNothing() -> None:
+def testAFontPybersDoesNotKnowIsRejectedNothing() -> None:
     document = pybers.create("en_US")
     added = document.paragraphStyleAdd("Unknown", ParagraphStyle(
         font="PybersMissing-Regular", fontVariant=[oldstyle, tabular],
@@ -238,7 +238,7 @@ def testAFontPybersDoesNotKnowIsRefusedNothing() -> None:
 
 
 @onMacWithAvenirNext
-def testCommandAddingAStyleAvenirNextCannotDrawIsRefused(tmp_path: Path) -> None:
+def testCommandAddingAStyleAvenirNextCannotDrawIsRejected(tmp_path: Path) -> None:
     path = tmp_path / "created.numbers"
     pybers.create("en_US").save(path)
     result = runPybers(

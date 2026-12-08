@@ -14,7 +14,7 @@ from pathlib import Path
 
 from pybers._generated import TSKArchives_pb2 as tsk
 from tools.local.lib.icudata import Field, IcuVersions
-from tools.local.lib.licenseheader import composeLicenseHeader
+from tools.local.lib.licenseheader import buildLicenseHeader
 
 # The archive's fields in the order it declares them.
 fieldOrder: tuple[str, ...] = tuple(
@@ -46,7 +46,7 @@ def formatModule(
 ) -> str:
     """Return the module holding every region's formatting symbols."""
     lines = [
-        composeLicenseHeader(destination).rstrip("\n"),
+        buildLicenseHeader(destination).rstrip("\n"),
         '"""\\',
         "Each region's formatting symbols, by locale identifier. Machine output, do "
         "not edit.",

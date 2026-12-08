@@ -112,7 +112,7 @@ variations of the reset's variation, and their entries, and neither Numbers nor 
 drew those fills.
 
 **Numbers ignores the properties of a style whose `override_count` says it states none.**
-Measured for PYB-265 on 13 November 2026. The root cell style `pybers.create` composed stated an
+Measured for PYB-265 on 13 November 2026. The root cell style `pybers.create` built stated an
 empty fill, 4pt padding, top alignment and no wrap with an `override_count` of 0, and every
 cell inheriting it drew its text in the middle while the inspector and AppleScript reported
 top. Raising the count to 4, the number of properties stated, drew the same cells at the top.
@@ -124,7 +124,7 @@ Each root and variation cell style Numbers writes states a count equal to its pr
 
 **Padding Numbers writes is uniform; padding it imports need not be.** Measured for PYB-265 on
 12 November 2026 across the 258 documents in the tests: 26,638 cell styles, 25,764 of them carrying
-padding. Every style Numbers composed holds one value for all four sides, which is the single
+padding. Every style Numbers built holds one value for all four sides, which is the single
 value the UI offers. The 32 exceptions are the table styles of a table imported from Excel,
 `22e-merge-imported` and the documents made from it, holding `L2 T0 R2 B2`.
 
@@ -182,7 +182,7 @@ Measured 16 November 2026 from the preview each of these documents stores, which
 it saves, so it shows what Numbers drew rather than what pybers would.
 
 **A run prevails over the gridline and the outline at its edge, an empty one included.**
-The `Borders` table of `57-structure-refusals-base` covers every edge with empty runs and
+The `Borders` table of `57-structure-rejections-base` covers every edge with empty runs and
 shows no gridline, while its four siblings, sharing its table style and holding no runs,
 show every one. All five tables of `29-style-border` descend from one whose every edge was
 set to No Border, so the table labeled for a 2pt outline draws none, and the one labeled for

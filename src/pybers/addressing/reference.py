@@ -25,13 +25,13 @@ from typing import overload, override
 from pybers.addressing.text import (
     ReferenceError,
     atMarker,
-    composeReferenceText,
     escapeSelectorName,
-    quoteReferenceText,
+    formatQuotedReferenceText,
+    formatReferenceText,
     readReferenceName,
     splitReferenceText,
 )
-from pybers.errors import composeRefusal
+from pybers.errors import composeRejection
 
 # Rows and columns count from ONE throughout the model, because that is what
 # Numbers shows and what a caller means by "row 1". Nothing here ever holds a stored
@@ -43,7 +43,7 @@ firstColumn: int = 1
 # from a model coordinate and adds it to a stored one, and nowhere else converts.
 originOffset: int = 1
 
-# The far end of each axis, so a label nothing could have addressed is refused
+# The far end of each axis, so a label nothing could have addressed is rejected
 # instead of becoming a coordinate. `LEDGER` is a valid base-26 label and reads as
 # column 144,936,576, which a formula then stored as an offset with nothing
 # raising. The column figure is this repository's own, measured for the
@@ -71,12 +71,12 @@ def toColumnLetter(col: int) -> str:
     over every number either accepts.
     """
     if col < firstColumn:
-        raise ReferenceError(composeRefusal(
+        raise ReferenceError(composeRejection(
             f"Column {col}", "does not exist, since columns count from one, as "
             "Numbers shows them",
         ))
     if col > lastColumn:
-        raise ReferenceError(composeRefusal(
+        raise ReferenceError(composeRejection(
             f"Column {col}", f"is past column {lastColumn}, the last a Numbers table "
             "holds",
         ))
@@ -90,13 +90,13 @@ def toColumnLetter(col: int) -> str:
 def toColumnNumber(letters: str) -> int:
     """Return the column number for a letter label, A to 1 and AA to 27.
 
-    Refuses a label past the last column a table can hold. Every letter is a valid
+    Rejects a label past the last column a table can hold. Every letter is a valid
     base-26 digit, so `LEDGER` converts to 144,936,576 and reads as a column rather
     than as the word it is. A formula then stored that as an offset and nothing
     raised, which is the failure this whole library is built to avoid.
     """
     if not letters or not letters.isascii() or not letters.isalpha():
-        raise ReferenceError(composeRefusal(
+        raise ReferenceError(composeRejection(
             repr(letters), "is not a column label", "Write a column in letters, such "
             "as `B` or `AA`",
         ))
@@ -104,7 +104,7 @@ def toColumnNumber(letters: str) -> int:
     for letter in letters.upper():
         col = col * alphabetSize + (ord(letter) - ord("A") + 1)
     if col > lastColumn:
-        raise ReferenceError(composeRefusal(
+        raise ReferenceError(composeRejection(
             repr(letters), f"is column {col}, past column {lastColumn}, the last a "
             "Numbers table holds",
         ))
@@ -138,44 +138,45 @@ class CellAddress:
         for axis, value in (("Row", self.row), ("Column", self.col)):
             if not isinstance(value, int) or isinstance(value, bool):
                 raise ReferenceError(
-                    composeRefusal(f"{axis} {value!r}", "is not a whole number")
+                    composeRejection(f"{axis} {value!r}", "is not a whole number")
                 )
         if self.row < firstRow:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 f"Row {self.row}", "does not exist, since rows count from one, as "
                 "Numbers shows them",
             ))
         if self.col < firstColumn:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 f"Column {self.col}", "does not exist, since columns count from one, "
                 "as Numbers shows them",
             ))
         if self.row > lastRow:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 f"Row {self.row}", f"is past row {lastRow}, the last a Numbers table "
                 "holds",
             ))
         if self.col > lastColumn:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 f"Column {self.col}", f"is past column {lastColumn}, the last a "
                 "Numbers table holds",
             ))
 
     @classmethod
     def parse(cls, text: str) -> CellAddress:
-        """Return the address `B3` names, refusing a `$`, which only a reference has."""
+        """Return the address `B3` names, rejecting the `$` a reference alone holds."""
         reference = CellReference.parse(text)
         if reference.table is not None:
-            raise ReferenceError(composeRefusal(
-                quoteReferenceText(text), "selects a table, and an address is a "
+            raise ReferenceError(composeRejection(
+                formatQuotedReferenceText(text), "selects a table, and an address is a "
                 "position alone", f"Write it as {reference.address}, or parse a "
                 "`CellReference` to keep the table",
             ))
         if reference.rowAbsolute or reference.colAbsolute:
-            raise ReferenceError(composeRefusal(
-                quoteReferenceText(text), "carries a `$` lock, and an address is a "
-                "position alone", f"Write it as {reference.address}, or parse a "
-                "`CellReference` to keep the lock",
+            raise ReferenceError(composeRejection(
+                formatQuotedReferenceText(text),
+                "carries a `$` lock, and an address is a position alone",
+                f"Write it as {reference.address}, or parse a `CellReference` to keep "
+                "the lock",
             ))
         return reference.address
 
@@ -184,7 +185,7 @@ class CellAddress:
         return (self.row, self.col)
 
     def __add__(self, offset: CellOffset) -> CellAddress:
-        """Return the address `offset` away, refused when it leaves every table."""
+        """Return the address `offset` away, rejected when it leaves every table."""
         if not isinstance(offset, CellOffset):
             return NotImplemented
         return CellAddress(self.row + offset.rows, self.col + offset.cols)
@@ -224,7 +225,7 @@ class CellOffset:
         for axis, value in (("Rows", self.rows), ("Columns", self.cols)):
             if not isinstance(value, int) or isinstance(value, bool):
                 raise ReferenceError(
-                    composeRefusal(f"{axis} {value!r}", "is not a whole number")
+                    composeRejection(f"{axis} {value!r}", "is not a whole number")
                 )
 
     def __add__(self, other: CellOffset) -> CellOffset:
@@ -249,7 +250,7 @@ class SheetReference:
 
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not self.name:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 repr(self.name), "is not a sheet name, which is text of one character "
                 "or more",
             ))
@@ -259,8 +260,8 @@ class SheetReference:
         """Return the sheet `Budget` or `Budget\\, draft` writes."""
         parts = splitReferenceText(text)
         if len(parts) != 1:
-            raise ReferenceError(composeRefusal(
-                quoteReferenceText(text), "selects more than a sheet",
+            raise ReferenceError(composeRejection(
+                formatQuotedReferenceText(text), "selects more than a sheet",
                 "Write a `::` inside a name as `\\:\\:`",
             ))
         return cls(readReferenceName(parts[0], text))
@@ -290,8 +291,8 @@ class NamedStyleReference:
         parts = splitReferenceText(text)
         kinds = [f"{atMarker}{each}" for each in NamedStyleKind]
         if len(parts) != 2 or parts[0].strip() not in kinds:
-            raise ReferenceError(composeRefusal(
-                quoteReferenceText(text), "specifies no named style",
+            raise ReferenceError(composeRejection(
+                formatQuotedReferenceText(text), "specifies no named style",
                 "Write one as '@paragraph-style::Body' or '@character-style::Italic'",
             ))
         kind = NamedStyleKind(parts[0].strip().removeprefix(atMarker))
@@ -299,7 +300,7 @@ class NamedStyleReference:
 
     @override
     def __str__(self) -> str:
-        return composeReferenceText(
+        return formatReferenceText(
             f"{atMarker}{self.kind}", escapeSelectorName(self.name)
         )
 
@@ -312,7 +313,7 @@ class FontReference:
 
     @override
     def __str__(self) -> str:
-        return composeReferenceText(
+        return formatReferenceText(
             f"{atMarker}font", escapeSelectorName(self.postScriptName)
         )
 
@@ -326,7 +327,7 @@ class TableReference:
 
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not self.name:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 repr(self.name), "is not a table name, which is text of one character "
                 "or more",
             ))
@@ -336,8 +337,9 @@ class TableReference:
         """Return the table `Q3` or `Budget::Q3` writes, qualified as far as written."""
         parts = splitReferenceText(text)
         if len(parts) > 2:
-            raise ReferenceError(composeRefusal(
-                quoteReferenceText(text), "selects more than a sheet and a table",
+            raise ReferenceError(composeRejection(
+                formatQuotedReferenceText(text),
+                "selects more than a sheet and a table",
                 "Write a `::` inside a name as `\\:\\:`",
             ))
         return buildTableReference(parts, text)
@@ -347,7 +349,7 @@ class TableReference:
         name = escapeSelectorName(self.name)
         if self.sheet is None:
             return name
-        return composeReferenceText(str(self.sheet), name)
+        return formatReferenceText(str(self.sheet), name)
 
 
 def buildTableReference(parts: list[str], text: str) -> TableReference:
@@ -362,8 +364,9 @@ def splitTableName(text: str) -> tuple[TableReference | None, str]:
     """Return the table written before an address, if any, and the address."""
     parts = splitReferenceText(text.strip())
     if len(parts) > 3:
-        raise ReferenceError(composeRefusal(
-            quoteReferenceText(text), "selects more than a sheet, a table and a cell",
+        raise ReferenceError(composeRejection(
+            formatQuotedReferenceText(text),
+            "selects more than a sheet, a table and a cell",
             "Write a `::` inside a name as `\\:\\:`",
         ))
     table = buildTableReference(parts[:-1], text) if len(parts) > 1 else None
@@ -410,17 +413,18 @@ class CellReference:
         table, cellText = splitTableName(reference)
         match = cellPattern.match(cellText.strip())
         if match is None:
-            raise ReferenceError(composeRefusal(
-                quoteReferenceText(reference), "is not a cell reference",
+            raise ReferenceError(composeRejection(
+                formatQuotedReferenceText(reference), "is not a cell reference",
                 "Write it as `B3`, `Q3::B3` or `Budget::Q3::B3`",
             ))
         colMarker, letters, rowMarker, digits = match.groups()
         # Checked against the written form rather than left to the constructor,
         # which would report row 0 without saying that `A0` is where it came from.
         if int(digits) < firstRow:
-            raise ReferenceError(composeRefusal(
-                quoteReferenceText(reference), f"selects row {int(digits)}, which "
-                "does not exist, since rows count from one",
+            raise ReferenceError(composeRejection(
+                formatQuotedReferenceText(reference),
+                f"selects row {int(digits)}, which does not exist, since rows count "
+                "from one",
             ))
         return cls(
             int(digits),
@@ -446,7 +450,7 @@ class CellReference:
         """Return the written form, qualified by its table when it names one."""
         if self.table is None:
             return self.asReference()
-        return composeReferenceText(str(self.table), self.asReference())
+        return formatReferenceText(str(self.table), self.asReference())
 
 
 # What a caller may hand to anything that addresses one cell. The string form is
@@ -469,12 +473,12 @@ def toCellReferenceNamed(
 ) -> CellReference:
     """Return the cell an address names, or the one `row=` and `col=` name together.
 
-    Refuses both forms at once and a lone axis. A `bool` is refused as a coordinate
+    Rejects both forms at once and a lone axis. A `bool` is rejected as a coordinate
     because Python counts `True` as 1, which no caller writing `row=True` meant.
     """
     if address is not None:
         if row is not None or col is not None:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 f"{address} with row and col", "specifies one cell twice",
                 "Give the address, or row and col",
             ))
@@ -486,7 +490,7 @@ def toCellReferenceNamed(
         and not isinstance(col, bool)
     ):
         return CellReference(row, col)
-    raise ReferenceError(composeRefusal(
+    raise ReferenceError(composeRejection(
         f"row={row!r}, col={col!r}", "specifies no cell, which needs both as "
         "whole numbers", "Give both, or an address such as 'E3'",
     ))

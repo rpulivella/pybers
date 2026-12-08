@@ -52,7 +52,7 @@ def testAFileNamedLikeACommandIsReachedThroughItsPath(
     assert "▌Sheets" in result.stdout
 
 
-def testAMisspelledCommandIsCheckedAsAFileAndRefused() -> None:
+def testAMisspelledCommandIsCheckedAsAFileAndRejected() -> None:
     result = runner.invoke(app, ["chek"])
     assert result.exit_code == 1
     assert "pybers check: chek does not exist." in result.stderr

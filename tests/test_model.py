@@ -17,7 +17,7 @@ import pybers
 from conftest import testsDirectory
 
 
-def walkPackage(name: str) -> list[ModuleType]:
+def iteratePackage(name: str) -> list[ModuleType]:
     """Return every module in a package, so a check can cover all of them."""
     package = importlib.import_module(name)
     found = [package]
@@ -64,7 +64,7 @@ def testEveryErrorThisLibraryRaisesAnswersToOneName() -> None:
     was not a zip, lived in a private package, and was not exported, so the only
     correct clause was `except Exception`.
     """
-    for module in walkPackage("pybers"):
+    for module in iteratePackage("pybers"):
         for name in dir(module):
             found = getattr(module, name)
             if not isinstance(found, type) or not issubclass(found, Exception):
@@ -75,7 +75,7 @@ def testEveryErrorThisLibraryRaisesAnswersToOneName() -> None:
                 )
 
 
-def testAnErrorKeepsTheBuiltinItAlreadyAnsweredTo() -> None:
+def testAnErrorKeepsTheBuiltinItAlreadyAnswered() -> None:
     """Adding the root never took a base away, so an existing `except` still works."""
     assert issubclass(pybers.ReferenceError, ValueError)
     assert issubclass(pybers.SelectionError, LookupError)

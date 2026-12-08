@@ -80,7 +80,7 @@ def testInitialPrintsAndReadsBack(text: str) -> None:
     (ParagraphStyle(textColor=INITIAL), "text-color"),
     (ParagraphStyle(lineHeight=INITIAL), "line-height"),
 ])
-def testStatingNoneIsRefusedAndNothingChanges(
+def testStatingNoneIsRejectedAndNothingChanges(
     stated: ParagraphStyle, named: str
 ) -> None:
     document = pybers.create("en_US")

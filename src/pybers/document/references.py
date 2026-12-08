@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from typing import cast
 
 from pybers.document.sheets import Document, SelectionError, Sheet
-from pybers.errors import composeRefusal
+from pybers.errors import composeRejection
 from pybers.formula.formatting import findShortestNames, formatAddress
 from pybers.formula.nodes import (
     Formula,
@@ -68,7 +68,7 @@ class ReferenceLocation:
         if node is None or not isinstance(
             node.content, FormulaReference | FormulaRange
         ):
-            raise FormulaError(composeRefusal(
+            raise FormulaError(composeRejection(
                 f"Node {self.index} of {self.cell.address}", "is no longer the "
                 "reference this location views, since replacing a formula invalidates "
                 "every location in it", "Iterate the document's references again",
@@ -116,7 +116,7 @@ class ReferenceLocation:
         return True
 
 
-def indexTablesByIdentity(document: Document) -> dict[str, Table]:
+def mapTablesByIdentity(document: Document) -> dict[str, Table]:
     """Return every table in a document, keyed by the identity a formula reaches it by.
 
     A table a script constructs has no identity until a document gives it one, and one
@@ -140,7 +140,7 @@ def resolveReferenceTarget(
         return host
     target = tables.get(content.tableId)
     if target is None:
-        raise SelectionError(composeRefusal(
+        raise SelectionError(composeRejection(
             f"A formula in {host.name!r}", f"reaches into table {content.tableId}, "
             "which this document does not hold",
         ))
@@ -149,7 +149,7 @@ def resolveReferenceTarget(
 
 def iterateReferences(document: Document) -> Iterator[ReferenceLocation]:
     """Yield a location for every reference and every range in every formula."""
-    tables = indexTablesByIdentity(document)
+    tables = mapTablesByIdentity(document)
     for sheet, table, cell in document.cellsIterate():
         formula = cell.formula
         if formula is None:
@@ -167,6 +167,6 @@ def iterateReferences(document: Document) -> Iterator[ReferenceLocation]:
 __all__ = [
     "ReferenceLocation",
     "iterateReferences",
-    "indexTablesByIdentity",
+    "mapTablesByIdentity",
     "resolveReferenceTarget",
 ]

@@ -22,7 +22,7 @@ repositoryRoot: Path = Path(__file__).resolve().parent.parent
 sharedName: str = "feature/136-copy-a-block-of-cells"
 
 
-def loadPrScript() -> ModuleType:
+def readPrScript() -> ModuleType:
     """Return the pull request tool, imported the way its own tests import it."""
     return importlib.import_module("tools.workflow.pr")
 
@@ -41,18 +41,18 @@ def buildPayload(repository: str | None, branch: str = sharedName) -> dict[str, 
     }
 
 
-def runMergeOf(
+def runMergeCommand(
     monkeypatch: pytest.MonkeyPatch, payload: dict[str, Any], *extra: str,
     asked: bool = True, approvers: tuple[str, ...] = ("maintainer",),
     merger: str = "maintainer", permission: str = "admin",
 ) -> tuple[int, list[str]]:
     """Merge one pull request with GitHub stood in for, and return what was deleted."""
-    pr = loadPrScript()
+    pr = readPrScript()
     deleted: list[str] = []
     monkeypatch.setattr(pr.github, "resolveToken", lambda: "token")
     monkeypatch.setattr(
         pr, "readPullRequest",
-        lambda token, number: pullRequest.summarizePullRequest(payload),
+        lambda token, number: pullRequest.renderPullRequest(payload),
     )
     monkeypatch.setattr(
         pr, "readCheckRuns",
@@ -67,7 +67,7 @@ def runMergeOf(
     monkeypatch.setattr(pr.github, "readPermission", lambda token, login: permission)
     monkeypatch.setattr(pr, "mergePullRequest", lambda *args: "b" * 40)
     monkeypatch.setattr(
-        pr, "deleteBranch", lambda token, branch: deleted.append(branch)
+        pr, "removeBranch", lambda token, branch: deleted.append(branch)
     )
     flags = ["--delete-branch"] if asked else []
     arguments = pr.buildParser().parse_args(
@@ -84,20 +84,20 @@ def readOutput(capsys: pytest.CaptureFixture[str]) -> str:
 def testAMergeDeletesNoBranchUnlessAsked(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    pr = loadPrScript()
+    pr = readPrScript()
     ours = f"{pr.github.repositoryOwner}/{pr.github.repositoryName}"
 
-    code, deleted = runMergeOf(monkeypatch, buildPayload(ours), asked=False)
+    code, deleted = runMergeCommand(monkeypatch, buildPayload(ours), asked=False)
 
     assert (code, deleted) == (0, [])
     assert f"Kept branch {sharedName}" in readOutput(capsys)
 
 
 def testOurOwnBranchIsDeletedAfterItsMerge(monkeypatch: pytest.MonkeyPatch) -> None:
-    pr = loadPrScript()
+    pr = readPrScript()
     ours = f"{pr.github.repositoryOwner}/{pr.github.repositoryName}"
 
-    code, deleted = runMergeOf(monkeypatch, buildPayload(ours))
+    code, deleted = runMergeCommand(monkeypatch, buildPayload(ours))
 
     assert (code, deleted) == (0, [sharedName])
 
@@ -105,7 +105,7 @@ def testOurOwnBranchIsDeletedAfterItsMerge(monkeypatch: pytest.MonkeyPatch) -> N
 def testAForksBranchNamedLikeOneOfOursIsNeverDeletedHere(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code, deleted = runMergeOf(monkeypatch, buildPayload("stranger/pybers"))
+    code, deleted = runMergeCommand(monkeypatch, buildPayload("stranger/pybers"))
 
     assert (code, deleted) == (0, [])
     assert "the fork's to remove" in readOutput(capsys)
@@ -114,7 +114,7 @@ def testAForksBranchNamedLikeOneOfOursIsNeverDeletedHere(
 def testAPullRequestWhoseForkWasDeletedDeletesNothingHere(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code, deleted = runMergeOf(monkeypatch, buildPayload(None))
+    code, deleted = runMergeCommand(monkeypatch, buildPayload(None))
 
     assert (code, deleted) == (0, [])
     assert "a fork since deleted" in readOutput(capsys)
@@ -123,10 +123,10 @@ def testAPullRequestWhoseForkWasDeletedDeletesNothingHere(
 def testTheRepositoryNameIsComparedWhateverItsCase(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    pr = loadPrScript()
+    pr = readPrScript()
     ours = f"{pr.github.repositoryOwner}/{pr.github.repositoryName}".upper()
 
-    _, deleted = runMergeOf(monkeypatch, buildPayload(ours))
+    _, deleted = runMergeCommand(monkeypatch, buildPayload(ours))
 
     assert deleted == [sharedName]
 
@@ -134,7 +134,7 @@ def testTheRepositoryNameIsComparedWhateverItsCase(
 def testAPreviewOfAForksMergeSaysItDeletesNothing(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code, deleted = runMergeOf(
+    code, deleted = runMergeCommand(
         monkeypatch, buildPayload("stranger/pybers"), "--preview"
     )
 
@@ -154,7 +154,7 @@ def testAPreviewOfAForksMergeSaysItDeletesNothing(
 def testAMergeNeedsAnApprovalOrTheAdministratorsOwnPullRequest(
     approvers: list[str], author: str, merger: str, isAdmin: bool, allowed: bool
 ) -> None:
-    decision = pullRequest.confirmMergeApproved(approvers, author, merger, isAdmin)
+    decision = pullRequest.isMergeApproved(approvers, author, merger, isAdmin)
     assert decision is allowed
 
 
@@ -171,13 +171,13 @@ def testOnlyAReviewersLatestDecisionCounts(monkeypatch: pytest.MonkeyPatch) -> N
     assert pullRequest.readApprovers("token", 160) == ["ann"]
 
 
-def testAnUnapprovedPullRequestFromAContributorIsRefused(
+def testAnUnapprovedPullRequestFromAContributorIsRejected(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    pr = loadPrScript()
+    pr = readPrScript()
     ours = f"{pr.github.repositoryOwner}/{pr.github.repositoryName}"
 
-    code, deleted = runMergeOf(monkeypatch, buildPayload(ours), approvers=())
+    code, deleted = runMergeCommand(monkeypatch, buildPayload(ours), approvers=())
 
     assert (code, deleted) == (pr.errorExitCode, [])
     assert "has no approving review" in readOutput(capsys)
@@ -186,10 +186,10 @@ def testAnUnapprovedPullRequestFromAContributorIsRefused(
 def testTheAdministratorMergesTheirOwnUnapprovedPullRequest(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    pr = loadPrScript()
+    pr = readPrScript()
     ours = f"{pr.github.repositoryOwner}/{pr.github.repositoryName}"
 
-    code, _ = runMergeOf(
+    code, _ = runMergeCommand(
         monkeypatch, buildPayload(ours), "--preview", approvers=(), merger="contributor"
     )
 
@@ -200,10 +200,10 @@ def testTheAdministratorMergesTheirOwnUnapprovedPullRequest(
 def testAWriterCannotMergeTheirOwnUnapprovedPullRequest(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    pr = loadPrScript()
+    pr = readPrScript()
     ours = f"{pr.github.repositoryOwner}/{pr.github.repositoryName}"
 
-    code, _ = runMergeOf(
+    code, _ = runMergeCommand(
         monkeypatch, buildPayload(ours), approvers=(), merger="contributor",
         permission="write",
     )

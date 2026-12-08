@@ -74,7 +74,7 @@ def reduceFormulaShape(formula: Formula) -> list[tuple[int, object]]:
     return [(node.nodeType, node.content) for node in formula]
 
 
-def dropTypedWhitespace(formula: Formula) -> list[tuple[int, object]]:
+def removeTypedWhitespace(formula: Formula) -> list[tuple[int, object]]:
     """Return the same, without the nodes recording whitespace a person typed.
 
     Types 32 and 33 carry where the space bar was pressed, which no reading of the
@@ -91,7 +91,7 @@ def dropTypedWhitespace(formula: Formula) -> list[tuple[int, object]]:
     ]
 
 
-def collectDocumentFormulas() -> list[
+def listDocumentFormulas() -> list[
     tuple[str, str, Formula, CellAddress, frozendict[str, str]]
 ]:
     """Return every formula in every document, with what rendering one needs."""
@@ -121,7 +121,9 @@ def testTextBecomesTheNodesTheFileStores() -> None:
     """
     stored = openFirstTable("18-formula-literals").cell("A1").formula
     assert stored is not None
-    assert reduceFormulaShape(parseFormula("=1+1", "A1")) == dropTypedWhitespace(stored)
+    expected = removeTypedWhitespace(stored)
+
+    assert reduceFormulaShape(parseFormula("=1+1", "A1")) == expected
 
 
 def testASumOfLiteralsParsesToTheIndexedCallNumbersWrote() -> None:
@@ -129,11 +131,11 @@ def testASumOfLiteralsParsesToTheIndexedCallNumbersWrote() -> None:
     stored = openFirstTable("18-formula-literals").cell("C1").formula
     assert stored is not None
     parsed = parseFormula("=SUM(1,2,3)", "C1")
-    assert reduceFormulaShape(parsed) == dropTypedWhitespace(stored)
+    assert reduceFormulaShape(parsed) == removeTypedWhitespace(stored)
     assert parsed.nodes[-1].content == FormulaFunctionCall(index=168, argumentCount=3)
 
 
-def testTheLeadingEqualsIsOptionalOnTheWayIn() -> None:
+def testTheLeadingEqualsIsOptionalWhenParsing() -> None:
     """A person types the equals sign or does not, and both mean one formula."""
     assert reduceFormulaShape(parseFormula("=1+1", "A1")) == reduceFormulaShape(
         parseFormula("1+1", "A1")
@@ -154,7 +156,7 @@ def testAssigningFormulaTextStoresTheFormulaAgainstThatCell() -> None:
 # ── AC 2: a stored formula renders to what Numbers displays ──────────────────
 
 
-def testAStoredFormulaRendersAsTheTextItWasTypedFrom() -> None:
+def testAStoredFormulaRendersAsItsTypedText() -> None:
     """Row 11 of `20-formula-shapes`, against what row 12 says was typed into it.
 
     The strongest assertion in this file that does not need Numbers open. Each
@@ -201,11 +203,11 @@ def testEveryFormulaInEveryDocumentRendersAndParsesBackToItsOwnNodes() -> None:
     """
     checked = 0
     exceptions = set()
-    for name, address, formula, host, names in collectDocumentFormulas():
+    for name, address, formula, host, names in listDocumentFormulas():
         text = formatFormula(formula, host, tables=names)
         again = parseFormula(text, host, tables=names)
         checked += 1
-        if reduceFormulaShape(again) != dropTypedWhitespace(formula):
+        if reduceFormulaShape(again) != removeTypedWhitespace(formula):
             exceptions.add((name, address))
     assert checked > 70, "the documents carry the formulas this depends on"
     assert exceptions == set(textOnlyRoundTrip)
@@ -217,7 +219,7 @@ def testEveryFormulaInEveryDocumentRendersToTextThatSurvivesReparsing() -> None:
     Weaker than node equality and true where that is not, which is what a caller
     printing a formula and writing it back actually depends on.
     """
-    for name, address, formula, host, names in collectDocumentFormulas():
+    for name, address, formula, host, names in listDocumentFormulas():
         text = formatFormula(formula, host, tables=names)
         again = formatFormula(
             parseFormula(text, host, tables=names), host, tables=names
@@ -289,7 +291,7 @@ def testACallNestedInsideACallIsStoredAsOneFlatArray() -> None:
     stored = openFirstTable("20-formula-shapes").cell("D11").formula
     assert stored is not None
     parsed = parseFormula('=IF(SUM(A1:A5)>10,"big","small")', "D11")
-    assert reduceFormulaShape(parsed) == dropTypedWhitespace(stored)
+    assert reduceFormulaShape(parsed) == removeTypedWhitespace(stored)
 
 
 def testALazyArgumentIsBracketedAndAConditionIsNot() -> None:
@@ -345,13 +347,13 @@ def testMixedAnchoringMatchesWhatNumbersStoredForTheSameText() -> None:
     stored = openFirstTable("19-formula-dragged").cell("G2").formula
     assert stored is not None
     parsed = parseFormula("=$B1+C$1", "G2")
-    assert reduceFormulaShape(parsed) == dropTypedWhitespace(stored)
+    assert reduceFormulaShape(parsed) == removeTypedWhitespace(stored)
 
 
 def testALockedRangeLocksBothEndsOrNeither() -> None:
     """The file keeps a whole axis in one field variant, so half is unstorable.
 
-    Refused rather than written with the lock quietly dropped, which would open in
+    Rejected rather than written with the lock quietly dropped, which would open in
     Numbers as a range that moves when it was written not to.
     """
     with pytest.raises(FormulaSyntaxError, match="locks one end"):
@@ -366,7 +368,7 @@ def testARangeParsesToTheTractNodeTheArchiveUses() -> None:
     stored = openFirstTable("20-formula-shapes").cell("A11").formula
     assert stored is not None
     parsed = parseFormula("=SUM(A1:A10)", "A11")
-    assert reduceFormulaShape(parsed) == dropTypedWhitespace(stored)
+    assert reduceFormulaShape(parsed) == removeTypedWhitespace(stored)
     assert parsed.nodes[0].nodeType == rangeNodeType
 
 
@@ -375,7 +377,7 @@ def testAWholeColumnParsesToACoordinateWithNoRowAtAll() -> None:
     stored = openFirstTable("20-formula-shapes").cell("F11").formula
     assert stored is not None
     parsed = parseFormula("=SUM(A)", "F11")
-    assert reduceFormulaShape(parsed) == dropTypedWhitespace(stored)
+    assert reduceFormulaShape(parsed) == removeTypedWhitespace(stored)
     assert parsed.nodes[0].nodeType == referenceNodeType
     assert parsed.references[0].row is None
 
@@ -396,7 +398,7 @@ def testAReferenceIntoAnotherTableCarriesThatTablesIdentity() -> None:
     parsed = parseFormula("=Table 2::A1", "G11", tables=names)
     stored = table.cell("G11").formula
     assert stored is not None
-    assert reduceFormulaShape(parsed) == dropTypedWhitespace(stored)
+    assert reduceFormulaShape(parsed) == removeTypedWhitespace(stored)
     assert parsed.references[0].crossTable
 
 
@@ -435,11 +437,11 @@ def testATableNamedAnythingNumbersAllowsRoundTripsThroughTheText(
                          tables=document.sheet("Sheet 1").tableIdentities)
     stored = source.cell("G11").formula
     assert stored is not None
-    assert reduceFormulaShape(again) == dropTypedWhitespace(stored)
+    assert reduceFormulaShape(again) == removeTypedWhitespace(stored)
 
 
-def testATableNameWithOuterSpacesIsRefusedRatherThanMisread() -> None:
-    """The one spelling this cannot read, refused loudly and named as such.
+def testATableNameWithOuterSpacesIsRejectedRatherThanMisread() -> None:
+    """The one spelling this cannot read, rejected loudly and named as such.
 
     A formula is tokenized left to right and whitespace between tokens is skipped,
     so a name whose own first character is a space cannot be told from the gap in
@@ -494,19 +496,19 @@ def testAHyphenatedTableNameIsStillGuessedWholeWhenNoNamesAreSupplied() -> None:
     """A caller with no names keeps the guess, since nothing else can resolve it.
 
     Asserted against the tokenizer rather than through `parseFormula`, which needs
-    the document's names to turn a prefix into a table identity and refuses without
-    them. The guess is what the refusal is built on.
+    the document's names to turn a prefix into a table identity and raises without
+    them. The guess is what the rejection is built on.
     """
     qualified = [
-        token for token in formulasyntax.tokenize("Table 1-1::A1") if token.qualifier
+        token for token in formulasyntax.parseTokens("Table 1-1::A1") if token.qualifier
     ]
 
     assert [token.qualifier for token in qualified] == ["Table 1-1::"]
 
 
 @pytest.mark.parametrize("text", ["=Ledger-Two::A1", "=Ledger-Nope::A1"])
-def testAnOperatorInAnUnknownTableNameIsRefusedByTheColumnBound(text: str) -> None:
-    """Where the refusal moved to once a guessed table name stopped eating operators.
+def testAnOperatorInAnUnknownTableNameIsRejectedByTheColumnBound(text: str) -> None:
+    """Where the rejection moved to once a guessed table name stopped eating operators.
 
     `Ledger` is now read on its own rather than as part of a table name, and six
     letters are a valid base-26 label, so it would have become column 144,936,576.
@@ -521,7 +523,7 @@ def testAnOperatorInAnUnknownTableNameIsRefusedByTheColumnBound(text: str) -> No
         parseFormula(text, "B5", tables=document.sheet("Sheet 1").tableIdentities)
 
 
-def testATableNameTheDocumentDoesNotCarryIsRefused() -> None:
+def testATableNameTheDocumentDoesNotCarryIsRejected() -> None:
     """A name naming no table would otherwise be written as a reference to nothing."""
     document = pybers.open(findDocumentPath("20-formula-shapes"))
     with pytest.raises(FormulaSyntaxError, match="not a table this document"):
@@ -530,7 +532,7 @@ def testATableNameTheDocumentDoesNotCarryIsRefused() -> None:
         )
 
 
-# ── AC 7: what is not a formula is refused, with the position ────────────────
+# ── AC 7: what is not a formula is rejected, with the position ────────────────
 
 
 @pytest.mark.parametrize(
@@ -544,10 +546,10 @@ def testATableNameTheDocumentDoesNotCarryIsRefused() -> None:
         ("=", 0),
     ],
 )
-def testTextThatIsNotAFormulaIsRefusedWithTheOffsetThatFailed(
+def testTextThatIsNotAFormulaIsRejectedWithTheOffsetThatFailed(
     text: str, position: int
 ) -> None:
-    """Refused rather than stored as something that opens wrong in Numbers.
+    """Rejected rather than stored as something that opens wrong in Numbers.
 
     The offset is into the text without its equals sign, which is what a caller
     would point at, and is asserted so the message cannot decay into "invalid".
@@ -557,7 +559,7 @@ def testTextThatIsNotAFormulaIsRefusedWithTheOffsetThatFailed(
     assert raised.value.position == position
 
 
-def testAnAddressBelowTheOriginRefusesInTheAddressingLayersOwnWords() -> None:
+def testAnAddressBelowTheOriginRejectsInTheAddressingLayersOwnWords() -> None:
     """`A0` says it selects row zero, rather than that it addresses nothing.
 
     The reason travels out of `CellRange.parse` intact. Row zero and column zero
@@ -570,7 +572,7 @@ def testAnAddressBelowTheOriginRefusesInTheAddressingLayersOwnWords() -> None:
         assert raised.value.position == offset
 
 
-def testTextNestedDeeperThanTheParserGoesIsRefusedRatherThanCrashing() -> None:
+def testTextNestedDeeperThanTheParserGoesIsRejectedRatherThanCrashing() -> None:
     """Hostile text fails as a formula error rather than as a `RecursionError`.
 
     Descent spends about eight interpreter frames per level, so text nested a few
@@ -582,7 +584,7 @@ def testTextNestedDeeperThanTheParserGoesIsRefusedRatherThanCrashing() -> None:
         parseFormula("=" + "(" * 400 + "1" + ")" * 400, "A1")
 
 
-def testARefusedFormulaLeavesTheCellExactlyAsItWas() -> None:
+def testARejectedFormulaLeavesTheCellExactlyAsItWas() -> None:
     """A failed parse writes nothing, so a cell keeps whatever it held."""
     cell = openFirstTable("18-formula-literals").cell("A1")
     before = cell.formula
@@ -612,7 +614,7 @@ def testASingleCellPieceBecomesACoordinateRatherThanARange() -> None:
     assert formatFormula(formula, "B2") == "=$A$1*2"
 
 
-def testAPlaceholderWithNoAddressGivenIsRefusedByName() -> None:
+def testAPlaceholderWithNoAddressGivenIsRejectedByName() -> None:
     """Naming what was expected, since a silent empty would parse as nonsense."""
     with pytest.raises(FormulaSyntaxError, match="no address was given"):
         parseFormula("=SUM({sales})", "A1")
@@ -631,7 +633,7 @@ def testLetRoundTripsThroughTextLikeAnyOtherFormula() -> None:
     assert stored is not None
     assert formatFormula(stored, "B9") == "=LET(x,2,x+1)"
     parsed = parseFormula("=LET(x,2,x+1)", "B9")
-    assert reduceFormulaShape(parsed) == dropTypedWhitespace(stored)
+    assert reduceFormulaShape(parsed) == removeTypedWhitespace(stored)
 
 
 def testLambdaRoundTripsThroughTextWithItsParametersAheadOfItsBody() -> None:
@@ -642,7 +644,9 @@ def testLambdaRoundTripsThroughTextWithItsParametersAheadOfItsBody() -> None:
     assert formatFormula(stored, "B13") == text
     # The stored formula carries whitespace nodes a person typed, which the text
     # cannot express and retyping in Numbers drops as well.
-    assert reduceFormulaShape(parseFormula(text, "B13")) == dropTypedWhitespace(stored)
+    expected = removeTypedWhitespace(stored)
+
+    assert reduceFormulaShape(parseFormula(text, "B13")) == expected
 
 
 def testALambdaBindsItsParametersOnlyInsideItself() -> None:
@@ -661,12 +665,12 @@ def testAFunctionNumbersDoesNotKnowKeepsItsSpelling() -> None:
     stored = openFirstTable("21-formula-errors").cell("D1").formula
     assert stored is not None
     parsed = parseFormula("=UNKNOWNFUNC(1)", "D1")
-    assert reduceFormulaShape(parsed) == dropTypedWhitespace(stored)
+    assert reduceFormulaShape(parsed) == removeTypedWhitespace(stored)
     assert parsed.nodes[-1].content == FormulaUnknownCall("UNKNOWNFUNC", 1)
 
 
 def testAReservedFunctionIsWrittenBySpellingRatherThanByItsIndex() -> None:
-    """Numbers declares an index for `ALTITUDE` and then refuses the name.
+    """Numbers declares an index for `ALTITUDE` and then rejects the name.
 
     The index is not what it writes, and writing one would produce a formula
     calling something else. Measured against `46-formula-rare-functions`.
@@ -674,20 +678,20 @@ def testAReservedFunctionIsWrittenBySpellingRatherThanByItsIndex() -> None:
     stored = openFirstTable("46-formula-rare-functions").cell("B20").formula
     assert stored is not None
     parsed = parseFormula('=ALTITUDE("Denver")', "B20")
-    assert reduceFormulaShape(parsed) == dropTypedWhitespace(stored)
+    assert reduceFormulaShape(parsed) == removeTypedWhitespace(stored)
     assert parsed.nodes[-1].nodeType != functionNodeType
 
 
-def testAnArgumentCountNumbersAcceptsIsNotRefusedHere() -> None:
+def testAnArgumentCountNumbersAcceptsIsNotRejectedHere() -> None:
     """`ROUND(2.5)` is stored by Numbers and shown as an error in the cell.
 
-    Refusing it would decline text Numbers itself takes, which is the whole of
+    Rejecting it would decline text Numbers itself takes, which is the whole of
     this criterion.
     """
     stored = openFirstTable("18-formula-literals").cell("D1").formula
     assert stored is not None
     parsed = parseFormula("=ROUND(2.5)", "D1")
-    assert reduceFormulaShape(parsed) == dropTypedWhitespace(stored)
+    assert reduceFormulaShape(parsed) == removeTypedWhitespace(stored)
 
 
 def testAnOmittedArgumentIsANodeRatherThanAnAbsence() -> None:
@@ -747,7 +751,7 @@ def testTheNodeArrayIsWhatIsStoredAndTheTextIsNeverWritten() -> None:
 
 # The three formulas the golden was authored from, as text, in the order a reader
 # of `tests/golden/README.md` will find them described.
-def testTheAuthoredGoldenHoldsWhatItClaimsTo() -> None:
+def testTheAuthoredGoldenHoldsItsClaims() -> None:
     """Guard the guard: a golden replaced by an unedited copy would pass silently.
 
     The cross-table reference is asserted structurally as well, because a written
@@ -791,12 +795,12 @@ def testEveryRangeNumbersWroteCarriesStickyBits() -> None:
     seen = [
         archiveNode.HasField("AST_sticky_bits")
         for path in allDocuments
-        for archiveNode in surveyStickyBits(path)
+        for archiveNode in listStickyBits(path)
     ]
     assert seen and all(seen)
 
 
-def surveyStickyBits(path: Path) -> list[tsce.ASTNodeArrayArchive.ASTNodeArchive]:
+def listStickyBits(path: Path) -> list[tsce.ASTNodeArrayArchive.ASTNodeArchive]:
     """Return the decoded archive of every range node one document stores."""
     found = []
     for sheet in openSharedDocument(path).sheets:
@@ -904,7 +908,7 @@ def testABracketTheTreeNeedsIsWrittenWithNoListNodeToRecordIt() -> None:
     assert formatFormula(withoutTheNode, "H22") == "=F22/(C22/1000)"
 
 
-def testAListNodeEnclosingMoreThanOneValueIsRefusedRatherThanGuessedAt() -> None:
+def testAListNodeEnclosingMoreThanOneValueIsRejectedRatherThanGuessed() -> None:
     """Every one of the 4364 measured encloses a single value, so a wider one is new."""
     stored = Formula(nodes=(
         FormulaNode(nodeType=numberNodeType, content=Decimal("1")),
@@ -921,7 +925,7 @@ def testAListNodeEnclosingMoreThanOneValueIsRefusedRatherThanGuessedAt() -> None
     ["=22+(3/12)", "=(1+2)*3", "=(5)", "=1-(2-3)", "=(2799+(6899*2)+4500)*1.05",
      "=$D2*(1-$E2)"],
 )
-def testBracketedTextParsesBackToTheNodesItRenderedFrom(text: str) -> None:
+def testBracketedTextParsesBackToItsSourceNodes(text: str) -> None:
     """AC 2. Both directions, so a bracket is neither invented nor lost."""
     formula = parseFormula(text, "B3")
 
@@ -949,7 +953,7 @@ def testAListNodeCarriesItsOwnCountThroughTheArchive() -> None:
 
 # ── PYB-67: the golden, which is the only test Numbers itself confirmed ──────
 
-def testTheBracketGoldenHoldsWhatItClaimsTo() -> None:
+def testTheBracketGoldenHoldsItsClaims() -> None:
     """Guard the guard: an unedited copy in its place would pass silently."""
     golden = goldenDirectory / "20-formula-brackets.numbers"
     if not golden.is_file():

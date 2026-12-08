@@ -107,7 +107,7 @@ def testACreatedDocumentHoldsOnlyTheFloorNumbersNeeds(tmp_path: Path) -> None:
     ]
 
 
-def testACreatedSheetPrintsInTheResetWithFitToPageOff(tmp_path: Path) -> None:
+def testACreatedSheetPrintsInTheResetWithoutFitToPage(tmp_path: Path) -> None:
     bodies = readBodies(readPackage(createSaved(tmp_path)))
 
     root = bodies["TN.DocumentArchive"]
@@ -330,7 +330,7 @@ def testACreatedDocumentStatesItsRegionAsAPersonChoosingIt(tmp_path: Path) -> No
     assert root.super.document_language == "de"
 
 
-def testACreatedArchiveCarriesTheVersionNumbersWritesItsTypeAt(tmp_path: Path) -> None:
+def testACreatedArchiveCarriesTheVersionNumbersWritesForItsType(tmp_path: Path) -> None:
     package = readPackage(createSaved(tmp_path))
 
     for member in package.iwaFiles:
@@ -390,7 +390,7 @@ def testACreatedDocumentSavesOnlyToAPathItIsGiven() -> None:
         document.save()
 
 
-def testCreateRefusesARegionPybersDoesNotOffer() -> None:
+def testCreateRejectsARegionPybersDoesNotOffer() -> None:
     with pytest.raises(pybers.LocaleError, match="is not a region pybers offers"):
         pybers.create("xx_YY")
 

@@ -139,7 +139,7 @@ read through `libicucore`. On macOS 26.6.1, `u_getVersion` reports ICU 78.1 and
 `ulocdata_getCLDRVersion` reports CLDR 48, with Apple's own tailoring on top, which
 Foundation's `Locale` reads.
 
-Babel 2.18.0, the Python library over CLDR, bundles CLDR 47. Composing nine fields and
+Babel 2.18.0, the Python library over CLDR, bundles CLDR 47. Building nine fields and
 three currency symbols for each of the eight regions from Babel agrees with what Numbers
 wrote in 91 of 96, and Foundation on the same Mac returns what Numbers wrote for all five
 that differ:
@@ -155,7 +155,7 @@ that differ:
 `ja_JP`'s pattern shows the yen's zero decimals, which Babel applies only when it
 formats. The rest are a CLDR release apart or Apple's tailoring.
 
-**Every field can be composed from macOS itself.** Read through ICU's C interface,
+**Every field can be built from macOS itself.** Read through ICU's C interface,
 with two values taken from Foundation, the 48 fields of each measured region match what
 Numbers wrote, all 384 across the eight:
 

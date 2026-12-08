@@ -62,7 +62,7 @@ def listSelectedAddresses(table: Table, selector: str) -> list[str]:
 
 # ── AC 1: one cell, addressed either way and reported both ways ──────────────
 
-def test_aReferenceIsBuiltFromAStringOrFromARowAndColumn() -> None:
+def testAReferenceIsBuiltFromAStringOrFromARowAndColumn() -> None:
     assert CellReference.parse("B2") == CellReference(2, 2)
     assert CellReference(2, 2).asReference() == "B2"
     assert CellReference(2, 2).asRowColumn() == (2, 2)
@@ -70,12 +70,12 @@ def test_aReferenceIsBuiltFromAStringOrFromARowAndColumn() -> None:
 
 # AC 1.a
 @pytest.mark.parametrize("col", boundaryColumns)
-def test_aColumnSurvivesTheBase26Boundary(col: int) -> None:
+def testAColumnSurvivesTheBase26Boundary(col: int) -> None:
     """Z is 26 and AA is 27, so a plain base conversion is off by one here."""
     assert toColumnNumber(toColumnLetter(col)) == col
 
 
-def test_theBase26BoundaryIsWhereItIsClaimedToBe() -> None:
+def testTheBase26BoundaryIsWhereItIsClaimedToBe() -> None:
     """Pin the boundary itself, since the round trip above would survive a
     conversion that was self-consistently wrong in both directions."""
     assert toColumnLetter(1) == "A"
@@ -87,7 +87,7 @@ def test_theBase26BoundaryIsWhereItIsClaimedToBe() -> None:
 
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
-def test_everyAddressInEveryDocumentSurvivesTheRoundTrip(path: Path) -> None:
+def testEveryAddressInEveryDocumentSurvivesTheRoundTrip(path: Path) -> None:
     """Every cell in every document re-parses to the address it came from."""
     document = openSharedDocument(path)
     for sheet in document.sheets:
@@ -98,7 +98,7 @@ def test_everyAddressInEveryDocumentSurvivesTheRoundTrip(path: Path) -> None:
 
 # AC 1.b
 @pytest.mark.parametrize("row,col", [(0, 1), (1, 0), (0, 0), (-1, 5)])
-def test_aCoordinateBelowOneIsRejectedAtConstruction(row: int, col: int) -> None:
+def testACoordinateBelowOneIsRejectedAtConstruction(row: int, col: int) -> None:
     """The zero-based instinct fails here rather than in every method downstream."""
     with pytest.raises(ReferenceError):
         CellReference(row, col)
@@ -111,7 +111,7 @@ def test_aCoordinateBelowOneIsRejectedAtConstruction(row: int, col: int) -> None
     [("A1", False, False), ("$A1", True, False), ("A$1", False, True),
      ("$A$1", True, True)],
 )
-def test_eachLockingMarkerParsesToItsOwnAxis(
+def testEachLockingMarkerParsesToItsOwnAxis(
     written: str, colAbsolute: bool, rowAbsolute: bool
 ) -> None:
     parsed = CellReference.parse(written)
@@ -120,7 +120,7 @@ def test_eachLockingMarkerParsesToItsOwnAxis(
     assert parsed.asReference() == written
 
 
-def test_theFourLockingsOfOneCellAreFourDifferentReferences() -> None:
+def testTheFourLockingsOfOneCellAreFourDifferentReferences() -> None:
     """One flag per reference cannot represent `$A1`, and a formula holds an
     absolute column beside a relative row, so the four are genuinely distinct."""
     written = ["A1", "$A1", "A$1", "$A$1"]
@@ -132,14 +132,14 @@ def test_theFourLockingsOfOneCellAreFourDifferentReferences() -> None:
 
 # ── AC 3: a rectangle ────────────────────────────────────────────────────────
 
-def test_aRangeIsBuiltFromAStringOrFromTwoReferences() -> None:
+def testARangeIsBuiltFromAStringOrFromTwoReferences() -> None:
     assert CellRange.parse("A1:C3") == CellRange(1, 1, 3, 3)
     assert CellRange.fromReferences(
         CellReference(1, 1), CellReference(3, 3)
     ) == CellRange(1, 1, 3, 3)
 
 
-def test_twoOppositeCornersBoundTheSameRectangleEitherWayRound() -> None:
+def testTwoOppositeCornersBoundTheSameRectangleEitherWayRound() -> None:
     """The corners a caller holds are as often bottom-left and top-right."""
     assert CellRange.fromReferences(
         CellReference(3, 1), CellReference(1, 3)
@@ -147,7 +147,7 @@ def test_twoOppositeCornersBoundTheSameRectangleEitherWayRound() -> None:
 
 
 # AC 3.a
-def test_aRangeReportsItsSpansAndWhatItCovers() -> None:
+def testARangeReportsItsSpansAndWhatItCovers() -> None:
     block = CellRange.parse("B2:D5")
     assert block.rowSpan == 4
     assert block.colSpan == 3
@@ -158,12 +158,12 @@ def test_aRangeReportsItsSpansAndWhatItCovers() -> None:
 
 
 # AC 3.b
-def test_arangeYieldsEveryCellItCoversInRowMajorOrder() -> None:
+def testArangeYieldsEveryCellItCoversInRowMajorOrder() -> None:
     walked = [str(address) for address in CellRange.parse("A1:B2")]
     assert walked == ["A1", "B1", "A2", "B2"]
 
 
-def test_aRangeRoundTripsThroughItsWrittenForm() -> None:
+def testARangeRoundTripsThroughItsWrittenForm() -> None:
     for written in ("A1", "A1:C3", "$A$1:$C$3", "B2:D5"):
         assert CellRange.parse(written).asReference() == written
 
@@ -173,20 +173,20 @@ def test_aRangeRoundTripsThroughItsWrittenForm() -> None:
     ("Budget::Q3::B", "Budget::Q3"),
     ("B2:D5", None),
 ])
-def test_aRangeNamesItsTableAsFarAsItsTextDoes(written: str, table: str | None) -> None:
+def testARangeNamesItsTableAsFarAsItsTextDoes(written: str, table: str | None) -> None:
     found = CellRange.parse(written)
     assert (None if found.table is None else str(found.table)) == table
     assert str(found) == written
     assert CellRange.parse(str(found)) == found
 
 
-def test_aRangeNamingATableDiffersFromOneNamingNone() -> None:
+def testARangeNamingATableDiffersFromOneNamingNone() -> None:
     assert CellRange.parse("Q3::B2:D5") != CellRange.parse("B2:D5")
 
 
 # ── AC 4: unbounded on one axis, and distinguishable ─────────────────────────
 
-def test_aWholeColumnAndAWholeRowAreUnboundedOnTheOtherAxis() -> None:
+def testAWholeColumnAndAWholeRowAreUnboundedOnTheOtherAxis() -> None:
     column = CellRange.parse("A")
     assert column.rowsUnbounded is True
     assert column.colsUnbounded is False
@@ -200,7 +200,7 @@ def test_aWholeColumnAndAWholeRowAreUnboundedOnTheOtherAxis() -> None:
     assert row.rowSpan == 1
 
 
-def test_anUnboundedRangeIsNotABoundedOneOverTheSameCells() -> None:
+def testAnUnboundedRangeIsNotABoundedOneOverTheSameCells() -> None:
     """`A` follows the table as it grows and `A1:A3` does not, so a sentinel
     standing in for the missing bound would make two different things compare
     equal."""
@@ -208,26 +208,26 @@ def test_anUnboundedRangeIsNotABoundedOneOverTheSameCells() -> None:
     assert CellRange.parse("A").start is None
 
 
-def test_anUnboundedRangeCannotBeWalkedUntilItIsBounded() -> None:
+def testAnUnboundedRangeCannotBeWalkedUntilItIsBounded() -> None:
     with pytest.raises(ReferenceError):
         list(CellRange.parse("A"))
     bounded = CellRange.parse("A").resolve(CellRange(1, 1, 3, 3))
     assert [str(address) for address in bounded] == ["A1", "A2", "A3"]
 
 
-def test_aSpanOfWholeColumnsOrWholeRowsParsesAndReEmits() -> None:
+def testASpanOfWholeColumnsOrWholeRowsParsesAndReEmits() -> None:
     for written in ("A", "1", "A:C", "1:3", "$A:$C"):
         assert CellRange.parse(written).asReference() == written
 
 
-def test_aRangeUnboundedOnBothAxesIsRefused() -> None:
+def testARangeUnboundedOnBothAxesIsRejected() -> None:
     with pytest.raises(ReferenceError):
         CellRange(None, None, None, None)
 
 
 # ── AC 5: several rectangles at once ─────────────────────────────────────────
 
-def test_aCommaSeparatedListParsesInTheOrderWritten() -> None:
+def testACommaSeparatedListParsesInTheOrderWritten() -> None:
     written = "A1:B2,D4:E5"
     parsed = CellRangeList.parse(written)
     assert len(parsed) == 2
@@ -235,7 +235,7 @@ def test_aCommaSeparatedListParsesInTheOrderWritten() -> None:
     assert parsed.asReference() == written
 
 
-def test_aListKeepsAnOrderThatIsNotSorted() -> None:
+def testAListKeepsAnOrderThatIsNotSorted() -> None:
     """A multi-range function argument is positional, so re-emitting it sorted
     would change what it says."""
     written = "D4:E5,A1:B2"
@@ -244,7 +244,7 @@ def test_aListKeepsAnOrderThatIsNotSorted() -> None:
 
 # ── AC 6: a table addresses cells through these types and nothing else ───────
 
-def test_aTableTakesAnAddressAndNotARowAndColumnPair() -> None:
+def testATableTakesAnAddressAndNotARowAndColumnPair() -> None:
     """The retired path is gone rather than deprecated: `cellAt` does not exist,
     and `cell` takes one address or its axes by name (PYB-62), so a bare pair is a
     type error at the call site before it is anything at runtime."""
@@ -255,39 +255,39 @@ def test_aTableTakesAnAddressAndNotARowAndColumnPair() -> None:
     assert parameters["col"].kind is inspect.Parameter.KEYWORD_ONLY
 
 
-def test_aTableAcceptsBothFormsOfAnAddress() -> None:
+def testATableAcceptsBothFormsOfAnAddress() -> None:
     table = buildSampleTable()
     assert table.cell("B2") is table.cell(CellReference(2, 2))
 
 
 # AC 6.a
-def test_aTableSelectsARangeAsOneRangeNamingIt() -> None:
+def testATableSelectsARangeAsOneRangeNamingIt() -> None:
     table = buildSampleTable()
     assert table.select("A1:B2") == (
         CellRange.parse("Table 1::A1:B2"),
     )
 
 
-def test_aConditionSelectsEachCellARangeCovers() -> None:
+def testAConditionSelectsEachCellARangeCovers() -> None:
     table = buildSampleTable()
     covered = listSelectedAddresses(table, "A1:B2[kind]")
     assert covered == ["A1", "B1", "A2", "B2"]
 
 
-def test_aSelectorGivenToATableNamesItsCellsAlone() -> None:
+def testASelectorGivenToATableNamesItsCellsAlone() -> None:
     table = buildSampleTable()
     with pytest.raises(pybers.SelectorError, match="fills at most 1, cells"):
         table.select("Table 1::A1:B1")
 
 
-def test_aTableSelectsEveryGroupOfAList() -> None:
+def testATableSelectsEveryGroupOfAList() -> None:
     table = buildSampleTable()
     assert [str(each) for each in table.select("A1, C3")] == [
         "Table 1::A1", "Table 1::C3"
     ]
 
 
-def test_anUnboundedRangeIsBoundedByTheTablesOwnExtent() -> None:
+def testAnUnboundedRangeIsBoundedByTheTablesOwnExtent() -> None:
     """A range knows nothing about the table it is used against, so the extent is
     the only thing that can answer what `A` covers."""
     table = buildSampleTable()
@@ -298,8 +298,8 @@ def test_anUnboundedRangeIsBoundedByTheTablesOwnExtent() -> None:
     ]
 
 
-def test_aRangeReachingPastTheGridIsRefusedByItsOwnName() -> None:
-    """The refusal states the range the caller wrote, rather than the first cell
+def testARangeReachingPastTheGridIsRejectedByItsOwnName() -> None:
+    """The rejection states the range the caller wrote, rather than the first cell
     past the edge, which is an interior address nobody asked for."""
     table = buildSampleTable()
     with pytest.raises(pybers.ReferenceError) as raised:
@@ -307,7 +307,7 @@ def test_aRangeReachingPastTheGridIsRefusedByItsOwnName() -> None:
     assert str(raised.value).startswith("A1:Z99 reaches outside")
 
 
-def test_aTableWithNoDeclaredGridHasNoExtentAndHoldsNoCells() -> None:
+def testATableWithNoDeclaredGridHasNoExtentAndHoldsNoCells() -> None:
     empty = Table(name="Table 1")
     assert empty.extent is None
     assert len(empty.select("*")) == 0
@@ -315,7 +315,7 @@ def test_aTableWithNoDeclaredGridHasNoExtentAndHoldsNoCells() -> None:
         empty.cell("A1")
 
 
-def test_anExtentIsTheDeclaredGridAndNotWhatTheCellsReach() -> None:
+def testAnExtentIsTheDeclaredGridAndNotWhatTheCellsReach() -> None:
     """Seven of the documents' 74 tables declare more rows or columns than their
     populated cells reach, so a derived extent is a real rectangle that is too
     small and nothing about it looks wrong."""
@@ -327,7 +327,7 @@ def test_anExtentIsTheDeclaredGridAndNotWhatTheCellsReach() -> None:
 
 # ── AC 7: a merge carries a range, and covering is unchanged ─────────────────
 
-def test_aMergeExpressesItsExtentAsARange() -> None:
+def testAMergeExpressesItsExtentAsARange() -> None:
     merge = MergeRange(CellRange.parse("A1:B1"))
     assert merge.extent == CellRange(1, 1, 1, 2)
     assert merge.anchor == CellAddress(1, 1)
@@ -335,7 +335,7 @@ def test_aMergeExpressesItsExtentAsARange() -> None:
     assert merge.covers("C1") is False
 
 
-def test_aMergeCannotBeUnbounded() -> None:
+def testAMergeCannotBeUnbounded() -> None:
     """A merge covers a fixed block, which a whole-column range does not."""
     with pytest.raises(ReferenceError):
         MergeRange(CellRange.parse("A"))
@@ -349,7 +349,7 @@ def buildMergedTable() -> Table:
     return table
 
 
-def test_aCellSwallowedByAMergeIsNotAddressable() -> None:
+def testACellSwallowedByAMergeIsNotAddressable() -> None:
     """A covered cell has NO record in the tile, so handing back an empty one on
     access files a record the archive never had, and a save would then emit it.
     That is the phantom merge anchor CLAUDE.md lists among the defects this
@@ -362,7 +362,7 @@ def test_aCellSwallowedByAMergeIsNotAddressable() -> None:
     assert table.cell("A1").value == "Hello"
 
 
-def test_aRangeAcrossAMergeYieldsItsAnchorOnce() -> None:
+def testARangeAcrossAMergeYieldsItsAnchorOnce() -> None:
     """A merge is one cell, so a range over it returns one cell."""
     table = buildMergedTable()
     assert listSelectedAddresses(table, "A1:C1[kind]") == [
@@ -374,30 +374,30 @@ def test_aRangeAcrossAMergeYieldsItsAnchorOnce() -> None:
     assert table.isAddressable("B1") is False
 
 
-def test_mergeFindStillTellsACoveredCellFromAnEmptyOne() -> None:
+def testMergeFindStillTellsACoveredCellFromAnEmptyOne() -> None:
     table = buildSampleTable()
     table.mergeRanges.append(MergeRange(CellRange.parse("A1:B1")))
     assert table.mergeFind("B1") is not None
     assert table.mergeFind("C2") is None
 
 
-# ── AC 8: refusals name what was rejected, and one conversion exists ─────────
+# ── AC 8: rejections name what was rejected, and one conversion exists ─────────
 
 @pytest.mark.parametrize(
     "written", ["", "1A", "A1:C", "A:1", "$", "A1:B2:C3", "AB!", "A0"]
 )
-def test_anInvalidAddressIsRefusedByName(written: str) -> None:
+def testAnInvalidAddressIsRejectedByName(written: str) -> None:
     with pytest.raises(ReferenceError) as raised:
         CellRange.parse(written)
     assert written in str(raised.value) or repr(written) in str(raised.value)
 
 
-def test_anEmptyRangeInAListIsRefused() -> None:
+def testAnEmptyRangeInAListIsRejected() -> None:
     with pytest.raises(ReferenceError):
         CellRangeList.parse("A1:B2,,D4")
 
 
-def test_thereIsOneConversionBetweenAColumnLetterAndAColumnNumber() -> None:
+def testThereIsOneConversionBetweenAColumnLetterAndAColumnNumber() -> None:
     """The loose helpers `table.py` carried are retired, so the conversion has one
     home and a base-26 correction lands once."""
     assert pybers.toColumnLetter is referenceModule.toColumnLetter
@@ -406,20 +406,20 @@ def test_thereIsOneConversionBetweenAColumnLetterAndAColumnNumber() -> None:
         assert name not in vars(tableModule)
 
 
-# ── PYB-67: an address outside a real table is refused, not converted ────────
+# ── PYB-67: an address outside a real table is rejected, not converted ────────
 
 
 @pytest.mark.parametrize(
     ("letters", "column"),
     [("A", 1), ("ZZ", 702), ("AAA", 703), ("ALL", 1000)],
 )
-def test_aColumnLabelInsideTheLimitStillConverts(letters: str, column: int) -> None:
-    """The last column a table can hold is `ALL`, and it is not the one refused."""
+def testAColumnLabelInsideTheLimitStillConverts(letters: str, column: int) -> None:
+    """The last column a table can hold is `ALL`, and it is not the one rejected."""
     assert toColumnNumber(letters) == column
 
 
 @pytest.mark.parametrize("letters", ["ALM", "AMJ", "Ledger", "ZZZZ"])
-def test_aColumnLabelPastTheLimitIsRefusedRatherThanConverted(letters: str) -> None:
+def testAColumnLabelPastTheLimitIsRejectedRatherThanConverted(letters: str) -> None:
     """Every letter is a valid base-26 digit, so a word converts without complaint.
 
     `Ledger` read as column 144,936,576, which a formula then stored as an offset
@@ -429,7 +429,7 @@ def test_aColumnLabelPastTheLimitIsRefusedRatherThanConverted(letters: str) -> N
         toColumnNumber(letters)
 
 
-def test_anAddressPastEitherLimitIsRefusedAtConstruction() -> None:
+def testAnAddressPastEitherLimitIsRejectedAtConstruction() -> None:
     """The far end is checked where the near end already was, on both axes."""
     with pytest.raises(ReferenceError, match="past column"):
         CellReference(1, 1001)
@@ -437,21 +437,21 @@ def test_anAddressPastEitherLimitIsRefusedAtConstruction() -> None:
         CellReference(1000001, 1)
 
 
-def test_theLastAddressATableCanHoldIsStillAccepted() -> None:
+def testTheLastAddressATableCanHoldIsStillAccepted() -> None:
     """The bound is inclusive, so the corner cell is an address and not an error."""
     assert CellReference(1000000, 1000).asReference() == "ALL1000000"
 
 
-def test_aRangeEndpointPastTheRowLimitIsRefusedNamingWhatWasWritten() -> None:
+def testARangeEndpointPastTheRowLimitIsRejectedNamingWhatWasWritten() -> None:
     """The range parser reports the whole range, as it already does for row zero."""
     with pytest.raises(ReferenceError, match="past row"):
         CellRange.parse("A1:A99999999999")
 
 
-def test_theTwoColumnConversionsAgreeOnWhichColumnsExist() -> None:
+def testTheTwoColumnConversionsAgreeOnWhichColumnsExist() -> None:
     """A bound on one and not the other leaves them disagreeing above it.
 
-    `toColumnLetter(1001)` produced `ALM`, which `toColumnNumber` then refused, so the
+    `toColumnLetter(1001)` produced `ALM`, which `toColumnNumber` then rejected, so the
     pair stopped being inverses exactly where the bound was added.
     """
     with pytest.raises(ReferenceError, match="past column"):
@@ -462,7 +462,7 @@ def test_theTwoColumnConversionsAgreeOnWhichColumnsExist() -> None:
     )
 
 
-def test_aRangeBuiltFromAxesIsBoundedLikeOneParsedFromText() -> None:
+def testARangeBuiltFromAxesIsBoundedLikeOneParsedFromText() -> None:
     """`fromAxes` skips the text, and it is the path `FormulaRange.resolve` takes."""
     with pytest.raises(ReferenceError, match="past row"):
         CellRange.fromAxes(

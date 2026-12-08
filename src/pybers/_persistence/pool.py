@@ -17,7 +17,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 from .._generated import TSTArchives_pb2 as tst
-from ..errors import WriteError, composeRefusal, nothingWritten
+from ..errors import WriteError, composeRejection, nothingWritten
 from .cells import CellRecord
 from .rows import StoredTiles
 
@@ -71,7 +71,7 @@ class EntryPool[Value]:
                 return key
         return None
 
-    def keyFor(self, value: Value, previous: int | None = None) -> int:
+    def keySet(self, value: Value, previous: int | None = None) -> int:
         """Return the key a cell should name, sharing an entry when one matches.
 
         **Sharing is the only path, and that is what makes filling a column correct.**
@@ -99,10 +99,10 @@ class EntryPool[Value]:
         return self.entryAdd(value, 1)
 
     def claim(self, key: int, count: int = 1, where: str = "A copied record") -> None:
-        """Add claims on a stored entry, refusing one the list does not hold."""
+        """Add claims on a stored entry, rejecting one the list does not hold."""
         entry = self.entryFind(key)
         if entry is None:
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 where, f"refers to {self.noun} {key}, which its table does not hold",
                 notDone=nothingWritten,
             ))

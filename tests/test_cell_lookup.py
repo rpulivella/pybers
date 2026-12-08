@@ -34,7 +34,7 @@ def testAReferenceReadsTheOwnersItsTextNames(
     assert str(reference) == text
 
 
-def testAReferenceRefusesAnEmptyTableName() -> None:
+def testAReferenceRejectsAnEmptyTableName() -> None:
     with pytest.raises(pybers.ReferenceError, match="leaves a name empty"):
         CellReference.parse("::B3")
 
@@ -59,14 +59,14 @@ def testASheetNameMatchesOnlyItsOwnCase(document: pybers.Document) -> None:
         document.sheet("sheet 1")
 
 
-def testAWildcardInATypedLookupIsRefusedNamingItsEscape(
+def testAWildcardInATypedLookupIsRejectedNamingItsEscape(
     document: pybers.Document,
 ) -> None:
     with pytest.raises(pybers.ReferenceError, match=r"Write 'Table \\\*'"):
         document.table("Table *")
 
 
-def testASharedTableNameIsRefusedWithTheNamesThatMatch(
+def testASharedTableNameIsRejectedWithTheNamesThatMatch(
     document: pybers.Document,
 ) -> None:
     with pytest.raises(pybers.SelectionError) as raised:
@@ -74,7 +74,7 @@ def testASharedTableNameIsRefusedWithTheNamesThatMatch(
     assert "'Sheet 1::Table 1' and 'Sheet 2::Table 1'" in str(raised.value)
 
 
-def testEachTableTheSharedNameRefusalOffersIsReachedByItsText(
+def testEachTableTheSharedNameRejectionOffersIsReachedByItsText(
     document: pybers.Document,
 ) -> None:
     for text in ("Sheet 1::Table 1", "Sheet 2::Table 1"):
@@ -85,7 +85,7 @@ def testASheetReachesItsOwnTableByItsQualifiedText(document: pybers.Document) ->
     assert document.sheet("Sheet 2").table("Sheet 2::Table 1").name == "Table 1"
 
 
-def testASheetRefusesQualifiedTextNamingAnotherSheet(
+def testASheetRejectsQualifiedTextNamingAnotherSheet(
     document: pybers.Document,
 ) -> None:
     with pytest.raises(pybers.SelectionError, match="this is sheet 'Sheet 2'"):
@@ -101,7 +101,7 @@ def testANameHoldingASeparatorIsReachedEscaped() -> None:
     )
 
 
-def testAnUnknownTableIsRefusedWithTheTablesThatExist(
+def testAnUnknownTableIsRejectedWithTheTablesThatExist(
     document: pybers.Document,
 ) -> None:
     with pytest.raises(pybers.SelectionError) as raised:
@@ -110,7 +110,7 @@ def testAnUnknownTableIsRefusedWithTheTablesThatExist(
     assert "'Sheet 1::Table 2'" in str(raised.value)
 
 
-def testNoSheetNamedIsRefusedWhenThereAreSeveral(document: pybers.Document) -> None:
+def testNoSheetNamedIsRejectedWhenThereAreSeveral(document: pybers.Document) -> None:
     with pytest.raises(pybers.SelectionError) as raised:
         document.sheet()
     assert str(raised.value) == (
@@ -119,7 +119,7 @@ def testNoSheetNamedIsRefusedWhenThereAreSeveral(document: pybers.Document) -> N
     )
 
 
-def testNoTableNamedIsRefusedListingEveryTable(document: pybers.Document) -> None:
+def testNoTableNamedIsRejectedListingEveryTable(document: pybers.Document) -> None:
     with pytest.raises(pybers.SelectionError, match="'Sheet 2::Table 1'"):
         document.table()
 
@@ -132,7 +132,7 @@ def testNoNameReachesTheOnlySheetAndTheOnlyTable() -> None:
     assert document.sheet().table() is table
 
 
-def testASheetWithNoTableRefusesNoNameSayingSo() -> None:
+def testASheetWithNoTableRejectsNoNameSayingSo() -> None:
     with pytest.raises(pybers.SelectionError, match="holds no table"):
         pybers.create("en_US").sheet().table()
 
@@ -142,7 +142,7 @@ def testASheetReachesItsOwnTable(document: pybers.Document) -> None:
     assert sheet.table("table 1") is sheet.tables[0]
 
 
-def testASheetRefusesATableItDoesNotHold(document: pybers.Document) -> None:
+def testASheetRejectsATableItDoesNotHold(document: pybers.Document) -> None:
     with pytest.raises(pybers.SelectionError) as raised:
         document.sheet("Sheet 2").table("Table 2")
     assert str(raised.value) == (
@@ -160,7 +160,7 @@ def testATableTakesItsOwnQualifiedReference(document: pybers.Document) -> None:
     assert table.cell("Sheet 1::Table 2::B3") is table.cell("B3")
 
 
-def testATableRefusesAReferenceNamingAnotherTable(document: pybers.Document) -> None:
+def testATableRejectsAReferenceNamingAnotherTable(document: pybers.Document) -> None:
     with pytest.raises(pybers.ReferenceError, match="selects a table other than"):
         document.sheet("Sheet 1").table("Table 2").cell("Table 1::A1")
 

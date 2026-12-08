@@ -110,7 +110,7 @@ def testRenameToTheSameNameReportsNoChange(tmp_path: Path) -> None:
     assert not document.paragraphStyleRename("Body", "Body").changed
 
 
-def testRenameToANameTheKindHoldsIsRefused(tmp_path: Path) -> None:
+def testRenameToANameTheKindHoldsIsRejected(tmp_path: Path) -> None:
     document, _ = openBase(tmp_path)
     before = document.styles
     with pytest.raises(pybers.WriteError, match="'Title' is taken by another"):
@@ -118,14 +118,14 @@ def testRenameToANameTheKindHoldsIsRefused(tmp_path: Path) -> None:
     assert document.styles == before
 
 
-def testEditingAStyleTheDocumentLacksIsRefusedListingThem() -> None:
+def testEditingAStyleTheDocumentLacksIsRejectedListingThem() -> None:
     with pytest.raises(pybers.WriteError, match=(
         "choices are Default, pybers-base, pybers-prose and pybers-heading"
     )):
         pybers.create("en_US").paragraphStyleUpdate("Body", ParagraphStyle(fontSize=9))
 
 
-def testCharacterStyleGivenToAParagraphUpdateIsRefused() -> None:
+def testCharacterStyleGivenToAParagraphUpdateIsRejected() -> None:
     with pytest.raises(pybers.WriteError, match="is not a paragraph style"):
         pybers.create("en_US").paragraphStyleUpdate(
             "pybers-base", CharacterStyle(fontSize=9)  # type: ignore[arg-type]
@@ -142,7 +142,7 @@ def testCharacterStyleGivenToAParagraphUpdateIsRefused() -> None:
         "Copy", ParagraphStyle(), source="Table Title 1"
     ),
 ])
-def testNameSeveralStylesCarryIsRefusedWritingNothing(
+def testNameSeveralStylesCarryIsRejectedWritingNothing(
     tmp_path: Path, edit: Callable[[pybers.Document], object]
 ) -> None:
     document, _ = openBase(tmp_path)

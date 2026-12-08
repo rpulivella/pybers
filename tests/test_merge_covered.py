@@ -7,7 +7,7 @@ Numbers writes no record at a position its own merge covers. Excel writes a
 `<c>` element for every cell of a merged range, a covered one carrying a style
 and no value, and Numbers keeps each of them on import and across every later
 edit. A document that began life as a spreadsheet holds records the reader
-had no cell to put them in, and refused to open at all.
+had no cell to put them in, and declined to open at all.
 
 `22e-merge-imported` is that document, converted from a generated workbook.
 `22c-merge-overpaints` is the control: four gestures in Numbers itself, none of
@@ -61,11 +61,11 @@ def testEveryAnchorReportsTheValueNumbersShows() -> None:
 
 
 @pytest.mark.parametrize("reference", coveredPositions)
-def testACoveredPositionIsStillRefused(reference: str) -> None:
+def testACoveredPositionIsStillRejected(reference: str) -> None:
     """The guard that stopped the phantom-anchor defect is unchanged.
 
     Reading a record at a covered position and handing out a cell there are two
-    different questions, and only the second is refused.
+    different questions, and only the second is rejected.
     """
     table = findFirstTable(pybers.open(importedFixture))
     with pytest.raises(CellReferenceError, match="covered by the merge"):
@@ -125,7 +125,9 @@ def testAMergeAlreadyInTheFileIsNotTreatedAsAdded() -> None:
         model = tst.TableModelArchive()
         model.ParseFromString(archive.messages[0].data)
         assert findAddedMerges(table, model) == []
-        table.mergeRanges.append(MergeRange(table._rangeSingle("A4:B4", "merge")))
+        table.mergeRanges.append(
+            MergeRange(table._boundedRangeResolve("A4:B4", "merge"))
+        )
         assert len(findAddedMerges(table, model)) == 1
         return
     raise AssertionError("No table model in the imported fixture.")

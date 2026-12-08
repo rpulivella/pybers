@@ -168,7 +168,7 @@ files = ["src/pybers", "tools", "tests"]
 mypy_path = ["src", "tests"]
 explicit_package_bases = true
 # Checks strict leaves off, each measured on 2026-11-28 and fixed rather than excused.
-# `redundant-expr` stays off: it flags every guard refusing a wrong type at the public
+# `redundant-expr` stays off: it flags every guard rejecting a wrong type at the public
 # boundary, which a script author without mypy relies on.
 enable_error_code = [
     "deprecated", "exhaustive-match", "possibly-undefined", "ignore-without-code",

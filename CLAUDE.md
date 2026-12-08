@@ -168,7 +168,7 @@ called. A name is approved by the maintainer before a ticket relies on it.
   resumable and reported as such, or rolled back.
 - Carry through what is not understood. An unrecognized cell type, node type or archive
   survives a round trip rather than being dropped or interpreted.
-- Never damage a document to make an operation succeed. Refuse and say exactly why.
+- Never damage a document to make an operation succeed. Reject and say exactly why.
 - **`None` means nothing exists**, so a value that exists but is missing for a reason
   is one of the sentinels in `absence.py`.
 - `RuntimeError` subclasses for internal failures, always `raise ... from exc`. No bare
@@ -185,7 +185,9 @@ called. A name is approved by the maintainer before a ticket relies on it.
   everything acting on a row together. The subject is as specific as the method.
   Module-level functions, test helpers included, keep verb-first names, which is why the entry point is `pybers.open`. **Every function
   name holds a noun and a verb**: `findDocumentPath`, never `documentPath`, except the
-  forms `docs/vocabulary.md` takes from Python.
+  forms `docs/vocabulary.md` takes from Python. No name ends in a preposition or holds
+  an underscore but a leading one, tests included, and a property names a value, so it
+  never ends in a verb. `tests/test_naming.py` enforces each of these rules.
 - **Type names lead with the base noun**, so a family sorts together and builds on its
   atom: `Table`, `TableRow`, `TableRows`, never `RowOfTable`. A scientific or geometric
   value names what it is measured against: `mercatorX` rather than `x`, `cieX1931`
@@ -209,7 +211,7 @@ pybers in a terminal. Read it before writing a command, and add a convention the
 before a second command needs it.
 
 **Every message pybers writes follows `docs/message-design.md`**: an error, a
-refusal, a skipped part and the help a command gives, each built by its shape's
+rejection, a skipped part and the help a command gives, each built by its shape's
 composer. Read it before writing one.
 
 ## Comments and docstrings
@@ -282,7 +284,7 @@ functions over explanation.
 
 - Mutate the archives that were read rather than constructing new ones, so whatever the
   model does not yet represent survives untouched.
-- **Compose every field pybers writes from the model and the data it is measured
+- **Build every field pybers writes from the model and the data it is measured
   against, never by copying bytes or captured archives from another document.** A cell's
   value, a formula and a locale are each built as Numbers builds them.
 - Stage a complete package outside the destination and install it atomically. Unique

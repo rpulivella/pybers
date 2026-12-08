@@ -14,13 +14,13 @@ from pathlib import Path
 import pytest
 from golden.builders import buildGolden, findBuilder, literalCells, plainCell
 from test_format_refcounts import readDisplayedKind
-from test_writer import listArchiveDifferences, readRecordAt
+from test_writer import listArchiveDifferences, readCellRecord
 
 import pybers
-from conftest import checkFormatChosen, copyDocument, findDocumentPath, goldenDirectory
+from conftest import copyDocument, findDocumentPath, goldenDirectory, isReadFormatChosen
 from pybers._persistence import readPackage
 from pybers._persistence.cells import (
-    carriesChosenFormat,
+    isFormatChosen,
     listReferenceSlots,
     textFormatSlot,
 )
@@ -28,9 +28,9 @@ from pybers._persistence.cells import (
 
 def assertLiteralRecord(path: Path, address: str) -> None:
     """Assert a record is text displaying with a chosen text format, as C1 in 47 is."""
-    record = readRecordAt(path, address)
+    record = readCellRecord(path, address)
     assert record.typeByte == 3, "the cell holds text"
-    assert carriesChosenFormat(record), "byte 6 marks the format as chosen"
+    assert isFormatChosen(record), "byte 6 marks the format as chosen"
     assert readDisplayedKind(record) == (5, {5}), "it displays with the text kind"
     assert textFormatSlot in listReferenceSlots(record.raw)
 
@@ -53,14 +53,14 @@ def testTheMeasuredLiteralReadsAsTextWithAChosenFormat() -> None:
 
     assert cell.value == "=SUM(A1:A5)"
     assert cell.formula is None
-    assert checkFormatChosen(cell)
+    assert isReadFormatChosen(cell)
 
 
 def testAnOrdinaryStringReadsAsAutomatic() -> None:
     cell = openFirstTableCell("01-text-plain", "A1")
 
     assert isinstance(cell.value, str)
-    assert not checkFormatChosen(cell)
+    assert not isReadFormatChosen(cell)
 
 
 @pytest.mark.parametrize("address", ["A1", "J1"])
@@ -80,14 +80,14 @@ def testLiteralTextOverOrdinaryTextSetsOnlyTheChosenBit(tmp_path: Path) -> None:
     document = pybers.open(working)
     document.sheets[0].tables[0].cell("J1").value = "=1+1"
     document.save()
-    before = readRecordAt(working, "J1")
+    before = readCellRecord(working, "J1")
 
     document = pybers.open(working)
     document.sheets[0].tables[0].cell("J1").textLiteralSet("=1+1")
     document.save()
-    after = readRecordAt(working, "J1")
+    after = readCellRecord(working, "J1")
 
-    assert not carriesChosenFormat(before)
+    assert not isFormatChosen(before)
     assert after.raw[6] == before.raw[6] | 0x80
     assert after.raw[:6] + after.raw[7:] == before.raw[:6] + before.raw[7:]
 
@@ -100,9 +100,9 @@ def testAnOrdinaryStringIsStillWrittenAsAutomatic(address: str, tmp_path: Path) 
     document.sheets[0].tables[0].cell(address).value = "=1+1"
     document.save()
 
-    assert not carriesChosenFormat(readRecordAt(working, address))
+    assert not isFormatChosen(readCellRecord(working, address))
     reopened = pybers.open(working).sheets[0].tables[0].cell(address)
-    assert not checkFormatChosen(reopened)
+    assert not isReadFormatChosen(reopened)
 
 
 def testLiteralTextReadsBackAsTheTextItWasGiven(tmp_path: Path) -> None:
@@ -113,7 +113,7 @@ def testLiteralTextReadsBackAsTheTextItWasGiven(tmp_path: Path) -> None:
     for address, text in literalCells:
         cell = table.cell(address)
         assert (cell.value, cell.formula) == (text, None)
-        assert checkFormatChosen(cell)
+        assert isReadFormatChosen(cell)
 
 
 def testSavingLiteralTextAgainChangesNothing(tmp_path: Path) -> None:
@@ -139,34 +139,34 @@ def testNewTextInALiteralCellStaysLiteral(tmp_path: Path) -> None:
     assertLiteralRecord(working, "A1")
 
 
-def testLiteralTextOverAFormulaIsRefusedAndLeavesTheCellAlone() -> None:
+def testLiteralTextOverAFormulaIsRejectedAndLeavesTheCellAlone() -> None:
     """AC 5. The formula is what would be lost."""
     cell = openFirstTableCell("18-formula-literals", "A1")
-    before = (cell.value, cell.formula, checkFormatChosen(cell))
+    before = (cell.value, cell.formula, isReadFormatChosen(cell))
 
     with pytest.raises(pybers.WriteError, match="A1 holds a formula"):
         cell.textLiteralSet("=1+1")
-    assert (cell.value, cell.formula, checkFormatChosen(cell)) == before
+    assert (cell.value, cell.formula, isReadFormatChosen(cell)) == before
 
 
-def testLiteralTextThatIsNotTextIsRefused() -> None:
+def testLiteralTextThatIsNotTextIsRejected() -> None:
     cell = openFirstTableCell("01-text-plain", "A1")
 
     with pytest.raises(pybers.WriteError, match="is not a str"):
         cell.textLiteralSet(Decimal("1"))  # type: ignore[arg-type]
-    assert not checkFormatChosen(cell)
+    assert not isReadFormatChosen(cell)
 
 
 # ── The golden file ─────────────────────────────────────────────────────────
 
 
-def testTheLiteralGoldenHoldsWhatItClaimsTo() -> None:
+def testTheLiteralGoldenHoldsItsClaims() -> None:
     golden = goldenDirectory / "11-text-literal-written.numbers"
     table = pybers.open(golden).sheets[0].tables[0]
 
     for address, _ in literalCells:
         assertLiteralRecord(golden, address)
-    assert not carriesChosenFormat(readRecordAt(golden, plainCell[0]))
+    assert not isFormatChosen(readCellRecord(golden, plainCell[0]))
     assert table.cell(plainCell[0]).value == plainCell[1]
 
 
@@ -187,7 +187,7 @@ def testAScriptWritesLabelsThatReadLikeFormulas(tmp_path: Path) -> None:
         "=total", "-net", "+gross"
     ]
     assert all(
-        checkFormatChosen(reopened.cell(row=row, col=2)) for row in (1, 2, 3)
+        isReadFormatChosen(reopened.cell(row=row, col=2)) for row in (1, 2, 3)
     )
 
 
@@ -200,18 +200,18 @@ def testACliWritesLiteralTextAndPrintsItsFormat(tmp_path: Path) -> None:
     cell.textLiteralSet(arguments[3])
     document.save()
 
-    shown = "Text" if checkFormatChosen(cell) else "Automatic"
+    shown = "Text" if isReadFormatChosen(cell) else "Automatic"
     printed = f"{arguments[2]} {cell.value} ({shown})"
     assert printed == "C1 =SUM(A1:A5) (Text)"
 
 
-def testACliRefusingAFormulaCellPrintsWhy() -> None:
+def testACliRejectingAFormulaCellPrintsWhy() -> None:
     """The same command against a formula cell exits with the reason, not a trace."""
     cell = openFirstTableCell("18-formula-literals", "A1")
 
-    with pytest.raises(pybers.PybersError) as refused:
+    with pytest.raises(pybers.PybersError) as rejected:
         cell.textLiteralSet("=SUM(A1:A5)")
-    assert "discard" in str(refused.value)
+    assert "discard" in str(rejected.value)
 
 
 def testEveryNameThisTicketAddsIsReachableFromPybersAlone() -> None:

@@ -133,7 +133,7 @@ def testMediumBelowNumbersBoldWeightStatesBothFlagsNormal() -> None:
     )
 
 
-def testFlagContradictingTheFontIsRefused() -> None:
+def testFlagContradictingTheFontIsRejected() -> None:
     medium = TypefaceFont(
         "SF Pro", "Medium", "SFPro-Medium", 510, TypefaceSlant.NORMAL,
         TypefaceSource.CATALOG, PurePath("SF-Pro.ttf"),
@@ -174,11 +174,11 @@ def testStatedBoldFlagIsNeverReplacedByTheDocument() -> None:
 
 
 def testTextNamingNoFontReadsNoTypefaces() -> None:
-    def refuseReading() -> pybers.Typefaces:
+    def raiseReading() -> pybers.Typefaces:
         raise AssertionError("the typefaces were read")
 
     style = pybers.parseParagraphStyle(
-        "font-weight: bold; font-size: 12pt", refuseReading
+        "font-weight: bold; font-size: 12pt", raiseReading
     )
     assert style.fontSize == Decimal(12)
 

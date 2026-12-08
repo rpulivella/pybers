@@ -21,13 +21,13 @@ from rich.console import Group, RenderableType
 from rich.text import Text
 
 import pybers
-from pybers.cli._common import listSelectorCompletions, reportPybersErrors
+from pybers.cli._common import listSelectorCompletions, showPybersErrors
 from pybers.cli._console import showProgress
 from pybers.cli._formats import (
     OutputFormat,
     outputFormatOption,
-    printResult,
-    printStatus,
+    showResult,
+    showStatus,
 )
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._report import (
@@ -413,8 +413,8 @@ def showTypefaces(file: str, selector: str | None, outputFormat: OutputFormat) -
     if selector is not None:
         typefaces = pybers.Typefaces(typefaces.select(selector), typefaces.skipped)
     for skip in typefaces.skipped:
-        printStatus(formatSkip(skip))
-    printResult(typefaces, outputFormat, lambda shown: formatFonts(shown.fonts))
+        showStatus(formatSkip(skip))
+    showResult(typefaces, outputFormat, lambda shown: formatFonts(shown.fonts))
 
 
 @click.command("show", cls=PybersCommand)
@@ -437,16 +437,16 @@ def runShow(
     context: click.Context, file: str, selector: str | None, outputFormat: OutputFormat
 ) -> None:
     """Show a whole document, or every part SELECTOR matches, or the typefaces."""
-    with reportPybersErrors(context):
+    with showPybersErrors(context):
         if file == typefacesFile or isFontPath(Path(file)):
             showTypefaces(file, selector, outputFormat)
             return
         with showProgress() as onProgress:
             document = pybers.open(Path(file), onProgress=onProgress)
         if selector is None:
-            printResult(document, outputFormat, formatPart)
+            showResult(document, outputFormat, formatPart)
             return
         parts = [findPart(document, each) for each in document.select(selector)]
-    printResult(parts, outputFormat, lambda shown: formatShownParts(shown, document))
+    showResult(parts, outputFormat, lambda shown: formatShownParts(shown, document))
 
 __all__ = ["runShow"]

@@ -16,14 +16,14 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import ClassVar, final
 
-from pybers._family import FamilyMember, checkFamily
+from pybers._family import FamilyMember, validateFamily
 from pybers.color.colors import (
     Color,
     ColorError,
     findNearestFloat32,
     findShortestDecimal,
 )
-from pybers.errors import PybersError, composeRefusal
+from pybers.errors import PybersError, composeRejection
 
 # The six lengths `TSD.StrokePatternArchive` holds, of which `count` are live.
 strokeDashSlots: int = 6
@@ -37,16 +37,16 @@ def readStrokeNumber(name: str, number: object) -> Decimal:
     """Return a number as the Decimal specifying the float32 a stroke stores."""
     if isinstance(number, bool) or not isinstance(number, int | float | Decimal):
         raise StrokeError(
-            composeRefusal(f"The stroke {name} {number!r}", "is not a number")
+            composeRejection(f"The stroke {name} {number!r}", "is not a number")
         )
     if not math.isfinite(number):
         raise StrokeError(
-            composeRefusal(f"The stroke {name} {number}", "is not finite")
+            composeRejection(f"The stroke {name} {number}", "is not finite")
         )
     try:
         return findShortestDecimal(findNearestFloat32(float(number)))
     except ColorError as exc:
-        raise StrokeError(composeRefusal(
+        raise StrokeError(composeRejection(
             f"The stroke {name} {number}", "is too large for Numbers to store"
         )) from exc
 
@@ -107,7 +107,7 @@ class StrokeDash(StrokePatternBase):
 
     def __post_init__(self) -> None:
         if not 1 <= len(self.lengths) <= strokeDashSlots:
-            raise StrokeError(composeRefusal(
+            raise StrokeError(composeRejection(
                 f"A dash of {len(self.lengths)} lengths", "is not supported, since "
                 f"Numbers stores from 1 to {strokeDashSlots}",
             ))
@@ -115,7 +115,7 @@ class StrokeDash(StrokePatternBase):
             readStrokeNumber("dash length", each) for each in self.lengths
         )
         if any(each < 0 for each in lengths):
-            raise StrokeError(composeRefusal(
+            raise StrokeError(composeRejection(
                 f"The dash lengths {', '.join(map(str, lengths))}",
                 "hold a negative length, and a length is 0 or more",
             ))
@@ -166,7 +166,7 @@ type StrokePattern = (
     | StrokePatterned
 )
 
-checkFamily(StrokePatternBase, StrokePattern, "patternType")
+validateFamily(StrokePatternBase, StrokePattern, "patternType")
 
 
 @dataclass(frozen=True, slots=True)
@@ -183,22 +183,22 @@ class Stroke:
     def __post_init__(self) -> None:
         width = readStrokeNumber("width", self.width)
         if width < 0:
-            raise StrokeError(composeRefusal(
+            raise StrokeError(composeRejection(
                 f"A stroke width of {width}", "is negative, and a width is 0 or more"
             ))
         if not isinstance(self.color, Color):
-            raise StrokeError(composeRefusal(
+            raise StrokeError(composeRejection(
                 f"The stroke color {type(self.color).__name__}", "is not a Color"
             ))
         if not isinstance(self.pattern, StrokePatternBase):
-            raise StrokeError(composeRefusal(
+            raise StrokeError(composeRejection(
                 f"The stroke pattern {type(self.pattern).__name__}",
                 "is not a StrokePattern",
             ))
         for name, kind in (("cap", StrokeCap), ("join", StrokeJoin)):
             if not isinstance(getattr(self, name), kind):
                 choices = ", ".join(each.value for each in kind)
-                raise StrokeError(composeRefusal(
+                raise StrokeError(composeRejection(
                     f"The stroke {name} {getattr(self, name)!r}",
                     f"is not a {kind.__name__}", f"Give one of {choices}",
                 ))

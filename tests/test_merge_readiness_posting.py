@@ -97,7 +97,7 @@ def testTheCommentNamesTheCommitTheRunCheckedNotTheOneTheFileClaims() -> None:
         ["not an object"],
     ],
 )
-def testAStoredReportWithoutValidResultsIsRefused(results: list[Any]) -> None:
+def testAStoredReportWithoutValidResultsIsRejected(results: list[Any]) -> None:
     with pytest.raises(ValueError):
         posting.renderStoredReport(
             buildStoredReport(results=results), checkedHead
@@ -105,7 +105,7 @@ def testAStoredReportWithoutValidResultsIsRefused(results: list[Any]) -> None:
 
 
 @pytest.mark.parametrize("pullRequest", [0, -3, "160"])
-def testAStoredReportNamingNoValidPullRequestIsRefused(pullRequest: object) -> None:
+def testAStoredReportNamingNoValidPullRequestIsRejected(pullRequest: object) -> None:
     with pytest.raises(ValueError):
         posting.renderStoredReport(
             buildStoredReport(pullRequest=pullRequest), checkedHead
@@ -129,7 +129,7 @@ def testNothingIsPostedToAPullRequestWhoseHeadIsNotTheCheckedCommit(
     )
 
     with pytest.raises(RuntimeError, match="nothing was posted"):
-        posting.confirmCheckedPullRequest("token", 160, checkedHead)
+        posting.validateCheckedPullRequest("token", 160, checkedHead)
 
 
 def testAPullRequestWhoseHeadIsTheCheckedCommitIsConfirmed(
@@ -142,7 +142,7 @@ def testAPullRequestWhoseHeadIsTheCheckedCommitIsConfirmed(
         },
     )
 
-    posting.confirmCheckedPullRequest("token", 160, checkedHead)
+    posting.validateCheckedPullRequest("token", 160, checkedHead)
 
 
 def buildComment(identifier: int, login: str, body: str) -> dict[str, Any]:
@@ -183,12 +183,12 @@ def testTheReportIsFoundPastTheFirstHundredComments(
     pages = {1: filler, 2: [report]}
     requested: list[int] = []
 
-    def answerPage(url: str, token: str, **kwargs: object) -> list[dict[str, Any]]:
+    def requestPage(url: str, token: str, **kwargs: object) -> list[dict[str, Any]]:
         number = int(re.search(r"[?&]page=(\d+)", url).group(1))  # type: ignore[union-attr]
         requested.append(number)
         return pages.get(number, [])
 
-    monkeypatch.setattr(github, "requestJson", answerPage)
+    monkeypatch.setattr(github, "requestJson", requestPage)
 
     assert posting.findReportComment("token", 160) == 500
     assert requested == [1, 2]

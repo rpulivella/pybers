@@ -13,7 +13,7 @@ Private. Part of the table feature's archive half.
 from .._generated import TSCEArchives_pb2 as tsce
 from .._generated import TSPMessages_pb2 as tsp
 from .._generated import TSTArchives_pb2 as tst
-from .._persistence.index import assignUuidWords, readUuidValue
+from .._persistence.index import readUuidValue, setUuidWords
 from ..addressing.reference import originOffset
 from ._lines import GridMaps
 from ._read import readMerges
@@ -47,7 +47,7 @@ def writeMergeFormula(
 
     node = pair.formula.AST_node_array.AST_node.add()
     node.AST_node_type = tsce.ASTNodeArrayArchive.COLON_TRACT_NODE
-    assignUuidWords(
+    setUuidWords(
         node.AST_cross_table_reference_extra_info.table_id, readUuidValue(ownerUid)
     )
     node.AST_sticky_bits.begin_row_is_absolute = True
@@ -130,7 +130,7 @@ def applyMerges(
 
     if not model.HasField("merge_owner"):
         # Numbers' own merge owner sits at the table's base plus its kind.
-        assignUuidWords(
+        setUuidWords(
             model.merge_owner.owner_id, readUuidValue(ownerUid) + mergeOwnerKind
         )
     store = model.merge_owner.formula_store
@@ -151,7 +151,7 @@ def applyMerges(
     )
 
 
-def remapMergeStore(model: tst.TableModelArchive, maps: GridMaps) -> None:
+def moveMergeStore(model: tst.TableModelArchive, maps: GridMaps) -> None:
     """Move each stored merge with its lines, as Numbers rewrote them in `23`.
 
     Kept in place rather than rebuilt, so a merge the edit only moved keeps its
@@ -198,5 +198,5 @@ __all__ = [
     "applyMerges",
     "findAddedMerges",
     "listSwallowedPositions",
-    "remapMergeStore",
+    "moveMergeStore",
 ]

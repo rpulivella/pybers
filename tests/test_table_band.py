@@ -78,7 +78,7 @@ def testTurningBandingOnStatesOnlyThatAsNumbersDoes(tmp_path: Path) -> None:
     assert readOverrides(tmp_path / "on.numbers", "Bands") == ["banded_rows"]
 
 
-def testABandKeepsItsColorThroughASaveAndWhenTurnedOff(tmp_path: Path) -> None:
+def testABandKeepsItsColorThroughASaveAndWhenHidden(tmp_path: Path) -> None:
     document = pybers.create("en_US")
     table = document.sheet().tableAdd("Bands", rows=4, cols=2)
     table.tableStyleSet(bandedRows=TableBand(True, yellow))
@@ -97,14 +97,14 @@ def testSettingTheBandATableHoldsReportsNoChange() -> None:
     (FillGradient(), "A gradient band"), (FillImage(), "An image band"),
     (FillNone(), "A band with no fill"),
 ])
-def testABandOtherThanAColorIsRefusedNamingItsType(fill: Fill, named: str) -> None:
+def testABandOtherThanAColorIsRejectedNamingItsType(fill: Fill, named: str) -> None:
     table = pybers.create("en_US").sheet().tableAdd("Bands", rows=4, cols=2)
     with pytest.raises(TableStyleError, match=f"{named} is not one Numbers draws"):
         table.tableStyleSet(bandedRows=TableBand(True, fill))
     assert table.tableStyle.bandedRows == TableBand(False, bandGray)
 
 
-def testABandThatIsNoBandIsRefused() -> None:
+def testABandThatIsNoBandIsRejected() -> None:
     table = pybers.create("en_US").sheet().tableAdd("Bands", rows=4, cols=2)
     with pytest.raises(TableStyleError, match="is not a TableBand"):
         table.tableStyleSet(bandedRows=True)
@@ -196,7 +196,7 @@ def testACommandBandsATableAndShowsIt(tmp_path: Path) -> None:
     ("banded-rows: hidden image", "An image band"),
     ("banded-rows-background: none", "A band with no fill"),
 ])
-def testACommandRefusesABandNumbersCannotDraw(
+def testACommandRejectsABandNumbersCannotDraw(
     declaration: str, named: str, tmp_path: Path
 ) -> None:
     path = copyDocument("102-bands-base", tmp_path)

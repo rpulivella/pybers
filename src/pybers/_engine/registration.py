@@ -15,11 +15,11 @@ from collections.abc import Mapping
 from google.protobuf.internal.containers import RepeatedCompositeFieldContainer
 
 from .._generated import TSCEArchives_pb2 as tsce
-from .._persistence import PackageRegistry, composeArchive
+from .._persistence import PackageRegistry, buildArchive
 from .._persistence.index import ArchiveIndex
 from .dependencies import FormulaDependencies
 from .owners import TableOwner
-from .ranges import rewriteRangeDependencies
+from .ranges import updateRangeDependencies
 
 # The calculation engine tiles its register of formula-bearing cells in blocks of
 # 128 rows by 32 columns. Measured 2026-11-02: Numbers registered formulas it was
@@ -36,7 +36,7 @@ type CellRecordList = RepeatedCompositeFieldContainer[
 ]
 
 
-def rewriteCellRecords(
+def updateCellRecords(
     records: CellRecordList,
     added: Mapping[tuple[int, int], FormulaDependencies],
     removed: list[tuple[int, int]],
@@ -75,12 +75,12 @@ def findTileOrigin(row: int, column: int) -> tuple[int, int]:
     return row - row % dependencyTileRows, column - column % dependencyTileColumns
 
 
-def checkTileCovers(tile: tsce.CellRecordTileArchive, row: int, column: int) -> bool:
+def isCellInTile(tile: tsce.CellRecordTileArchive, row: int, column: int) -> bool:
     """Return whether a dependency tile's block holds a cell."""
     return findTileOrigin(row, column) == (tile.tile_row_begin, tile.tile_column_begin)
 
 
-def registerFormulaCells(
+def addFormulaCells(
     index: ArchiveIndex,
     registry: PackageRegistry,
     owner: TableOwner,
@@ -106,10 +106,10 @@ def registerFormulaCells(
         for reference in references
     }
     stored = {(tile.tile_row_begin, tile.tile_column_begin) for tile in tiles.values()}
-    componentId = registry.componentRequire(owner.identifier)
+    componentId = registry.component(owner.identifier)
     created: list[int] = []
     for origin in sorted({findTileOrigin(*cell) for cell in added} - stored):
-        identifier = registry.identifierAllocate()
+        identifier = registry.identifierBuild()
         tiles[identifier] = tsce.CellRecordTileArchive(
             internal_owner_id=owner.dependencies.internal_formula_owner_id,
             tile_row_begin=origin[0],
@@ -127,24 +127,24 @@ def registerFormulaCells(
             references.add(identifier=identifier)
     gained = list(created)
 
-    rewriteCellRecords(owner.dependencies.cell_dependencies.cell_record,
+    updateCellRecords(owner.dependencies.cell_dependencies.cell_record,
                        added, removed)
-    gained.extend(rewriteRangeDependencies(index, registry, owner, added, removed))
+    gained.extend(updateRangeDependencies(index, registry, owner, added, removed))
     ownerReferences: list[int] | None = None
     if gained:
-        ownerReferences = registry.strongReferencesOf(owner.identifier)
+        ownerReferences = registry.strongReferencesRead(owner.identifier)
         ownerReferences.extend(gained)
     for identifier, tile in tiles.items():
         inTile = {
             cell: dependencies for cell, dependencies in added.items()
-            if checkTileCovers(tile, *cell)
+            if isCellInTile(tile, *cell)
         }
-        outTile = [cell for cell in removed if checkTileCovers(tile, *cell)]
+        outTile = [cell for cell in removed if isCellInTile(tile, *cell)]
         if identifier not in created and not inTile and not outTile:
             continue
-        rewriteCellRecords(tile.cell_records, inTile, outTile)
+        updateCellRecords(tile.cell_records, inTile, outTile)
         if identifier in created:
-            registry.archiveAdd(componentId, composeArchive(identifier, tile), tile)
+            registry.archiveAdd(componentId, buildArchive(identifier, tile), tile)
             continue
         index.archiveWrite(identifier, tile)
     index.archiveWrite(owner.identifier, owner.dependencies, ownerReferences)
@@ -162,5 +162,5 @@ def listRegisteredCells(
 
 __all__ = [
     "listRegisteredCells",
-    "registerFormulaCells",
+    "addFormulaCells",
 ]

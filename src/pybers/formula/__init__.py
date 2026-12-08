@@ -22,8 +22,8 @@ serves every cell a formula was dragged into.
 from pybers.formula.formatting import formatFormula
 from pybers.formula.functions import (
     ArgumentCountError,
-    FunctionAvailability,
     NumbersFunction,
+    NumbersFunctionAvailability,
     UnknownFunctionError,
     findFunction,
     findFunctionIndex,
@@ -68,7 +68,7 @@ __all__ = [
     "FormulaSyntaxError",
     "FormulaUnknownCall",
     "FormulaVariable",
-    "FunctionAvailability",
+    "NumbersFunctionAvailability",
     "NodeContent",
     "NumbersFunction",
     "Span",

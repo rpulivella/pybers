@@ -39,8 +39,8 @@ from pybers.addressing.reference import (
     toColumnLetter,
     toColumnNumber,
 )
-from pybers.addressing.text import ReferenceError, composeReferenceText
-from pybers.errors import composeRefusal
+from pybers.addressing.text import ReferenceError, formatReferenceText
+from pybers.errors import composeRejection
 
 rangeSeparator: str = ":"
 listSeparator: str = ","
@@ -98,26 +98,26 @@ def parseEndpoint(text: str, whole: str) -> RangeEndpoint:
         marker, digits = row.groups()
         endpoint = RangeEndpoint(int(digits), None, marker == absoluteMarker, False)
     if endpoint is None:
-        raise ReferenceError(composeRefusal(
+        raise ReferenceError(composeRejection(
             repr(whole), f"is not a range, since {text!r} addresses no cell",
             "Write it as `B2:D9`, `B` or `3`",
         ))
     # Checked here rather than left to the range constructor, which would report
     # row 0 without saying that `A0` is where it came from.
     if endpoint.row is not None and endpoint.row < firstRow:
-        raise ReferenceError(composeRefusal(
+        raise ReferenceError(composeRejection(
             repr(whole), f"selects row {endpoint.row}, which does not exist, since "
             "rows count from one",
         ))
     if endpoint.row is not None and endpoint.row > lastRow:
-        raise ReferenceError(composeRefusal(
+        raise ReferenceError(composeRejection(
             repr(whole), f"selects row {endpoint.row}, past row {lastRow}, the last a "
             "Numbers table holds",
         ))
     return endpoint
 
 
-def orderAxis(one: AxisBound, other: AxisBound) -> tuple[AxisBound, AxisBound]:
+def sortAxis(one: AxisBound, other: AxisBound) -> tuple[AxisBound, AxisBound]:
     """Return two bounds on one axis in ascending order, each keeping its marker.
 
     An unbounded axis passes through untouched, since there is nothing to order.
@@ -168,29 +168,29 @@ class CellRange:
             ("Column", firstColumn, lastColumn, self.startCol, self.endCol),
         ):
             if (low is None) != (high is None):
-                raise ReferenceError(composeRefusal(
+                raise ReferenceError(composeRejection(
                     f"{axis} bounds {low} to {high}", "leave one end open, and an "
                     "axis is open at both ends or at neither",
                 ))
             if low is None or high is None:
                 continue
             if low < origin:
-                raise ReferenceError(composeRefusal(
+                raise ReferenceError(composeRejection(
                     f"{axis} {low}", f"does not exist, since {axis.lower()}s count "
                     "from one, as Numbers shows them",
                 ))
             if high > limit:
-                raise ReferenceError(composeRefusal(
+                raise ReferenceError(composeRejection(
                     f"{axis} {high}", f"is past {axis.lower()} {limit}, where a "
                     "table ends",
                 ))
             if low > high:
-                raise ReferenceError(composeRefusal(
+                raise ReferenceError(composeRejection(
                     f"{axis} bounds {low} to {high}", "run backward",
                     f"Write them as {high} to {low}",
                 ))
         if self.rowsUnbounded and self.colsUnbounded:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 "A range open on both axes", "selects every cell",
                 "Bound its rows or its columns",
             ))
@@ -260,8 +260,8 @@ class CellRange:
         opposite ones as top-left and bottom-right. Locking travels with the coordinate
         it was written against, and both other constructors end here.
         """
-        low, high = orderAxis(*rows)
-        left, right = orderAxis(*cols)
+        low, high = sortAxis(*rows)
+        left, right = sortAxis(*cols)
         return cls(
             low[0],
             left[0],
@@ -296,7 +296,7 @@ class CellRange:
         table, text = splitTableName(reference)
         parts = text.strip().split(rangeSeparator)
         if len(parts) > 2:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 repr(reference), "has more than two ends", "Write it as `B2:D9`"
             ))
         first = parseEndpoint(parts[0], reference)
@@ -304,7 +304,7 @@ class CellRange:
         if (first.row is None) != (last.row is None) or (first.col is None) != (
             last.col is None
         ):
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 repr(reference), "bounds one end on an axis the other leaves open",
                 "Write both ends as cells, both as columns, or both as rows",
             ))
@@ -333,7 +333,7 @@ class CellRange:
         has to be bounded on both axes, since it is what supplies the answer.
         """
         if extent.rowsUnbounded or extent.colsUnbounded:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 f"The extent {extent}", "is open on an axis, and an extent is bounded "
                 "on both",
             ))
@@ -375,16 +375,16 @@ class CellRange:
     def __iter__(self) -> Iterator[CellAddress]:
         """Yield every cell this range covers, row by row and left to right.
 
-        An unbounded range cannot be walked, and refusing is better than inventing
+        An unbounded range cannot be walked, and rejecting is better than inventing
         a limit. `resolve` supplies the missing end.
         """
         if self.startRow is None or self.endRow is None:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 str(self), "spans every row, so its cells cannot be listed",
                 "Resolve it against a table first",
             ))
         if self.startCol is None or self.endCol is None:
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 str(self), "spans every column, so its cells cannot be listed",
                 "Resolve it against a table first",
             ))
@@ -397,7 +397,7 @@ class CellRange:
         """Return the written form, qualified by its table when it names one."""
         if self.table is None:
             return self.asReference()
-        return composeReferenceText(str(self.table), self.asReference())
+        return formatReferenceText(str(self.table), self.asReference())
 
 
 @dataclass(frozen=True, slots=True)
@@ -414,7 +414,9 @@ class CellRangeList:
         """Reject an empty list, which selects nothing and reads as an oversight."""
         if not self.ranges:
             raise ReferenceError(
-                composeRefusal("A range list", "is empty, and holds at least one range")
+                composeRejection(
+                    "A range list", "is empty, and holds at least one range"
+                )
             )
 
     @classmethod
@@ -422,7 +424,7 @@ class CellRangeList:
         """Return the ranges a comma-separated list names, in the order written."""
         parts = reference.split(listSeparator)
         if any(not part.strip() for part in parts):
-            raise ReferenceError(composeRefusal(
+            raise ReferenceError(composeRejection(
                 repr(reference), "holds an empty range", "Remove the extra comma"
             ))
         return cls(tuple(CellRange.parse(part) for part in parts))

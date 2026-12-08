@@ -293,7 +293,7 @@ Found for PYB-261 on 2 November 2026 in Numbers 15.4, from `96-sheet-without-tab
 sheet and no table in 13 members and 548 archives. A candidate holding the fewest that
 might suffice was built first, then each item left in it was removed alone. Every
 reference to a removed archive was stripped from the bodies holding it, the archives
-nothing reached were collected, and the package metadata was rebuilt to match. A refusal
+nothing reached were collected, and the package metadata was rebuilt to match. A rejection
 is an alert that the document cannot be opened right now because Numbers could not read
 it.
 
@@ -311,16 +311,16 @@ steps and the document saved, with no alert and no crash.
 | --- | --- |
 | `TN.DocumentArchive` and its four references | required by the schema |
 | `TN.SheetArchive`, its name alone | pybers' floor of one sheet holding no table, since Numbers opened and saved a document holding none |
-| `TN.ThemeArchive` and 27 `color_presets` | refused with 26 or fewer, and opened with 27 all black, so the count is read and the colors are not |
+| `TN.ThemeArchive` and 27 `color_presets` | rejected with 26 or fewer, and opened with 27 all black, so the count is read and the colors are not |
 | one empty `TSK.TreeNode` | `sidebar_order` is required by the schema |
 | `TSS.StylesheetArchive` and `is_locked` | Numbers crashed when `is_locked` was absent |
-| two empty `TSWP.ShapeStyleArchive`s, `drawingline-0-drawinglineStyle` and `svgimport-0-shapestyle` | refused when either is absent, or absent from `identifier_to_style_map`, so Numbers looks each up by that name |
-| `TSP.PackageMetadata`: `last_object_identifier`, two components and `read_version` | refused when `read_version` is absent |
-| one member outside `Index/` | refused when every member is under `Index/` |
+| two empty `TSWP.ShapeStyleArchive`s, `drawingline-0-drawinglineStyle` and `svgimport-0-shapestyle` | rejected when either is absent, or absent from `identifier_to_style_map`, so Numbers looks each up by that name |
+| `TSP.PackageMetadata`: `last_object_identifier`, two components and `read_version` | rejected when `read_version` is absent |
+| one member outside `Index/` | rejected when every member is under `Index/` |
 
 The member outside `Index/` can be anything. Numbers opened `DocumentIdentifier` holding a
 fresh UUID, the same file empty, an empty `Metadata/Placeholder` and an empty `Placeholder`
-at the root, first in the zip or last, and refused an empty `Index/Placeholder`.
+at the root, first in the zip or last, and rejected an empty `Index/Placeholder`.
 
 Numbers opened each of these absent: the previews, `Properties.plist`,
 `BuildVersionHistory.plist`, the view state, annotation author storage, document metadata
@@ -341,15 +341,15 @@ Numbers.
 ### What inserting needs
 
 Each insertion draws on the theme's presets. With none, inserting a table, text box,
-shape or line crashed Numbers, and a chart was refused. Removing one kind of preset at a
+shape or line crashed Numbers, and a chart was rejected. Removing one kind of preset at a
 time from a floor holding all of them:
 
 | preset kind | without it |
 | --- | --- |
 | table style | inserting a table crashed Numbers |
-| chart | inserting a chart was refused, `AppleEvent handler failed` |
+| chart | inserting a chart was rejected, `AppleEvent handler failed` |
 | shape, line and text box style | inserting that object crashed Numbers |
-| image style | inserting an image was refused, `Unsupported item` |
+| image style | inserting an image was rejected, `Unsupported item` |
 | SVG import style | an SVG was inserted and saved, so it is not kept |
 
 Movie, caption, list, character, paragraph and drop cap presets passed when removed, but
@@ -366,7 +366,7 @@ six series and 30 paragraph styles, one style shared along each. Cutting each li
 entry by position, and no insertion here turns on a title or adds a seventh series.
 
 **A created document offering one preset of each kind is 51 archives**, 36 of them
-styles. pybers composes it in `document/_theme.py`: the table preset carrying the reset
+styles. pybers builds it in `document/_theme.py`: the table preset carrying the reset
 with every text slot naming `pybers-base`, the chart preset centered text of its own,
 and every style Numbers looks up by key, below. Numbers 15.4 inserted a table, a shape,
 a text box and a line into one through AppleScript on 16 November 2026, and the
@@ -417,7 +417,7 @@ stylesheet at 6 opened, and Numbers saved them renumbered from 100, the styleshe
 component becoming `DocumentStylesheet-102`. Numbered from 100 they were kept, and only
 the empty sidebar root was replaced, as Numbers rebuilds the sidebar.
 
-**Removing every optional member at once is refused even though each opens alone.** It is
+**Removing every optional member at once is rejected even though each opens alone.** It is
 the one member outside `Index/` that was missing, since keeping any of the three
 `Metadata` files restored it.
 
@@ -443,7 +443,7 @@ preset named a style of its own. Numbers' Blank theme gives its chart preset 30 
 styles, `chart-0-paragraphStyle_0` to `_29`, each centered. A created chart preset names
 one, the reset's text centered and out of the bookmarks list, which Numbers keeps.
 
-**Numbers looks up 17 styles by key and composes each one missing.** They are
+**Numbers looks up 17 styles by key and builds each one missing.** They are
 `text-0-liststyle-None`, `paragraph-style-default`, nine
 `stickyComment-0-paragraphstyle-<size>` styles at 12, 13, 14, 15, 16, 18, 22, 24 and 28
 pt, `stickyComment-0-shapeStyle`, `equation-0-imageStyle`,
@@ -451,16 +451,16 @@ pt, `stickyComment-0-shapeStyle`, `equation-0-imageStyle`,
 the stylesheet's `identifier_to_style_map`, and `drop-cap-style-default` and
 `sheet-0-sheetStyle` in its `styles_for_10_0` map. A style holding one of the last two
 keys but listed in the top-level map is not found, and Numbers adds another. What
-Numbers composes is not what its Blank theme holds: `paragraph-style-default` is
+Numbers builds is not what its Blank theme holds: `paragraph-style-default` is
 Helvetica 12 pt named `Free Form` where Blank's is Helvetica Neue 11 pt named `Default`,
 the list indents by 18 pt rather than 36, and each caption names `pybers-base`, since
-the caption paragraph styles Blank's name are absent. pybers composes each as the Blank
+the caption paragraph styles Blank's name are absent. pybers builds each as the Blank
 theme states it, read into `keyedStyles` by `tools/local/themestyles_extract.py`, and a
 caption's paragraph style as `pybers-base`, except that `paragraph-style-default` states
 the font, size, color, line spacing and indents `pybers-base` states, so text with no
 style of its own looks like text in a pybers table. Numbers keeps all 17, `Default`'s
 values included (99b, remade 1 December 2026), but clears `show_in_bookmarks_list` on
-`paragraph-style-default`, which pybers composes cleared.
+`paragraph-style-default`, which pybers builds cleared.
 
 **Numbers recounts a root style's `override_count` from the properties it states.** A
 media style stating its stroke alone with a count of 4 was saved at 1, and the table
@@ -476,7 +476,7 @@ table pybers adds names the root style wherever the variation would restate it.
 and eight `shadow_presets` of its own, gives the theme an `svg_import_style_presets`
 entry naming `svgimport-0-shapestyle`, the chart preset a `uuid`, the table network
 `preset_id: 0` and the stylesheet `can_cull_styles: true`, and keeps the stylesheet's
-`styles` in identifier order and each map in key order. pybers composes each, the
+`styles` in identifier order and each map in key order. pybers builds each, the
 presets as the Blank theme states them. A created document saved unedited then differs
 only in what the sections above record Numbers rebuilds on every save: the sidebar,
 the calculation engine's owners and tiles, the data lists, the view state and the

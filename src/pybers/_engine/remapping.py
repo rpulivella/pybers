@@ -10,7 +10,7 @@ from collections.abc import Callable, Mapping
 from typing import Protocol
 
 from .._generated import TSCEArchives_pb2 as tsce
-from ..errors import WriteError, composeRefusal, nothingWritten
+from ..errors import WriteError, composeRejection, nothingWritten
 
 
 class StoredLineMapping(Protocol):
@@ -28,17 +28,17 @@ class StoredLineMapping(Protocol):
         """Return where one stored line lands, or None when the edit removed it."""
         ...
 
-    def storedSpanCut(self, begin: int, end: int) -> bool:
+    def isStoredSpanCut(self, begin: int, end: int) -> bool:
         """Report whether the edit removes a line of a span or adds one inside it."""
         ...
 
 
-def refuseUnmovableEngineState(
+def validateEngineStateMovable(
     dependencies: tsce.FormulaOwnerDependenciesArchive, name: str
 ) -> None:
-    """Refuse engine state keyed by cell that a structural edit does not move."""
+    """Reject engine state keyed by cell that a structural edit does not move."""
     if dependencies.whole_owner_dependencies.dependent_cells.ByteSize():
-        raise WriteError(composeRefusal(
+        raise WriteError(composeRejection(
             repr(name), "holds a formula the engine records as reading the whole "
             "table, and moving that record is not supported", notDone=nothingWritten,
         ))
@@ -51,13 +51,13 @@ type CellMapping = Callable[[int, int], tuple[int, int] | None]
 type SpillCut = Callable[[int, int, int, int], bool]
 
 
-def remapCoordinateSet(
-    coordinates: tsce.CellCoordSetArchive, cellMap: CellMapping
+def moveCoordinateSet(
+    coordinates: tsce.CellCoordSetArchive, mapCell: CellMapping
 ) -> None:
     """Move every cell a set lists, dropping those whose cell is gone.
 
     The set is columns, each holding row ranges, which is how `NOW()` and `RAND()`
-    are recorded in `57-structure-refusals-base`.
+    are recorded in `57-structure-rejections-base`.
     """
     moved: dict[int, set[int]] = {}
     for entry in coordinates.column_entries:
@@ -65,7 +65,7 @@ def remapCoordinateSet(
             begin = extent.range_begin
             last = extent.range_end if extent.HasField("range_end") else begin
             for stored in range(begin, last + 1):
-                landed = cellMap(stored, entry.column)
+                landed = mapCell(stored, entry.column)
                 if landed is not None:
                     moved.setdefault(landed[1], set()).add(landed[0])
     del coordinates.column_entries[:]
@@ -76,13 +76,13 @@ def remapCoordinateSet(
             entry.row_set.entries.add(range_begin=row)
 
 
-def remapSpills(
+def moveSpills(
     dependencies: tsce.FormulaOwnerDependenciesArchive,
-    cellMap: CellMapping,
-    spillCut: SpillCut,
+    mapCell: CellMapping,
+    isSpillCut: SpillCut,
     name: str,
 ) -> None:
-    """Move each spill with its formula, refusing an edit that cuts one.
+    """Move each spill with its formula, rejecting an edit that cuts one.
 
     **Numbers re-flows a spill cut by an edit**, measured 2026-09-21 in
     `57-engine-row-inserted`: a row added inside `SEQUENCE(3)` left the spilled
@@ -91,11 +91,11 @@ def remapSpills(
     `57-engine-column-inserted` moved `C4:D4` to `D4:E4`, which is ordinary movement.
     """
     for spill in dependencies.spill_range_sizes.spills:
-        if spillCut(
+        if isSpillCut(
             spill.coordinate.row, spill.coordinate.column,
             spill.spill_size.num_rows or 1, spill.spill_size.num_columns or 1,
         ):
-            raise WriteError(composeRefusal(
+            raise WriteError(composeRejection(
                 repr(name), "has an edit landing inside a formula's spill, and "
                 "re-flowing a spill, which Numbers does by evaluating its formula, is "
                 "not supported", notDone=nothingWritten,
@@ -105,7 +105,7 @@ def remapSpills(
     moved: list[tsce.CellSpillSizesArchive.SpillForCell] = []
     stayed: list[tsce.CellSpillSizesArchive.SpillForCell] = []
     for spill in dependencies.spill_range_sizes.spills:
-        landed = cellMap(spill.coordinate.row, spill.coordinate.column)
+        landed = mapCell(spill.coordinate.row, spill.coordinate.column)
         assert landed is not None
         copy = tsce.CellSpillSizesArchive.SpillForCell()
         copy.CopyFrom(spill)
@@ -116,8 +116,8 @@ def remapSpills(
     dependencies.spill_range_sizes.spills.extend(moved + stayed)
 
 
-def remapCellErrors(
-    dependencies: tsce.FormulaOwnerDependenciesArchive, cellMap: CellMapping
+def moveCellErrors(
+    dependencies: tsce.FormulaOwnerDependenciesArchive, mapCell: CellMapping
 ) -> None:
     """Move each error with its cell, or drop it with a removed one.
 
@@ -128,7 +128,7 @@ def remapCellErrors(
         entries = getattr(errors, field)
         kept = []
         for entry in entries:
-            landed = cellMap(entry.coordinate.row, entry.coordinate.column)
+            landed = mapCell(entry.coordinate.row, entry.coordinate.column)
             if landed is None:
                 continue
             entry.coordinate.row, entry.coordinate.column = landed
@@ -140,25 +140,25 @@ def remapCellErrors(
         entries.extend(copies)
 
 
-def remapOwnerCells(
+def moveOwnerCells(
     dependencies: tsce.FormulaOwnerDependenciesArchive,
-    cellMap: CellMapping,
-    spillCut: SpillCut,
+    mapCell: CellMapping,
+    isSpillCut: SpillCut,
     name: str,
 ) -> None:
     """Move the engine's cell-keyed records: volatile cells, spills and errors."""
-    refuseUnmovableEngineState(dependencies, name)
+    validateEngineStateMovable(dependencies, name)
     volatile = dependencies.volatile_dependencies
     for kind in (
         "volatile_time_cells", "volatile_random_cells", "volatile_locale_cells",
         "volatile_sheet_table_name_cells", "volatile_remote_data_cells",
     ):
-        remapCoordinateSet(getattr(volatile, kind), cellMap)
-    remapSpills(dependencies, cellMap, spillCut, name)
-    remapCellErrors(dependencies, cellMap)
+        moveCoordinateSet(getattr(volatile, kind), mapCell)
+    moveSpills(dependencies, mapCell, isSpillCut, name)
+    moveCellErrors(dependencies, mapCell)
 
 
-def remapOwnerCoordinates(
+def moveOwnerCoordinatesByLines(
     dependencies: tsce.FormulaOwnerDependenciesArchive,
     rows: StoredLineMapping,
     columns: StoredLineMapping,
@@ -168,18 +168,18 @@ def remapOwnerCoordinates(
 
     The table's own extent follows its size as well.
     """
-    def cellMap(row: int, column: int) -> tuple[int, int] | None:
+    def mapCell(row: int, column: int) -> tuple[int, int] | None:
         movedRow, movedColumn = rows.storedLineMap(row), columns.storedLineMap(column)
         if movedRow is None or movedColumn is None:
             return None
         return (movedRow, movedColumn)
 
-    def spillCut(row: int, column: int, height: int, width: int) -> bool:
-        return rows.storedSpanCut(row, row + height - 1) or columns.storedSpanCut(
+    def isSpillCut(row: int, column: int, height: int, width: int) -> bool:
+        return rows.isStoredSpanCut(row, row + height - 1) or columns.isStoredSpanCut(
             column, column + width - 1
         )
 
-    remapOwnerCells(dependencies, cellMap, spillCut, name)
+    moveOwnerCells(dependencies, mapCell, isSpillCut, name)
     # A created table's owner carries no extent until Numbers saves it.
     extents = [
         extent
@@ -207,10 +207,10 @@ def moveOwnerCoordinates(
     name: str,
 ) -> None:
     """Move the engine's cell-keyed records with cells moved as a block."""
-    def cellMap(row: int, column: int) -> tuple[int, int] | None:
+    def mapCell(row: int, column: int) -> tuple[int, int] | None:
         return moves.get((row, column), (row, column))
 
-    def spillCut(row: int, column: int, height: int, width: int) -> bool:
+    def isSpillCut(row: int, column: int, height: int, width: int) -> bool:
         cells = [
             (row + down, column + across)
             for down in range(height) for across in range(width)
@@ -218,11 +218,11 @@ def moveOwnerCoordinates(
         carried = sum(1 for cell in cells if cell in moves)
         return 0 < carried < len(cells)
 
-    remapOwnerCells(dependencies, cellMap, spillCut, name)
+    moveOwnerCells(dependencies, mapCell, isSpillCut, name)
 
 
 __all__ = [
     "StoredLineMapping",
     "moveOwnerCoordinates",
-    "remapOwnerCoordinates",
+    "moveOwnerCoordinatesByLines",
 ]

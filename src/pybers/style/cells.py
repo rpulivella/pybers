@@ -13,7 +13,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from pybers.color.colors import Color
-from pybers.errors import composeRefusal
+from pybers.errors import composeRejection
 from pybers.format.text import parseSettingName
 from pybers.style.fills import Fill, FillGradient, FillImage, FillNone
 
@@ -96,8 +96,8 @@ createdCellStyle: CellStyle = replace(
 def findUnwritablePart(cellStyle: CellStyle) -> str | None:
     """Return what a style holds that pybers cannot write, `a gradient fill`, or None.
 
-    The one place a style a cell already holds is judged, so a change over it refuses
-    in the reader's terms.
+    The one place a style a cell already holds is judged, so a change over it is
+    rejected in the reader's terms.
     """
     background = cellStyle.background
     if isinstance(background, FillGradient | FillImage):
@@ -107,36 +107,36 @@ def findUnwritablePart(cellStyle: CellStyle) -> str | None:
     return "uneven padding" if isinstance(cellStyle.padding, tuple) else None
 
 
-def findCellStyleRefusal(
+def findCellStyleRejection(
     cellStyle: CellStyle, notDone: str | None = None
 ) -> str | None:
     """Return why pybers cannot write a cell style, or None when it can."""
     background = cellStyle.background
     if isinstance(background, FillGradient | FillImage):
-        return composeRefusal(
+        return composeRejection(
             f"A {background.fillType} fill", "is read and carried, and writing one is "
             "not supported", notDone=notDone,
         )
     if background is not None and not isinstance(background, Color | FillNone):
-        return composeRefusal(
+        return composeRejection(
             f"The background {type(background).__name__}", "is not a Color or FillNone",
             notDone=notDone,
         )
     padding = cellStyle.padding
     if isinstance(padding, tuple):
-        return composeRefusal(
+        return composeRejection(
             f"A padding of {len(padding)} sides", "is not supported, since Numbers "
             "offers one length for every side", "Give one length", notDone,
         )
     if padding is not None and (
         isinstance(padding, bool) or not isinstance(padding, Decimal | int)
     ):
-        return composeRefusal(
+        return composeRejection(
             f"The padding {type(padding).__name__}",
             "is not a Decimal or an int number of points", notDone=notDone,
         )
     if padding is not None and padding < 0:
-        return composeRefusal(
+        return composeRejection(
             f"A padding of {padding}", "is negative, and a padding is 0 or more",
             notDone=notDone,
         )
@@ -145,7 +145,7 @@ def findCellStyleRefusal(
         value = getattr(cellStyle, name)
         if value is not None and not isinstance(value, kind):
             choices = ", ".join(each.value for each in kind)
-            return composeRefusal(
+            return composeRejection(
                 f"The {name} {value!r}", f"is not a {kind.__name__}",
                 f"Give one of {choices}", notDone,
             )
@@ -188,7 +188,7 @@ def findOverrides(
 
 __all__ = [
     "CellStyle", "CellStylePaddingSides", "CellStyleProperty", "CellStyleTextWrap",
-    "CellStyleVerticalAlign", "createdCellStyle", "findCellStyleRefusal",
+    "CellStyleVerticalAlign", "createdCellStyle", "findCellStyleRejection",
     "findOverrides", "findUnwritablePart", "numbersCellStyle", "resetCellStyle",
     "updateCellStyles",
 ]

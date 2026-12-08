@@ -100,7 +100,7 @@ def testReferenceReadsAsTheNameOfTheStyleItSpecifies() -> None:
     assert body.archiveParagraphFields["list_style"] == 'list_style: "None"'
 
 
-def testDeletedStyleLeftInTheStylesheetIsPassedOver() -> None:
+def testDeletedStyleLeftInTheStylesheetIsSkipped() -> None:
     deleted = pybers.open(findDocumentPath("105e-delete-unused-para"))
     assert "Unused Para" not in {each.name for each in deleted.styles.paragraphStyles}
 
@@ -137,7 +137,7 @@ def testParagraphStyleCarriesEveryCharacterProperty() -> None:
     assert character <= {each.name for each in dataclasses.fields(ParagraphStyle)}
 
 
-def testParagraphPropertyGivenToCharacterStyleIsRefused() -> None:
+def testParagraphPropertyGivenToCharacterStyleIsRejected() -> None:
     with pytest.raises(TypeError, match="textAlign"):
         CharacterStyle(textAlign=TextAlign.CENTER)  # type: ignore[call-arg]
 

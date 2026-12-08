@@ -18,16 +18,16 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import overload
 
-from pybers.addressing.text import quoteReferenceText
-from pybers.errors import composeRefusal, formatChoiceList, nothingRead
+from pybers.addressing.text import formatQuotedReferenceText
+from pybers.errors import composeRejection, formatChoiceList, nothingRead
 from pybers.selection.resolver import (
     listPresent,
     matchConditions,
     matchName,
     matchNoPseudoClass,
     normalizeName,
-    placeComponents,
-    refuseExactMiss,
+    setComponents,
+    validateExactMatch,
 )
 from pybers.selection.scheme import (
     SelectorAttributeField,
@@ -40,7 +40,7 @@ from pybers.status import (
     ProgressListener,
     composeProgressCount,
     composeProgressStep,
-    dropProgress,
+    removeProgress,
 )
 from pybers.typeface._files import TypefaceError, readFileFonts, unreadableCause
 from pybers.typeface._machine import findMachineFontFiles
@@ -106,24 +106,24 @@ def sortFonts(fonts: Iterable[TypefaceFont]) -> tuple[TypefaceFont, ...]:
     )))
 
 
-def findWeightRefusal(weight: object) -> str | None:
+def findWeightRejection(weight: object) -> str | None:
     """Return why a weight is not one CSS takes, or None when it is."""
     if isinstance(weight, bool) or not isinstance(weight, int) or not (
         weightRange[0] <= weight <= weightRange[1]
     ):
-        return composeRefusal(
+        return composeRejection(
             f"The weight {weight!r}", "is not a whole number from 1 to 1000",
             "Give one such as 400 or 700",
         )
     return None
 
 
-def findSlantRefusal(slant: object) -> str | None:
+def findSlantRejection(slant: object) -> str | None:
     """Return why a slant is not a `TypefaceSlant`, or None when it is."""
     if isinstance(slant, TypefaceSlant):
         return None
     choices = formatChoiceList([f"TypefaceSlant.{each.name}" for each in TypefaceSlant])
-    return composeRefusal(
+    return composeRejection(
         f"The slant {slant!r}", "is not a TypefaceSlant", f"Give one of {choices}"
     )
 
@@ -134,12 +134,12 @@ def normalizeTypefaceName(name: str) -> str:
 
 
 def findClosestName(written: str, names: Iterable[str]) -> str | None:
-    """Return the part of a refusal stating the closest name, or None when none is."""
+    """Return the part of a rejection stating the closest name, or None when none is."""
     loose = {normalizeTypefaceName(each): each for each in names}
     wanted = normalizeTypefaceName(written)
     closest = difflib.get_close_matches(wanted, list(loose), n=1)
     return None if not closest else (
-        f"The closest is {quoteReferenceText(loose[closest[0]])}"
+        f"The closest is {formatQuotedReferenceText(loose[closest[0]])}"
     )
 
 
@@ -157,7 +157,7 @@ class Typefaces:
         typefaceNames = list(dict.fromkeys(font.typeface for font in self.fonts))
         matches: dict[str, TypefaceFont] = {}
         for group in found.groups:
-            placed, _ = placeComponents(group, typefaceScheme.positions, 2, "typeface")
+            placed, _ = setComponents(group, typefaceScheme.positions, 2, "typeface")
             typefaceComponent, fontComponent = placed
             selected = [
                 each for each in typefaceNames
@@ -165,7 +165,7 @@ class Typefaces:
             ]
             if not selected:
                 assert typefaceComponent is not None
-                refuseExactMiss(
+                validateExactMatch(
                     typefaceComponent, "typeface", "the typefaces pybers knows",
                     findClosestName(typefaceComponent.pattern, typefaceNames),
                 )
@@ -176,10 +176,10 @@ class Typefaces:
             ]
             if selected and not fonts:
                 within = (
-                    quoteReferenceText(selected[0]) if len(selected) == 1
+                    formatQuotedReferenceText(selected[0]) if len(selected) == 1
                     else "the typefaces selected"
                 )
-                refuseExactMiss(
+                validateExactMatch(
                     fontComponent, "font", within,
                     listPresent("font", [font.name for font in inTypefaces]),
                 )
@@ -205,13 +205,13 @@ class Typefaces:
     ) -> TypefaceFont | None:
         """Return the font a typeface, weight and slant specify, or a PostScript name.
 
-        A weight or slant the typeface lacks is refused, listing the fonts it
+        A weight or slant the typeface lacks is rejected, listing the fonts it
         has, because Numbers would draw a different font. An unknown PostScript
         name returns None.
         """
         if (typeface is None) == (postScriptName is None):
             given = "neither" if typeface is None else "both"
-            raise TypefaceError(composeRefusal(
+            raise TypefaceError(composeRejection(
                 "A font", f"is asked for by {given} a typeface "
                 f"{'nor' if typeface is None else 'and'} a PostScript name",
                 "Give one of them",
@@ -223,9 +223,9 @@ class Typefaces:
                 if normalizeTypefaceName(each.postScriptName) == wanted
             ), None)
         assert typeface is not None
-        refusal = findWeightRefusal(weight) or findSlantRefusal(slant)
-        if refusal is not None:
-            raise TypefaceError(refusal)
+        rejection = findWeightRejection(weight) or findSlantRejection(slant)
+        if rejection is not None:
+            raise TypefaceError(rejection)
         wanted = normalizeTypefaceName(typeface)
         inTypeface = [
             each for each in self.fonts
@@ -233,18 +233,18 @@ class Typefaces:
         ]
         if not inTypeface:
             typefaceNames = dict.fromkeys(each.typeface for each in self.fonts)
-            raise TypefaceError(composeRefusal(
-                quoteReferenceText(typeface), "is not a typeface pybers knows",
+            raise TypefaceError(composeRejection(
+                formatQuotedReferenceText(typeface), "is not a typeface pybers knows",
                 findClosestName(typeface, typefaceNames),
             ))
-        quoted = quoteReferenceText(inTypeface[0].typeface)
+        quoted = formatQuotedReferenceText(inTypeface[0].typeface)
         found = [
             each for each in inTypeface if each.weight == weight and each.slant is slant
         ]
         if not found:
             sloped = [each for each in inTypeface if each.slant is slant] or inTypeface
             closest = min(sloped, key=lambda each: abs(each.weight - weight))
-            raise TypefaceError(composeRefusal(
+            raise TypefaceError(composeRejection(
                 quoted, f"has no font of weight {weight} and {slant} slant",
                 f"The closest is {formatFontChoices([closest])}, "
                 f"{closest.postScriptName}, and its fonts are "
@@ -252,10 +252,10 @@ class Typefaces:
             ))
         if len(found) > 1:
             names = formatChoiceList([
-                f"{quoteReferenceText(each.name)} ({each.postScriptName})"
+                f"{formatQuotedReferenceText(each.name)} ({each.postScriptName})"
                 for each in found
             ])
-            raise TypefaceError(composeRefusal(
+            raise TypefaceError(composeRejection(
                 quoted, f"has {len(found)} fonts of weight {weight} and {slant} "
                 f"slant, {names}", "Choose one by its PostScript name",
             ))
@@ -263,9 +263,9 @@ class Typefaces:
 
 
 def formatFontChoices(fonts: Iterable[TypefaceFont]) -> str:
-    """Return fonts as a refusal lists them, `'Bold' (700, normal)`."""
+    """Return fonts as a rejection lists them, `'Bold' (700, normal)`."""
     return formatChoiceList([
-        f"{quoteReferenceText(font.name)} ({font.weight}, {font.slant})"
+        f"{formatQuotedReferenceText(font.name)} ({font.weight}, {font.slant})"
         for font in fonts
     ])
 
@@ -278,7 +278,7 @@ def openTypefaces(
     For a folder, every font file directly inside it is read. `onProgress` receives
     each step and each font file read.
     """
-    report = onProgress or dropProgress
+    report = onProgress or removeProgress
     if path is None:
         report(composeProgressStep("reading the catalog"))
         fonts = {font.postScriptName: font for font in readCatalogFonts()}
@@ -292,7 +292,7 @@ def openTypefaces(
         report(composeProgressStep("reading the font file"))
         return Typefaces(sortFonts(readFileFonts(target, TypefaceSource.FILE)))
     if not target.is_dir():
-        raise TypefaceError(composeRefusal(
+        raise TypefaceError(composeRejection(
             str(target), "does not exist", None, nothingRead
         ))
     files = sorted(
@@ -300,7 +300,7 @@ def openTypefaces(
         if each.is_file() and each.suffix.lower() in fontSuffixes
     )
     if not files:
-        raise TypefaceError(composeRefusal(
+        raise TypefaceError(composeRejection(
             str(target), "holds no .otf, .ttf, .ttc or .otc font file", None,
             nothingRead,
         ))

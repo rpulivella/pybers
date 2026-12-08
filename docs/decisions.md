@@ -177,7 +177,7 @@ open. Whatever serves one of them has to read the same way to the other two.
 **A value's kind follows its Python type.** `Decimal` is a number, `str` text, `bool` a
 boolean, `datetime` a date and time, and `timedelta` a duration. An `int` is accepted as the
 exact number it holds, and a `date` as midnight, which is how Numbers stores a date typed
-without a time. A `float` is refused with a message naming `Decimal`, because Numbers keeps
+without a time. A `float` is rejected with a message naming `Decimal`, because Numbers keeps
 numbers as decimal128 and a binary float carries rounding error into a document that never
 had any.
 
@@ -188,7 +188,7 @@ caller holding real moments never has to strip zones by hand. The document's tim
 `tzinfo`, or a name handed unchanged to `zoneinfo.ZoneInfo`, so Python and not pybers decides
 which names are valid. It defaults to the zone pybers is running in, is set once with
 `pybers.open(path, timeZone=...)` for a result that does not depend on where the code runs,
-and lives only for the session, since the file has nowhere to keep it. Refusing an aware
+and lives only for the session, since the file has nowhere to keep it. Rejecting an aware
 `datetime`, as openpyxl and pandas do for Excel, was weighed and rejected for the friction
 it puts on every caller.
 
@@ -220,7 +220,7 @@ entry for each as well as the control that edits it. `CellControl` is the union 
 whether it can show a value, and a value write consults it to decide whether a cell keeps
 the control.
 
-**Each family refuses a malformed member at import.** `pybers/_family.py` holds both to
+**Each family rejects a malformed member at import.** `pybers/_family.py` holds both to
 one shape. A member extending another raises when its class is created, and a
 member that is not a frozen, slotted dataclass, that the union omits, or whose
 discriminator is missing or repeated stops the import. Each member is `@final`, so mypy
@@ -233,7 +233,7 @@ list. Every format has one text form tagged by its family, which `pybers set
 names as an object, so a machine reads one grammar and a person another.
 
 **A value's kind and format always agree.** A write that would leave a format on a value it
-cannot show, such as a duration format on text, is refused, specifying both, unless the caller
+cannot show, such as a duration format on text, is rejected, specifying both, unless the caller
 passes `CellFormatConflict.AUTOMATIC`, which falls back to the Automatic format and reports
 it. The policy is a parameter of the library and of an agent's calls, and other writes can
 take it later, an import or a fill among them. A formula and an empty cell are not judged:
@@ -278,7 +278,7 @@ library, tried in order, rather than a chain of conditions. `set --cell-format` 
 format by its text form, with or without a value, since `--output-format` chooses every command's
 output. A writing verb changes FILE itself, since the verb names the act, as a
 database tool changes the database it is given. `--preview` writes nothing, the flag named
-for what it does, and `-o NEW` writes a new document instead, refusing any file that
+for what it does, and `-o NEW` writes a new document instead, rejecting any file that
 exists, so no option changes its meaning with the file it is given.
 
 ---
@@ -349,7 +349,7 @@ a header, and the table-structure read and JSON export answer to the same select
 rejected, because a table sharing a sheet's name is then reachable only by accident, and an
 agent cannot tell from the text alone what it will select.
 
-**A reference has one text form, which every reader reads.** `pybers.addressing.text` escapes each name and joins the names with `::`, and every reference type, the selector parser and the typed lookups read that text through it. A path reads back from its own string, and a reference printed in one form and read in another drifted once: `document.table` refused the `Sheet 1::Table 1` its own refusal offered, and a sheet named `Budget, draft*` printed text that read as two selector groups. Escaping every character the selector treats specially, rather than `::` alone, makes a printed reference an exact selector too, so one text serves a script, a command and an agent. Numbers' formula text is a grammar of its own and keeps Numbers' form.
+**A reference has one text form, which every reader reads.** `pybers.addressing.text` escapes each name and joins the names with `::`, and every reference type, the selector parser and the typed lookups read that text through it. A path reads back from its own string, and a reference printed in one form and read in another drifted once: `document.table` rejected the `Sheet 1::Table 1` its own rejection offered, and a sheet named `Budget, draft*` printed text that read as two selector groups. Escaping every character the selector treats specially, rather than `::` alone, makes a printed reference an exact selector too, so one text serves a script, a command and an agent. Numbers' formula text is a grammar of its own and keeps Numbers' form.
 
 **One resolver, written in its simplest form.** It walks the sheets, tables and cells a
 selector reaches and parses the text on each call. The typed lookups, `document.sheet`,
@@ -362,7 +362,7 @@ holds then updates it.
 element is ignored. A selection returns references and changes nothing. An action states
 the selections it accepts: one acting on each cell, as `cellSet` does, applies to every
 cell it can and reports each it did not, and why, and one needing one block or one table,
-as a merge does, refuses any other shape before writing, listing what matched.
+as a merge does, rejects any other shape before writing, listing what matched.
 
 pybers borrows from CSS elsewhere too: a created table starts from a reset in the sense of
 a CSS reset, and an item on a sheet is placed by the anchor names of `background-position`.
@@ -413,7 +413,7 @@ beside its archive halves, and the mechanism in `pybers/interchange` knows no fe
 | empty, error, unknown | `null`, an unknown cell carrying its `unrecognizedTypeCode` |
 
 A formula's `value` is the one Numbers last cached, and `valueCached` says so. It is
-read-only, so a reader may leave it out, and a reader refuses one contradicting the
+read-only, so a reader may leave it out, and a reader rejects one contradicting the
 formula. A formula given no value is held uncalculated. A sentinel is its name, an
 address its text, and a member of a closed family carries its discriminator first, a
 public property of the family's base named for its subject: `controlType` for a control,
@@ -423,7 +423,7 @@ and `formatFamily` for the format family PYB-145 builds.
 is what Numbers displays. Where it would not parse back to the stored nodes, such as a
 formula holding typed whitespace or a broken reference, `formula` carries the nodes by
 their type codes, and otherwise `"WITHHELD"`. A reader uses the nodes only when they show
-as the text, and refuses the cell otherwise.
+as the text, and rejects the cell otherwise.
 
 **A part carries its document's table directory.** A sheet, table, range or cell lists
 every table of its document, with its sheet and size, and reading the part back rebuilds
@@ -451,7 +451,7 @@ carries a style, text or drawable pybers did not read.
 **Any change to the form's shape is a new version.** `jsonFormVersion` opens every form
 and is a whole number. Adding, removing or renaming a key, or changing the rule a value
 follows, changes the generated schema, which a test holds to the committed one, and moves
-the version by one. A reader refuses any version but its own.
+the version by one. A reader rejects any version but its own.
 
 ---
 
@@ -465,16 +465,16 @@ region. Numbers stores the same formula nodes in every locale and only displays 
 the region's separators and the language's function names, so the text pybers reads and
 writes specifies the formula exactly, and one form serves every document.
 
-**A region's locale fields are composed from macOS's locale data, never copied.** Numbers
+**A region's locale fields are built from macOS's locale data, never copied.** Numbers
 takes them from macOS's ICU, so a local extractor reads that data on a Mac into a table
 committed to the package, as `functions_extract.py` reads the Numbers app, and a release
 ships whatever table is committed. pybers builds each field from it as it builds any
 other, and copies no bytes from another document, here or anywhere. Babel was the other
 candidate, and its CLDR, a release behind macOS's and without Apple's tailoring, disagrees
-with Numbers in 5 of 96 measured fields. A test holds the fields composed for each
+with Numbers in 5 of 96 measured fields. A test holds the fields built for each
 measured region equal to those Numbers wrote. Once, and again when the extracted data
 changes or a new major version of Numbers ships, every region the table holds is tried in
-Numbers, and a region Numbers does not accept is refused.
+Numbers, and a region Numbers does not accept is rejected.
 
 **A region change marks every formula for recalculation**, as an edit marks the cells it
 changes. A result such as `DOLLAR` or `FIXED` depends on the region, and pybers calculates
@@ -505,7 +505,7 @@ what it does to one node.
 
 ## A document created from nothing, decided 2 November 2026
 
-`pybers.create(locale)` composes a document from the least Numbers both opens and enables a
+`pybers.create(locale)` builds a document from the least Numbers both opens and enables a
 person to extend, which PYB-261 measured (findings-10-creation.md), rather than from a
 template Numbers made. A template would carry Numbers' bytes into every created document,
 and more than 500 archives a script never requested. The less a created document holds, the less a
@@ -528,14 +528,14 @@ Blank theme states it and read into a generated table rather than copied, every 
 of the table preset names `pybers-base`, and the table preset has no gridlines, outline or
 banding and does not wrap while every stroke choice stays offered. The chart preset names
 centered text of its own, since Numbers centers whatever text style a chart names, and
-every style Numbers looks up by key is composed as the Blank theme states it, so Numbers
+every style Numbers looks up by key is built as the Blank theme states it, so Numbers
 adds and rewrites no style on opening a created document (findings-10-creation.md). The rest stay as Numbers' Blank theme
 values them until a ticket gives them a reset value. A chart preset keeps
 Numbers' list lengths. When PYB-268 brings named paragraph and character styles, and
 PYB-265 to PYB-267 cell and table styling, each builds these from its model's defaults in
 place of the constants `document/_theme.py` holds.
 
-**The theme offers 30 color slots of pybers' own.** Numbers reads the count, refusing
+**The theme offers 30 color slots of pybers' own.** Numbers reads the count, rejecting
 fewer than 27, and not the colors, so the slots are a palette rather than Numbers'
 Blank theme: white, four grays and black, then red, orange, yellow, green, teal, blue,
 purple and pink, each light, as is and dark. Each hue sits a step from the saturated
@@ -545,12 +545,12 @@ equal components, as Numbers stores one.
 **A document built in memory is created on its first save.** `pybers.create` returns
 one, and so does reading a JSON form, so the save gives it a created package in its own
 region, its first sheet the created one, and writes the rest as a script's additions.
-There is one creation path. The table writer refuses a cell whose new record would lose
+There is one creation path. The table writer rejects a cell whose new record would lose
 part of what it holds, specifying it before anything is written: the format it keeps is the
 one its record builder writes for the value, so a format the builder learns to write is
-accepted without the check changing, and rich text and controls are refused until pybers
+accepted without the check changing, and rich text and controls are rejected until pybers
 creates them. A test saves all 188 fixtures and measurements through their JSON form, and
-each keeps every cell or is refused.
+each keeps every cell or is rejected.
 
 **A `Metadata/DocumentIdentifier` holding a fresh UUID is the member outside `Index/`**
 that Numbers requires. Any member there satisfies it, and this one is the identity
@@ -585,7 +585,7 @@ cell's value, since it loses nothing that the float32 keeps.
 **Text is CSS syntax, and the JSON form carries fields.** `str` prints the one form a
 color has and `Color.parse` reads it back equal. `device-gray` is pybers' own, modeled on
 CSS Color 5's `device-cmyk`, since CSS has no grayscale syntax. A headroom other than 1 has
-no CSS syntax, so such a color is refused a text form and keeps its JSON form.
+no CSS syntax, so such a color has no text form and keeps its JSON form.
 
 **A color holds one `colorSpace`, and no separate model.** `srgb`, `display-p3`,
 `device-cmyk` and `device-gray` each decide how many components a color has, so an RGB
@@ -713,7 +713,7 @@ property as the cell had it, as Python's `dict.update` does and as assigning one
 of a CSS `element.style` does. The method is `cellStyleUpdate`, and `docs/vocabulary.md`
 defines Update.
 
-**Merge and add were refused because pybers already uses both.** A merge joins cells into
+**Merge and add were rejected because pybers already uses both.** A merge joins cells into
 one, as `mergeAdd`, `mergeRemove` and `MergeRange` do, so `cellStyleMerge` would read as
 styling a merged cell. An add inserts something new, as `rowAdd` and `sheetAdd` do, and an
 update changes what exists.
@@ -725,7 +725,7 @@ and merge refers only to merged cells.
 **Clearing a property is a removal, not a value.** `cellStylePropertyRemove` takes a
 `CellStyleProperty` and clears it from each cell's own style, as CSS `removeProperty`
 clears an inline declaration and the stylesheet's value returns. CSS `inherit` was
-refused, since it takes the parent element's value, and a cell's parent here is its
+rejected, since it takes the parent element's value, and a cell's parent here is its
 section's style. A `CellStyle` field of None already means not stated, so an update
 cannot also carry a clear.
 
@@ -788,14 +788,14 @@ things or nothing. An error is the wrong moment to learn the right one.
 
 **Typefaces are shown, as a document is.** `pybers show typefaces` reads the typefaces
 pybers knows as `show` reads a document, so the selector, its conditions and the JSON form
-serve both. A `find` command was refused because a command is a verb, and `font find`
+serve both. A `find` command was rejected because a command is a verb, and `font find`
 because a noun groups verbs only once a resource needs several. A file named `typefaces`
 is reached as `./typefaces`, a small cost beside a command and a syntax of its own.
 
 **A typeface is the design and a font one weight and slant of it**, as metal type names
 them: Helvetica, and Helvetica Bold, a font then being one size and style of a typeface's
 sorts. A font file holds one or more fonts, as OpenType's collections do. CSS's
-`font-family` and `@font-face` were refused, since "font family" and "face" read as
+`font-family` and `@font-face` were rejected, since "font family" and "face" read as
 nebulous in a message, and a style's text form keeps `font-family` only because CSS
 names its property so.
 
@@ -803,14 +803,14 @@ names its property so.
 installs, read on a Mac before a release, so a document built on a server without those
 fonts still names fonts every Mac on that macOS carries. The machine's fonts are found as its system
 offers them, a Mac's through CoreText, and every font is read from its font file by
-fontTools, the same way everywhere. A scan of a Mac's font folders was refused: on
+fontTools, the same way everywhere. A scan of a Mac's font folders was rejected: on
 24 November 2026 it missed 284 fonts a font manager had activated and included 198 that
 CoreText did not offer, so it disagreed with Numbers' own font menu.
 
 **A name matches loosely, and `s` matches it exactly.** A typeface's name is spelled many
 ways, so a typefaces selector ignores case, spaces and hyphens, as a table's name already
 ignores case. A quoted value ending in `s` matches exactly, the flag a CSS attribute
-selector takes. A flag per loosening, or an option such as `--ignore-case`, was refused:
+selector takes. A flag per loosening, or an option such as `--ignore-case`, was rejected:
 no use for ignoring spaces alone was found, and quotes cannot carry a flag through a shell.
 
 **A font is a design pybers has read, and a style holds only its PostScript name.** A
@@ -880,7 +880,7 @@ already know, rather than with the integer pairs Numbers stores.
 **Features take one form and its shorthand.** The five `font-variant-*` longhands name
 every feature Numbers can store, and the `font-variant` shorthand combines them, as
 `table-outline` combines a line's width, style and color. CSS's `font-feature-settings`,
-which takes raw OpenType tags, was refused as a second form. A feature with no CSS keyword
+which takes raw OpenType tags, was rejected as a second form. A feature with no CSS keyword
 prints as `aat(TYPE SELECTOR)`, so every stored feature can still be read and written. A
 stylistic set is chosen by its number, `styleset(4)`, because CSS names one through an
 `@font-feature-values` rule, which a Numbers document cannot hold.
@@ -890,13 +890,13 @@ numeral case apart from numeral spacing, so updating to `lining-nums` replaces
 `oldstyle-nums` and keeps `proportional-nums`. Common, rare and historical ligatures are
 separate choices, as the Typography panel's switches are. Clearing a longhand is a removal, as
 decided 18 November: `remove --paragraph-style-property` clears one, and a longhand given
-`normal` is refused.
+`normal` is rejected.
 
 **A property set explicitly to none is `INITIAL`, CSS's `initial`.** `None` already
 means not stated, so a second value was needed, and one sentinel serves every property.
 pybers writes it only for features, which Numbers itself writes as none. Numbers draws a
 font set to none in its own default font and, on saving, rewrites a color or line height
-set to none (findings-04-text.md), so pybers keeps those three through a save but refuses
+set to none (findings-04-text.md), so pybers keeps those three through a save but declines
 to write them.
 
 **Where Numbers' own settings contradict each other, pybers writes them consistently.**

@@ -23,12 +23,12 @@ generatedDirectory: Path = (
 )
 
 
-def test_thereIsAGeneratedTreeAtAll() -> None:
+def testThereIsAGeneratedTreeAtAll() -> None:
     """Guard the guard: an empty directory would make every case below vacuous."""
     assert len(list(generatedDirectory.glob("*_pb2.py"))) >= 30
 
 
-def test_everyGeneratedModuleHasATypeStub() -> None:
+def testEveryGeneratedModuleHasATypeStub() -> None:
     """A module without its stub means protoc ran without `protoc-gen-mypy`."""
     modules = {path.stem for path in generatedDirectory.glob("*_pb2.py")}
     stubs = {path.stem for path in generatedDirectory.glob("*_pb2.pyi")}
@@ -39,7 +39,7 @@ def test_everyGeneratedModuleHasATypeStub() -> None:
     )
 
 
-def test_everyTypeStubHasAGeneratedModule() -> None:
+def testEveryTypeStubHasAGeneratedModule() -> None:
     """The other direction: a stub left behind after its module was renamed.
 
     A stub with no module is dead weight that mypy still reads, and it would keep

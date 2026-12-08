@@ -33,7 +33,7 @@ rawAlert: dict[str, Any] = {
 }
 
 
-def patchGitHub(monkeypatch: pytest.MonkeyPatch, answer: Any) -> None:
+def applyGitHub(monkeypatch: pytest.MonkeyPatch, answer: Any) -> None:
     """Answer every GitHub request with a value, or raise it when it is an error."""
     def requestJson(url: str, token: str, **_: Any) -> Any:
         if isinstance(answer, Exception):
@@ -44,16 +44,16 @@ def patchGitHub(monkeypatch: pytest.MonkeyPatch, answer: Any) -> None:
     monkeypatch.setattr(github, "resolveToken", lambda: "token")
 
 
-def patchReleases(
+def applyReleases(
     monkeypatch: pytest.MonkeyPatch, releases: dict[str, tuple[str, str]]
 ) -> None:
     """Install and publish each package at (installed, newest); any other is current."""
-    def version(name: str) -> str:
+    def readVersion(name: str) -> str:
         if name == "jsonschema":
             raise importlib.metadata.PackageNotFoundError(name)
         return releases.get(name, ("1.0", "1.0"))[0]
 
-    monkeypatch.setattr(importlib.metadata, "version", version)
+    monkeypatch.setattr(importlib.metadata, "version", readVersion)
     monkeypatch.setattr(
         dependencies, "readNewestRelease",
         lambda name: releases.get(name, ("1.0", "1.0"))[1],
@@ -61,7 +61,7 @@ def patchReleases(
 
 
 def testAnAlertReportsItsPackageFixedReleaseAndLink() -> None:
-    assert dependencies.summarizeAlert(rawAlert) == dependencies.DependencyAlert(
+    assert dependencies.renderAlert(rawAlert) == dependencies.DependencyAlert(
         50, "soupsieve", "high", "3.0.2", "uv.lock", rawAlert["html_url"]
     )
 
@@ -70,16 +70,16 @@ def testAnAlertWithNoFixedReleaseSaysSo(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     unpatched = {**rawAlert, "security_vulnerability": {"first_patched_version": None}}
-    patchGitHub(monkeypatch, [unpatched])
-    assert deps.reportAlerts()
+    applyGitHub(monkeypatch, [unpatched])
+    assert deps.showAlerts()
     assert "no fixed release yet" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("statusCode", [403, 404])
-def testARefusedTokenIsUnreadableNeverEmpty(
+def testARejectedTokenIsUnreadableNeverEmpty(
     monkeypatch: pytest.MonkeyPatch, statusCode: int
 ) -> None:
-    patchGitHub(monkeypatch, github.GitHubHttpError(statusCode, "refused"))
+    applyGitHub(monkeypatch, github.GitHubHttpError(statusCode, "rejected"))
     with pytest.raises(dependencies.AlertsUnreadableError, match="security_events"):
         dependencies.readOpenAlerts("token")
 
@@ -87,7 +87,7 @@ def testARefusedTokenIsUnreadableNeverEmpty(
 def testOnlyAnOlderInstalledVersionIsReported(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    patchReleases(monkeypatch, {
+    applyReleases(monkeypatch, {
         "click": ("8.4.2", "8.5.1"),
         "ruff": ("0.10.0", "0.9.9"),
         "pluggy": ("1.6.0", "1.7.0"),
@@ -98,17 +98,17 @@ def testOnlyAnOlderInstalledVersionIsReported(
 
 
 def testVersionsCompareAsReleasesNotText(monkeypatch: pytest.MonkeyPatch) -> None:
-    patchReleases(monkeypatch, {"mypy": ("2.9.0", "2.10.0")})
+    applyReleases(monkeypatch, {"mypy": ("2.9.0", "2.10.0")})
     assert dependencies.readOutdatedPackages() == [
         dependencies.OutdatedPackage("mypy", "2.9.0", "2.10.0")
     ]
 
 
 def testAnUnreachablePyPIIsUnreadNeverCurrent(monkeypatch: pytest.MonkeyPatch) -> None:
-    def refuse(url: str, **_: Any) -> Any:
-        raise urllib.error.URLError("refused")
+    def raiseConnection(url: str, **_: Any) -> Any:
+        raise urllib.error.URLError("rejected")
 
-    monkeypatch.setattr(urllib.request, "urlopen", refuse)
+    monkeypatch.setattr(urllib.request, "urlopen", raiseConnection)
     with pytest.raises(RuntimeError, match="PyPI could not say"):
         dependencies.readNewestRelease("ruff")
 
@@ -121,8 +121,8 @@ def testDeclaredNamesCompareInTheirNormalSpelling() -> None:
 def testFindingsStillExitZero(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    patchGitHub(monkeypatch, [rawAlert])
-    patchReleases(monkeypatch, {"ruff": ("0.16.10", "0.17.5")})
+    applyGitHub(monkeypatch, [rawAlert])
+    applyReleases(monkeypatch, {"ruff": ("0.16.10", "0.17.5")})
     assert deps.runReport(deps.buildParser().parse_args(["report"])) == 0
     out = capsys.readouterr().out
     assert "1 open Dependabot alert" in out
@@ -132,8 +132,8 @@ def testFindingsStillExitZero(
 def testNothingToBumpSaysSo(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    patchGitHub(monkeypatch, [])
-    patchReleases(monkeypatch, {})
+    applyGitHub(monkeypatch, [])
+    applyReleases(monkeypatch, {})
     assert deps.runReport(deps.buildParser().parse_args(["report"])) == 0
     out = capsys.readouterr().out
     assert "No open Dependabot alerts" in out
@@ -143,8 +143,8 @@ def testNothingToBumpSaysSo(
 def testUnreadableAlertsStillReportOutdatedAndExitTwo(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    patchGitHub(monkeypatch, github.GitHubHttpError(403, "refused"))
-    patchReleases(monkeypatch, {})
+    applyGitHub(monkeypatch, github.GitHubHttpError(403, "rejected"))
+    applyReleases(monkeypatch, {})
     exitCode = deps.runReport(deps.buildParser().parse_args(["report"]))
     out = capsys.readouterr().out
     assert exitCode == errorExitCode

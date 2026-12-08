@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 
-def composeLicenseHeader(destination: Path) -> str:
+def buildLicenseHeader(destination: Path) -> str:
     """Return the two license lines for a module written to destination.
 
     The year is when the file was first written, so a committed module keeps its own.
@@ -25,4 +25,4 @@ def composeLicenseHeader(destination: Path) -> str:
     )
 
 
-__all__ = ["composeLicenseHeader"]
+__all__ = ["buildLicenseHeader"]

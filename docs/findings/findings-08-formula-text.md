@@ -96,7 +96,7 @@ first token is otherwise a number, and `SUM::A1`, whose first token is otherwise
 function.
 
 The one spelling this cannot read is a name whose own first character is whitespace, since
-a formula skips the gap between tokens and the two are indistinguishable. Refused by name
+a formula skips the gap between tokens and the two are indistinguishable. Rejected by name
 rather than misread, and Numbers has never been seen to keep one.
 
 ## Node type 25 is a bracket, and it is the one the author typed
@@ -156,7 +156,7 @@ Numbers did not store. Nothing is lost and nothing changes meaning.
 ### What is not established
 
 - **Whether Numbers ever writes `numArgs` above 1.** Nothing measured does, so the
-  renderer refuses a wider one rather than writing a bracket around a single value.
+  renderer rejects a wider one rather than writing a bracket around a single value.
 - ~~**What Numbers does with a bracket around one value**, such as `(5)`.~~ Settled
   13 September 2026 in Numbers 15.3.1 against `tests/golden/20-formula-brackets.numbers`, which
   no formula in six documents demonstrates: `=(5)` displays as `(5)` and evaluates to 5,
@@ -210,7 +210,7 @@ type, and nothing else in the documents does.
 ## What a reserved function does, and why an argument count is not checked
 
 Numbers stores a function it will not resolve as node type 31 with its spelling intact, and
-that includes four it declares an index for and then refuses by name: `LATITUDE`,
+that includes four it declares an index for and then rejects by name: `LATITUDE`,
 `LONGITUDE`, `BEARING` and `ALTITUDE`, 281 to 284. `46-formula-rare-functions` holds all
 four as type 31 beside `TEXT` and `RANGE`, which Numbers does not declare at all. A name
 becomes an indexed call only when the table carries an index for it and does not mark it
@@ -218,5 +218,5 @@ reserved, and `SPILL`, which is internal rather than offered, stays an indexed c
 that is how Numbers itself writes it.
 
 Argument counts are not validated when parsing. `18-formula-literals` holds `ROUND(2.5)`,
-which Numbers accepted, stored, and marked as an error cell. Refusing it here would decline
+which Numbers accepted, stored, and marked as an error cell. Rejecting it here would decline
 text Numbers itself takes.

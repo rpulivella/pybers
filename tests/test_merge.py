@@ -32,7 +32,7 @@ def openUnmergedTable() -> Table:
 
 # ── AC 1: a merge makes one cell, anchored top-left ──────────────────────────
 
-def test_aMergeIsReportedForEveryPositionItCovers() -> None:
+def testAMergeIsReportedForEveryPositionItCovers() -> None:
     table = openUnmergedTable()
     merge = table.mergeAdd("A1:B1")
 
@@ -43,7 +43,7 @@ def test_aMergeIsReportedForEveryPositionItCovers() -> None:
     assert table.mergeFind("C1") is None
 
 
-def test_aMergeAcrossRowsAndColumnsCoversTheWholeBlock() -> None:
+def testAMergeAcrossRowsAndColumnsCoversTheWholeBlock() -> None:
     """A merge is a rectangle, not a run, so both axes have to be walked."""
     table = openUnmergedTable()
     table.mergeAdd("A1:B2")
@@ -55,7 +55,7 @@ def test_aMergeAcrossRowsAndColumnsCoversTheWholeBlock() -> None:
     assert covered == ["A1", "B1", "A2", "B2"]
 
 
-def test_theCoveredCellsAreRemovedFromTheTable() -> None:
+def testTheCoveredCellsAreRemovedFromTheTable() -> None:
     """AC 1.i. A covered cell has no record in the file, so one left behind would
     be written out as a cell Numbers never had."""
     table = openUnmergedTable()
@@ -69,7 +69,7 @@ def test_theCoveredCellsAreRemovedFromTheTable() -> None:
     assert pybers.toCellReference("B1").address not in table.cells
 
 
-def test_theAnchorKeepsItsValueAndTheCoveredCellsLoseTheirs() -> None:
+def testTheAnchorKeepsItsValueAndTheCoveredCellsLoseTheirs() -> None:
     """AC 1.ii, and it is permanent: see the twin measurements."""
     table = openUnmergedTable()
     table.cell("A1").value = Decimal(42)
@@ -82,7 +82,7 @@ def test_theAnchorKeepsItsValueAndTheCoveredCellsLoseTheirs() -> None:
         table.cell("B1")
 
 
-def test_aCoveredCellCannotBeReachedThroughTheTable() -> None:
+def testACoveredCellCannotBeReachedThroughTheTable() -> None:
     """The anchor is the only way in, which is what makes a merge one cell."""
     table = openUnmergedTable()
     table.mergeAdd("A1:B1")
@@ -93,7 +93,7 @@ def test_aCoveredCellCannotBeReachedThroughTheTable() -> None:
 
 # ── AC 2: unmerging returns ordinary, empty cells ────────────────────────────
 
-def test_unmergingReturnsTheBlockToOrdinaryCells() -> None:
+def testUnmergingReturnsTheBlockToOrdinaryCells() -> None:
     table = openUnmergedTable()
     table.mergeAdd("A1:B1")
 
@@ -104,7 +104,7 @@ def test_unmergingReturnsTheBlockToOrdinaryCells() -> None:
     assert table.isAddressable("B1") is True
 
 
-def test_aCoveredValueDoesNotComeBack() -> None:
+def testACoveredValueDoesNotComeBack() -> None:
     """AC 2. The value went when the merge was made, and nothing restores it.
 
     Measured, not chosen: `22-merge-2x2` and `22b` hold the same 18 cells, and `B1`
@@ -118,7 +118,7 @@ def test_aCoveredValueDoesNotComeBack() -> None:
     assert table.cell("B1").value is None
 
 
-def test_unmergingTakesAnyCellOfTheBlock() -> None:
+def testUnmergingTakesAnyCellOfTheBlock() -> None:
     """Two merges can never claim one cell, so any of them identifies the merge."""
     for reference in ("A1", "B1"):
         table = openUnmergedTable()
@@ -126,7 +126,7 @@ def test_unmergingTakesAnyCellOfTheBlock() -> None:
         assert table.mergeRemove(reference).extent == pybers.CellRange(1, 1, 1, 2)
 
 
-def test_unmergingWhereThereIsNoMergeIsRefused() -> None:
+def testUnmergingWhereThereIsNoMergeIsRejected() -> None:
     table = openUnmergedTable()
     with pytest.raises(ReferenceError, match="is covered by no merge"):
         table.mergeRemove("A1")
@@ -134,7 +134,7 @@ def test_unmergingWhereThereIsNoMergeIsRefused() -> None:
 
 # ── AC 3: an overlapping merge raises ────────────────────────────────────────
 
-def test_aMergeOverlappingAnotherIsRefused() -> None:
+def testAMergeOverlappingAnotherIsRejected() -> None:
     table = openUnmergedTable()
     table.mergeAdd("A1:B1")
 
@@ -142,8 +142,8 @@ def test_aMergeOverlappingAnotherIsRefused() -> None:
         table.mergeAdd("B1:C1")
 
 
-def test_aRefusedMergeLeavesTheTableExactlyAsItWas() -> None:
-    """Checked before anything is discarded, so a refusal cannot half-apply."""
+def testARejectedMergeLeavesTheTableExactlyAsItWas() -> None:
+    """Checked before anything is discarded, so a rejection cannot half-apply."""
     table = openUnmergedTable()
     table.mergeAdd("A1:B1")
     table.cell("C1").value = "kept"
@@ -157,7 +157,7 @@ def test_aRefusedMergeLeavesTheTableExactlyAsItWas() -> None:
     assert table.cell("C1").value == "kept"
 
 
-def test_twoMergesThatDoNotTouchAreBothKept() -> None:
+def testTwoMergesThatDoNotTouchAreBothKept() -> None:
     table = openUnmergedTable()
     table.mergeAdd("A1:B1")
     table.mergeAdd("C1:D1")
@@ -165,7 +165,7 @@ def test_twoMergesThatDoNotTouchAreBothKept() -> None:
     assert [str(merge.extent) for merge in table.mergeRanges] == ["A1:B1", "C1:D1"]
 
 
-# ── AC 4: unbounded or out of range is refused ───────────────────────────────
+# ── AC 4: unbounded or out of range is rejected ───────────────────────────────
 
 @pytest.mark.parametrize(
     "address, reason",
@@ -179,10 +179,10 @@ def test_twoMergesThatDoNotTouchAreBothKept() -> None:
         ("A1", "one cell"),
     ],
 )
-def test_aMergeThatCannotBeABlockIsRefused(address: str, reason: str) -> None:
+def testAMergeThatCannotBeABlockIsRejected(address: str, reason: str) -> None:
     """`22b` is 2 rows by 13 columns, so `Z1` and `A9` are both off the grid.
 
-    A single cell is refused for a different reason: Numbers offers no way to make a
+    A single cell is rejected for a different reason: Numbers offers no way to make a
     one-cell merge, so writing the formula for one would put an unconfirmed construct
     into the file.
     """
@@ -191,7 +191,7 @@ def test_aMergeThatCannotBeABlockIsRefused(address: str, reason: str) -> None:
         table.mergeAdd(address)
 
 
-def test_aRefusedMergeAddsNothing() -> None:
+def testARejectedMergeAddsNothing() -> None:
     table = openUnmergedTable()
     with pytest.raises(ReferenceError):
         table.mergeAdd("A:B")
@@ -200,7 +200,7 @@ def test_aRefusedMergeAddsNothing() -> None:
 
 # ── the measurement pair the destructive rule was measured from ──────────────
 
-def test_theTwinMeasurementsAgreeOnWhatAMergeDiscarded() -> None:
+def testTheTwinMeasurementsAgreeOnWhatAMergeDiscarded() -> None:
     """The evidence behind AC 1.ii and AC 2, asserted rather than cited.
 
     If this ever fails, the rule those criteria encode was wrong and both need

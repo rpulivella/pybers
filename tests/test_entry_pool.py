@@ -35,8 +35,8 @@ def findEntry(pool: EntryPool[str], key: int) -> ListEntry:
 def testTheSameValueSharesOneEntry() -> None:
     pool = buildPool()
 
-    first = pool.keyFor("Item")
-    second = pool.keyFor("Item")
+    first = pool.keySet("Item")
+    second = pool.keySet("Item")
 
     assert first == second
     assert findEntry(pool, first).refcount == 2
@@ -44,10 +44,10 @@ def testTheSameValueSharesOneEntry() -> None:
 
 def testASharedEntryIsSplitRatherThanOverwritten() -> None:
     pool = buildPool()
-    shared = pool.keyFor("Item")
-    pool.keyFor("Item")
+    shared = pool.keySet("Item")
+    pool.keySet("Item")
 
-    changed = pool.keyFor("Other", previous=shared)
+    changed = pool.keySet("Other", previous=shared)
 
     assert changed != shared
     assert findEntry(pool, shared).string == "Item"
@@ -56,13 +56,13 @@ def testASharedEntryIsSplitRatherThanOverwritten() -> None:
 
 def testAnEntryOnlyOneCellNamesIsRewrittenInPlace() -> None:
     pool = buildPool()
-    key = pool.keyFor("Item")
+    key = pool.keySet("Item")
 
-    assert pool.keyFor("Other", previous=key) == key
+    assert pool.keySet("Other", previous=key) == key
     assert findEntry(pool, key).string == "Other"
 
 
-def testAClaimOnAKeyTheListDoesNotHoldIsRefused() -> None:
+def testAClaimOnAKeyTheListDoesNotHoldIsRejected() -> None:
     pool = buildPool()
 
     with pytest.raises(WriteError, match="string 7, which its table does not hold"):
@@ -73,7 +73,7 @@ def testAClaimOnAKeyTheListDoesNotHoldIsRefused() -> None:
 
 def testAReleaseNeverCountsBelowZero() -> None:
     pool = buildPool()
-    key = pool.keyFor("Item")
+    key = pool.keySet("Item")
 
     pool.release(key, 3)
 
@@ -82,26 +82,26 @@ def testAReleaseNeverCountsBelowZero() -> None:
 
 def testAReleasedEntryStaysShareableUntilTheSaveEnds() -> None:
     pool = buildPool()
-    key = pool.keyFor("Item")
+    key = pool.keySet("Item")
     pool.release(key)
 
-    assert pool.keyFor("Item") == key
+    assert pool.keySet("Item") == key
     assert findEntry(pool, key).refcount == 1
 
 
 def testASpendHookEmptiesAnEntryReleasedToZero() -> None:
     pool = buildPool(spend=lambda entry: entry.ClearField("string"))
-    key = pool.keyFor("Item")
+    key = pool.keySet("Item")
 
     pool.release(key)
 
     assert not findEntry(pool, key).HasField("string")
-    assert pool.keyFor("Item") != key
+    assert pool.keySet("Item") != key
 
 
 def testASpentEntryNoRecordNamesIsRemoved() -> None:
     pool = buildPool()
-    key = pool.keyFor("Item")
+    key = pool.keySet("Item")
     pool.release(key)
 
     assert pool.spentRemove(StoredTiles(0, ()), lambda _: ()) == {key}

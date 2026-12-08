@@ -20,7 +20,7 @@ from click.shell_completion import CompletionItem
 
 import pybers
 from pybers.cli._console import statusConsole
-from pybers.cli._report import formatRefusal
+from pybers.cli._report import formatRejection
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,7 +37,7 @@ def findCommandSettings(context: click.Context) -> CommandSettings:
 
 
 @contextmanager
-def reportPybersErrors(context: click.Context) -> Generator[None]:
+def showPybersErrors(context: click.Context) -> Generator[None]:
     """Turn a pybers error into one line on stderr and status 1, unless debugging."""
     try:
         yield
@@ -45,12 +45,12 @@ def reportPybersErrors(context: click.Context) -> Generator[None]:
         if findCommandSettings(context).debug:
             raise
         command = str(context.info_name)
-        statusConsole.print(formatRefusal(command, formatRefusalText(exc, command)))
+        statusConsole.print(formatRejection(command, formatRejectionText(exc, command)))
         raise click.exceptions.Exit(1) from exc
 
 
-def formatRefusalText(error: pybers.PybersError, command: str) -> str:
-    """Return a refusal as a command shows it, saying where choices it omits are."""
+def formatRejectionText(error: pybers.PybersError, command: str) -> str:
+    """Return a rejection as a command shows it, saying where choices it omits are."""
     if not error.choices:
         return str(error)
     pointer = f"`pybers {command} --help` lists every one."
@@ -60,25 +60,25 @@ def formatRefusalText(error: pybers.PybersError, command: str) -> str:
     return f"{str(error).removesuffix(notDone)} {pointer}{notDone}"
 
 
-def composeUsageRefusal(
+def composeUsageRejection(
     place: str, cause: str, fix: str | None = None, notDone: str | None = None
 ) -> click.BadParameter:
-    """Return a command line's own refusal, the one place one is built.
+    """Return a command line's own rejection, the one place one is built.
 
     Shown only at a shell, so its words may specify options and arguments.
     """
-    return click.BadParameter(pybers.composeRefusal(place, cause, fix, notDone))
+    return click.BadParameter(pybers.composeRejection(place, cause, fix, notDone))
 
 
-def composeUsageChoiceRefusal(
+def composeUsageChoiceRejection(
     given: str, noun: str, choices: Sequence[str], command: str,
     notDone: str | None = None,
 ) -> click.BadParameter:
-    """Return a command line's refusal of a choice, as a library one is shown."""
-    refused = pybers.composeChoiceRefusal(
+    """Return a command line's rejection of a choice, as a library one is shown."""
+    rejected = pybers.composeChoiceRejection(
         pybers.PybersError, given, noun, choices, notDone
     )
-    return click.BadParameter(formatRefusalText(refused, command))
+    return click.BadParameter(formatRejectionText(rejected, command))
 
 
 outputOption = click.option(
@@ -127,18 +127,18 @@ def listSelectorCompletions(
 def findSaveTarget(
     documentPath: Path, output: Path | None, preview: bool
 ) -> Path | None:
-    """Return where a writing verb writes, None for a preview, or refuse the flags.
+    """Return where a writing verb writes, None for a preview, or reject the flags.
 
     A writing verb changes FILE itself, since the verb is the act. `-o` specifies a
     new document instead, and never one that exists, whatever it is.
     """
     if preview and output is not None:
-        raise composeUsageRefusal(
+        raise composeUsageRejection(
             "-o and --preview", "cannot be given together", "Give one of them",
             pybers.nothingWritten,
         )
     if output is not None and output.exists():
-        raise composeUsageRefusal(
+        raise composeUsageRejection(
             f"-o {output}", "specifies a file that exists, and -o writes only a new "
             "one", f"Specify a new path, or leave out -o to change {documentPath} "
             "itself", pybers.nothingWritten,
@@ -151,12 +151,12 @@ def findSaveTarget(
 __all__ = [
     "CommandSettings",
     "listSelectorCompletions",
-    "composeUsageChoiceRefusal",
-    "composeUsageRefusal",
+    "composeUsageChoiceRejection",
+    "composeUsageRejection",
     "findCommandSettings",
     "findSaveTarget",
-    "formatRefusalText",
+    "formatRejectionText",
     "outputOption",
     "previewOption",
-    "reportPybersErrors",
+    "showPybersErrors",
 ]

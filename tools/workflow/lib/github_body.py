@@ -11,7 +11,7 @@ which, line by line, is what broke the bottom of PR #133.
 A file on disk therefore follows the `.md` rule alone. Exporting writes each break
 GitHub shows as a trailing backslash, changing no other byte, and posting formats
 the file with `mdformat`, which joins every wrap and keeps every break. Both are
-checked by rendering before and after, and a change GitHub would show is refused.
+checked by rendering before and after, and a change GitHub would show is rejected.
 Measured 2026-09-25: all 134 bodies filed up to then survived the round trip.
 """
 
@@ -28,8 +28,8 @@ from mdit_py_plugins.tasklists import tasklists_plugin
 formatOptions: dict[str, object] = {"wrap": "no", "number": True}
 formatExtensions: tuple[str, ...] = ("gfm",)
 
-# How many changed lines a refusal lists before it stops listing them.
-refusalLineLimit: int = 8
+# How many changed lines a rejection lists before it stops listing them.
+rejectionLineLimit: int = 8
 
 
 class BodyRenderingError(RuntimeError):
@@ -79,13 +79,13 @@ def findRenderingChanges(before: str, after: str) -> list[str]:
     ]
 
 
-def refuseRenderingChange(before: str, after: str, action: str) -> None:
+def validateRenderingUnchanged(before: str, after: str, action: str) -> None:
     """Raise, listing the lines, when two renderings of one body disagree."""
     changes = findRenderingChanges(before, after)
     if not changes:
         return
-    shown = "\n".join(changes[:refusalLineLimit])
-    more = len(changes) - refusalLineLimit
+    shown = "\n".join(changes[:rejectionLineLimit])
+    more = len(changes) - rejectionLineLimit
     tail = f"\n... and {more} more" if more > 0 else ""
     raise BodyRenderingError(
         f"{action} would change what GitHub renders, in these lines:\n{shown}{tail}"
@@ -105,7 +105,7 @@ def listBreakLines(text: str) -> list[int]:
     return lines
 
 
-def convertBodyForEditing(body: str) -> str:
+def formatBodyForEditing(body: str) -> str:
     """Return a GitHub body as a file means it, with each break GitHub shows kept.
 
     A line already ending in a backslash or two spaces is a break in both, and is
@@ -120,7 +120,7 @@ def convertBodyForEditing(body: str) -> str:
             continue
         lines[number] = content + "\\" + line[len(content):]
     converted = "".join(lines)
-    refuseRenderingChange(
+    validateRenderingUnchanged(
         renderHtml(body, breaks=True), renderHtml(converted, breaks=False),
         "Exporting this body",
     )
@@ -131,13 +131,13 @@ def formatBodyForPosting(text: str) -> PostedBody:
     """Return a file's body as GitHub has to receive it to render what the file means.
 
     Every wrap is joined, every break is kept, runs of blank lines become one, and
-    the body ends with a single newline. Refused, listing the lines, when GitHub
+    the body ends with a single newline. Rejected, listing the lines, when GitHub
     would render the result differently from the file.
     """
     formatted = mdformat.text(
         text, options=formatOptions, extensions=formatExtensions
     )
-    refuseRenderingChange(
+    validateRenderingUnchanged(
         renderHtml(text, breaks=False), renderHtml(formatted, breaks=True),
         "Posting this body",
     )
@@ -151,7 +151,7 @@ def formatBodyForPosting(text: str) -> PostedBody:
 __all__ = [
     "BodyRenderingError",
     "PostedBody",
-    "convertBodyForEditing",
+    "formatBodyForEditing",
     "formatBodyForPosting",
     "renderHtml",
 ]

@@ -26,7 +26,7 @@ from .._generated import TSTArchives_pb2 as tst
 from ..errors import (
     ReadError,
     composeFault,
-    composeRefusal,
+    composeRejection,
     nothingRead,
     nothingWritten,
 )
@@ -86,7 +86,7 @@ class ArchiveIndex:
                     f"A reference to archive {identifier}", "remains after the save "
                     "removed that archive", nothingWritten,
                 ))
-            raise ReadError(composeRefusal(
+            raise ReadError(composeRejection(
                 f"A reference to archive {identifier}", "points at an archive the "
                 "document does not hold", notDone=nothingRead,
             ))
@@ -101,7 +101,7 @@ class ArchiveIndex:
             message = parseArchive(self.archive(identifier))
             self.parsed[identifier] = message
         if not isinstance(message, expected):
-            raise ReadError(composeRefusal(
+            raise ReadError(composeRejection(
                 f"Archive {identifier}", "holds a different kind of record than the "
                 f"document places here ({type(message).DESCRIPTOR.full_name} where "
                 f"{expected.DESCRIPTOR.full_name} belongs)", notDone=nothingRead,
@@ -124,12 +124,12 @@ class ArchiveIndex:
         """
         return self.identifierResolve(reference.identifier, expected)
 
-    def typeOf(self, reference: tsp.Reference) -> int:
+    def referenceTypeFind(self, reference: tsp.Reference) -> int:
         """Return a reference target's type without parsing it.
 
         Needed for the drawable list, which mixes tables with shapes, images and
         text boxes. Those have their own tickets and are not in the registry yet,
-        so they have to be recognized and skipped rather than parsed and refused.
+        so they have to be recognized and skipped rather than parsed and rejected.
         """
         return readArchiveTypeId(self.archive(reference.identifier))
 
@@ -142,7 +142,7 @@ class ArchiveIndex:
         gaining or losing one has to state.
         """
         self.archive(identifier)
-        self.byIdentifier[identifier] = self.owners[identifier].messageReplace(
+        self.byIdentifier[identifier] = self.owners[identifier].messageSet(
             identifier, 0, body.SerializeToString(), references
         )
         self.parsed[identifier] = body
@@ -171,13 +171,13 @@ def readUuidValue(message: tsp.UUID) -> int:
     return (message.upper << halfBits) | message.lower
 
 
-def assignUuid(message: tsp.UUID, value: int) -> None:
+def setUuid(message: tsp.UUID, value: int) -> None:
     """Set a UUID's two halves from a value."""
     message.lower = value & halfMask
     message.upper = value >> halfBits
 
 
-def assignUuidWords(message: tsp.CFUUIDArchive, value: int) -> None:
+def setUuidWords(message: tsp.CFUUIDArchive, value: int) -> None:
     """Set a UUID's four words from a value, the lowest word first."""
     message.uuid_w0 = value & wordMask
     message.uuid_w1 = value >> wordBits & wordMask
@@ -185,10 +185,10 @@ def assignUuidWords(message: tsp.CFUUIDArchive, value: int) -> None:
     message.uuid_w3 = value >> 3 * wordBits & wordMask
 
 
-def generateUuid() -> tsp.UUID:
+def buildUuid() -> tsp.UUID:
     """Return a random UUID in the two-halves form the file stores."""
     message = tsp.UUID()
-    assignUuid(message, uuid.uuid4().int)
+    setUuid(message, uuid.uuid4().int)
     return message
 
 
@@ -205,7 +205,7 @@ def findRootIdentifier(index: ArchiveIndex) -> int:
         if readArchiveTypeId(archive) == findArchiveTypeId(tn.DocumentArchive)
     ]
     if len(roots) != 1:
-        raise ReadError(composeRefusal(
+        raise ReadError(composeRejection(
             "The document", f"holds {len(roots)} document roots rather than one "
             "(TN.DocumentArchive)", notDone=nothingRead,
         ))
@@ -228,7 +228,7 @@ def readDataList(
     """
     dataList = index.resolve(reference, tst.TableDataList)
     if dataList.listType != listType:
-        raise ReadError(composeRefusal(
+        raise ReadError(composeRejection(
             "A table data list", f"holds list type {dataList.listType} where type "
             f"{listType} belongs", notDone=nothingRead,
         ))
@@ -237,7 +237,7 @@ def readDataList(
 
 __all__ = [
     "ArchiveIndex",
-    "assignUuid",
+    "setUuid",
     "findRoot",
     "findRootIdentifier",
     "readDataList",

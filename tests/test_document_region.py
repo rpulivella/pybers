@@ -52,7 +52,7 @@ def readDirtyCells(path: Path) -> set[tuple[int, int]]:
     ("95i-region-en-in", "en_IN"),
     ("72b-date-time-zones-region", "en_IT"),
 ])
-def testADocumentReportsTheLocaleNumbersSavedItUnder(stem: str, locale: str) -> None:
+def testADocumentReportsTheLocaleNumbersSavedIt(stem: str, locale: str) -> None:
     assert pybers.open(findDocumentPath(stem)).localeIdentifier == locale
 
 
@@ -124,14 +124,14 @@ def testTheRegionADocumentHoldsIsNoChange(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("identifier", ["de_XX", "", "en-GB", 5])
-def testARegionPybersDoesNotOfferIsRefusedNamingTheClosest(identifier: object) -> None:
+def testARegionPybersDoesNotOfferIsRejectedNamingTheClosest(identifier: object) -> None:
     document = pybers.open(findDocumentPath("95-region-base"))
     with pytest.raises(pybers.LocaleError, match="is not a region pybers offers"):
         document.localeSet(identifier)  # type: ignore[arg-type]
     assert document.localeIdentifier == "en_US"
 
 
-def testARefusalSuggestsRegionsOfTheLanguageAskedFor() -> None:
+def testARejectionSuggestsRegionsOfTheRequestedLanguage() -> None:
     document = pybers.open(findDocumentPath("95-region-base"))
     with pytest.raises(pybers.LocaleError) as raised:
         document.localeSet("de_XX")

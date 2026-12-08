@@ -91,7 +91,7 @@ def testAPreviewWritesNothing(working: Path) -> None:
          "takes no width"),
     ],
 )
-def testABorderPybersCannotDrawIsRefused(
+def testABorderPybersCannotDrawIsRejected(
     working: Path, arguments: list[str], message: str
 ) -> None:
     before = working.read_bytes()

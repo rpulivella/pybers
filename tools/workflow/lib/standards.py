@@ -112,6 +112,10 @@ checkExtensions: tuple[str, ...] = (".py", ".md")
 # and it needs it only for the checks that read those words.
 ruleDocPaths: tuple[str, ...] = (".claude/commands/",)
 
+# The changelog quotes ticket titles verbatim and never rewrites one, so an older
+# title keeps a word retired after it was filed, and nothing else.
+quotedTitlePaths: tuple[str, ...] = ("CHANGELOG.md",)
+
 # The only checks from which a rule doc is exempt. Everything else applies in full,
 # because quoting a banned word is no reason to stop counting em dashes.
 ruleDocExemptChecks: tuple[str, ...] = ("banned", "british", "weakLet")
@@ -206,6 +210,11 @@ bannedPhrases: tuple[tuple[re.Pattern[str], str], ...] = (
      "misrepresents how the code is made"),
 )
 
+# Words retired after older changelog titles quoted them, checked everywhere else.
+retiredWords: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\brefus\w*", re.I), "banned word, use reject or rejection"),
+)
+
 # A sentence never opens on a conjunction or a preamble. Case-sensitive, because a
 # capital marks the opening: a wrapped line that starts `and` continues a sentence.
 # A comment's `#` and a docstring's opening quote stay in the prose view.
@@ -255,7 +264,7 @@ semicolonMax: int = 1
 # HELPERS
 # ─────────────────────────────────────────────────────────────────────────────
 
-def read(path: Path) -> str:
+def readFileText(path: Path) -> str:
     """Return a file's text, replacing anything undecodable rather than raising."""
     return path.read_text(encoding="utf-8", errors="replace")
 
@@ -299,7 +308,7 @@ def isRuleDoc(path: Path, check: str) -> bool:
     return any(marker in normalized for marker in ruleDocPaths)
 
 
-def extractPythonProse(text: str) -> str:
+def readPythonProse(text: str) -> str:
     """Everything except docstrings and comments blanked, newlines preserved.
 
     The writing rules cover Python docstrings and comments, because a developer
@@ -352,10 +361,10 @@ def extractPythonProse(text: str) -> str:
     return re.sub(r'"[^"\n]*"', blankSpan, out)
 
 
-def extractConsoleProse(text: str) -> str:
+def readConsoleProse(text: str) -> str:
     """String literals that reach a user, everything else blanked.
 
-    The SECOND view of a Python file. `extractPythonProse` blanks string literals
+    The SECOND view of a Python file. `readPythonProse` blanks string literals
     wholesale, which is right for docstrings and comments but hides a whole
     category of prose: `console.print("Dry run - nothing was filed.")` is read
     by a person and is subject to the same rules as any other sentence.
@@ -413,7 +422,7 @@ def mergeViews(first: str, second: str) -> str:
     return "".join(a if a != " " else b for a, b in zip(first, second, strict=True))
 
 
-def extractMarkdownProse(text: str) -> str:
+def readMarkdownProse(text: str) -> str:
     """Markdown with code fences and inline code blanked.
 
     A fence is a sample, not a sentence.  Blanking rather than removing keeps
@@ -494,7 +503,8 @@ def checkBannedPhrases(path: Path, prose: str, findings: list[Finding]) -> None:
     """The global banned list, plus the not-just-X-but-Y rhetorical move."""
     if isRuleDoc(path, "banned"):
         return
-    for pattern, hint in bannedPhrases:
+    quotedTitles = path.as_posix().endswith(quotedTitlePaths)
+    for pattern, hint in bannedPhrases + (() if quotedTitles else retiredWords):
         for match in pattern.finditer(prose):
             phrase = " ".join(match.group(0).split())
             findings.append(("FAIL", path, findLineNumber(prose, match.start()),
@@ -631,7 +641,7 @@ def checkDocstringShape(path: Path, tree: ast.Module, findings: list[Finding]) -
 
 def checkFile(path: Path, findings: list[Finding], text: str | None = None) -> None:
     """Run every check that applies to one file."""
-    body = read(path) if text is None else text
+    body = readFileText(path) if text is None else text
     suffix = path.suffix
 
     if suffix == ".py":
@@ -640,13 +650,13 @@ def checkFile(path: Path, findings: list[Finding], text: str | None = None) -> N
         # regions blanked, so they are the same length and merge character by
         # character. Concatenating doubles the file and every line number
         # reported from the second view is wrong by the length of the first.
-        prose = mergeViews(extractPythonProse(body), extractConsoleProse(body))
+        prose = mergeViews(readPythonProse(body), readConsoleProse(body))
         # A file that does not parse still has comments worth checking, and
         # reporting the syntax error is ruff's job rather than this gate's.
         with contextlib.suppress(SyntaxError):
             checkDocstringShape(path, ast.parse(body), findings)
     else:
-        prose = extractMarkdownProse(body)
+        prose = readMarkdownProse(body)
 
     local: list[Finding] = []
     # Both of these take the RAW body rather than the prose view.
@@ -664,7 +674,7 @@ def checkFile(path: Path, findings: list[Finding], text: str | None = None) -> N
     findings.extend(f for f in local if not (f[2] and f[2] in skip))
 
 
-def collectFiles(arguments: argparse.Namespace, warnings: list[str]) -> list[Path]:
+def listFiles(arguments: argparse.Namespace, warnings: list[str]) -> list[Path]:
     """Resolve the scope to a concrete list of files."""
     if arguments.paths:
         found: list[Path] = []
@@ -723,7 +733,9 @@ def collectFiles(arguments: argparse.Namespace, warnings: list[str]) -> list[Pat
             if not any(marker in p.as_posix() for marker in skipSubstrings)]
 
 
-def report(findings: list[Finding], files: list[Path], warnings: list[str]) -> int:
+def showFindings(
+    findings: list[Finding], files: list[Path], warnings: list[str]
+) -> int:
     """Print the report and return the exit code."""
     for warning in warnings:
         console.print(f"[yellow]scope:[/] {warning}")

@@ -12,7 +12,7 @@ at src/pybers/_generated/themestyles.py still matches.
 **Why the documents are the source.** A root style missing a property Numbers always
 states fails the first action that reaches it, so the census reads every fixture and
 measurement Numbers made. Nothing is copied: each value is read as plain data, and
-pybers composes each style field by field from it. See findings-10-creation.md.
+pybers builds each style field by field from it. See findings-10-creation.md.
 
 **When to run it.** When a new version of Numbers ships and `00-baseline` is measured
 again. `tests/test_theme_styles.py` fails when the committed table and the documents

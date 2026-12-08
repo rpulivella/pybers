@@ -119,7 +119,7 @@ in `A1` and a dollar amount in `B1`:
 
 A result that stays currency specifies the same format entry as the amount it came from,
 so its code is that amount's code, and byte 6 is clear, since nobody chose it. Adding
-euros to dollars is refused by Numbers as an error. `CURRENCYCONVERT` stored a formula
+euros to dollars is rejected by Numbers as an error. `CURRENCYCONVERT` stored a formula
 error in this run and in a second given a minute to resolve, so a converted result is
 not measured.
 
@@ -175,7 +175,7 @@ A custom number form with no fraction stores -3.
 | `base_use_minus_sign` | both | false for two's complement, `H1` and `J1`, `80-numeral-systems` `D1` and `F1` |
 
 The base is a field, so `80-numeral-systems` sets it rather than choosing it, and 36 is
-taken. Whether a larger base is refused is not measured. The value stays the stored number:
+taken. Whether a larger base is rejected is not measured. The value stays the stored number:
 `G1` holds 1234.75 under base 16.
 
 ### Custom formats, `270` to `274`
@@ -381,7 +381,7 @@ format `1` without a control, as [values](findings-01-values.md) records.
 
 Measured 10 November 2026 for PYB-145 across the 190 documents in the tests, pairing each
 cell's kind with the family it is shown with. `kindFormatFamilies` in
-`pybers.table.kinds` is this table, and a format outside it is refused.
+`pybers.table.kinds` is this table, and a format outside it is rejected.
 
 | kind | families | labeled by |
 | --- | --- | --- |
@@ -423,14 +423,14 @@ its family's slot, chosen, whatever the formula's result, since Numbers decides 
 shows once it calculates, as the goldens `00-created-formula-formats-chosen-by-pybers`
 and `20-formula-format-chosen-by-pybers` show Numbers keeping. A formula with no result
 specifies no displayed kind, so pybers reads its one chosen slot as its format. A chosen text
-format is the exception, refused, since none of the 897 formula records in the documents
+format is the exception, rejected, since none of the 897 formula records in the documents
 keeps one.
 
 ### Which formats each control shows through
 
 Measured 10 November 2026 for PYB-145 across the same 190 documents, pairing each control with
 the family of the format beneath it. `controlFormatFamilies` in `pybers.format.controls`
-is this table, and a control beside any other format is refused.
+is this table, and a control beside any other format is rejected.
 
 | control | families | labeled by |
 | --- | --- | --- |

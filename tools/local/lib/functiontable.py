@@ -10,35 +10,8 @@ import ast
 from dataclasses import dataclass
 from pathlib import Path
 
-from tools.local.lib.licenseheader import composeLicenseHeader
-
-
-@dataclass(frozen=True)
-class NumbersFunction:
-    """One function as Numbers declares it: name, index and argument counts.
-
-    `index` is absent for a function the format stores as its own node types
-    rather than as an indexed call. `availability` is one of three: offered in
-    the function browser, reserved with an index and no argument spec, or
-    internal, which Numbers uses itself and does not offer.
-    """
-
-    name: str
-    index: int | None
-    minimumArguments: int
-    maximumArguments: int
-    repeatingGroupSize: int
-    availability: str = "offered"
-
-    @property
-    def reserved(self) -> bool:
-        """Report whether Numbers declares this and refuses the name."""
-        return self.availability == "reserved"
-
-    @property
-    def unbounded(self) -> bool:
-        """Report whether a repeating group removes the maximum entirely."""
-        return self.repeatingGroupSize > 0
+from pybers import NumbersFunction, NumbersFunctionAvailability
+from tools.local.lib.licenseheader import buildLicenseHeader
 
 
 @dataclass(frozen=True)
@@ -64,13 +37,10 @@ class TableComparison:
 
 
 def readCommitted(path: Path) -> dict[str, NumbersFunction] | None:
-    """Return the committed table, or None when there is nothing to compare with.
+    """Return the table a file holds, or None when no file is written yet.
 
-    Read as a literal rather than imported, so comparing depends neither on
-    pybers being installed nor on running the file about to be overwritten.
-    None covers both an absent file and one written in an older shape, because
-    refusing to run until the output is already correct would leave no way to
-    correct it.
+    Read as a literal rather than imported, so it reads the file at `path` rather
+    than the module Python already loaded.
     """
     if not path.is_file():
         return None
@@ -87,18 +57,15 @@ def readCommitted(path: Path) -> dict[str, NumbersFunction] | None:
         )
         if not named or statement.value is None:
             continue
-        try:
-            return {
-                str(name): NumbersFunction(
-                    str(name),
-                    None if row[0] is None else int(row[0]),
-                    int(row[1]), int(row[2]), int(row[3]), str(row[4]),
-                )
-                for name, row in ast.literal_eval(statement.value).items()
-            }
-        except (IndexError, TypeError, ValueError):
-            # A table written in an older shape, which the next --write replaces.
-            return None
+        return {
+            str(name): NumbersFunction(
+                str(name),
+                None if row[0] is None else int(row[0]),
+                int(row[1]), int(row[2]), int(row[3]),
+                NumbersFunctionAvailability(row[4]),
+            )
+            for name, row in ast.literal_eval(statement.value).items()
+        }
     return None
 
 
@@ -134,7 +101,7 @@ def formatModule(table: FunctionTable, destination: Path) -> str:
         for _name, function in sorted(table.functions.items())
     )
     total = len(table.functions) + len(table.uncovered)
-    return composeLicenseHeader(destination) + f'''"""\\
+    return buildLicenseHeader(destination) + f'''"""\\
 Numbers formula functions, by index. Machine output, do not edit.
 
 Written by tools/local/functions_extract.py from Numbers {table.version}
@@ -148,7 +115,7 @@ the function may be used. A group of zero means the maximum is exact.
 An index of None means the format stores the function as its own node types
 rather than as an indexed call. Availability is one of three: offered in the
 function browser, reserved with an index and no argument spec so Numbers
-refuses the name, or internal, which Numbers uses itself and never offers.
+rejects the name, or internal, which Numbers uses itself and never offers.
 
 {len(table.functions)} of the {total} functions Numbers names are covered.
 """

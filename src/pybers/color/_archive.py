@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A color read from `TSP.Color` and composed back, its float32 values untouched.
+A color read from `TSP.Color` and built back, its float32 values untouched.
 
 `TSP.Color` defaults alpha and headroom to 1 when a writer omits them, so reading a
-color takes those defaults and composing one always states both.
+color takes those defaults and building one always states both.
 
 Private. The archive half of the color feature.
 """
@@ -33,7 +33,7 @@ def readColor(archive: tsp.Color) -> Color:
             )
 
 
-def composeColor(color: Color) -> tsp.Color:
+def buildColor(color: Color) -> tsp.Color:
     """Return the archive a color is stored as, its alpha and headroom always stated."""
     match color.colorSpace:
         case ColorSpace.DEVICE_CMYK:
@@ -57,4 +57,4 @@ def composeColor(color: Color) -> tsp.Color:
             )
 
 
-__all__ = ["composeColor", "readColor"]
+__all__ = ["buildColor", "readColor"]

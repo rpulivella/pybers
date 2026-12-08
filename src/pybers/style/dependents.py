@@ -5,7 +5,7 @@ The parts relying on a named style or a font, as `document.dependentsFind` retur
 
 A dependent falls back rather than breaks when what it relies on goes, as a removed
 style's dependents take its replacement. One formatter writes each as a person reads
-it, so a refusal and `pybers show` name a dependent alike: by its reference where one
+it, so a rejection and `pybers show` name a dependent alike: by its reference where one
 reaches it, so it pastes back as a selector, and in words where none does.
 """
 

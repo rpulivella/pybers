@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import ClassVar, final
 
-from pybers._family import FamilyMember, checkFamily
+from pybers._family import FamilyMember, validateFamily
 from pybers.color.colors import Color
 
 
@@ -59,7 +59,7 @@ class FillNone(FillBase):
 type FillOther = FillGradient | FillImage | FillNone
 type Fill = Color | FillOther
 
-checkFamily(FillBase, FillOther, "fillType")
+validateFamily(FillBase, FillOther, "fillType")
 
 __all__ = [
     "Fill", "FillBase", "FillGradient", "FillImage", "FillNone", "FillOther",

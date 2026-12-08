@@ -33,7 +33,7 @@ from .._generated import TSPArchiveMessages_pb2 as archiveMessages
 from ..errors import (
     PybersError,
     composeFault,
-    composeRefusal,
+    composeRejection,
     nothingRead,
     nothingWritten,
 )
@@ -108,7 +108,7 @@ class IWAFile:
     to keep.
 
     `modified` is what decides between the two paths, and it is set only by
-    `messageReplace`, `archiveAdd` and `archiveRemove`. A save reaches those
+    `messageSet`, `archiveAdd` and `archiveRemove`. A save reaches those
     through `ArchiveIndex`, which is what keeps a later read in step with them.
     """
 
@@ -117,7 +117,7 @@ class IWAFile:
     originalBytes: bytes = b""
     modified: bool = False
 
-    def messageReplace(
+    def messageSet(
         self,
         identifier: int,
         index: int,
@@ -224,13 +224,13 @@ def splitFrames(data: bytes) -> list[bytes]:
     offset = 0
     while offset < len(data):
         if offset + frameHeaderLength > len(data):
-            raise IWAError(composeRefusal(
+            raise IWAError(composeRejection(
                 f"The frame header at byte {offset}", f"is cut short by the end of "
                 f"the archive member, {len(data)} bytes long", notDone=nothingRead,
             ))
         flag = data[offset]
         if flag != compressedFrameFlag:
-            raise IWAError(composeRefusal(
+            raise IWAError(composeRejection(
                 f"The frame at byte {offset}", f"has flag 0x{flag:02x}, which no "
                 "Numbers document has been seen to use", notDone=nothingRead,
             ))
@@ -238,7 +238,7 @@ def splitFrames(data: bytes) -> list[bytes]:
         start = offset + frameHeaderLength
         end = start + compressedLength
         if end > len(data):
-            raise IWAError(composeRefusal(
+            raise IWAError(composeRejection(
                 f"The frame at byte {offset}", f"declares {compressedLength} bytes, "
                 f"and only {len(data) - start} remain", notDone=nothingRead,
             ))
@@ -271,7 +271,7 @@ def readArchives(payload: bytes) -> list[Archive]:
         try:
             info.ParseFromString(infoBytes)
         except Exception as exc:
-            raise IWAError(composeRefusal(
+            raise IWAError(composeRejection(
                 f"The archive header at byte {offset}", f"holds {infoLength} bytes "
                 "that do not parse as an ArchiveInfo", notDone=nothingRead,
             )) from exc
@@ -281,7 +281,7 @@ def readArchives(payload: bytes) -> list[Archive]:
         for messageInfo in info.message_infos:
             body = payload[offset:offset + messageInfo.length]
             if len(body) != messageInfo.length:
-                raise IWAError(composeRefusal(
+                raise IWAError(composeRejection(
                     f"Archive {info.identifier}", f"declares a "
                     f"{messageInfo.length}-byte message, and only {len(body)} bytes "
                     "remain", notDone=nothingRead,
@@ -304,7 +304,7 @@ def readArchives(payload: bytes) -> list[Archive]:
         )
 
     if offset != len(payload):
-        raise IWAError(composeRefusal(
+        raise IWAError(composeRejection(
             "The archive stream", f"ends at byte {offset} of {len(payload)}, leaving "
             "bytes no archive accounts for", notDone=nothingRead,
         ))

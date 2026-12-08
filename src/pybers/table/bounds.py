@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from pybers.addressing.ranges import CellRange, CellRangeLike, toCellRanges
 from pybers.addressing.reference import CellAddress
 from pybers.addressing.text import ReferenceError
-from pybers.errors import composeRefusal
+from pybers.errors import composeRejection
 
 if TYPE_CHECKING:
     from pybers.table.cells import Table
@@ -28,7 +28,7 @@ def listRangePositions(table: Table, address: CellRangeLike) -> list[CellAddress
             if extent is None:
                 continue
             item = item.resolve(extent)
-        refuseRangeOutside(table, item)
+        validateRangeInside(table, item)
         items.append(item)
     return [
         position for item in items for position in item if table.isAddressable(position)
@@ -48,12 +48,12 @@ def findCellsMiss(table: Table, cells: CellAddress | CellRange) -> str | None:
     size = f"{table.rowCount} {rows} by {table.colCount} {columns}"
     if isinstance(cells, CellAddress):
         if extent is None or not extent.covers(cells):
-            return composeRefusal(
+            return composeRejection(
                 str(cells), f"is outside {table.name}, which is {size}"
             )
         merge = table.mergeFind(cells)
         if merge is not None and merge.anchor != cells:
-            return composeRefusal(
+            return composeRejection(
                 str(cells), f"is covered by the merge {merge.extent}",
                 f"Select its anchor, {merge.anchor}",
             )
@@ -63,14 +63,14 @@ def findCellsMiss(table: Table, cells: CellAddress | CellRange) -> str | None:
         corner is not None and extent.covers(corner)
         for corner in (bounded.start, bounded.end)
     ):
-        return composeRefusal(
+        return composeRejection(
             str(cells), f"reaches outside {table.name}, which is {size}"
         )
     return None
 
 
-def refuseRangeOutside(table: Table, item: CellRange) -> None:
-    """Refuse a range with a corner outside a table's declared grid."""
+def validateRangeInside(table: Table, item: CellRange) -> None:
+    """Reject a range with a corner outside a table's declared grid."""
     miss = findCellsMiss(table, item)
     if miss is not None:
         raise ReferenceError(miss)

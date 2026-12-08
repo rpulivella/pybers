@@ -215,7 +215,7 @@ def testRejectsATruncatedFrame() -> None:
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root reads any file")
-def testRefusesAnUnreadableFileAsAContainerError(tmp_path: Path) -> None:
+def testRejectsAnUnreadableFileAsAContainerError(tmp_path: Path) -> None:
     """A file without read permission once escaped as a bare `PermissionError`."""
     locked = tmp_path / "locked.numbers"
     locked.write_bytes(findDocumentPath("00-baseline").read_bytes())
@@ -227,13 +227,13 @@ def testRefusesAnUnreadableFileAsAContainerError(tmp_path: Path) -> None:
         locked.chmod(0o600)
 
 
-def testRefusesADirectoryAsAContainerError(tmp_path: Path) -> None:
+def testRejectsADirectoryAsAContainerError(tmp_path: Path) -> None:
     """A directory is named as one, rather than reported missing."""
     with pytest.raises(ContainerError, match="is a directory"):
         readPackage(tmp_path)
 
 
-def testRefusesAZipHoldingNoIWAMember(tmp_path: Path) -> None:
+def testRejectsAZipHoldingNoIWAMember(tmp_path: Path) -> None:
     """A zip without the document's members is not a Numbers document."""
     path = tmp_path / "exported.numbers"
     with zipfile.ZipFile(path, "w") as archive:

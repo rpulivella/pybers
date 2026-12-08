@@ -14,18 +14,18 @@ import click
 
 import pybers
 from pybers.cli._common import (
-    composeUsageRefusal,
+    composeUsageRejection,
     findSaveTarget,
     outputOption,
     previewOption,
-    reportPybersErrors,
+    showPybersErrors,
 )
 from pybers.cli._console import showProgress
 from pybers.cli._formats import (
     OutputFormat,
     outputFormatOption,
-    printResult,
-    printStatus,
+    showResult,
+    showStatus,
 )
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import openParsingTypefaces, typefacesOption
@@ -67,27 +67,27 @@ def runAdd(
     output: Path | None, preview: bool, outputFormat: OutputFormat,
 ) -> None:
     """Create the named style SELECTOR specifies."""
-    with reportPybersErrors(context):
+    with showPybersErrors(context):
         reference = pybers.NamedStyleReference.parse(selector)
     paragraph = reference.kind is pybers.NamedStyleKind.PARAGRAPH
     if (characterStyle if paragraph else paragraphStyle) is not None:
         option = "--character-style" if paragraph else "--paragraph-style"
-        raise composeUsageRefusal(
+        raise composeUsageRejection(
             option, f"states another kind of style than {reference}",
             "Give the option of its kind", pybers.nothingWritten,
         )
     if paragraph and source is None:
-        raise composeUsageRefusal(
+        raise composeUsageRejection(
             str(reference), "is a paragraph style, which copies every property it "
             "leaves unstated", "Give --source NAME", pybers.nothingWritten,
         )
     if not paragraph and source is not None:
-        raise composeUsageRefusal(
+        raise composeUsageRejection(
             "--source", "applies to a paragraph style, and a character style "
             "states only what it changes", "Omit it", pybers.nothingWritten,
         )
     target = findSaveTarget(file, output, preview)
-    with reportPybersErrors(context), showProgress() as onProgress:
+    with showPybersErrors(context), showProgress() as onProgress:
         document = pybers.open(file, onProgress=onProgress)
         typefaces = openParsingTypefaces(typefacesPath)
         added: NamedStyle
@@ -106,9 +106,9 @@ def runAdd(
         if target is not None:
             document.save(target, onProgress=onProgress)
     shown: list[ShownPart] = [added]
-    printResult(shown, outputFormat,
+    showResult(shown, outputFormat,
                 lambda each: formatShownParts(each, document))
-    printStatus(composeOutcome(True, target, ""))
+    showStatus(composeOutcome(True, target, ""))
 
 
 __all__ = ["runAdd"]
