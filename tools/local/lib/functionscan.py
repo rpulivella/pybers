@@ -8,10 +8,8 @@ import re
 import struct
 from collections import Counter
 
-from tools.local.lib.functiontable import (
-    FunctionTable,
-    NumbersFunction,
-)
+from pybers import NumbersFunction, NumbersFunctionAvailability
+from tools.local.lib.functiontable import FunctionTable
 from tools.local.lib.machoreader import Image
 from tools.local.lib.numbersapp import NumbersApplication
 
@@ -428,14 +426,14 @@ def buildTable(application: NumbersApplication) -> FunctionTable:
             # SPILL is the one measured in a document: every cell a formula
             # spills into holds SPILL($anchor), so dropping these would read a
             # spilled document as an anonymous number.
-            availability = "internal"
+            availability = NumbersFunctionAvailability.INTERNAL
         elif arity is None:
             # No argument spec means the parser has nothing to accept the name
             # with, which is what Numbers answers for all four of these in
             # tests/measurements/46-formula-rare-functions.
-            availability = "reserved"
+            availability = NumbersFunctionAvailability.RESERVED
         else:
-            availability = "offered"
+            availability = NumbersFunctionAvailability.OFFERED
         functions[name] = NumbersFunction(
             name, index, *(arity or (0, 0, 0)), availability
         )

@@ -45,12 +45,12 @@ from pybers._generated.functions import functions as generatedFunctions
 from pybers.errors import PybersError, composeChoiceRefusal, composeRefusal
 
 
-class FunctionAvailability(StrEnum):
+class NumbersFunctionAvailability(StrEnum):
     """How a function may be used, which is not the same as whether it exists."""
 
-    offered = "offered"
-    reserved = "reserved"
-    internal = "internal"
+    OFFERED = "offered"
+    RESERVED = "reserved"
+    INTERNAL = "internal"
 
 
 class UnknownFunctionError(PybersError, ValueError):
@@ -78,17 +78,17 @@ class NumbersFunction:
     minimumArguments: int
     maximumArguments: int
     repeatingGroupSize: int
-    availability: FunctionAvailability = FunctionAvailability.offered
+    availability: NumbersFunctionAvailability = NumbersFunctionAvailability.OFFERED
 
     @property
     def offered(self) -> bool:
         """Report whether Numbers offers this function to write by name."""
-        return self.availability is FunctionAvailability.offered
+        return self.availability is NumbersFunctionAvailability.OFFERED
 
     @property
     def reserved(self) -> bool:
         """Report whether Numbers declares this and then refuses the name."""
-        return self.availability is FunctionAvailability.reserved
+        return self.availability is NumbersFunctionAvailability.RESERVED
 
     @property
     def unbounded(self) -> bool:
@@ -111,7 +111,7 @@ class NumbersFunction:
 functionsByName: Final[frozendict[str, NumbersFunction]] = frozendict({
     name: NumbersFunction(
         name, index, minimum, maximum, repeating,
-        FunctionAvailability(availability),
+        NumbersFunctionAvailability(availability),
     )
     for name, (index, minimum, maximum, repeating, availability)
     in generatedFunctions.items()

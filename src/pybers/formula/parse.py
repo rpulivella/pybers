@@ -34,7 +34,7 @@ from pybers.addressing.reference import (
     toCellReference,
 )
 from pybers.addressing.text import ReferenceError
-from pybers.formula.functions import FunctionAvailability, functionsByName
+from pybers.formula.functions import NumbersFunctionAvailability, functionsByName
 from pybers.formula.nodes import (
     Formula,
     FormulaBinding,
@@ -388,7 +388,7 @@ class Parser:
         # `UNKNOWNFUNC` and `46-formula-rare-functions` holds `ALTITUDE` that way.
         index = (
             None if function is None
-            or function.availability is FunctionAvailability.reserved
+            or function.availability is NumbersFunctionAvailability.RESERVED
             else function.index
         )
         thunked = index in thunkingFunctionIndices

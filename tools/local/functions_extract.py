@@ -68,6 +68,7 @@ from pathlib import Path
 from rich.console import Console
 from rich.markup import escape
 
+from pybers import NumbersFunctionAvailability
 from tools.local.lib.functionscan import (
     ExtractionError,
     buildTable,
@@ -97,10 +98,13 @@ def showTable(table: FunctionTable, showGaps: bool) -> None:
     """Print what was extracted, and everything it could not reach."""
     total = len(table.functions) + len(table.uncovered)
     values = table.functions.values()
-    reserved = sorted(f.name for f in values if f.availability == "reserved")
-    internal = sorted(f.name for f in values if f.availability == "internal")
+    reserved = sorted(f.name for f in values if f.reserved)
+    internal = sorted(
+        f.name for f in values
+        if f.availability is NumbersFunctionAvailability.INTERNAL
+    )
     withoutIndex = sorted(f.name for f in values if f.index is None)
-    unbounded = sum(1 for f in values if f.unbounded and not f.reserved)
+    unbounded = sum(1 for f in values if f.unbounded)
     console.print(
         f"\n[bold]{len(table.functions)}[/] of {total} names Numbers lists are "
         "described here."

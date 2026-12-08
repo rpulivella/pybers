@@ -459,8 +459,8 @@ def testAFunctionWithNoIndexRefusesToProduceOne() -> None:
 
 def testComparisonReportsAnAddedFunction() -> None:
     """A function Numbers gained appears as added rather than silently arriving."""
-    before = {"ABS": functiontable.NumbersFunction("ABS", 1, 1, 1, 0)}
-    added = functiontable.NumbersFunction("NEWONE", 2, 1, 1, 0)
+    before = {"ABS": pybers.NumbersFunction("ABS", 1, 1, 1, 0)}
+    added = pybers.NumbersFunction("NEWONE", 2, 1, 1, 0)
     after = dict(before) | {"NEWONE": added}
     comparison = functiontable.compareTables(after, before)
     assert [f.name for f in comparison.added] == ["NEWONE"]
@@ -471,13 +471,13 @@ def testComparisonReportsAnAddedFunction() -> None:
 def testComparisonReportsARemovedAndAChangedFunction() -> None:
     """A withdrawn index and one whose counts moved are different findings."""
     before = {
-        "ABS": functiontable.NumbersFunction("ABS", 1, 1, 1, 0),
-        "GONE": functiontable.NumbersFunction("GONE", 2, 1, 1, 0),
-        "NOW": functiontable.NumbersFunction("NOW", 3, 1, 1, 0),
+        "ABS": pybers.NumbersFunction("ABS", 1, 1, 1, 0),
+        "GONE": pybers.NumbersFunction("GONE", 2, 1, 1, 0),
+        "NOW": pybers.NumbersFunction("NOW", 3, 1, 1, 0),
     }
     after = {
-        "ABS": functiontable.NumbersFunction("ABS", 1, 1, 1, 0),
-        "NOW": functiontable.NumbersFunction("NOW", 3, 1, 4, 0),
+        "ABS": pybers.NumbersFunction("ABS", 1, 1, 1, 0),
+        "NOW": pybers.NumbersFunction("NOW", 3, 1, 4, 0),
     }
     comparison = functiontable.compareTables(after, before)
     assert [f.name for f in comparison.removed] == ["GONE"]
@@ -504,16 +504,4 @@ def testTheCommittedTableMatchesWhatTheLibraryLoads() -> None:
     committed = functiontable.readCommitted(
         repositoryRoot / "src" / "pybers" / "_generated" / "functions.py"
     )
-    assert committed is not None
-    def listFields(function: object) -> tuple[object, ...]:
-        return tuple(
-            getattr(function, attribute)
-            for attribute in ("name", "index", "minimumArguments",
-                              "maximumArguments", "repeatingGroupSize", "reserved")
-        )
-
-    # Compared field by field: the extractor and the model each define their own
-    # NumbersFunction, so two identical rows are never the same type.
-    assert {name: listFields(f) for name, f in committed.items()} == {
-        name: listFields(f) for name, f in functionsByName.items()
-    }
+    assert committed == dict(functionsByName)
