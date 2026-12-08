@@ -183,8 +183,16 @@ def testASentenceEndingOnAPrepositionWarns(sentence: str) -> None:
     assert any(warning.startswith("stranded preposition") for warning in warnings)
 
 
-def testAChangelogKeepsATitleQuotingABannedWord() -> None:
+def findChangelogMessages(text: str) -> list[str]:
+    """Return every finding the gate reports for one changelog text."""
     findings: list[standards.Finding] = []
-    standards.checkFile(Path("CHANGELOG.md"), findings, "- [#36] Refuse a merge\n")
+    standards.checkFile(Path("CHANGELOG.md"), findings, text)
+    return [finding[3] for finding in findings if finding[0] == "FAIL"]
 
-    assert [finding for finding in findings if finding[0] == "FAIL"] == []
+
+def testAChangelogKeepsATitleQuotingARetiredWord() -> None:
+    assert findChangelogMessages("- [#36] Refuse a merge\n") == []
+
+
+def testAChangelogTitleIsCheckedForEveryOtherBannedPhrase() -> None:
+    assert findChangelogMessages("- [#37] Remove a load-bearing check\n") != []

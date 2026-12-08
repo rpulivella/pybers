@@ -113,7 +113,7 @@ checkExtensions: tuple[str, ...] = (".py", ".md")
 ruleDocPaths: tuple[str, ...] = (".claude/commands/",)
 
 # The changelog quotes ticket titles verbatim and never rewrites one, so an older
-# title keeps any word banned after it was filed.
+# title keeps a word retired after it was filed, and nothing else.
 quotedTitlePaths: tuple[str, ...] = ("CHANGELOG.md",)
 
 # The only checks from which a rule doc is exempt. Everything else applies in full,
@@ -208,6 +208,10 @@ bannedPhrases: tuple[tuple[re.Pattern[str], str], ...] = (
      "use reference materials, context files or archive"),
     (re.compile(r"\bhand[-\s]+cod(?:e|ed|es|ing)\b|\bbuilt\s+by\s+hand\b", re.I),
      "misrepresents how the code is made"),
+)
+
+# Words retired after older changelog titles quoted them, checked everywhere else.
+retiredWords: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\brefus\w*", re.I), "banned word, use reject or rejection"),
 )
 
@@ -301,8 +305,6 @@ def isRuleDoc(path: Path, check: str) -> bool:
     if check not in ruleDocExemptChecks:
         return False
     normalized = path.as_posix()
-    if check == "banned" and normalized.endswith(quotedTitlePaths):
-        return True
     return any(marker in normalized for marker in ruleDocPaths)
 
 
@@ -501,7 +503,8 @@ def checkBannedPhrases(path: Path, prose: str, findings: list[Finding]) -> None:
     """The global banned list, plus the not-just-X-but-Y rhetorical move."""
     if isRuleDoc(path, "banned"):
         return
-    for pattern, hint in bannedPhrases:
+    quotedTitles = path.as_posix().endswith(quotedTitlePaths)
+    for pattern, hint in bannedPhrases + (() if quotedTitles else retiredWords):
         for match in pattern.finditer(prose):
             phrase = " ".join(match.group(0).split())
             findings.append(("FAIL", path, findLineNumber(prose, match.start()),
