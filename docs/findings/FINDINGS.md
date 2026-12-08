@@ -20,6 +20,7 @@ Split by topic, this file is the index.
 | [findings-11-formats.md](findings-11-formats.md) | Every field of each format family's archive, the record bits a format sets, and which of them pybers writes. |
 | [findings-12-language-and-region.md](findings-12-language-and-region.md) | What Numbers rewrites when a document's language and region change: the locale snapshot, formula text in the document's language, and the cached results that depend on it. |
 | [findings-13-selection.md](findings-13-selection.md) | How fast the one resolver selects in a simple, a typical and a far larger document, and why its simplest form needs no index. |
+| [findings-14-names.md](findings-14-names.md) | How every function, method and nested function is named, and each name that breaks the house style. |
 | [findings-05-method.md](findings-05-method.md) | How these findings were produced, and the mistakes that produced them slowly. |
 
 ---

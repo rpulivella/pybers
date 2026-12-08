@@ -4,7 +4,7 @@ Each word pybers uses for an action or a part has one meaning, shared by the lib
 
 ## Verbs
 
-A method ends in its verb, `rowAdd`, and a module-level function begins with it, `findCurrency`. An internal name may also open with a verb this page does not define, from `leadingVerbs` in [the naming test](../tests/test_naming.py), which reads every public function's verb from the public API rather than listing it again.
+A method ends in its verb, `rowAdd`, and a module-level function begins with it, `findCurrency`. An internal name may also use a verb this page does not define, from `leadingVerbs` in [the naming test](../tests/test_naming.py), which reads the verbs below from this page rather than listing them again. A verb joins either list only when no verb already there means the same. Of the internal verbs, `validate` raises when an input breaks a rule and otherwise returns nothing, and `raise` always raises, so a call that answers without raising takes the yes-or-no form, `is…`, or `check`.
 
 | Verb | Meaning | Follows | Example |
 | ---- | ------- | ------- | ------- |
@@ -30,7 +30,7 @@ A method ends in its verb, `rowAdd`, and a module-level function begins with it,
 | open | Read a document from a path | Python `open` | `pybers.open` |
 | create | Make a new, empty document | Numbers' File > New | `pybers.create` |
 | save | Write a document to a path | Numbers' File > Save | `document.save` |
-| check | Report whether pybers can read a document | `cargo check` | `checkDocument` |
+| check | Report whether pybers can read a document, and in a tool whether what it examines holds, as findings for a person | `cargo check` | `checkDocument` |
 | show | Print a document, or what a selector matches, for a person to read | `git show` | `pybers show` |
 
 ## Verbs on the command line
@@ -55,7 +55,7 @@ A command is a verb, and an option of `set` is the part it sets. A verb with no 
 
 ## Names by Python's conventions
 
-Python's own forms carry no verb from the table above. pybers writes each in camelCase, so Python's `as_posix` would be `asPosix` here. A method Python itself requires, such as `tzinfo.utcoffset`, keeps Python's spelling.
+Python's own forms carry no verb from the table above. pybers writes each in camelCase, so Python's `as_posix` would be `asPosix` here. A name a framework calls by its spelling keeps that spelling, such as Python's `tzinfo.utcoffset`, a pytest hook or `main`.
 
 | Form | Meaning | Follows | Example |
 | ---- | ------- | ------- | ------- |
@@ -65,6 +65,7 @@ Python's own forms carry no verb from the table above. pybers writes each in cam
 | A class method named for its result | Build the instance its name describes | Python `datetime.today` | `Color.gray` |
 | `is` and an adjective, or a verb in the third person | Answer a yes-or-no question | Python `str.isdigit`, `str.startswith` | `table.isAddressable`, `range.covers` |
 | A noun alone | Return the part a name or a position identifies | Python `dict[key]` | `document.sheet`, `table.cell` |
+| A pytest fixture named for its value | Supply the value a test receives under that name | pytest fixtures | `document`, `budgetPath` |
 
 ## Reserved nouns
 

@@ -185,7 +185,9 @@ called. A name is approved by the maintainer before a ticket relies on it.
   everything acting on a row together. The subject is as specific as the method.
   Module-level functions, test helpers included, keep verb-first names, which is why the entry point is `pybers.open`. **Every function
   name holds a noun and a verb**: `findDocumentPath`, never `documentPath`, except the
-  forms `docs/vocabulary.md` takes from Python.
+  forms `docs/vocabulary.md` takes from Python. No name ends in a preposition or holds
+  an underscore but a leading one, tests included, and a property names a value, so it
+  never ends in a verb. `tests/test_naming.py` enforces each of these rules.
 - **Type names lead with the base noun**, so a family sorts together and builds on its
   atom: `Table`, `TableRow`, `TableRows`, never `RowOfTable`. A scientific or geometric
   value names what it is measured against: `mercatorX` rather than `x`, `cieX1931`
