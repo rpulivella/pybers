@@ -471,7 +471,7 @@ pybers needs the Python that `requires-python` in `pyproject.toml` specifies, an
 pip install -e .
 ```
 
-A new document starts with `pybers.create`, specifying its language and region, and holds one sheet and no table until a script adds its own. Its archives are composed when it is first saved, so it holds nothing Numbers wrote:
+A new document starts with `pybers.create`, specifying its language and region, and holds one sheet and no table until a script adds its own. Its archives are built when it is first saved, so it holds nothing Numbers wrote:
 
 ```python
 import pybers

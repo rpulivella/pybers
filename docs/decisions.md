@@ -465,13 +465,13 @@ region. Numbers stores the same formula nodes in every locale and only displays 
 the region's separators and the language's function names, so the text pybers reads and
 writes specifies the formula exactly, and one form serves every document.
 
-**A region's locale fields are composed from macOS's locale data, never copied.** Numbers
+**A region's locale fields are built from macOS's locale data, never copied.** Numbers
 takes them from macOS's ICU, so a local extractor reads that data on a Mac into a table
 committed to the package, as `functions_extract.py` reads the Numbers app, and a release
 ships whatever table is committed. pybers builds each field from it as it builds any
 other, and copies no bytes from another document, here or anywhere. Babel was the other
 candidate, and its CLDR, a release behind macOS's and without Apple's tailoring, disagrees
-with Numbers in 5 of 96 measured fields. A test holds the fields composed for each
+with Numbers in 5 of 96 measured fields. A test holds the fields built for each
 measured region equal to those Numbers wrote. Once, and again when the extracted data
 changes or a new major version of Numbers ships, every region the table holds is tried in
 Numbers, and a region Numbers does not accept is refused.
@@ -505,7 +505,7 @@ what it does to one node.
 
 ## A document created from nothing, decided 2 November 2026
 
-`pybers.create(locale)` composes a document from the least Numbers both opens and enables a
+`pybers.create(locale)` builds a document from the least Numbers both opens and enables a
 person to extend, which PYB-261 measured (findings-10-creation.md), rather than from a
 template Numbers made. A template would carry Numbers' bytes into every created document,
 and more than 500 archives a script never requested. The less a created document holds, the less a
@@ -528,7 +528,7 @@ Blank theme states it and read into a generated table rather than copied, every 
 of the table preset names `pybers-base`, and the table preset has no gridlines, outline or
 banding and does not wrap while every stroke choice stays offered. The chart preset names
 centered text of its own, since Numbers centers whatever text style a chart names, and
-every style Numbers looks up by key is composed as the Blank theme states it, so Numbers
+every style Numbers looks up by key is built as the Blank theme states it, so Numbers
 adds and rewrites no style on opening a created document (findings-10-creation.md). The rest stay as Numbers' Blank theme
 values them until a ticket gives them a reset value. A chart preset keeps
 Numbers' list lengths. When PYB-268 brings named paragraph and character styles, and

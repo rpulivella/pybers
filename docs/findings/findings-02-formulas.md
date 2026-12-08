@@ -252,7 +252,7 @@ fixture registers a formula below row 128. Measured for PYB-276 on 2 November 20
 formulas typed at rows 129, 200 and 260 and column 38 of a created table, Numbers
 registered them in new tiles beginning at rows 128 and 256 and at column 32, and one typed
 at column 296 in a tile beginning at column 288. A formula pybers registered at row 129
-in the tile at row 0 never recomputed, whether the table was composed or copied from a
+in the tile at row 0 never recomputed, whether the table was built or copied from a
 template, while one at row 128 did. **An owner lists its tiles by row, then column**,
 whatever order created them.
 
