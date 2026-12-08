@@ -60,6 +60,9 @@ bannedSamples: list[str] = [
     "He hand-codes it.",
     "Hand-coding it took a week.",
     "It was built by hand.",
+    "The call refuses the value.",
+    "A refusal names the cell.",
+    "Each value was refused outright.",
 ]
 
 
@@ -178,3 +181,10 @@ def testAPrepositionWhoseObjectIsACodeSpanPasses(sentence: str) -> None:
 def testASentenceEndingOnAPrepositionWarns(sentence: str) -> None:
     warnings = findWarnings(sentence)
     assert any(warning.startswith("stranded preposition") for warning in warnings)
+
+
+def testAChangelogKeepsATitleQuotingABannedWord() -> None:
+    findings: list[standards.Finding] = []
+    standards.checkFile(Path("CHANGELOG.md"), findings, "- [#36] Refuse a merge\n")
+
+    assert [finding for finding in findings if finding[0] == "FAIL"] == []

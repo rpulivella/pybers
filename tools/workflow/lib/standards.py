@@ -112,6 +112,10 @@ checkExtensions: tuple[str, ...] = (".py", ".md")
 # and it needs it only for the checks that read those words.
 ruleDocPaths: tuple[str, ...] = (".claude/commands/",)
 
+# The changelog quotes ticket titles verbatim and never rewrites one, so an older
+# title keeps any word banned after it was filed.
+quotedTitlePaths: tuple[str, ...] = ("CHANGELOG.md",)
+
 # The only checks from which a rule doc is exempt. Everything else applies in full,
 # because quoting a banned word is no reason to stop counting em dashes.
 ruleDocExemptChecks: tuple[str, ...] = ("banned", "british", "weakLet")
@@ -204,6 +208,7 @@ bannedPhrases: tuple[tuple[re.Pattern[str], str], ...] = (
      "use reference materials, context files or archive"),
     (re.compile(r"\bhand[-\s]+cod(?:e|ed|es|ing)\b|\bbuilt\s+by\s+hand\b", re.I),
      "misrepresents how the code is made"),
+    (re.compile(r"\brefus\w*", re.I), "banned word, use reject or rejection"),
 )
 
 # A sentence never opens on a conjunction or a preamble. Case-sensitive, because a
@@ -296,6 +301,8 @@ def isRuleDoc(path: Path, check: str) -> bool:
     if check not in ruleDocExemptChecks:
         return False
     normalized = path.as_posix()
+    if check == "banned" and normalized.endswith(quotedTitlePaths):
+        return True
     return any(marker in normalized for marker in ruleDocPaths)
 
 
