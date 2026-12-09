@@ -60,6 +60,7 @@ from tools.local.lib.golden_confirm import (
     findGolden,
     findSigningIdentity,
     findStyleMenuRows,
+    findTextSlices,
     holdDisplayAwake,
     listInspectedCells,
     maxCaptures,
@@ -158,13 +159,16 @@ def runMeasure(arguments: argparse.Namespace) -> int:
             copy = Path(work) / f"{position}-{source.name}"
             shutil.copyfile(source, copy)
             copies.append(str(copy))
+        paths = [Path(each) for each in copies]
         saved = Path(work) / target.name
         exported = Path(work) / f"{arguments.name}.pdf"
         request: dict[str, Any] = {
             "operation": "documentEdit",
             "documentPaths": copies,
             "savedCopyPath": str(saved),
-            "steps": findStyleMenuRows(recipe.steps, [Path(each) for each in copies]),
+            "steps": findTextSlices(
+                findStyleMenuRows(recipe.steps, paths), paths
+            ),
         }
         if recipe.pdf:
             request["exportPdfPath"] = str(exported)

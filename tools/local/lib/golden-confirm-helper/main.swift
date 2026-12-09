@@ -111,6 +111,8 @@ enum EditAction: String, Codable {
     case fontSet
     case textControlSet
     case textColorSet
+    case textSelect
+    case textType
 }
 
 // `document` counts the request's `documentPaths` from zero; the first is the one saved.
@@ -128,6 +130,11 @@ struct EditStep: Codable {
     // A paragraph style's row in Numbers' menu and the rows it lists, as measure resolves them.
     var row: Int?
     var rows: Int?
+    // A slice of a cell's text in characters, each one Right Arrow press, as measure resolves it.
+    var textStart: Int?
+    var textLength: Int?
+    // The characters the slice holds, which a copy of the selection must match.
+    var text: String?
 }
 
 struct CellAddress: Codable {
@@ -760,21 +767,33 @@ func readTextControls(in window: AXUIElement) throws -> [DataFormatControl] {
     return section
 }
 
-// The setting naming the Text tab's paragraph style button, which carries no name of its own.
+// The settings naming the Text tab's two style buttons, which carry no names of their own.
 let paragraphStyleSetting = "Paragraph Style"
+let characterStyleSetting = "Character Style"
 
-// The button heads the Text tab and opens a popover listing every paragraph style by name.
-func chooseParagraphStyle(
-    _ name: String, row: Int, of expected: Int, in window: AXUIElement, pid: pid_t
+// The paragraph style button heads the Text tab, and the character style one follows its caption.
+func findStyleButton(_ setting: String, in section: [DataFormatControl]) -> DataFormatControl? {
+    guard setting == characterStyleSetting else {
+        // Titled with the style it shows, the first button with a title heads the tab.
+        return section.first {
+            $0.reading.role == kAXButtonRole
+                && !$0.reading.title.trimmingCharacters(in: .whitespaces).isEmpty
+        }
+    }
+    guard let caption = section.firstIndex(where: {
+        $0.reading.role == kAXStaticTextRole && $0.reading.value == "Character Styles"
+    }) else { return nil }
+    return section[(caption + 1)...].first { $0.reading.role == kAXButtonRole }
+}
+
+// Each button opens a popover listing the document's listed styles of its kind by name.
+func chooseTextStyle(
+    _ setting: String, name: String, row: Int, of expected: Int, in window: AXUIElement, pid: pid_t
 ) throws {
     let section = try readTextControls(in: window)
-    // Titled with the style it shows, the first button with a title heads the tab.
-    guard let button = section.first(where: {
-        $0.reading.role == kAXButtonRole
-            && !$0.reading.title.trimmingCharacters(in: .whitespaces).isEmpty
-    }) else {
+    guard let button = findStyleButton(setting, in: section) else {
         throw HelperFailure(problem: HelperProblem(
-            kind: "inspector", detail: "the Text tab showed no paragraph style button, among: "
+            kind: "inspector", detail: "the Text tab showed no \(setting) button, among: "
                 + describeDataFormat(section),
             remedy: "rerun, then read the controls listed"))
     }
@@ -795,14 +814,20 @@ func chooseParagraphStyle(
         }
         throw HelperFailure(problem: HelperProblem(
             kind: "inspector",
-            detail: "the paragraph style popover shows \(rows.count) rows where the document "
+            detail: "the \(setting) popover shows \(rows.count) rows where the document "
                 + "lists \(expected) styles, so row \(row) may not be '\(name)', among: "
                 + shown.suffix(60).joined(separator: ", "),
             remedy: "rerun, then read the rows listed"))
     }
     AXUIElementSetAttributeValue(rows[row - 1], kAXSelectedAttribute as CFString, kCFBooleanTrue)
     Thread.sleep(forTimeInterval: 0.5)
-    postKey(escapeKey)
+    // Return confirms the row, as Escape would cancel a style previewed on text being edited.
+    postKey(returnKey)
+    Thread.sleep(forTimeInterval: 0.5)
+    let stillOpen = collectElements(AXUIElementCreateApplication(pid))
+        .contains { readText($0, kAXRoleAttribute) == kAXRowRole }
+    writeLog("\(setting) '\(name)' chosen, popover \(stillOpen ? "still open" : "closed")")
+    if stillOpen { postKey(escapeKey) }
     Thread.sleep(forTimeInterval: 0.5)
 }
 
@@ -892,6 +917,10 @@ let escapeKey: CGKeyCode = 53
 let rightArrowKey: CGKeyCode = 124
 let leftArrowKey: CGKeyCode = 123
 let aKey: CGKeyCode = 0
+let returnKey: CGKeyCode = 36
+let upArrowKey: CGKeyCode = 126
+let downArrowKey: CGKeyCode = 125
+let cKey: CGKeyCode = 8
 
 func failCustomFormat(_ detail: String) -> HelperFailure {
     HelperFailure(problem: HelperProblem(
@@ -1924,12 +1953,114 @@ func readCellPosition(_ cell: String) -> (row: Int, column: Int)? {
 
 func selectRange(_ step: EditStep, documentId: String) throws {
     let (table, range) = try formatRangeReference(step, documentId: documentId)
+    endTextEditing()
     _ = try runAppleScript(
         "set t to \(table)\n"
             + "set active sheet of document id \(quoteAppleScript(documentId)) to sheet "
             + "\(quoteAppleScript(step.sheet ?? "")) of document id \(quoteAppleScript(documentId))\n"
             + "set selection range of t to \(range) of t")
     Thread.sleep(forTimeInterval: 0.5)
+}
+
+// Whether a textSelect step left a cell open for editing, which a cell selection must end first.
+nonisolated(unsafe) var isEditingText = false
+
+// Command-Return stops editing and selects the cell, as Numbers' shortcuts list it.
+func endTextEditing() {
+    guard isEditingText else { return }
+    postKey(returnKey, flags: .maskCommand)
+    Thread.sleep(forTimeInterval: 0.5)
+    isEditingText = false
+}
+
+// Option-Return begins editing a selected cell, and also breaks a paragraph once editing.
+func beginTextEditing(_ step: EditStep, documentId: String) throws {
+    try selectRange(step, documentId: documentId)
+    postKey(returnKey, flags: .maskAlternate)
+    Thread.sleep(forTimeInterval: 0.5)
+    isEditingText = true
+}
+
+func typeCharacters(_ text: String) {
+    let units = Array(text.utf16)
+    for isDown in [true, false] {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: isDown)!
+        event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+        event.post(tap: .cghidEventTap)
+    }
+    Thread.sleep(forTimeInterval: 0.1)
+}
+
+// A paragraph break is Option-Return and a line break Shift-Option-Return, as a person types them.
+func typeCellText(_ step: EditStep, documentId: String) throws {
+    guard let value = step.value, !value.isEmpty else {
+        throw HelperFailure(problem: HelperProblem(
+            kind: "request", detail: "a textType step needs the text to type as its value",
+            remedy: "give the text, a paragraph break as \\n and a line break as \\u2028"))
+    }
+    try beginTextEditing(step, documentId: documentId)
+    postKey(downArrowKey, flags: .maskCommand)
+    var pending = ""
+    for character in value {
+        guard character == "\n" || character == "\u{2028}" else {
+            pending.append(character)
+            continue
+        }
+        if !pending.isEmpty { typeCharacters(pending) }
+        pending = ""
+        postKey(returnKey, flags: character == "\n" ? .maskAlternate : [.maskAlternate, .maskShift])
+    }
+    if !pending.isEmpty { typeCharacters(pending) }
+    Thread.sleep(forTimeInterval: 0.3)
+    // Autocorrect rewrites a word it doubts, so the cell is read back and the run stops on a change.
+    endTextEditing()
+    let (table, _) = try formatRangeReference(step, documentId: documentId)
+    let held = try runAppleScript(
+        "set t to \(table)\nget value of cell \(quoteAppleScript(step.range ?? "")) of t").stringValue ?? ""
+    guard held == step.text else {
+        throw HelperFailure(problem: HelperProblem(
+            kind: "edit",
+            detail: "\(step.range ?? "") holds \(held.debugDescription) after typing, not "
+                + "\((step.text ?? "").debugDescription)",
+            remedy: "type words autocorrect leaves alone, then rerun"))
+    }
+}
+
+// The pasteboard is restored afterward, so a copy made to check a selection leaves nothing behind.
+func readSelectedText() -> String {
+    let pasteboard = NSPasteboard.general
+    let kept = pasteboard.string(forType: .string)
+    pasteboard.clearContents()
+    postKey(cKey, flags: .maskCommand)
+    Thread.sleep(forTimeInterval: 0.5)
+    let copied = pasteboard.string(forType: .string) ?? ""
+    pasteboard.clearContents()
+    if let kept { pasteboard.setString(kept, forType: .string) }
+    return copied
+}
+
+// Accessibility shows no text inside a cell, so the keys a person presses select the slice.
+func selectCellText(_ step: EditStep, documentId: String) throws {
+    guard let start = step.textStart, let length = step.textLength, let expected = step.text,
+          start >= 0, length > 0 else {
+        throw HelperFailure(problem: HelperProblem(
+            kind: "request", detail: "a textSelect step needs its slice in characters and its text",
+            remedy: "run it through measure, which reads the slice from the document"))
+    }
+    try beginTextEditing(step, documentId: documentId)
+    postKey(upArrowKey, flags: .maskCommand)
+    for _ in 0..<start { postKey(rightArrowKey) }
+    for _ in 0..<length { postKey(rightArrowKey, flags: .maskShift) }
+    Thread.sleep(forTimeInterval: 0.3)
+    // A selection of other characters would style the wrong ones, so the run stops.
+    let copied = readSelectedText()
+    guard copied == expected else {
+        throw HelperFailure(problem: HelperProblem(
+            kind: "edit",
+            detail: "the selection in \(step.range ?? "") holds \(copied.debugDescription), "
+                + "not \(expected.debugDescription)",
+            remedy: "check the slice against the cell's text, then rerun"))
+    }
 }
 
 func runEditStep(_ step: EditStep, documentId: String, numbers: NSRunningApplication) throws {
@@ -1966,16 +2097,17 @@ func runEditStep(_ step: EditStep, documentId: String, numbers: NSRunningApplica
                 kind: "request", detail: "a textControlSet step needs a setting and a value",
                 remedy: "name a Text tab control, such as Paragraph Style, and its value"))
         }
-        try selectRange(step, documentId: documentId)
+        // A step naming no range acts on the text a textSelect step selected.
+        if step.range != nil { try selectRange(step, documentId: documentId) }
         try openFormatTab("Text", in: window)
-        if setting == paragraphStyleSetting {
+        if [paragraphStyleSetting, characterStyleSetting].contains(setting) {
             guard let row = step.row, let rows = step.rows else {
                 throw HelperFailure(problem: HelperProblem(
-                    kind: "request", detail: "a Paragraph Style step needs its menu row",
+                    kind: "request", detail: "a \(setting) step needs its menu row",
                     remedy: "run it through measure, which reads the row from the document"))
             }
-            try chooseParagraphStyle(
-                value, row: row, of: rows, in: window, pid: numbers.processIdentifier
+            try chooseTextStyle(
+                setting, name: value, row: row, of: rows, in: window, pid: numbers.processIdentifier
             )
         } else {
             try setSectionControl(setting, to: value, section: "Text") {
@@ -2002,6 +2134,10 @@ func runEditStep(_ step: EditStep, documentId: String, numbers: NSRunningApplica
         _ = try runAppleScript(
             "set t to \(table)\nset text color of \(range) of t to "
                 + "{\(color.map(String.init).joined(separator: ", "))}")
+    case .textSelect:
+        try selectCellText(step, documentId: documentId)
+    case .textType:
+        try typeCellText(step, documentId: documentId)
     case .cellsMerge:
         let (table, range) = try formatRangeReference(step, documentId: documentId)
         _ = try runAppleScript("set t to \(table)\nmerge \(range) of t")
@@ -2200,6 +2336,7 @@ func runDocumentEdit(_ request: HelperRequest) -> HelperResult {
             try runEditStep(step, documentId: documentIds[step.document], numbers: numbers)
             result.stepsDone = (result.stepsDone ?? 0) + 1
         }
+        endTextEditing()
         _ = try runAppleScript(
             "save document id \(quoteAppleScript(documentIds[0])) in (POSIX file \(quoteAppleScript(savedCopyPath)))")
         result.savedCopy = FileManager.default.fileExists(atPath: savedCopyPath)
