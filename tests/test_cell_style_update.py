@@ -11,10 +11,9 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner, Result
 from test_cell_set_style import listStyleCountMismatches
-from test_cli_show import runShowCommand
 
 import pybers
-from conftest import copyDocument, removeGutter
+from conftest import copyDocument, removeGutter, runShowCommand
 from pybers import (
     CellStyle,
     CellStyleProperty,

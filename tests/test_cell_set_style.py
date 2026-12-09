@@ -10,11 +10,10 @@ from pathlib import Path
 
 import pytest
 from test_cli_set import runSetCommand
-from test_cli_show import runShowCommand
 from test_writer import listArchiveDifferences, readCellRecord, tableInfoTypeId
 
 import pybers
-from conftest import copyDocument, findDocumentPath, removeGutter
+from conftest import copyDocument, findDocumentPath, removeGutter, runShowCommand
 from pybers import (
     CellStyle,
     CellStyleTextWrap,

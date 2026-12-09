@@ -9,10 +9,9 @@ from pathlib import Path
 
 import pytest
 from test_cli_named_styles import runPybers
-from test_cli_show import findLines, runShowCommand
 
 import pybers
-from conftest import findDocumentPath, goldenDirectory
+from conftest import findDocumentPath, findLines, goldenDirectory, runShowCommand
 from pybers import (
     INITIAL,
     CharacterStyle,

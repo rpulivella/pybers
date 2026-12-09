@@ -8,10 +8,9 @@ from pathlib import Path
 
 import pytest
 from test_cli_named_styles import runPybers
-from test_cli_show import runShowCommand
 
 import pybers
-from conftest import copyDocument, removeGutter
+from conftest import copyDocument, removeGutter, runShowCommand
 from pybers import ParagraphStyle, ParagraphStyleApplied, TextAlign, TypefaceWeight
 
 cells: str = "Sheet 1::T::A1:B1"

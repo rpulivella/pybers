@@ -7,19 +7,13 @@
 from pathlib import Path
 
 import pytest
-from click.testing import CliRunner, Result
+from click.testing import CliRunner
 from fontbuilders import buildFont, saveCollection
 
 import pybers
-from conftest import firaSansDirectory, removeGutter
-from pybers.cli._app import app
+from conftest import firaSansDirectory, removeGutter, runShowCommand
 
 runner: CliRunner = CliRunner()
-
-
-def runShowCommand(*arguments: str | Path) -> Result:
-    """Return what `pybers show` does with these arguments."""
-    return runner.invoke(app, ["show", *(str(each) for each in arguments)])
 
 
 @pytest.fixture

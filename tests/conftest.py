@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+from click.testing import CliRunner, Result
 
 import pybers
 from pybers._generated import TSTArchives_pb2 as tst
@@ -26,6 +27,7 @@ from pybers._persistence import NumbersPackage, readPackage
 from pybers._persistence.cells import chooseOffsetUnit, decodeRow
 from pybers._persistence.index import ArchiveIndex
 from pybers._persistence.types import archiveTypes, readArchiveTypeId
+from pybers.cli._app import app
 
 testsDirectory: Path = Path(__file__).resolve().parent
 
@@ -117,6 +119,17 @@ def listShownFields(text: str) -> list[tuple[str, str]]:
         for field in line.strip().split("   ") if ": " in field
         for label, value in [field.split(": ", 1)]
     ]
+
+
+def runShowCommand(*arguments: str | Path) -> Result:
+    """Return what `pybers show` does with these arguments."""
+    return CliRunner().invoke(app, ["show", *(str(each) for each in arguments)])
+
+
+def findLines(result: Result, label: str) -> list[str]:
+    """Return every field of a result under a label, as `Label: value`."""
+    return [f"{each}: {value}" for each, value in listShownFields(result.stdout)
+            if each == label]
 
 
 def readRangeValues(table: pybers.Table, text: str) -> list[object]:

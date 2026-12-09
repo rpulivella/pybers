@@ -15,15 +15,17 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from click.testing import CliRunner, Result
+from click.testing import CliRunner
 
 import pybers
 from conftest import (
     copyDocument,
     findDocumentPath,
+    findLines,
     listShownFields,
     removeGutter,
     renderPlain,
+    runShowCommand,
 )
 from pybers.cli._app import app
 from pybers.cli.show import (
@@ -38,17 +40,6 @@ runner: CliRunner = CliRunner()
 
 shapesPath: Path = findDocumentPath("20-formula-shapes")
 controlsPath: Path = findDocumentPath("81-control-formats")
-
-
-def runShowCommand(*arguments: str | Path) -> Result:
-    """Return what `pybers show` does with these arguments."""
-    return runner.invoke(app, ["show", *(str(each) for each in arguments)])
-
-
-def findLines(result: Result, label: str) -> list[str]:
-    """Return every field of a result under a label, as `Label: value`."""
-    return [f"{each}: {value}" for each, value in listShownFields(result.stdout)
-            if each == label]
 
 
 def readFingerprint(path: Path) -> tuple[tuple[str, str, int], ...]:
