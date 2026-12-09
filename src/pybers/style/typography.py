@@ -607,12 +607,14 @@ class ParagraphStyleProperty(StrEnum):
         return parseSettingName(self.value)
 
 
-def removeTextStyleProperty(
-    style: ParagraphStyle, styleProperty: ParagraphStyleProperty
-) -> ParagraphStyle:
-    """Return a style with one property cleared, a longhand clearing only its values.
+def removeTextStyleProperty[StyleT: (CharacterStyle, ParagraphStyle)](
+    style: StyleT, styleProperty: ParagraphStyleProperty
+) -> StyleT:
+    """Return a copy of a style without one property, so the style beneath shows it.
 
-    The one place a property is removed, so the text beneath shows through for it.
+    Removing a `font-variant-*` longhand, such as `font-variant-numeric`, removes only
+    that longhand's features and keeps the rest. This is the one place a property is
+    removed.
     """
     longhand = styleProperty.value
     if not longhand.startswith("font-variant-"):
@@ -734,6 +736,16 @@ def toCharacterStyle(style: TextStyleBase) -> CharacterStyle:
     )
 
 
+def toParagraphStyle(style: CharacterStyle) -> ParagraphStyle:
+    """Return a character style's properties as a paragraph style states them."""
+    return ParagraphStyle(
+        font=style.font, fontWeight=style.fontWeight, fontSlant=style.fontSlant,
+        fontSize=style.fontSize, textColor=style.textColor,
+        textTransform=style.textTransform, fontVariant=style.fontVariant,
+        archiveFields=style.archiveFields,
+    )
+
+
 def resolveRunStyle(
     paragraph: ParagraphStyle, named: CharacterStyle | None,
     variation: CharacterStyle | None,
@@ -752,11 +764,12 @@ def resolveRunStyle(
 def findTextOverrides[StyleT: (CharacterStyle, ParagraphStyle)](
     variation: StyleT | None, named: StyleT
 ) -> StyleT | None:
-    """Return what a variation states beyond its named style, None when nothing.
+    """Return the properties a variation sets that its named style does not already set.
 
-    The one place a property equal to the named style's is dropped, so setting what
-    a cell already shows writes nothing. A font's flags are kept beside it, since a
-    flag later inherited would overrule the font (findings-04-text.md).
+    This is the one place an override matching the style beneath is dropped, so
+    setting what a cell or a run already shows writes nothing. A font keeps its bold
+    and italic flags beside it, since an inherited flag would overrule the font
+    (findings-04-text.md). Return None when no override is left.
     """
     if variation is None:
         return None
@@ -900,5 +913,6 @@ __all__ = [
     "countStatedProperties",
     "findAppliedNamed", "findStyleNamed", "findFontFlags",
     "findTextOverrides", "removeTextStyleProperty", "updateFontVariant",
-    "resolveParagraphStyle", "resolveRunStyle", "toCharacterStyle", "updateTextStyle",
+    "resolveParagraphStyle", "resolveRunStyle", "toCharacterStyle", "toParagraphStyle",
+    "updateTextStyle",
 ]

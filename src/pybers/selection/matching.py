@@ -88,7 +88,7 @@ listedLimit: int = 10
 
 @dataclass(frozen=True, slots=True)
 class PartMatch:
-    """One sheet, table, range, cell or named style a group matched."""
+    """One sheet, table, range, cell, slice of a cell's text or named style matched."""
 
     sheet: Sheet | None
     table: Table | None = None
@@ -533,9 +533,10 @@ def findTable(owner: Document | Sheet, name: str | TableReference | None) -> Tab
 def findCellTargets(
     document: Document, selector: SelectorLike
 ) -> tuple[list[tuple[Table, CellAddress]], list[PartSkip]]:
-    """Return each cell a write to every matched cell writes, once, and each skip.
+    """Return each cell a write to whole cells reaches, once, and each part it skips.
 
-    A range is each cell it covers, a merge at its anchor.
+    A range stands for each cell it covers, and a merge for its anchor. A slice of a
+    cell's text is skipped, so a value never replaces the cell's whole text.
     """
     targets: dict[tuple[int, CellAddress], tuple[Table, CellAddress]] = {}
     skipped: list[PartSkip] = []
@@ -562,6 +563,35 @@ def findCellTargets(
         )
         for address in addresses:
             targets.setdefault((id(table), address), (table, address))
+    return list(targets.values()), skipped
+
+
+def findTextTargets(
+    document: Document, selector: SelectorLike
+) -> tuple[list[tuple[Table, CellAddress, slice | None]], list[PartSkip]]:
+    """Return each cell, or slice of a cell's text, a write to text reaches, and skips.
+
+    A cell or a range stands for the whole text of each cell it covers, a merge at
+    its anchor. A slice is its own target.
+    """
+    targets: dict[tuple[int, CellAddress, int, int], tuple[
+        Table, CellAddress, slice | None
+    ]] = {}
+    skipped: list[PartSkip] = []
+    cells, cellSkips = findCellTargets(document, selector)
+    for part in selectParts(document, selector):
+        if part.textSlice is not None and part.table is not None and isinstance(
+            part.cells, CellAddress
+        ):
+            textSlice = part.textSlice
+            key = (id(part.table), part.cells, textSlice.start, textSlice.stop)
+            targets.setdefault(key, (part.table, part.cells, part.textSlice))
+    for table, address in cells:
+        targets.setdefault((id(table), address, -1, -1), (table, address, None))
+    skipped += [
+        each for each in cellSkips
+        if not each.reason.startswith("is a slice of a cell's text")
+    ]
     return list(targets.values()), skipped
 
 
@@ -641,6 +671,7 @@ __all__ = [
     "SelectionOwner",
     "formatMatches",
     "findCellTargets",
+    "findTextTargets",
     "findExtendTarget",
     "findSheet",
     "findTable",

@@ -232,7 +232,9 @@ def readVariationChain[ArchiveT: (
 )](
     index: ArchiveIndex, identifier: int, archiveClass: type[ArchiveT]
 ) -> tuple[list[ArchiveT], int, ArchiveT]:
-    """Return a style's variations, nearest first, then the first style none of them is.
+    """Return a style's chain of variations, nearest first, and the style they vary.
+
+    The varied style is the first in the chain that is not itself a variation.
     """
     chain = readStyleChain(index, identifier, archiveClass)
     position = next(

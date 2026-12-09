@@ -129,8 +129,8 @@ class TableEdits:
 
     **A formula swapped for another is `formulaAdded`**, since the register also
     carries what each formula reads, and the cell now reads something else.
-    `tilesCreated` says the model now refers to tiles it did not, so it must be written,
-    and `listsCreated` says the same of a list the table never had.
+    `tilesCreated` and `listsCreated` say the model now refers to tiles or to a list
+    it did not refer to before, so the model must be written.
     """
 
     written: list[tuple[int, int]]

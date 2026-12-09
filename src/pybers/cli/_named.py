@@ -27,7 +27,7 @@ typefacesOption = click.option(
 
 
 def findMatchKind(match: pybers.SelectionMatch) -> str:
-    """Return the kind of part a match is, as a skip names it."""
+    """Return the kind of part a match is, in the words a skip uses for it."""
     match match:
         case pybers.NamedStyleReference(kind=kind):
             return kind.value.replace("-", " ")

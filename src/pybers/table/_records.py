@@ -139,11 +139,11 @@ currencyCellBit: int = 0x08
 
 
 def validateCellCreatable(cell: Cell) -> None:
-    """Reject a cell whose record pybers would build without part of what it holds.
+    """Reject a cell whose new record would leave out part of what the cell holds.
 
-    The one place a new record's presentation is decided: a format is kept only when
-    `findFormatEntry` has an entry for it, so a family the writer learns to write is
-    accepted without this changing.
+    This is the one place a new record's presentation is decided. A format is kept
+    only when `findFormatEntry` has an entry for it, so a format family the writer
+    learns to write is accepted without this changing.
     """
     if cell.kind is CellKind.ERROR and cell.formula is None:
         raise WriteError(composeRejection(

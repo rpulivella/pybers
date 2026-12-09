@@ -244,7 +244,7 @@ def listStorageDependents(
     index: ArchiveIndex, tables: dict[int, TableReference],
     storage: tswp.StorageArchive,
 ) -> list[PartDependent]:
-    """Return the cells whose rich text is this storage, or else its text box."""
+    """Return the cells whose rich text is this storage, or the text box holding it."""
     for modelId, reference in tables.items():
         model = index.identifierResolve(modelId, tst.TableModelArchive)
         keys = {

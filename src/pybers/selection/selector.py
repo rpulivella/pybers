@@ -177,7 +177,7 @@ class SelectorGroup:
 
     `atRule` is what an `@paragraph-style::Body` or `@font::Avenir-Book` group
     selects, a kind of named style or a font, its one component the name, and None for
-    a sheet, table or cell.
+    a sheet, table or cell. `textSlice` narrows each matched cell to part of its text.
     """
 
     components: tuple[SelectorComponent, ...]
@@ -282,7 +282,7 @@ def findWildcard(pattern: str) -> bool:
 
 
 def splitTopLevel(text: str, start: int, end: int) -> list[tuple[int, int]]:
-    """Return the spans of text between commas outside brackets and parentheses."""
+    """Return the spans between commas no bracket, parenthesis or quote encloses."""
     spans: list[tuple[int, int]] = []
     depth = 0
     quoted = False

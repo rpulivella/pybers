@@ -446,8 +446,9 @@ class Cell:
     def paragraphStyle(self) -> ParagraphStyleApplied | None:
         """Return the named paragraph style this cell follows and its variation.
 
-        None where the cell follows its section's, as Numbers stores a cell whose
-        horizontal alignment is left to Automatic.
+        None where the cell follows its section's style, as Numbers stores a cell
+        whose alignment is left to Automatic, and None for rich text, whose
+        paragraphs hold their own styles in `richText`.
         """
         if self.richText is not None:
             return None

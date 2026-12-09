@@ -388,7 +388,10 @@ type ShownPart = (
 
 
 def findPart(document: pybers.Document, match: pybers.SelectionMatch) -> ShownPart:
-    """Return the part a match points at, a range as its table and that range."""
+    """Return the part a match points at, a range as its table and that range.
+
+    A slice of a cell's text stays its reference, since its cell is found when printed.
+    """
     match match:
         case pybers.SheetReference():
             return document.sheet(match.name)
