@@ -1025,8 +1025,8 @@ section's style with no variation, `table_para_data`, `table_para_starts` and
 entries. No language table is written.
 
 **Uniform text is plain text.** Once no run differs, as in `B` and `C`, Numbers stores a
-plain string again, and formatting the whole cell carries lands in the record's
-paragraph slot.
+plain string again, and formatting that covers the whole cell is stored in the
+record's paragraph slot.
 
 **Formatting the whole of a rich cell writes the paragraph's variation**, `D`, and
 leaves every run as it was.
