@@ -8,6 +8,10 @@ import pytest
 
 import pybers
 from conftest import findDocumentPath
+from pybers._generated import TSWPArchives_pb2 as tswp
+from pybers._persistence import readPackage
+from pybers._persistence.index import ArchiveIndex
+from pybers._persistence.types import archiveTypes, readArchiveTypeId
 
 
 @pytest.mark.parametrize("stem", [
@@ -159,3 +163,72 @@ def testStylingOneParagraphMakesPlainTextRichAsNumbersDoes(tmp_path: Path) -> No
         findDocumentPath("117c-rich-text-styles-chosen")
     ).table("Table 1").cell("J1")
     assert (mine.kind, mine.richText) == (numbers.kind, numbers.richText)
+
+
+def listOtherRunTables(path: Path) -> list[tuple[tuple[str, bytes], ...]]:
+    """Return each cell storage's run tables, its paragraph and character styles aside.
+
+    No public call shows them, so they are read from the archives.
+    """
+    index = ArchiveIndex(readPackage(path))
+    tables = []
+    for identifier in index.byIdentifier:
+        if readArchiveTypeId(index.archive(identifier)) != storageTypeId:
+            continue
+        storage = index.identifierResolve(identifier, tswp.StorageArchive)
+        if storage.kind == tswp.StorageArchive.CELL:
+            tables.append(tuple(
+                (field.name, value.SerializeToString())
+                for field, value in storage.ListFields()
+                if field.name.startswith("table_")
+                and field.name not in ("table_para_style", "table_char_style")
+            ))
+    return tables
+
+
+storageTypeId: int = next(
+    key for key, value in archiveTypes.items() if value is tswp.StorageArchive
+)
+relocation: pybers.FormulaReferenceRelocation = (
+    pybers.FormulaReferenceRelocation.PRESERVE_RELATIVE_POSITION
+)
+
+
+def applyRichCellEdit(document: pybers.Document, edit: str) -> None:
+    """Apply one kind of edit to `03-text-multiline`'s rich cell, A1, fill the last."""
+    found = document.sheets[0].tables[0]
+    match edit:
+        case "slice":
+            document.cellCharacterStyleUpdate(f"{table}A1:slice(6:10)", bold)
+        case "paragraph":
+            document.cellSet(f"{table}A1", paragraphStyle="Heading")
+        case "structure":
+            found.rowAdd(1)
+            found.columnAdd(1)
+        case "move":
+            found.columnAdd(2)
+            found.cellsMove("A1", "B1", references=relocation)
+        case "copy":
+            found.columnAdd(2)
+            found.cellsCopy("A1", "B1", references=relocation)
+        case _:
+            found.columnAdd(2, 2)
+            found.cellsFill(
+                "A1", "B1:C1", references=relocation,
+                values=pybers.CellValueFill.REPEAT_SOURCE_VALUE,
+            )
+
+
+@pytest.mark.parametrize(
+    "edit", ["slice", "paragraph", "structure", "move", "copy", "fill"]
+)
+def testEveryOtherRunTableOfRichTextSurvivesAnEdit(edit: str, tmp_path: Path) -> None:
+    path = findDocumentPath("03-text-multiline")
+    before = listOtherRunTables(path)
+    document = pybers.open(path)
+    applyRichCellEdit(document, edit)
+    saved = tmp_path / "edited.numbers"
+    document.save(saved)
+    after = listOtherRunTables(saved)
+    assert any(name == "table_language" for name, _ in before[0])
+    assert after and set(after) == set(before)

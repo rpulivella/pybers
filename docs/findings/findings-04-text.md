@@ -847,6 +847,13 @@ non-overlapping partition** of the text: a run ends where the next begins. Howev
 A model that represents every run as one ordered list of boundaries is therefore correct for
 nineteen tables and wrong for those two, which need real intervals.
 
+No cell holds either of those two. Across the 103 cell storages in the tests, measured on
+9 December 2026, the only run tables are the paragraph and character styles,
+`table_para_data`, `table_list_style`, `table_para_starts`, `table_para_bidi` and, in 32 of
+them, `table_language`. Dictation and the overlapping tables appear only in text boxes.
+pybers rewrites a cell's paragraph and character styles alone and carries every other
+table through unchanged.
+
 ### `StorageArchive.kind` defaults to TEXTBOX, so a cell must set it explicitly
 
 ```protobuf
