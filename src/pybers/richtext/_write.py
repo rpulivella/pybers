@@ -16,27 +16,20 @@ from pybers._persistence.cells import findSlotValue, paragraphStyleSlot
 from pybers._persistence.index import ArchiveIndex, findRoot
 from pybers._persistence.metadata import PackageRegistry, buildArchive
 from pybers._persistence.pool import EntryPool
-from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
 from pybers.absence import UNCHANGED
 from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.richtext._units import toCodeUnitOffset
 from pybers.richtext.runs import RichText
 from pybers.style._write import (
-    ParagraphStyleKey,
     StyleKey,
-    addStyles,
     applyCellParagraphStyle,
-    applyStyleHeader,
-    applyTextStyle,
-    buildParagraphVariation,
     buildStyleIdentifierFinder,
-    findParagraphStyleIdentifier,
+    buildStyleVariation,
+    findNamedStyleIdentifier,
 )
 from pybers.style.typography import (
-    CharacterStyle,
     CharacterStyleApplied,
     ParagraphStyleApplied,
-    countStatedProperties,
 )
 from pybers.table._records import applyTextRecordType
 from pybers.table._refcounts import (
@@ -49,85 +42,26 @@ from pybers.table.cell import Cell
 # The list style a storage points at when its text contains no list.
 noListStyleName: str = "None"
 
-type StyleCache = dict[tuple[str, object], int]
+type StyleCache = dict[tuple[int, object], int]
 
 noCellPacked: int = 0xFFFFFF
 noCellColumn: int = 0x7FFF
 noCellRow: int = 0x7FFFFFFF
 
 
-def findCharacterStyleIdentifier(
-    index: ArchiveIndex, applied: CharacterStyleApplied
+def findStoredStyle(
+    index: ArchiveIndex, registry: PackageRegistry,
+    applied: ParagraphStyleApplied | CharacterStyleApplied, cache: StyleCache,
 ) -> int:
-    """Return the id of the named character style a run follows.
+    """Return the id a storage uses to point at a paragraph's or a run's style.
 
-    The id the style was read with is used while the document still has it, since a
-    rename keeps the id. Otherwise the style is found by its name.
-    """
-    known = applied._identifier
-    if known is not None and known in index.byIdentifier and readArchiveTypeId(
-        index.byIdentifier[known]
-    ) == findArchiveTypeId(tswp.CharacterStyleArchive):
-        archive = index.identifierResolve(known, tswp.CharacterStyleArchive)
-        if not archive.super.is_variation:
-            return known
-    found = buildStyleIdentifierFinder(index)(tswp.CharacterStyleArchive, applied.name)
-    if found is None:
-        raise WriteError(composeRejection(
-            f"The character style {applied.name!r}", "is not a named style this "
-            "document holds", notDone=nothingWritten,
-        ))
-    return found
-
-
-def buildCharacterStyleIdentifier(
-    index: ArchiveIndex, registry: PackageRegistry, applied: CharacterStyleApplied,
-    cache: StyleCache,
-) -> int:
-    """Return the id a storage uses to point at a run's character style.
-
-    A style with a variation is added to the document first, and runs styled alike
+    A style with a variation is added to the document first, and parts styled alike
     share it, as three runs share one in `03`.
     """
-    root = findCharacterStyleIdentifier(index, applied)
-    if applied.variation is None:
-        return root
-    key = (f"character-{root}", applied.variation)
-    if key in cache:
-        return cache[key]
-    parent = index.identifierResolve(root, tswp.CharacterStyleArchive)
-    stylesheetId = int(parent.super.stylesheet.identifier)
-    variation: CharacterStyle = applied.variation
-    style = tswp.CharacterStyleArchive(
-        override_count=countStatedProperties(variation)
-    )
-    applyStyleHeader(style.super, stylesheetId, root)
-    applyTextStyle(
-        variation, style.char_properties, buildStyleIdentifierFinder(index),
-        parent.char_properties,
-    )
-    identifier = registry.identifierBuild()
-    addStyles(
-        index, registry, stylesheetId, [(identifier, style)], [(root, identifier)]
-    )
-    cache[key] = identifier
-    return identifier
-
-
-def buildParagraphStyleIdentifier(
-    index: ArchiveIndex, registry: PackageRegistry, applied: ParagraphStyleApplied,
-    cache: StyleCache,
-) -> int:
-    """Return the id a storage uses to point at a paragraph's style.
-
-    A style with a variation is added to the document first, and paragraphs styled
-    alike share it.
-    """
-    root = findParagraphStyleIdentifier(index, applied)
-    key = (f"paragraph-{root}", applied.variation)
+    key = (findNamedStyleIdentifier(index, applied), applied.variation)
     if key not in cache:
-        cache[key] = buildParagraphVariation(
-            index, registry, ParagraphStyleKey(root, applied.variation),
+        cache[key] = buildStyleVariation(
+            index, registry, key[0], applied.variation,
             buildStyleIdentifierFinder(index),
         )
     return cache[key]
@@ -153,9 +87,7 @@ def writeRunTables(
         if previous is None or (style.name, style.variation) != (
             previous.name, previous.variation
         ):
-            entry.object.identifier = buildParagraphStyleIdentifier(
-                index, registry, style, cache
-            )
+            entry.object.identifier = findStoredStyle(index, registry, style, cache)
         previous = style
     storage.ClearField("table_char_style")
     if all(run.characterStyle is None for run in richText.runs):
@@ -165,7 +97,7 @@ def writeRunTables(
             character_index=toCodeUnitOffset(text, run.start)
         )
         if run.characterStyle is not None:
-            entry.object.identifier = buildCharacterStyleIdentifier(
+            entry.object.identifier = findStoredStyle(
                 index, registry, run.characterStyle, cache
             )
 
@@ -296,9 +228,8 @@ class RichTextWrite:
         held = None if slot is None else self.stylePool.entryFind(slot)
         if own is not None and held is not None:
             # Numbers points the record and the storage at the same stored style.
-            root = findParagraphStyleIdentifier(self.index, own)
-            self.cache[(f"paragraph-{root}", own.variation)] = int(
-                held.reference.identifier
+            self.cache[(findNamedStyleIdentifier(self.index, own), own.variation)] = (
+                int(held.reference.identifier)
             )
         pool = self.poolFind()
         if richKey is not None:
@@ -324,7 +255,6 @@ class RichTextWrite:
 
 __all__ = [
     "RichTextWrite", "StyleCache", "applyStorageRuns", "buildCellStorage",
-    "buildCharacterStyleIdentifier",
-    "buildParagraphStyleIdentifier", "findCharacterStyleIdentifier",
+    "findStoredStyle",
     "findNoListStyle", "writeRunTables",
 ]
