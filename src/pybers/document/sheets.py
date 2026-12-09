@@ -657,7 +657,9 @@ class Document:
 
         targets, skipped = (
             ([findExtendTarget(self, selector)], []) if extend
-            else findCellTargets(self, selector)
+            else findCellTargets(
+                self, selector, slicesSkipped=paragraphStyleBuilder is UNCHANGED
+            )
         )
         writing: list[tuple[Table, CellAddress, CellFormat | UNCHANGED]] = []
         for table, address in targets:
@@ -759,10 +761,6 @@ class Document:
         if paragraphStyleBuilder is not UNCHANGED and not extend:
             sliced = self._paragraphSlicesWrite(selector, paragraphStyleBuilder)
             changes += sliced
-            sliceCells = tuple(f"{each.reference}:" for each in sliced)
-            skipped = [
-                each for each in skipped if not each.place.startswith(sliceCells)
-            ]
         return CellChanges(tuple(changes), tuple(skipped))
 
     def _paragraphSlicesWrite(

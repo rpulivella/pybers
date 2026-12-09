@@ -531,7 +531,7 @@ def findTable(owner: Document | Sheet, name: str | TableReference | None) -> Tab
 
 
 def findCellTargets(
-    document: Document, selector: SelectorLike
+    document: Document, selector: SelectorLike, slicesSkipped: bool = True
 ) -> tuple[list[tuple[Table, CellAddress]], list[PartSkip]]:
     """Return each cell a write to whole cells reaches, once, and each part it skips.
 
@@ -543,6 +543,8 @@ def findCellTargets(
     for part in selectParts(document, selector):
         table, cells = part.table, part.cells
         if part.textSlice is not None:
+            if not slicesSkipped:
+                continue
             skipped.append(PartSkip(
                 str(part.reference), "is a slice of a cell's text, not a cell"
             ))
@@ -577,8 +579,7 @@ def findTextTargets(
     targets: dict[tuple[int, CellAddress, int, int], tuple[
         Table, CellAddress, slice | None
     ]] = {}
-    skipped: list[PartSkip] = []
-    cells, cellSkips = findCellTargets(document, selector)
+    cells, skipped = findCellTargets(document, selector, slicesSkipped=False)
     for part in selectParts(document, selector):
         if part.textSlice is not None and part.table is not None and isinstance(
             part.cells, CellAddress
@@ -588,10 +589,6 @@ def findTextTargets(
             targets.setdefault(key, (part.table, part.cells, part.textSlice))
     for table, address in cells:
         targets.setdefault((id(table), address, -1, -1), (table, address, None))
-    skipped += [
-        each for each in cellSkips
-        if not each.reason.startswith("is a slice of a cell's text")
-    ]
     return list(targets.values()), skipped
 
 
