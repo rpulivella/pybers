@@ -122,7 +122,7 @@ fontSet          set the range's font to the PostScript name in value, read back
 textControlSet   set one Text tab control of the range's cells, named by setting, to value
 textColorSet     give the range's text the opaque color in value, such as #FF0000
 textSelect       open the cell in range for editing and select the characters value
-                 specifies, such as 6:13, counted as `--text-slice` counts them,
+                 specifies, such as 6:13, counted as `:slice()` counts them,
                  then copy them and stop unless they are the characters expected
 textType         type value at the end of the cell in range, \n as a paragraph
                  break and \u2028 as a line break, then stop unless the cell holds

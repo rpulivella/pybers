@@ -508,7 +508,7 @@ def findTextSlices(
 ) -> list[dict[str, Any]]:
     """Return the steps with each text slice resolved against the cell's text.
 
-    A recipe gives `value = "3:7"` as `--text-slice` does, against the text the
+    A recipe gives `value = "3:7"` as `:slice(3:7)` does, against the text the
     document holds or an earlier `valueSet` typed, and any `textType` added. The
     helper selects with one Right Arrow press per character, so text holding a mark,
     a variation selector or a joiner, which a press passes with its neighbor, is

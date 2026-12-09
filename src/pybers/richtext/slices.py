@@ -2,7 +2,7 @@
 # Copyright 2026 Richard P Ulivella
 """A slice of a cell's text: what a caller chooses, in Python characters.
 
-`3:7` is the text form `pybers set --text-slice` reads, as Python writes `text[3:7]`.
+`3:7` is the text a `:slice(3:7)` selector holds, as Python writes `text[3:7]`.
 """
 
 import re
@@ -41,8 +41,8 @@ def resolveTextSlice(textSlice: slice, text: str) -> tuple[int, int]:
     """Return a slice's start and end in `text`, a negative one counted from its end.
 
     Rejected where it reaches outside the text, selects no character, or steps,
-    rather than clipped as Python clips, since a clipped slice styles what was not
-    asked for.
+    rather than clipped as Python clips, since a clipped slice would style characters
+    the caller did not choose.
     """
     if not isinstance(textSlice, slice):
         raise RichTextError(composeRejection(

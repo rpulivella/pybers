@@ -101,7 +101,7 @@ Each noun below keeps one meaning across the library, the command line and the d
 | address | A cell's row and column, counted from one, with no table | A1 notation |
 | reference | An address with `$` on each axis and, where needed, its table | Numbers' cell reference |
 | range | A rectangle of cells | Numbers' cell range |
-| slice | The characters of a cell's text a caller chooses, from a start to an end counted in Python characters | Python `slice` |
+| slice | The characters of a cell's text a caller chooses, by its text with `:text("…")` or from a start to an end counted in Python characters with `:slice(START:END)` | Python `slice` |
 | run | The characters of a cell's text a cell reports as carrying one style, each run ending where the next begins | Numbers' and Word's text runs |
 | selector | Text choosing parts of a document, written as CSS writes one | CSS selector |
 | dependent | A part relying on another, such as a cell set in a named style or a style stating a font. A dependent falls back rather than breaks when what it relies on goes, as a removed style's dependents take its replacement | CSS Variables' dependency, Excel's Trace Dependents |
