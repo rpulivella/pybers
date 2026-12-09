@@ -102,7 +102,8 @@ archiveTypes: frozendict[int, type[Message]] = frozendict({
 
 
 # The version Numbers writes each type pybers creates at, measured across all 187
-# documents on 2026-11-02, and across 243 for the types a created document holds.
+# documents on 2026-11-02, across 243 for the types a created document holds, and
+# across the 134 rich-text payloads of 40 documents on 2026-12-09.
 # `TST.TableDataList`'s BNC lists carry `bncDataListVersion`, and two very large
 # tables carry their model at (10, 0, 3). See findings-10-creation.md.
 archiveVersions: frozendict[type[Message], tuple[int, ...]] = frozendict({
@@ -127,6 +128,7 @@ archiveVersions: frozendict[type[Message], tuple[int, ...]] = frozendict({
     tspArchive.PackageMetadata: (1, 0, 5),
     tsk.TreeNode: (1, 0, 5),
     tswp.StorageArchive: (1, 0, 5),
+    tst.RichTextPayloadArchive: (1, 0, 5),
     tswp.ParagraphStyleArchive: (1, 0, 5),
     tsce.CalculationEngineArchive: (1, 0, 5),
     tsce.ReferencesToDirtyArchive: (1, 0, 5),

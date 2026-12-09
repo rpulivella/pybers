@@ -139,12 +139,22 @@ kindFormatFamilies: frozendict[CellKind, frozenset[CellFormatFamily]] = frozendi
 })
 
 
+def isSameValue(before: CellValue, after: CellValue) -> bool:
+    """Report whether two values are one stored value, a Decimal down to its digits."""
+    if type(before) is not type(after):
+        return False
+    if isinstance(before, Decimal) and isinstance(after, Decimal):
+        return before.as_tuple() == after.as_tuple()
+    return before == after
+
+
 __all__ = [
     "CellKind",
     "CellPresentation",
     "CellStorage",
     "emptyStorage",
     "findCellKind",
+    "isSameValue",
     "kindFormatFamilies",
     "kindValueTypes",
 ]

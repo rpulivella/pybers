@@ -116,13 +116,9 @@ from pybers.table.bordersdraw import (
     findBlockRing,
     findMergedBlock,
 )
-from pybers.table.cell import (
-    Cell,
-    CellChange,
-    CellChanges,
-    findWrittenValue,
-)
+from pybers.table.cell import Cell, findWrittenValue
 from pybers.table.cells import Table, buildOwnerIdentity
+from pybers.table.changes import CellChange, CellChanges
 from pybers.table.kinds import CellKind
 from pybers.table.tablestyle import (
     TableStyle,

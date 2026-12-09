@@ -30,8 +30,7 @@ from pybers.format.formats import (
     CellFormatText,
     findFormatShown,
 )
-from pybers.table.cell import isSameValue
-from pybers.table.kinds import CellKind, findCellKind, kindFormatFamilies
+from pybers.table.kinds import CellKind, findCellKind, isSameValue, kindFormatFamilies
 
 if TYPE_CHECKING:
     from pybers.table.cell import Cell, CellValue

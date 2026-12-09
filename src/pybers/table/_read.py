@@ -98,7 +98,7 @@ def readStringTable(index: ArchiveIndex, dataStore: tst.DataStore) -> dict[int, 
 
 
 def readRichTextTable(index: ArchiveIndex, dataStore: tst.DataStore) -> dict[int, str]:
-    """Return the plain text of each rich-text payload, keyed as cells address it."""
+    """Return each rich-text payload's plain text, keyed by the number in its record."""
     return {
         key: readStorageText(storage)
         for key, storage in readRichTextStorages(index, dataStore).items()
@@ -185,8 +185,8 @@ def readRecordStorage(
 ) -> CellStorage:
     """Return what a record stores beyond its value.
 
-    A rich cell's paragraph styles are its rich text's alone, so its record's slot,
-    which repeats its first paragraph's (findings-04-text.md), is not read.
+    A rich cell's paragraph styles belong to its rich text, so its record's paragraph
+    slot, which repeats its first paragraph's style (findings-04-text.md), is ignored.
     """
     kind = storedKinds.get(record.typeByte, CellKind.UNKNOWN)
     presentation = CellPresentation(
@@ -402,6 +402,7 @@ def setCellStorage(
     cell._storedValue = value
     cell._formatAsked, cell._controlAsked = None, UNCHANGED
     cell._cellStyleAsked = cell._paragraphStyleAsked = UNCHANGED
+    cell._richTextAsked = UNCHANGED
 
 
 def updateCellStorage(
@@ -442,6 +443,7 @@ def updateCellStorage(
             cell._stored, cell._storedValue = emptyStorage, None
             cell._formatAsked, cell._controlAsked = None, UNCHANGED
             cell._cellStyleAsked = cell._paragraphStyleAsked = UNCHANGED
+            cell._richTextAsked = UNCHANGED
 
 
 def resolveValue(

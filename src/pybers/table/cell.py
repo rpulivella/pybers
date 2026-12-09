@@ -31,16 +31,17 @@ from pybers.formula.formatting import formatFormula
 from pybers.formula.nodes import Formula
 from pybers.formula.parse import parseFormula
 from pybers.richtext.runs import RichText
-from pybers.status import PartSkip
 from pybers.style.cells import CellStyle, findOverrides
 from pybers.style.typography import ParagraphStyleApplied
 from pybers.table.borders import CellBorders
+from pybers.table.changes import CellChange
 from pybers.table.kinds import (
     CellKind,
     CellPresentation,
     CellStorage,
     emptyStorage,
     findCellKind,
+    isSameValue,
 )
 from pybers.table.merges import MergeRange
 from pybers.timezone import machineTimeZone, toWallClockTime
@@ -158,77 +159,12 @@ def findWrittenValue(
     return written
 
 
-def isSameValue(before: CellValue, after: CellValue) -> bool:
-    """Report whether two values are one stored value, a Decimal down to its digits."""
-    if type(before) is not type(after):
-        return False
-    if isinstance(before, Decimal) and isinstance(after, Decimal):
-        return before.as_tuple() == after.as_tuple()
-    return before == after
-
-
 def raiseValueOverFormula(where: CellReference | CellAddress) -> NoReturn:
     """Reject a value written over a cell a formula backs, which would discard it."""
     raise WriteError(composeRejection(
         str(where), "holds a formula, so a value written there would discard it",
         "Replace the formula, or clear it first", nothingWritten,
     ))
-
-
-@dataclass(frozen=True, slots=True)
-class CellChange:
-    """What a write did to one cell, and how far its table grew."""
-
-    reference: CellReference
-    valueBefore: CellValue
-    valueAfter: CellValue
-    kindBefore: CellKind
-    kindAfter: CellKind
-    formatBefore: CellFormat | UNDETERMINED | None
-    formatAfter: CellFormat | UNDETERMINED | None
-    controlBefore: CellControl | None
-    controlAfter: CellControl | None
-    cellStyleBefore: CellStyle | None = None
-    cellStyleAfter: CellStyle | None = None
-    paragraphStyleBefore: ParagraphStyleApplied | None = None
-    paragraphStyleAfter: ParagraphStyleApplied | None = None
-    bordersBefore: CellBorders = CellBorders()
-    bordersAfter: CellBorders = CellBorders()
-    rowsAdded: int = 0
-    colsAdded: int = 0
-
-    @property
-    def changed(self) -> bool:
-        """Report whether anything differs, a grown table included."""
-        return bool(
-            self.rowsAdded or self.colsAdded
-            or self.kindBefore is not self.kindAfter
-            or self.formatBefore != self.formatAfter
-            or self.controlBefore != self.controlAfter
-            or self.cellStyleBefore != self.cellStyleAfter
-            or self.paragraphStyleBefore != self.paragraphStyleAfter
-            or self.bordersBefore != self.bordersAfter
-            or not isSameValue(self.valueBefore, self.valueAfter)
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class CellChanges:
-    """What a write did to each cell a selector matched, and each part it skipped."""
-
-    changes: tuple[CellChange, ...]
-    skipped: tuple[PartSkip, ...] = ()
-
-    @property
-    def changed(self) -> bool:
-        """Report whether any cell changed."""
-        return any(each.changed for each in self.changes)
-
-    def __add__(self, other: CellChanges) -> CellChanges:
-        """Return two writes' changes and skips as one, in the order they were made."""
-        return CellChanges(
-            self.changes + other.changes, self.skipped + other.skipped
-        )
 
 
 @dataclass(slots=True)
@@ -259,6 +195,10 @@ class Cell:
     )
     # The paragraph style an edit asked the next save to write, None to remove it.
     _paragraphStyleAsked: ParagraphStyleApplied | None | UNCHANGED = field(
+        default=UNCHANGED, repr=False, compare=False, kw_only=True
+    )
+    # The rich text an edit asked the next save to write, None to make it plain.
+    _richTextAsked: RichText | None | UNCHANGED = field(
         default=UNCHANGED, repr=False, compare=False, kw_only=True
     )
     # The value that record holds, so an edit since is told from it.
@@ -379,6 +319,7 @@ class Cell:
         after = findCellKind(written, self._stored.kind, self._storedValue, False)
         if not (after is before and isSameValue(valueBefore, written)):
             self._value = written
+            self._richTextAsked = UNCHANGED
             control = self._stored.presentation.control
             dropped = control is not None and not self._isControlKept()
             if after is not before or dropped:
@@ -453,6 +394,8 @@ class Cell:
             self.formula is not None and self._origin is None
             and self._copiedFrom is None
         )
+        if self._richTextAsked is not UNCHANGED and isinstance(self.value, str):
+            return CellKind.TEXT if self._richTextAsked is None else CellKind.RICH_TEXT
         return findCellKind(self.value, self._stored.kind, self._storedValue, pending)
 
     @property
@@ -506,6 +449,8 @@ class Cell:
         None where the cell follows its section's, as Numbers stores a cell whose
         horizontal alignment is left to Automatic.
         """
+        if self.richText is not None:
+            return None
         if self._paragraphStyleAsked is not UNCHANGED:
             return self._paragraphStyleAsked
         return self._stored.paragraphStyle
@@ -521,7 +466,25 @@ class Cell:
 
         A rich cell's paragraph styles live here alone, so its `paragraphStyle` is None.
         """
-        return self._stored.richText
+        if self._richTextAsked is not UNCHANGED:
+            return self._richTextAsked
+        return self._stored.richText if self.kind is CellKind.RICH_TEXT else None
+
+    def _richTextRequest(
+        self, richText: RichText | None, paragraphStyle: ParagraphStyleApplied | None
+    ) -> None:
+        """Ask the next save for rich text, or for plain text in a paragraph style.
+
+        Plain text keeps the paragraph style its paragraphs shared, since a plain
+        cell's record holds it (findings-04-text.md, `117b` C).
+        """
+        if richText == self.richText and (
+            richText is not None or paragraphStyle == self.paragraphStyle
+        ):
+            return
+        self._richTextAsked = richText
+        if richText is None:
+            self._paragraphStyleAsked = paragraphStyle
 
     @property
     def borders(self) -> CellBorders:
@@ -592,7 +555,7 @@ class Cell:
 
 
 __all__ = [
-    "Cell", "CellChange", "CellChanges", "CellCopy", "CellValue",
+    "Cell", "CellCopy", "CellValue",
     "decimal128Context",
     "findWrittenValue",
     "raiseValueOverFormula", "toCellValue",

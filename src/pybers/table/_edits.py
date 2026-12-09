@@ -42,6 +42,7 @@ from ..formula._write import (
     setFormulaKey,
 )
 from ..formula.nodes import Formula
+from ..richtext._write import RichTextWrite
 from ..style._write import applyCellParagraphStyle, readStylePool, writeStylePool
 from ._cellstyles import readSectionVariations, writeAskedCellStyle
 from ._conditions import ConditionalPlan, writeConditionalCounts
@@ -93,8 +94,9 @@ from ._tiles import (
     updateRow,
     writeTileRange,
 )
-from .cell import Cell, isSameValue
+from .cell import Cell
 from .cells import Table
+from .kinds import isSameValue
 
 
 def findRowsNeedingStorage(
@@ -127,13 +129,15 @@ class TableEdits:
 
     **A formula swapped for another is `formulaAdded`**, since the register also
     carries what each formula reads, and the cell now reads something else.
-    `tilesCreated` says the model now refers to tiles it did not, so it must be written.
+    `tilesCreated` says the model now refers to tiles it did not, so it must be written,
+    and `listsCreated` says the same of a list the table never had.
     """
 
     written: list[tuple[int, int]]
     formulaAdded: list[tuple[int, int]]
     formulaRemoved: list[tuple[int, int]]
     tilesCreated: bool
+    listsCreated: bool = False
 
 
 def applyFormulaEdit(
@@ -277,6 +281,10 @@ def applyTableEdits(
             for key in listRichTextClaims(record):
                 richTextPool.release(key)
 
+    richWrite = RichTextWrite(
+        index, registry, store, stylePool, textPool, richTextPool
+    )
+
     def removeUnshownControl(raw: bytes, cell: Cell) -> bytes:
         """Return the record without a control that cannot show the cell's value."""
         control = findSlotValue(decodeRecord(0, raw), controlSlot)
@@ -412,6 +420,7 @@ def applyTableEdits(
                     cell._formatAsked is not None or cell._controlAsked is not UNCHANGED
                     or cell._cellStyleAsked is not UNCHANGED
                     or cell._paragraphStyleAsked is not UNCHANGED
+                    or cell._richTextAsked is not UNCHANGED
                 )
                 if not (valueChanged or asked or chosenChanged) and edit == "none":
                     continue
@@ -441,7 +450,10 @@ def applyTableEdits(
                     patched = removed
                 finished = applyRecordFormat(patched, cell)
                 countFormats(patched, finished, reference)
-                replacements[record.column] = applyRecordStyles(finished, cell)
+                replacements[record.column] = richWrite.recordApply(
+                    applyRecordStyles(finished, cell), cell,
+                    table._paragraphStyleInheritedFind(cell.address),
+                )
             present = frozenset(record.column for record in walked.records)
             # A cell the model gave a formula to but the file has no record for.
             # The loop above cannot see these: it walks records, and these have
@@ -489,7 +501,10 @@ def applyTableEdits(
                     )
                     countFormats(None, replacements[column], reference)
                     claimStyles(stylePool, replacements[column], str(reference))
-                    replacements[column] = applyRecordStyles(replacements[column], cell)
+                    replacements[column] = richWrite.recordApply(
+                        applyRecordStyles(replacements[column], cell), cell,
+                        table._paragraphStyleInheritedFind(cell.address),
+                    )
             dropped = removals & present
             if not replacements and not dropped:
                 continue
@@ -530,6 +545,7 @@ def applyTableEdits(
     if stylePool.touched:
         writeStylePool(index, registry, store, stylePool)
 
+    richTextPool = richWrite.pool
     if richTextPool is not None and richTextPool.touched:
         removeSpentRichText(registry, richTextPool, tiles)
         richTextId = store.rich_text_table.identifier
@@ -551,7 +567,9 @@ def applyTableEdits(
 
     if pool is not None and pool.touched:
         index.archiveWrite(store.formula_table.identifier, pool.dataList)
-    return TableEdits(written, formulaAdded, formulaRemoved, tilesCreated)
+    return TableEdits(
+        written, formulaAdded, formulaRemoved, tilesCreated, richWrite.created
+    )
 
 
 __all__ = [

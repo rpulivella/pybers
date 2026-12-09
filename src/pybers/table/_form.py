@@ -259,6 +259,8 @@ def addCell(table: Table, form: CellForm, path: str) -> None:
         cell._cellStyleAsked = form.cellStyle
     if form.paragraphStyle is not None:
         cell._paragraphStyleAsked = form.paragraphStyle
+    if form.richText is not None:
+        cell._richTextAsked = form.richText
 
 
 def setFormulas(table: Table, form: TableForm, path: str) -> None:

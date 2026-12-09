@@ -157,10 +157,16 @@ def findFixtureCell(stem: str, sheet: str, table: str, address: str) -> pybers.C
     return pybers.open(findDocumentPath(stem)).sheet(sheet).table(table).cell(address)
 
 
-def testACellHoldingRichTextIsRejected() -> None:
+def testACellHoldingRichTextIsAccepted() -> None:
     cell = findFixtureCell("22c-merge-overpaints", "Sheet 1", "Table 1", "A3")
 
-    with pytest.raises(pybers.WriteError, match="Sheet 1::Table 1::A3 holds rich text"):
+    validateCellCreatable(cell)
+
+
+def testACellHoldingAnErrorAndNoFormulaIsRejected() -> None:
+    cell = findFixtureCell("46-formula-rare-functions", "Sheet 1", "Table 1", "B10")
+
+    with pytest.raises(pybers.WriteError, match="with no formula to produce it"):
         validateCellCreatable(cell)
 
 

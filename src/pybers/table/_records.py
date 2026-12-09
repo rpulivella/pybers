@@ -145,10 +145,14 @@ def validateCellCreatable(cell: Cell) -> None:
     `findFormatEntry` has an entry for it, so a family the writer learns to write is
     accepted without this changing.
     """
+    if cell.kind is CellKind.ERROR and cell.formula is None:
+        raise WriteError(composeRejection(
+            str(cell.reference), "holds an error result with no formula to produce "
+            "it, so pybers cannot write it", "Give the cell its formula, or clear it",
+            nothingWritten,
+        ))
     presentation, part = cell.presentation, None
-    if cell.kind is CellKind.RICH_TEXT:
-        part = "rich text"
-    elif presentation.control is not None:
+    if presentation.control is not None:
         part = f"a {presentation.control.controlType} control"
     elif presentation.format is not None and presentation.format is not UNDETERMINED:
         asked = findFormatShown(presentation.format)
@@ -165,6 +169,22 @@ def applyRichTextKey(raw: bytes, key: int) -> bytes:
     """Return a rich-text record referring to a different rich-text entry."""
     encoded = key.to_bytes(recordShapes[richTextTypeByte].width, "little")
     return raw[:valueOffset] + encoded + raw[valueOffset + len(encoded):]
+
+
+def applyTextRecordType(raw: bytes, typeByte: int, key: int) -> bytes:
+    """Return a text cell's record switched to plain or rich text, its text at `key`.
+
+    Numbers changes only the type, the value's kind and the key, and keeps every
+    other byte, as `117b` A1 against `117` A1 shows.
+    """
+    shape = recordShapes[typeByte]
+    header = bytearray(raw[:valueOffset])
+    header[typeByteOffset] = typeByte
+    header[valueKindOffset] = (
+        header[valueKindOffset] & ~valueBitsMask & 0xFF
+    ) | shape.valueBits
+    encoded = key.to_bytes(shape.width, "little")
+    return bytes(header) + encoded + raw[valueOffset + len(encoded):]
 
 
 def validateFormulaKept(cell: Cell, record: CellRecord) -> None:
@@ -568,6 +588,7 @@ __all__ = [
     "findWrittenTypeByte",
     "numberTypeByte",
     "applyRichTextKey",
+    "applyTextRecordType",
     "plainNumberRecord",
     "recordShapes",
     "applyAutomaticFormat",
