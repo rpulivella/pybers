@@ -69,7 +69,7 @@ from pybers.richtext.edits import (
     isTextPlain,
     mergeRuns,
 )
-from pybers.richtext.runs import RichText
+from pybers.richtext.runs import RichText, isPartReached
 from pybers.status import (
     PartSkip,
     ProgressListener,
@@ -1058,7 +1058,7 @@ class Document:
                 replace(each, paragraphStyle=self._paragraphStyleReduce(
                     buildParagraph(each.paragraphStyle, section), None, section
                 ) or section)
-                if each.start < span.stop and span.start < each.end else each
+                if isPartReached(each, span) else each
                 for each in richText.paragraphs
             ))
         if buildRun is not None:

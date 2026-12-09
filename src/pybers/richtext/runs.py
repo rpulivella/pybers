@@ -39,4 +39,11 @@ class RichText:
     runs: tuple[RichTextRun, ...]
 
 
-__all__ = ["RichText", "RichTextParagraph", "RichTextRun"]
+def isPartReached(
+    part: RichTextParagraph | RichTextRun, within: slice[int, int, None]
+) -> bool:
+    """Return whether a slice holds any character of a paragraph or a run."""
+    return part.start < within.stop and within.start < part.end
+
+
+__all__ = ["RichText", "RichTextParagraph", "RichTextRun", "isPartReached"]

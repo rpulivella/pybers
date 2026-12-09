@@ -11,7 +11,12 @@ run and a single paragraph style is plain text, as Numbers stores it
 from collections.abc import Callable
 from dataclasses import replace
 
-from pybers.richtext.runs import RichText, RichTextParagraph, RichTextRun
+from pybers.richtext.runs import (
+    RichText,
+    RichTextParagraph,
+    RichTextRun,
+    isPartReached,
+)
 from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
 
 type RunStyleBuilder = Callable[
@@ -75,7 +80,7 @@ def applyRunStyles(
     """
     runs = tuple(
         replace(run, characterStyle=build(run, run.characterStyle))
-        if start <= run.start and run.end <= end else run
+        if isPartReached(run, slice(start, end)) else run
         for run in splitRuns(richText.runs, start, end)
     )
     return replace(richText, runs=mergeRuns(runs))

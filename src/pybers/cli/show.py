@@ -89,9 +89,7 @@ def formatRichText(
     if richText is None:
         return Group(formatFields(indent, ("Rich text", "none")))
     text = cell.value if isinstance(cell.value, str) else ""
-
-    def isShown(start: int, end: int) -> bool:
-        return within is None or (start < within.stop and within.start < end)
+    span = within or slice(0, len(text))
 
     def formatSlice(start: int, end: int) -> str:
         return str(pybers.TextSliceReference(cell.reference, start, end))
@@ -102,7 +100,7 @@ def formatRichText(
         .append(fieldGap).append_text(formatFields(
             0, ("Paragraph style", formatParagraphStyle(each.paragraphStyle)),
         ))
-        for each in richText.paragraphs if isShown(each.start, each.end)
+        for each in richText.paragraphs if pybers.isPartReached(each, span)
     ]
     runs = [
         formatSegments(inner, "Run", formatSlice(each.start, each.end))
@@ -111,7 +109,7 @@ def formatRichText(
             ("Character style", "none" if each.characterStyle is None
              else pybers.formatCharacterStyleApplied(each.characterStyle)),
         ))
-        for each in richText.runs if isShown(each.start, each.end)
+        for each in richText.runs if pybers.isPartReached(each, span)
     ]
     return Group(
         formatFields(indent, ("Rich text", ", ".join((

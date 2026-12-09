@@ -154,6 +154,7 @@ lazy from pybers.richtext import (
     RichTextRun,
     formatSliceText,
     formatTextSlice,
+    isPartReached,
     parseTextSlice,
 )
 lazy from pybers.selection import (
@@ -349,6 +350,7 @@ __all__ = [
     "RichTextRun",
     "formatSliceText",
     "formatTextSlice",
+    "isPartReached",
     "parseTextSlice",
     "parseCharacterStyle",
     "parseCharacterStyleApplied",
