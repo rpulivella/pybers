@@ -147,3 +147,15 @@ def testParagraphsLeftInOneStyleWithNoStyledRunAreSavedAsPlainText(
     assert (cell.kind, cell.richText, cell.paragraphStyle) == (
         pybers.CellKind.TEXT, None, pybers.ParagraphStyleApplied("Heading")
     )
+
+
+def testStylingOneParagraphMakesPlainTextRichAsNumbersDoes(tmp_path: Path) -> None:
+    document = pybers.open(findDocumentPath("117-rich-text-base"))
+    document.cellSet(f'{table}J1:text("second")', paragraphStyle="Heading")
+    saved = tmp_path / "paragraph.numbers"
+    document.save(saved)
+    mine = pybers.open(saved).table("Table 1").cell("J1")
+    numbers = pybers.open(
+        findDocumentPath("117c-rich-text-styles-chosen")
+    ).table("Table 1").cell("J1")
+    assert (mine.kind, mine.richText) == (numbers.kind, numbers.richText)

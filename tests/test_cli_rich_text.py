@@ -86,3 +86,14 @@ def testAParagraphPropertyIsRejectedAsACharacterProperty(working: Path) -> None:
     )
     assert result.exit_code == 1
     assert "a character style property" in result.stderr
+
+
+def testSetGivesTheParagraphHoldingATextAParagraphStyle(working: Path) -> None:
+    result = runCommand(
+        "set", working, 'Sheet 1::Table 1::J1:text("second")', "--paragraph-style",
+        "Heading",
+    )
+    assert result.exit_code == 0
+    shown = runCommand("show", working, "Sheet 1::Table 1::J1").stdout
+    heading = "Paragraph: Sheet 1::Table 1::J1:slice(14:31)   Paragraph style: Heading"
+    assert heading in shown

@@ -168,6 +168,22 @@ characterFields: frozenset[str] = frozenset(
 )
 
 
+def buildTextChange(
+    cell: Cell, before: RichText | None, paragraphBefore: ParagraphStyleApplied | None
+) -> CellChange:
+    """Return the change styling a cell's text made: its rich text and paragraph style.
+
+    The one place a text style call reports a cell, so every one reports it alike.
+    """
+    shown = cell.presentation
+    return CellChange(
+        cell.reference, cell.value, cell.value, cell.kind, cell.kind, shown.format,
+        shown.format, shown.control, shown.control,
+        paragraphStyleBefore=paragraphBefore, paragraphStyleAfter=cell.paragraphStyle,
+        richTextBefore=before, richTextAfter=cell.richText,
+    )
+
+
 class SelectionError(PybersError, LookupError):
     """A name or a position selecting no sheet or table, or selecting more than one.
 
@@ -720,7 +736,37 @@ class Document:
                 richTextBefore=richBefore, richTextAfter=cell.richText,
                 rowsAdded=rowsAdded, colsAdded=colsAdded,
             ))
+        if paragraphStyleBuilder is not UNCHANGED and not extend:
+            sliced = self._paragraphSlicesWrite(selector, paragraphStyleBuilder)
+            changes += sliced
+            sliceCells = tuple(f"{each.reference}:" for each in sliced)
+            skipped = [
+                each for each in skipped if not each.place.startswith(sliceCells)
+            ]
         return CellChanges(tuple(changes), tuple(skipped))
+
+    def _paragraphSlicesWrite(
+        self, selector: SelectorLike, build: ParagraphStyleBuilder
+    ) -> list[CellChange]:
+        """Give each paragraph that a selected slice overlaps the style `build` returns.
+
+        Plain text becomes rich text where its paragraphs then differ, as `117c` J
+        shows (findings-04-text.md).
+        """
+        from pybers.selection.matching import findTextTargets
+
+        changes: list[CellChange] = []
+        for table, address, textSlice in findTextTargets(self, selector)[0]:
+            cell = table.cells.get(address)
+            if textSlice is None or cell is None or cell.formula is not None or (
+                not isinstance(cell.value, str)
+            ):
+                continue
+            section = table._paragraphStyleInheritedFind(address)
+            before, paragraphBefore = cell.richText, cell.paragraphStyle
+            self._richParagraphsSet(cell, build, section, textSlice)
+            changes.append(buildTextChange(cell, before, paragraphBefore))
+        return changes
 
     def cellStyleUpdate(
         self, selector: SelectorLike, cellStyle: CellStyle, *, extend: bool = False
@@ -1033,31 +1079,30 @@ class Document:
                 ))
             else:
                 cell._richTextRequest(rich, None)
-            changes.append(CellChange(
-                cell.reference, cell.value, cell.value, cell.kind, cell.kind,
-                cell.presentation.format, cell.presentation.format,
-                cell.presentation.control, cell.presentation.control,
-                paragraphStyleBefore=paragraphBefore,
-                paragraphStyleAfter=cell.paragraphStyle,
-                richTextBefore=before, richTextAfter=cell.richText,
-            ))
+            changes.append(buildTextChange(cell, before, paragraphBefore))
         return CellChanges(tuple(changes), tuple(skipped))
 
     def _richParagraphsSet(
         self, cell: Cell, build: ParagraphStyleBuilder,
-        section: ParagraphStyleApplied,
+        section: ParagraphStyleApplied, within: slice | None = None,
     ) -> None:
-        """Give every paragraph of a cell's rich text the style `build` returns.
+        """Give each paragraph of a cell's text the style `build` returns.
 
-        A cell whose paragraphs then share one style and whose runs carry none
-        becomes plain text again, as Numbers stores it (findings-04-text.md).
+        Only the paragraphs overlapping `within` change when it is given. A cell
+        whose paragraphs then share one style and whose runs carry none is plain
+        text, as Numbers stores it (findings-04-text.md).
         """
-        richText = cell.richText
-        assert richText is not None
+        text = cell.value if isinstance(cell.value, str) else ""
+        richText = cell.richText or buildPlainRichText(
+            text, cell.paragraphStyle or section
+        )
         paragraphs = tuple(
             replace(each, paragraphStyle=self._paragraphStyleReduce(
                 build(each.paragraphStyle, section), None, section
             ) or section)
+            if within is None or (
+                each.start < within.stop and within.start < each.end
+            ) else each
             for each in richText.paragraphs
         )
         styled = self._runsReduce(replace(richText, paragraphs=paragraphs))
