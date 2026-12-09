@@ -16,6 +16,7 @@ lazy from pybers.richtext.runs import (
 lazy from pybers.richtext.slices import (
     RichTextError,
     formatSliceText,
+    formatTextField,
     formatTextSlice,
     parseTextSlice,
     resolveTextSlice,
@@ -23,6 +24,7 @@ lazy from pybers.richtext.slices import (
 
 __all__ = [
     "RichText", "RichTextError", "RichTextParagraph", "RichTextRun", "formatSliceText",
+    "formatTextField",
     "formatTextSlice",
     "isPartReached", "parseTextSlice", "resolveTextSlice",
 ]

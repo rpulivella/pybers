@@ -8,7 +8,7 @@
 import re
 
 from pybers.errors import PybersError, composeRejection
-from pybers.format.text import formatQuoted, parseQuoted
+from pybers.format.text import formatQuoted, lineBreaks, parseQuoted
 
 slicePattern: re.Pattern[str] = re.compile(r"(-?\d+)?:(-?\d+)?")
 # The names of the selector forms that narrow a cell to part of its text.
@@ -44,6 +44,11 @@ def formatTextSlice(textSlice: slice) -> str:
 def formatSliceText(text: str) -> str:
     """Return text quoted as `:text("…")` reads it, which every text form shares."""
     return formatQuoted(text)
+
+
+def formatTextField(text: str) -> str:
+    """Return text for a field, quoted only where a line break would split its line."""
+    return formatQuoted(text) if any(each in lineBreaks for each in text) else text
 
 
 def parseSliceText(text: str) -> str:
@@ -129,6 +134,7 @@ def resolveTextSlice(
 
 
 __all__ = [
-    "RichTextError", "findTextOccurrences", "formatSliceText", "formatTextSlice",
+    "RichTextError", "findTextOccurrences", "formatSliceText", "formatTextField",
+    "formatTextSlice",
     "parseSliceText", "parseTextSlice", "resolveTextSlice", "sliceMarker", "textMarker",
 ]

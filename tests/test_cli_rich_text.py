@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import copyDocument, runCommand
+from conftest import copyDocument, findLines, runCommand, runShowCommand
 
 cell: str = "Sheet 1::Table 1::A1"
 
@@ -90,3 +90,20 @@ def testSetGivesTheParagraphHoldingATextAParagraphStyle(working: Path) -> None:
     shown = runCommand("show", working, "Sheet 1::Table 1::J1").stdout
     heading = "Paragraph: Sheet 1::Table 1::J1:slice(14:31)   Paragraph style: Heading"
     assert heading in shown
+
+
+def testShowQuotesAValueHoldingALineBreakOnItsLine(tmp_path: Path) -> None:
+    document = pybers.create("en_US")
+    document.sheet().tableAdd("T", rows=1, cols=1)
+    document.cellSet("::T::A1", "Lorem\nipsum\u2028dolor")
+    saved = tmp_path / "broken.numbers"
+    document.save(saved)
+    assert findLines(runShowCommand(saved, "::T::A1"), "Value") == [
+        'Value: "Lorem\\Aipsum\\2028 dolor"'
+    ]
+
+
+def testShowPrintsAValueWithNoLineBreakAsItIs(working: Path) -> None:
+    assert findLines(runShowCommand(working, cell), "Value")[0].startswith(
+        "Value: Lorem "
+    )

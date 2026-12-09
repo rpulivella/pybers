@@ -141,6 +141,7 @@ A cell holding rich text prints `Rich text:` with its counts, then each paragrap
 
 - **Each line opens with the slice it covers**, which pastes back as a selector.
 - **A run's text prints in quotes, in the form `:text("…")` reads**, with a paragraph break written `\A` as CSS writes one, so the text stays on one line and pastes back into a selector.
+- **A cell's value holding a line break prints in quotes too**, as a run's text does, so the field stays on its line. A value with no line break prints as it is.
 - **A selected slice prints as `Slice:` with its text**, followed by the paragraphs and runs it overlaps. In JSON a slice prints as its whole cell, whose rich text includes those runs.
 - **A write that replaces whole cells skips a slice and says why**, so writing a value through a slice selector never replaces the cell's whole text.
 

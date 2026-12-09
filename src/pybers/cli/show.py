@@ -173,7 +173,7 @@ def formatCell(cell: pybers.Cell, indent: int = 0) -> Group:
         formatSegments(indent, "Cell", str(cell.reference)),
         formatFields(
             inner,
-            ("Value", pybers.formatCellValue(cell.value)),
+            ("Value", pybers.formatTextField(pybers.formatCellValue(cell.value))),
             ("Kind", cell.kind.value),
             ("Formula text", "none" if text is None else text),
             ("Value cached", formatYesNo(cell.valueCached)),
