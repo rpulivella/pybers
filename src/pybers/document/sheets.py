@@ -108,6 +108,7 @@ from pybers.style.typography import (
     findStyleNamed,
     findTextOverrides,
     isFollowingNamedStyle,
+    noStyleName,
     removeStyleAppliedProperty,
     resolveParagraphStyle,
     resolveRunStyle,
@@ -160,9 +161,6 @@ type ParagraphStyleBuilder = Callable[
 # what Numbers shows. The file counts from zero and the two meet only in the reader.
 firstPosition: int = 1
 
-
-# The named character style formatting with no style of its own varies.
-noCharacterStyle: str = "None"
 
 
 def buildTextChange(
@@ -941,7 +939,7 @@ class Document:
             case CharacterStyle():
                 validateExplicitNone(characterStyle)
                 applied = CharacterStyleApplied(
-                    noCharacterStyle, self._variationFontResolve(characterStyle)
+                    noStyleName, self._variationFontResolve(characterStyle)
                 )
             case CharacterStyleApplied():
                 validateExplicitNone(characterStyle.variation)
@@ -973,7 +971,7 @@ class Document:
         return self._textWrite(
             selector,
             lambda run, style: updateStyleApplied(
-                style or CharacterStyleApplied(noCharacterStyle), stated
+                style or CharacterStyleApplied(noStyleName), stated
             ),
             lambda own, section: updateStyleApplied(
                 own or section, toParagraphStyle(stated)
@@ -1096,7 +1094,7 @@ class Document:
             )
             beneath = resolveRunStyle(shown, named.properties, None)
             variation = findTextOverrides(style.variation, beneath)
-            kept = None if variation is None and style.name == noCharacterStyle else (
+            kept = None if variation is None and style.name == noStyleName else (
                 CharacterStyleApplied(style.name, variation, named._identifier)
             )
             runs.append(replace(run, characterStyle=kept))

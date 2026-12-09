@@ -67,7 +67,7 @@ from ..format._write import (
 )
 from ..format.formats import CellFormat, CellFormatAutomatic, findFormatShown
 from ._read import currencyTypeByte, storedKinds
-from ._refcounts import stringTypeByte
+from ._refcounts import richTextTypeByte, stringTypeByte
 from .cell import Cell, CellValue, raiseValueOverFormula
 from .kinds import CellKind
 
@@ -102,7 +102,6 @@ dateTypeByte: int = 5
 booleanTypeByte: int = 6
 durationTypeByte: int = 7
 emptyTypeByte: int = 0
-richTextTypeByte: int = 9
 
 # Every record type whose value a write can replace. Empty and rich text are never
 # written, only written over, so they name no format of their own to keep.
@@ -163,12 +162,6 @@ def validateCellCreatable(cell: Cell) -> None:
             str(cell.reference), f"holds {part}, and creating it is not supported",
             None, nothingWritten,
         ))
-
-
-def applyRichTextKey(raw: bytes, key: int) -> bytes:
-    """Return a rich-text record referring to a different rich-text entry."""
-    encoded = key.to_bytes(recordShapes[richTextTypeByte].width, "little")
-    return raw[:valueOffset] + encoded + raw[valueOffset + len(encoded):]
 
 
 def applyTextRecordType(raw: bytes, typeByte: int, key: int) -> bytes:
@@ -587,7 +580,6 @@ __all__ = [
     "findTemplateRecord",
     "findWrittenTypeByte",
     "numberTypeByte",
-    "applyRichTextKey",
     "applyTextRecordType",
     "plainNumberRecord",
     "recordShapes",

@@ -42,6 +42,7 @@ from ..formula._write import (
     setFormulaKey,
 )
 from ..formula.nodes import Formula
+from ..richtext._read import readRichTextTable
 from ..richtext._write import RichTextWrite
 from ..style._write import applyCellParagraphStyle, readStylePool, writeStylePool
 from ._cellstyles import readSectionVariations, writeAskedCellStyle
@@ -50,14 +51,13 @@ from ._lines import GridMaps
 from ._read import (
     readCellValue,
     readCurrencyCodes,
-    readRichTextTable,
     readStringTable,
 )
 from ._records import (
     applyAskedFormat,
     applyAutomaticFormat,
     applyChosenFormat,
-    applyRichTextKey,
+    applyTextRecordType,
     buildWrittenRecord,
     findFormatKey,
     findTemplateRecord,
@@ -78,6 +78,7 @@ from ._refcounts import (
     readRichTextPool,
     readStringPool,
     removeSpentRichText,
+    richTextTypeByte,
 )
 from ._relocation import (
     CellCopies,
@@ -316,7 +317,7 @@ def applyTableEdits(
         if richTextPool is not None:
             for key in listRichTextClaims(record):
                 duplicate = copyRichText(registry, richTextPool, key)
-                raw = applyRichTextKey(raw, duplicate)
+                raw = applyTextRecordType(raw, richTextTypeByte, duplicate)
                 # The tile pass reads values through this table, so it learns the copy.
                 richText[duplicate] = richText[key]
                 richTextPool.touched = True

@@ -294,6 +294,9 @@ syntheticSmallCaps: str = "capitalization: kSmallCaps"
 # Bold where macOS's verdict is unrecorded: right for 637 of 663 static catalog fonts.
 boldWeight: int = 600
 
+# What Numbers names the character style and the list style that state nothing.
+noStyleName: str = "None"
+
 type TextStyleFont = str | TypefaceFont
 
 class TextStyleError(PybersError, ValueError):
@@ -942,7 +945,7 @@ def findAppliedNamed(
 
 __all__ = [
     "INITIAL", "CharacterStyle", "CharacterStyleApplied", "CharacterStyleChange",
-    "CharacterStyleNamed",
+    "CharacterStyleNamed", "noStyleName",
     "DocumentStyles", "FontVariantAat", "FontVariantEntry", "FontVariantValue",
     "ParagraphStyle", "ParagraphStyleApplied", "ParagraphStyleChange",
     "ParagraphStyleNamed", "ParagraphStyleProperty", "TextAlign", "TextLineHeight",

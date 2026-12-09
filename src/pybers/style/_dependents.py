@@ -33,7 +33,7 @@ from pybers.addressing.reference import (
     SheetReference,
     TableReference,
 )
-from pybers.richtext._read import readRichTextStorages
+from pybers.richtext._read import readRichTextStorages, readStorageText
 from pybers.style.dependents import PartDependent, PartDependentKind
 
 # The record type of a rich-text cell, whose value is its payload's key.
@@ -261,7 +261,7 @@ def listStorageDependents(
                 )
                 for address in listStyleCells(index, model, keys, None)
             ]
-    text = "".join(storage.text).strip()
+    text = readStorageText(storage).strip()
     return [PartDependent(
         PartDependentKind.TEXT_BOX, excerpt=text[:textBoxExcerpt]
     )]

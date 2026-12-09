@@ -18,6 +18,7 @@ from pybers._persistence.metadata import PackageRegistry, buildArchive
 from pybers._persistence.pool import EntryPool
 from pybers.absence import UNCHANGED
 from pybers.errors import WriteError, composeRejection, nothingWritten
+from pybers.richtext._read import readStorageText
 from pybers.richtext._units import toCodeUnitOffset
 from pybers.richtext.runs import RichText
 from pybers.style._write import (
@@ -30,6 +31,7 @@ from pybers.style._write import (
 from pybers.style.typography import (
     CharacterStyleApplied,
     ParagraphStyleApplied,
+    noStyleName,
 )
 from pybers.table._records import applyTextRecordType
 from pybers.table._refcounts import (
@@ -38,9 +40,6 @@ from pybers.table._refcounts import (
     stringTypeByte,
 )
 from pybers.table.cell import Cell
-
-# The list style a storage points at when its text contains no list.
-noListStyleName: str = "None"
 
 type StyleCache = dict[tuple[int, object], int]
 
@@ -76,7 +75,7 @@ def writeRunTables(
     A paragraph in the same style as the one before it is written with no style, and
     so is a run that follows its paragraph, as Numbers writes both.
     """
-    text = "".join(storage.text)
+    text = readStorageText(storage)
     storage.ClearField("table_para_style")
     previous: ParagraphStyleApplied | None = None
     for paragraph in richText.paragraphs:
@@ -104,7 +103,7 @@ def writeRunTables(
 
 def findNoListStyle(index: ArchiveIndex) -> int:
     """Return the id of the list style `None`, for text that is not in a list."""
-    found = buildStyleIdentifierFinder(index)(tswp.ListStyleArchive, noListStyleName)
+    found = buildStyleIdentifierFinder(index)(tswp.ListStyleArchive, noStyleName)
     if found is None:
         raise WriteError(composeRejection(
             "This document", "holds no list style named None, which rich text names",

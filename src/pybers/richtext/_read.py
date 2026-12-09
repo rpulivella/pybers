@@ -88,22 +88,29 @@ def readRichText(
     return RichText(tuple(paragraphs), tuple(runs))
 
 
-def readRichTexts(
-    index: ArchiveIndex, dataStore: tst.DataStore,
-    paragraphsRead: dict[int, ParagraphStyleApplied],
-    charactersRead: dict[int, CharacterStyleApplied],
-) -> dict[int, tuple[str, RichText]]:
-    """Return the text and rich text of every rich-text cell in a table.
-
-    Each is keyed by the number its cell's record stores.
-    """
+def readRichTextTable(index: ArchiveIndex, dataStore: tst.DataStore) -> dict[int, str]:
+    """Return each rich-text payload's plain text, keyed by the number in its record."""
     return {
-        key: (
-            readStorageText(storage),
-            readRichText(index, storage, paragraphsRead, charactersRead),
-        )
+        key: readStorageText(storage)
         for key, storage in readRichTextStorages(index, dataStore).items()
     }
 
 
-__all__ = ["readRichText", "readRichTextStorages", "readRichTexts", "readStorageText"]
+def readRichTexts(
+    index: ArchiveIndex, dataStore: tst.DataStore,
+    paragraphsRead: dict[int, ParagraphStyleApplied],
+    charactersRead: dict[int, CharacterStyleApplied],
+) -> dict[int, RichText]:
+    """Return the rich text of every rich-text cell in a table.
+
+    Each is keyed by the number its cell's record stores.
+    """
+    return {
+        key: readRichText(index, storage, paragraphsRead, charactersRead)
+        for key, storage in readRichTextStorages(index, dataStore).items()
+    }
+
+__all__ = [
+    "readRichText", "readRichTextStorages", "readRichTextTable", "readRichTexts",
+    "readStorageText",
+]

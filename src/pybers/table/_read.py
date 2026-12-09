@@ -54,7 +54,7 @@ from ..format._read import currencyFormatType, readRecordControl, readRecordForm
 from ..format.controls import CellControl
 from ..formula._read import readFormula, readFormulaTable, resolveFormula
 from ..formula.nodes import Formula
-from ..richtext._read import readRichTexts, readRichTextStorages, readStorageText
+from ..richtext._read import readRichTexts, readRichTextTable
 from ..richtext.runs import RichText
 from ..style._read import readCellParagraphStyles, readCellStyles
 from ..style.cells import CellStyle
@@ -95,14 +95,6 @@ def readStringTable(index: ArchiveIndex, dataStore: tst.DataStore) -> dict[int, 
         return {}
     entries = readDataList(index, dataStore.stringTable, stringListType)
     return {key: entry.string for key, entry in entries.items()}
-
-
-def readRichTextTable(index: ArchiveIndex, dataStore: tst.DataStore) -> dict[int, str]:
-    """Return each rich-text payload's plain text, keyed by the number in its record."""
-    return {
-        key: readStorageText(storage)
-        for key, storage in readRichTextStorages(index, dataStore).items()
-    }
 
 
 def readFormatTypes(index: ArchiveIndex, dataStore: tst.DataStore) -> dict[int, int]:
@@ -304,9 +296,8 @@ def readTable(
     dataStore = model.base_data_store
     strings = readStringTable(index, dataStore)
     read = {} if paragraphStylesRead is None else paragraphStylesRead
-    richTexts = readRichTexts(index, dataStore, read, {})
-    richText = {key: text for key, (text, _) in richTexts.items()}
-    stored = {key: rich for key, (_, rich) in richTexts.items()}
+    richText = readRichTextTable(index, dataStore)
+    stored = readRichTexts(index, dataStore, read, {})
     formulas = readFormulaTable(index, dataStore)
     conditions = readConditionFormulas(index, dataStore)
     rowIdentities, columnIdentities = readLineIdentities(index, model)
@@ -416,9 +407,8 @@ def updateCellStorage(
     model = index.resolve(tableInfo.tableModel, tst.TableModelArchive)
     dataStore = model.base_data_store
     strings = readStringTable(index, dataStore)
-    richTexts = readRichTexts(index, dataStore, paragraphStylesRead, {})
-    richText = {key: text for key, (text, _) in richTexts.items()}
-    stored = {key: rich for key, (_, rich) in richTexts.items()}
+    richText = readRichTextTable(index, dataStore)
+    stored = readRichTexts(index, dataStore, paragraphStylesRead, {})
     formatTypes = readFormatTypes(index, dataStore)
     currencyCodes = readCurrencyCodes(index, dataStore)
     controls = readControls(index, dataStore)

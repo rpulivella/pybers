@@ -88,6 +88,7 @@ from pybers.style.typography import (
     countStatedProperties,
     findFontFlags,
     ligaturesMenuGroups,
+    noStyleName,
 )
 from pybers.typeface.fonts import TypefaceSlant
 
@@ -743,7 +744,7 @@ def buildNumbersCharacterStyles(
     They match 106b-created-character-style-added: `None` states nothing, and `Link`
     states only an underline.
     """
-    none = buildCharacterStyleArchive("None", 0, stylesheetId, noneCharacterKey)
+    none = buildCharacterStyleArchive(noStyleName, 0, stylesheetId, noneCharacterKey)
     link = buildCharacterStyleArchive("Link", 1, stylesheetId, linkCharacterKey)
     link.char_properties.underline = (
         tswp.CharacterStylePropertiesArchive.kSingleUnderline
