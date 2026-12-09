@@ -146,6 +146,7 @@ lazy from pybers.interchange import (
     jsonFormVersion,
     parseJsonForm,
 )
+lazy from pybers.richtext import RichTextError, formatTextSlice, parseTextSlice
 lazy from pybers.selection import (
     SelectionMatch,
     Selector,
@@ -328,6 +329,9 @@ __all__ = [
     "TextStyleError",
     "formatTextStyle",
     "formatParagraphStyleApplied",
+    "RichTextError",
+    "formatTextSlice",
+    "parseTextSlice",
     "parseCharacterStyle",
     "parseParagraphStyle",
     "parseParagraphStyleApplied",
