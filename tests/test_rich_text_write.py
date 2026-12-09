@@ -195,7 +195,7 @@ relocation: pybers.FormulaReferenceRelocation = (
 
 
 def applyRichCellEdit(document: pybers.Document, edit: str) -> None:
-    """Apply one kind of edit to `03-text-multiline`'s rich cell, A1, fill the last."""
+    """Apply one kind of edit to `03-text-multiline`'s rich cell, A1, or none."""
     found = document.sheets[0].tables[0]
     match edit:
         case "slice":
@@ -211,12 +211,17 @@ def applyRichCellEdit(document: pybers.Document, edit: str) -> None:
         case "copy":
             found.columnAdd(2)
             found.cellsCopy("A1", "B1", references=relocation)
-        case _:
+        case "remove":
+            found.rowAdd(1)
+            found.rowRemove(1)
+        case "fill":
             found.columnAdd(2, 2)
             found.cellsFill(
                 "A1", "B1:C1", references=relocation,
                 values=pybers.CellValueFill.REPEAT_SOURCE_VALUE,
             )
+        case _:
+            pass
 
 
 @pytest.mark.parametrize(
@@ -232,3 +237,25 @@ def testEveryOtherRunTableOfRichTextSurvivesAnEdit(edit: str, tmp_path: Path) ->
     after = listOtherRunTables(saved)
     assert any(name == "table_language" for name, _ in before[0])
     assert after and set(after) == set(before)
+
+
+@pytest.mark.parametrize(("edit", "addresses"), [
+    ("none", ["A1"]), ("structure", ["B2"]), ("remove", ["A1"]), ("move", ["B1"]),
+    ("copy", ["A1", "B1"]), ("fill", ["A1", "B1", "C1"]),
+])
+def testRichTextSurvivesAnEditAndASave(
+    edit: str, addresses: list[str], tmp_path: Path
+) -> None:
+    path = findDocumentPath("03-text-multiline")
+    original = pybers.open(path).sheets[0].tables[0].cell("A1")
+    document = pybers.open(path)
+    applyRichCellEdit(document, edit)
+    saved = tmp_path / "edited.numbers"
+    document.save(saved)
+    written = pybers.open(saved).sheets[0].tables[0]
+    assert sorted(
+        str(address) for address, each in written.cells.items() if each.richText
+    ) == addresses
+    assert {
+        (written.cell(each).value, written.cell(each).richText) for each in addresses
+    } == {(original.value, original.richText)}
