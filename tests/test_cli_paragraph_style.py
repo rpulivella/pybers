@@ -73,13 +73,14 @@ def testSetNamingNoStyleTheDocumentHoldsWritesNothing(tmp_path: Path) -> None:
     assert path.read_bytes() == before
 
 
-def testSetOnRichTextWritesNothing(tmp_path: Path) -> None:
+def testSetOnRichTextStylesEveryParagraphAndKeepsTheRuns(tmp_path: Path) -> None:
     working = copyDocument("02-text-rich", tmp_path)
-    before = working.read_bytes()
     result = runPybers("set", working, "::Table 1::A1", "--paragraph-style", "Body")
-    assert result.exit_code == 1
-    assert "holds rich text" in result.stderr
-    assert working.read_bytes() == before
+    assert result.exit_code == 0
+    assert "Paragraph: Sheet 1::Table 1::A1:slice(0:5)   Paragraph style: Body" in (
+        result.stdout
+    )
+    assert result.stdout.count("Run: ") == 4
 
 
 def testUpdateOverridesOnePropertyAndKeepsTheRest(tmp_path: Path) -> None:

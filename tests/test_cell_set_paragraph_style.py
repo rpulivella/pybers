@@ -228,12 +228,14 @@ def testAVariationSeveralCellsShareIsNeverEditedInPlace(tmp_path: Path) -> None:
     )
 
 
-def testACellHoldingRichTextIsRejectedWithNothingWritten(tmp_path: Path) -> None:
+def testACellHoldingRichTextGivesEveryParagraphTheStyle(tmp_path: Path) -> None:
     working = copyDocument("02-text-rich", tmp_path)
     document = pybers.open(working)
-    with pytest.raises(WriteError, match="holds rich text.*Nothing was written"):
-        document.cellSet("::Table 1::A1", paragraphStyle="Body")
-    assert document.table().cell("A1").paragraphStyle is None
+    document.cellSet("::Table 1::A1", paragraphStyle="Body")
+    document.save()
+    richText = pybers.open(working).table().cell("A1").richText
+    assert richText is not None
+    assert {each.paragraphStyle.name for each in richText.paragraphs} == {"Body"}
 
 
 def testWhatACellShowsAlreadyChangesAndWritesNothing(tmp_path: Path) -> None:

@@ -121,3 +121,29 @@ def testAParagraphPropertyIsRejectedAsACharacterProperty() -> None:
         document.cellCharacterStylePropertyRemove(
             f"{table}A1:slice(6:13)", pybers.ParagraphStyleProperty.TEXT_ALIGN
         )
+
+
+def testANamedParagraphStyleReachesEveryParagraphOfRichText(tmp_path: Path) -> None:
+    document = pybers.open(findDocumentPath("117c-rich-text-styles-chosen"))
+    document.cellSet(f"{table}G1", paragraphStyle="Heading")
+    saved = tmp_path / "styled.numbers"
+    document.save(saved)
+    richText = pybers.open(saved).table("Table 1").cell("G1").richText
+    assert richText is not None
+    assert [each.paragraphStyle.name for each in richText.paragraphs] == ["Heading"]
+    assert [run.characterStyle is not None for run in richText.runs] == [
+        False, True, False
+    ]
+
+
+def testParagraphsLeftInOneStyleWithNoStyledRunAreSavedAsPlainText(
+    tmp_path: Path,
+) -> None:
+    document = pybers.open(findDocumentPath("117c-rich-text-styles-chosen"))
+    document.cellSet(f"{table}J1", paragraphStyle="Heading")
+    saved = tmp_path / "plain.numbers"
+    document.save(saved)
+    cell = pybers.open(saved).table("Table 1").cell("J1")
+    assert (cell.kind, cell.richText, cell.paragraphStyle) == (
+        pybers.CellKind.TEXT, None, pybers.ParagraphStyleApplied("Heading")
+    )

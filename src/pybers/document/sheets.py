@@ -131,7 +131,6 @@ from pybers.table.bordersdraw import (
 from pybers.table.cell import Cell, findWrittenValue
 from pybers.table.cells import Table, buildOwnerIdentity
 from pybers.table.changes import CellChange, CellChanges
-from pybers.table.kinds import CellKind
 from pybers.table.tablestyle import (
     TableStyle,
     applyTableReset,
@@ -667,14 +666,6 @@ class Document:
                         str(where), f"holds {part}, and writing it is not supported",
                         "Set its whole style instead", nothingWritten,
                     ))
-            if paragraphStyleBuilder is not UNCHANGED and cell is not None and (
-                cell.kind is CellKind.RICH_TEXT
-            ):
-                raise WriteError(composeRejection(
-                    str(where), "holds rich text, whose paragraphs are styled "
-                    "through its rich text rather than through the cell",
-                    notDone=nothingWritten,
-                ))
             if paragraphStyleBuilder is not UNCHANGED:
                 applied = paragraphStyleBuilder(
                     None if cell is None else cell.paragraphStyle,
@@ -710,18 +701,23 @@ class Document:
                 cell._formatRequest(asked)
             if cellStyleBuilder is not UNCHANGED:
                 cell._cellStyleRequest(cellStyleBuilder(cell.cellStyle))
+            richBefore = cell.richText
             if paragraphStyleBuilder is not UNCHANGED:
                 section = table._paragraphStyleInheritedFind(address)
                 own = cell.paragraphStyle
-                cell._paragraphStyleRequest(self._paragraphStyleReduce(
-                    paragraphStyleBuilder(own, section), own, section
-                ))
+                if richBefore is not None:
+                    self._richParagraphsSet(cell, paragraphStyleBuilder, section)
+                else:
+                    cell._paragraphStyleRequest(self._paragraphStyleReduce(
+                        paragraphStyleBuilder(own, section), own, section
+                    ))
             changes.append(replace(
                 change, formatAfter=cell.presentation.format,
                 controlAfter=cell.presentation.control,
                 cellStyleBefore=styleBefore, cellStyleAfter=cell.cellStyle,
                 paragraphStyleBefore=paragraphBefore,
                 paragraphStyleAfter=cell.paragraphStyle,
+                richTextBefore=richBefore, richTextAfter=cell.richText,
                 rowsAdded=rowsAdded, colsAdded=colsAdded,
             ))
         return CellChanges(tuple(changes), tuple(skipped))
@@ -1046,6 +1042,31 @@ class Document:
                 richTextBefore=before, richTextAfter=cell.richText,
             ))
         return CellChanges(tuple(changes), tuple(skipped))
+
+    def _richParagraphsSet(
+        self, cell: Cell, build: ParagraphStyleBuilder,
+        section: ParagraphStyleApplied,
+    ) -> None:
+        """Give every paragraph of a cell's rich text the style `build` returns.
+
+        A cell whose paragraphs then share one style and whose runs carry none
+        becomes plain text again, as Numbers stores it (findings-04-text.md).
+        """
+        richText = cell.richText
+        assert richText is not None
+        paragraphs = tuple(
+            replace(each, paragraphStyle=self._paragraphStyleReduce(
+                build(each.paragraphStyle, section), None, section
+            ) or section)
+            for each in richText.paragraphs
+        )
+        styled = self._runsReduce(replace(richText, paragraphs=paragraphs))
+        if isTextPlain(styled):
+            cell._richTextRequest(None, self._paragraphStyleReduce(
+                styled.paragraphs[0].paragraphStyle, None, section
+            ))
+        else:
+            cell._richTextRequest(styled, None)
 
     def _runsReduce(self, richText: RichText) -> RichText:
         """Return rich text whose runs state only what their text would not show anyway.
