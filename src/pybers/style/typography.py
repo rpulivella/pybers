@@ -19,7 +19,7 @@ from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, override
+from typing import Any, overload, override
 
 from pybers.absence import UNDETERMINED
 from pybers.addressing.text import formatQuotedReferenceText
@@ -630,6 +630,41 @@ def removeTextStyleProperty[StyleT: (CharacterStyle, ParagraphStyle)](
     return replace(style, fontVariant=kept or None)
 
 
+@overload
+def updateStyleApplied(
+    applied: ParagraphStyleApplied, stated: ParagraphStyle
+) -> ParagraphStyleApplied: ...
+@overload
+def updateStyleApplied(
+    applied: CharacterStyleApplied, stated: CharacterStyle
+) -> CharacterStyleApplied: ...
+def updateStyleApplied(
+    applied: ParagraphStyleApplied | CharacterStyleApplied,
+    stated: ParagraphStyle | CharacterStyle,
+) -> ParagraphStyleApplied | CharacterStyleApplied:
+    """Return a part's style with each property `stated` sets changed in its variation.
+
+    The one update of a variation, a paragraph's or a run's, every other property kept.
+    """
+    variation: Any = applied.variation or type(stated)()
+    return replace(applied, variation=updateTextStyle(variation, stated))
+
+
+def removeStyleAppliedProperty[
+    AppliedT: (ParagraphStyleApplied, CharacterStyleApplied)
+](
+    applied: AppliedT | None, styleProperty: ParagraphStyleProperty
+) -> AppliedT | None:
+    """Return a part's style with one property cleared from its variation.
+
+    The part then shows what its named style states for that property.
+    """
+    if applied is None or applied.variation is None:
+        return applied
+    variation: Any = applied.variation
+    return replace(applied, variation=removeTextStyleProperty(variation, styleProperty))
+
+
 def updateFontVariant(
     base: tuple[FontVariantEntry, ...] | INITIAL | None,
     stated: tuple[FontVariantEntry, ...],
@@ -913,6 +948,7 @@ __all__ = [
     "countStatedProperties",
     "findAppliedNamed", "findStyleNamed", "findFontFlags",
     "findTextOverrides", "removeTextStyleProperty", "updateFontVariant",
-    "resolveParagraphStyle", "resolveRunStyle", "toCharacterStyle", "toParagraphStyle",
-    "updateTextStyle",
+    "removeStyleAppliedProperty", "resolveParagraphStyle", "resolveRunStyle",
+    "toCharacterStyle", "toParagraphStyle",
+    "updateStyleApplied", "updateTextStyle",
 ]

@@ -109,10 +109,11 @@ from pybers.style.typography import (
     findStyleNamed,
     findTextOverrides,
     isFollowingNamedStyle,
-    removeTextStyleProperty,
+    removeStyleAppliedProperty,
     resolveParagraphStyle,
     resolveRunStyle,
     toParagraphStyle,
+    updateStyleApplied,
     updateTextStyle,
     validateExplicitNone,
     validateNumeralsDrawn,
@@ -182,6 +183,27 @@ def buildTextChange(
         paragraphStyleBefore=paragraphBefore, paragraphStyleAfter=cell.paragraphStyle,
         richTextBefore=before, richTextAfter=cell.richText,
     )
+
+
+def validateStyleStated(
+    properties: object, styleClass: type[ParagraphStyle] | type[CharacterStyle],
+    kind: str,
+) -> None:
+    """Reject anything an update of a paragraph or character style cannot apply.
+
+    It must be a style of the kind given, state a property, and set none to none.
+    """
+    if not isinstance(properties, styleClass):
+        raise WriteError(composeRejection(
+            f"A {type(properties).__name__}", f"is not a {kind} style",
+            f"Give a `{styleClass.__name__}`", nothingWritten,
+        ))
+    if properties == styleClass():
+        raise WriteError(composeRejection(
+            f"The {kind} style given", "states no property, so it changes nothing",
+            "State at least one property", nothingWritten,
+        ))
+    validateExplicitNone(properties)
 
 
 class SelectionError(PybersError, LookupError):
@@ -875,30 +897,14 @@ class Document:
         Each becomes an override of the named style the cell follows, its own or its
         section's, and every other property still follows that style.
         """
-        if not isinstance(properties, ParagraphStyle):
-            raise WriteError(composeRejection(
-                f"A {type(properties).__name__}", "is not a paragraph style",
-                "Give a `ParagraphStyle`", nothingWritten,
-            ))
-        if properties == ParagraphStyle():
-            raise WriteError(composeRejection(
-                "The paragraph style given", "states no property, so it changes "
-                "nothing", "State at least one property", nothingWritten,
-            ))
-        validateExplicitNone(properties)
+        validateStyleStated(properties, ParagraphStyle, "paragraph")
         stated = self._variationFontResolve(properties)
-
-        def buildUpdatedStyle(
-            own: ParagraphStyleApplied | None, section: ParagraphStyleApplied
-        ) -> ParagraphStyleApplied:
-            base = own or section
-            return replace(base, variation=updateTextStyle(
-                base.variation or ParagraphStyle(), stated
-            ))
-
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
-            cellStyleBuilder=UNCHANGED, paragraphStyleBuilder=buildUpdatedStyle,
+            cellStyleBuilder=UNCHANGED,
+            paragraphStyleBuilder=lambda own, section: updateStyleApplied(
+                own or section, stated
+            ),
             conflict=CellFormatConflict.REJECT, extend=extend,
         )
 
@@ -915,19 +921,12 @@ class Document:
                 WriteError, styleProperty, "a paragraph style property",
                 [each.value for each in ParagraphStyleProperty], nothingWritten,
             )
-
-        def buildClearedStyle(
-            own: ParagraphStyleApplied | None, section: ParagraphStyleApplied
-        ) -> ParagraphStyleApplied | None:
-            if own is None or own.variation is None:
-                return own
-            return replace(
-                own, variation=removeTextStyleProperty(own.variation, styleProperty)
-            )
-
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
-            cellStyleBuilder=UNCHANGED, paragraphStyleBuilder=buildClearedStyle,
+            cellStyleBuilder=UNCHANGED,
+            paragraphStyleBuilder=lambda own, section: removeStyleAppliedProperty(
+                own, styleProperty
+            ),
             conflict=CellFormatConflict.REJECT, extend=extend,
         )
 
@@ -975,36 +974,17 @@ class Document:
         Set over a cell's whole text, a property changes its paragraphs' variation,
         as Numbers stores it (findings-04-text.md).
         """
-        if not isinstance(properties, CharacterStyle):
-            raise WriteError(composeRejection(
-                f"A {type(properties).__name__}", "is not a character style",
-                "Give a `CharacterStyle`", nothingWritten,
-            ))
-        if properties == CharacterStyle():
-            raise WriteError(composeRejection(
-                "The character style given", "states no property, so it changes "
-                "nothing", "State at least one property", nothingWritten,
-            ))
-        validateExplicitNone(properties)
+        validateStyleStated(properties, CharacterStyle, "character")
         stated = self._variationFontResolve(properties)
-
-        def buildRun(
-            run: object, style: CharacterStyleApplied | None
-        ) -> CharacterStyleApplied:
-            base = style or CharacterStyleApplied(noCharacterStyle)
-            return replace(base, variation=updateTextStyle(
-                base.variation or CharacterStyle(), stated
-            ))
-
-        def buildParagraph(
-            applied: ParagraphStyleApplied | None, section: ParagraphStyleApplied
-        ) -> ParagraphStyleApplied:
-            applied = applied or section
-            return replace(applied, variation=updateTextStyle(
-                applied.variation or ParagraphStyle(), toParagraphStyle(stated)
-            ))
-
-        return self._textWrite(selector, buildRun, buildParagraph)
+        return self._textWrite(
+            selector,
+            lambda run, style: updateStyleApplied(
+                style or CharacterStyleApplied(noCharacterStyle), stated
+            ),
+            lambda own, section: updateStyleApplied(
+                own or section, toParagraphStyle(stated)
+            ),
+        )
 
     def cellCharacterStylePropertyRemove(
         self, selector: SelectorLike, styleProperty: ParagraphStyleProperty
@@ -1021,26 +1001,11 @@ class Document:
                 [each.value for each in ParagraphStyleProperty
                  if each.fieldName in characterFields], nothingWritten,
             )
-
-        def buildRun(
-            run: object, style: CharacterStyleApplied | None
-        ) -> CharacterStyleApplied | None:
-            if style is None or style.variation is None:
-                return style
-            return replace(style, variation=removeTextStyleProperty(
-                style.variation, styleProperty
-            ))
-
-        def buildParagraph(
-            applied: ParagraphStyleApplied | None, section: ParagraphStyleApplied
-        ) -> ParagraphStyleApplied | None:
-            if applied is None or applied.variation is None:
-                return applied
-            return replace(applied, variation=removeTextStyleProperty(
-                applied.variation, styleProperty
-            ))
-
-        return self._textWrite(selector, buildRun, buildParagraph)
+        return self._textWrite(
+            selector,
+            lambda run, style: removeStyleAppliedProperty(style, styleProperty),
+            lambda own, section: removeStyleAppliedProperty(own, styleProperty),
+        )
 
     def _textWrite(
         self, selector: SelectorLike, buildRun: RunStyleBuilder,
