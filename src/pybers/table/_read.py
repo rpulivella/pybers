@@ -27,7 +27,6 @@ from typing import cast
 
 from .._generated import TSKArchives_pb2 as tsk
 from .._generated import TSTArchives_pb2 as tst
-from .._generated import TSWPArchives_pb2 as tswp
 from .._persistence import CellDecodeError
 from .._persistence.cells import (
     CellRecord,
@@ -42,7 +41,6 @@ from .._persistence.index import (
     findRoot,
     readDataList,
     readUuidValue,
-    richTextListType,
     stringListType,
 )
 from .._persistence.rows import readStoredTiles
@@ -56,6 +54,8 @@ from ..format._read import currencyFormatType, readRecordControl, readRecordForm
 from ..format.controls import CellControl
 from ..formula._read import readFormula, readFormulaTable, resolveFormula
 from ..formula.nodes import Formula
+from ..richtext._read import readRichTexts, readRichTextStorages, readStorageText
+from ..richtext.runs import RichText
 from ..style._read import readCellParagraphStyles, readCellStyles
 from ..style.cells import CellStyle
 from ..style.typography import ParagraphStyleApplied
@@ -98,23 +98,11 @@ def readStringTable(index: ArchiveIndex, dataStore: tst.DataStore) -> dict[int, 
 
 
 def readRichTextTable(index: ArchiveIndex, dataStore: tst.DataStore) -> dict[int, str]:
-    """Return the plain text of each rich-text payload, keyed as cells address it.
-
-    A rich-text cell is not in this ticket's acceptance criteria, but every cell
-    in every document has to read without failing, and a payload key returned raw
-    would be indistinguishable from a number. The text is taken and the run tables
-    are left alone; those are `TSWP.StorageArchive`'s twenty-one parallel tables,
-    indexed in UTF-16 code units, and they have their own ticket.
-    """
-    if not dataStore.HasField("rich_text_table"):
-        return {}
-    entries = readDataList(index, dataStore.rich_text_table, richTextListType)
-    text: dict[int, str] = {}
-    for key, entry in entries.items():
-        payload = index.resolve(entry.rich_text_payload, tst.RichTextPayloadArchive)
-        storage = index.resolve(payload.storage, tswp.StorageArchive)
-        text[key] = "".join(storage.text)
-    return text
+    """Return the plain text of each rich-text payload, keyed as cells address it."""
+    return {
+        key: readStorageText(storage)
+        for key, storage in readRichTextStorages(index, dataStore).items()
+    }
 
 
 def readFormatTypes(index: ArchiveIndex, dataStore: tst.DataStore) -> dict[int, int]:
@@ -193,8 +181,13 @@ def readRecordStorage(
     record: CellRecord, formatTypes: dict[int, int], controls: dict[int, CellControl],
     cellStyles: Mapping[int, CellStyle],
     paragraphStyles: Mapping[int, ParagraphStyleApplied],
+    richTexts: Mapping[int, RichText],
 ) -> CellStorage:
-    """Return what a record stores beyond its value."""
+    """Return what a record stores beyond its value.
+
+    A rich cell's paragraph styles are its rich text's alone, so its record's slot,
+    which repeats its first paragraph's (findings-04-text.md), is not read.
+    """
     kind = storedKinds.get(record.typeByte, CellKind.UNKNOWN)
     presentation = CellPresentation(
         format=readRecordFormat(record, formatTypes),
@@ -203,6 +196,11 @@ def readRecordStorage(
     unrecognized = record.typeByte if kind is CellKind.UNKNOWN else None
     styleKey = findSlotValue(record, cellStyleSlot)
     cellStyle = None if styleKey is None else cellStyles[styleKey]
+    if kind is CellKind.RICH_TEXT and isinstance(record.value, int):
+        return CellStorage(
+            kind, presentation, unrecognized, cellStyle, None,
+            richTexts.get(record.value),
+        )
     paragraphKey = findSlotValue(record, paragraphStyleSlot)
     paragraphStyle = None if paragraphKey is None else paragraphStyles[paragraphKey]
     return CellStorage(kind, presentation, unrecognized, cellStyle, paragraphStyle)
@@ -302,11 +300,13 @@ def readTable(
     `paragraphStylesRead` is shared across a document's tables, so cells reaching one
     paragraph style archive share one object.
     """
-    read = {} if paragraphStylesRead is None else paragraphStylesRead
     model = index.resolve(tableInfo.tableModel, tst.TableModelArchive)
     dataStore = model.base_data_store
     strings = readStringTable(index, dataStore)
-    richText = readRichTextTable(index, dataStore)
+    read = {} if paragraphStylesRead is None else paragraphStylesRead
+    richTexts = readRichTexts(index, dataStore, read, {})
+    richText = {key: text for key, (text, _) in richTexts.items()}
+    stored = {key: rich for key, (_, rich) in richTexts.items()}
     formulas = readFormulaTable(index, dataStore)
     conditions = readConditionFormulas(index, dataStore)
     rowIdentities, columnIdentities = readLineIdentities(index, model)
@@ -348,7 +348,7 @@ def readTable(
         setCellStorage(
             cell, record, value, formatTypes, controls,
             ownStyles[table.headers.sectionFind(reference, table.rowCount)],
-            paragraphStyles,
+            paragraphStyles, stored,
         )
         cell._value = value
         # Each cell is given its own Formula even where the archive is shared, so
@@ -393,10 +393,11 @@ def setCellStorage(
     cell: Cell, record: CellRecord, value: CellValue, formatTypes: dict[int, int],
     controls: dict[int, CellControl], cellStyles: Mapping[int, CellStyle],
     paragraphStyles: Mapping[int, ParagraphStyleApplied],
+    richTexts: Mapping[int, RichText],
 ) -> None:
     """Give a cell what its record stores and the value that record holds."""
     cell._stored = readRecordStorage(
-        record, formatTypes, controls, cellStyles, paragraphStyles
+        record, formatTypes, controls, cellStyles, paragraphStyles, richTexts
     )
     cell._storedValue = value
     cell._formatAsked, cell._controlAsked = None, UNCHANGED
@@ -414,7 +415,9 @@ def updateCellStorage(
     model = index.resolve(tableInfo.tableModel, tst.TableModelArchive)
     dataStore = model.base_data_store
     strings = readStringTable(index, dataStore)
-    richText = readRichTextTable(index, dataStore)
+    richTexts = readRichTexts(index, dataStore, paragraphStylesRead, {})
+    richText = {key: text for key, (text, _) in richTexts.items()}
+    stored = {key: rich for key, (_, rich) in richTexts.items()}
     formatTypes = readFormatTypes(index, dataStore)
     currencyCodes = readCurrencyCodes(index, dataStore)
     controls = readControls(index, dataStore)
@@ -431,7 +434,7 @@ def updateCellStorage(
         setCellStorage(
             cell, record, value, formatTypes, controls,
             ownStyles[table.headers.sectionFind(reference, table.rowCount)],
-            paragraphStyles,
+            paragraphStyles, stored,
         )
         described.add(reference)
     for reference, cell in table.cells.items():

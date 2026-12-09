@@ -18,6 +18,7 @@ from pybers.absence import UNDETERMINED
 from pybers.currency import CurrencyAmount
 from pybers.format.controls import CellControl
 from pybers.format.formats import CellFormat, CellFormatFamily
+from pybers.richtext.runs import RichText
 from pybers.style.cells import CellStyle
 from pybers.style.typography import ParagraphStyleApplied
 
@@ -66,6 +67,7 @@ class CellStorage:
     unrecognizedTypeCode: int | None = None
     cellStyle: CellStyle | None = None
     paragraphStyle: ParagraphStyleApplied | None = None
+    richText: RichText | None = None
 
 
 emptyStorage: CellStorage = CellStorage(CellKind.EMPTY, CellPresentation(None))

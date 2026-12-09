@@ -43,6 +43,7 @@ from pybers.style.text import (
 from pybers.style.typography import (
     INITIAL,
     CharacterStyle,
+    CharacterStyleApplied,
     CharacterStyleChange,
     CharacterStyleNamed,
     DocumentStyles,
@@ -62,6 +63,7 @@ from pybers.style.typography import (
     TypefaceWeight,
 )
 from pybers.style.typographytext import (
+    formatCharacterStyleApplied,
     formatParagraphStyleApplied,
     formatTextStyle,
     parseCharacterStyle,
@@ -77,7 +79,8 @@ __all__ = [
     "Stroke", "StrokeBrush", "StrokeCap", "StrokeDash", "StrokeEmpty", "StrokeError",
     "StrokeFrame", "StrokeJoin", "StrokePattern", "StrokePatternType",
     "StrokePatterned", "StrokeSolid",
-    "CharacterStyle", "CharacterStyleChange", "CharacterStyleNamed", "DocumentStyles",
+    "CharacterStyle", "CharacterStyleApplied", "CharacterStyleChange",
+    "CharacterStyleNamed", "DocumentStyles",
     "ParagraphStyle", "ParagraphStyleApplied", "ParagraphStyleChange",
     "ParagraphStyleNamed", "ParagraphStyleProperty", "TextAlign", "TextLineHeight",
     "TextLineHeightMode",
@@ -86,7 +89,8 @@ __all__ = [
     "FontVariantValue",
     "INITIAL",
     "TextStyleBase", "TypefaceWeight",
-    "TextStyleError", "formatParagraphStyleApplied", "formatTextStyle",
+    "TextStyleError", "formatCharacterStyleApplied", "formatParagraphStyleApplied",
+    "formatTextStyle",
     "parseCharacterStyle", "parseParagraphStyle", "parseParagraphStyleApplied",
     "FontDependents", "PartDependent", "PartDependentKind", "PartDependentShown",
     "formatPartDependents",

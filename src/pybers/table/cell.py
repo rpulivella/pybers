@@ -30,6 +30,7 @@ from pybers.format.formats import (
 from pybers.formula.formatting import formatFormula
 from pybers.formula.nodes import Formula
 from pybers.formula.parse import parseFormula
+from pybers.richtext.runs import RichText
 from pybers.status import PartSkip
 from pybers.style.cells import CellStyle, findOverrides
 from pybers.style.typography import ParagraphStyleApplied
@@ -513,6 +514,14 @@ class Cell:
         """Ask the next save to give this cell a paragraph style, unless it has it."""
         if applied != self.paragraphStyle:
             self._paragraphStyleAsked = applied
+
+    @property
+    def richText(self) -> RichText | None:
+        """Return this cell's paragraphs and runs, or None where its text is plain.
+
+        A rich cell's paragraph styles live here alone, so its `paragraphStyle` is None.
+        """
+        return self._stored.richText
 
     @property
     def borders(self) -> CellBorders:

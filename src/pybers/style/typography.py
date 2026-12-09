@@ -662,6 +662,19 @@ class CharacterStyleNamed:
     _overrideCount: int = field(default=0, repr=False, compare=False)
 
 
+@dataclass(frozen=True, slots=True)
+class CharacterStyleApplied:
+    """The named character style a run follows, and the variation set on it alone.
+
+    Formatting given no named style is a variation of the style named `None`, as
+    Numbers stores it. `_identifier` is the named style's archive.
+    """
+
+    name: str
+    variation: CharacterStyle | None = None
+    _identifier: int | None = field(default=None, repr=False, compare=False)
+
+
 def listPropertyNames(style: TextStyleBase) -> list[str]:
     """Return the fields of a style holding one modeled property each, `fontSize`.
 
@@ -848,7 +861,8 @@ def findAppliedNamed(
 
 
 __all__ = [
-    "INITIAL", "CharacterStyle", "CharacterStyleChange", "CharacterStyleNamed",
+    "INITIAL", "CharacterStyle", "CharacterStyleApplied", "CharacterStyleChange",
+    "CharacterStyleNamed",
     "DocumentStyles", "FontVariantAat", "FontVariantEntry", "FontVariantValue",
     "ParagraphStyle", "ParagraphStyleApplied", "ParagraphStyleChange",
     "ParagraphStyleNamed", "ParagraphStyleProperty", "TextAlign", "TextLineHeight",

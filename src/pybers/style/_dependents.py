@@ -33,6 +33,7 @@ from pybers.addressing.reference import (
     SheetReference,
     TableReference,
 )
+from pybers.richtext._read import readRichTextStorages
 from pybers.style.dependents import PartDependent, PartDependentKind
 
 # The record type of a rich-text cell, whose value is its payload's key.
@@ -203,9 +204,7 @@ def listStyleDependents(
                         index, tables, identifier, holder, current
                     )
                 case tswp.StorageArchive():
-                    dependents += listStorageDependents(
-                        index, tables, identifier, holder
-                    )
+                    dependents += listStorageDependents(index, tables, holder)
                 case _:
                     dependents.append(PartDependent(PartDependentKind.UNREADABLE))
     return list(dict.fromkeys(dependents))
@@ -242,21 +241,18 @@ def listStyleListDependents(
 
 
 def listStorageDependents(
-    index: ArchiveIndex, tables: dict[int, TableReference], storageId: int,
+    index: ArchiveIndex, tables: dict[int, TableReference],
     storage: tswp.StorageArchive,
 ) -> list[PartDependent]:
     """Return the cells whose rich text is this storage, or else its text box."""
     for modelId, reference in tables.items():
         model = index.identifierResolve(modelId, tst.TableModelArchive)
-        store = model.base_data_store
-        if not store.HasField("rich_text_table"):
-            continue
-        dataList = index.resolve(store.rich_text_table, tst.TableDataList)
-        keys = set()
-        for entry in dataList.entries:
-            payload = index.resolve(entry.rich_text_payload, tst.RichTextPayloadArchive)
-            if payload.storage.identifier == storageId:
-                keys.add(int(entry.key))
+        keys = {
+            key for key, each in readRichTextStorages(
+                index, model.base_data_store
+            ).items()
+            if each is storage
+        }
         if keys:
             return [
                 PartDependent(

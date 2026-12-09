@@ -26,6 +26,7 @@ from pybers.formula.nodes import Formula
 from pybers.formula.parse import parseFormula
 from pybers.interchange._leaves import JsonFormError, composeFormRejection
 from pybers.interchange._tree import jsonFormReadOnly
+from pybers.richtext.runs import RichText
 from pybers.style.cells import CellStyle
 from pybers.style.strokes import Stroke
 from pybers.style.typography import ParagraphStyle, ParagraphStyleApplied
@@ -72,6 +73,7 @@ class CellForm:
     paragraphStyleComputed: ParagraphStyle | None = field(
         default=None, metadata={jsonFormReadOnly: True}
     )
+    richText: RichText | None = None
     borders: CellBorders = CellBorders()
     unrecognizedTypeCode: int | None = None
     formula: Formula | WITHHELD | None = WITHHELD
@@ -128,6 +130,7 @@ def buildCellForm(cell: Cell) -> CellForm:
         ),
         paragraphStyle=cell.paragraphStyle,
         paragraphStyleComputed=findModeledParagraphStyle(cell),
+        richText=cell.richText,
         borders=cell.borders,
         unrecognizedTypeCode=cell.unrecognizedTypeCode, formula=formula,
     )
@@ -220,6 +223,23 @@ def addCell(table: Table, form: CellForm, path: str) -> None:
             path, "holds an unrecognized type code, and its kind is "
             f"{form.kind}, not unknown",
         ))
+    if (form.richText is not None) is not (form.kind is CellKind.RICH_TEXT):
+        raise JsonFormError(composeRejection(
+            path, f"is a {form.kind} cell and holds "
+            f"{'no ' if form.richText is None else ''}richText",
+        ))
+    if form.richText is not None and isinstance(form.value, str):
+        length = len(form.value)
+        for part in ("paragraphs", "runs"):
+            ends = [(each.start, each.end) for each in getattr(form.richText, part)]
+            starts = [0] + [end for _, end in ends[:-1]]
+            if not ends or [start for start, _ in ends] != starts or (
+                ends[-1][1] != length
+            ):
+                raise JsonFormError(composeRejection(
+                    f"{path}.richText.{part}", f"do not cover its {length} "
+                    "characters in order, each starting where the one before ends",
+                ))
     try:
         cell = table.cell(form.address)
     except PybersError as exc:
@@ -228,7 +248,7 @@ def addCell(table: Table, form: CellForm, path: str) -> None:
         ) from exc
     cell._stored = CellStorage(
         form.kind, form.presentation, form.unrecognizedTypeCode, form.cellStyle,
-        form.paragraphStyle,
+        form.paragraphStyle, form.richText,
     )
     cell._value = form.value
     cell._storedValue = form.value

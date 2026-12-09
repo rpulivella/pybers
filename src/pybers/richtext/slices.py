@@ -37,6 +37,25 @@ def formatTextSlice(textSlice: slice) -> str:
     return f"{start}:{end}"
 
 
+def formatSliceText(text: str) -> str:
+    """Return text quoted as `:text("…")` reads it, a break escaped as CSS escapes it.
+
+    A line feed is `\\A` and a line separator `\\2028`, followed by a space where a
+    hex digit comes next, so the text stays on one line.
+    """
+    shown = []
+    for position, each in enumerate(text):
+        if each in '"\\':
+            shown.append(f"\\{each}")
+        elif each in "\n\u2028":
+            following = text[position + 1:position + 2]
+            gap = " " if following and following in "0123456789abcdefABCDEF " else ""
+            shown.append(f"\\{ord(each):X}{gap}")
+        else:
+            shown.append(each)
+    return '"' + "".join(shown) + '"'
+
+
 def resolveTextSlice(textSlice: slice, text: str) -> tuple[int, int]:
     """Return a slice's start and end in `text`, a negative one counted from its end.
 
@@ -78,5 +97,6 @@ def resolveTextSlice(textSlice: slice, text: str) -> tuple[int, int]:
 
 
 __all__ = [
-    "RichTextError", "formatTextSlice", "parseTextSlice", "resolveTextSlice",
+    "RichTextError", "formatSliceText", "formatTextSlice", "parseTextSlice",
+    "resolveTextSlice",
 ]

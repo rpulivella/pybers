@@ -29,6 +29,7 @@ from pybers.style.text import parseLength
 from pybers.style.typography import (
     INITIAL,
     CharacterStyle,
+    CharacterStyleApplied,
     FontVariantAat,
     FontVariantEntry,
     FontVariantValue,
@@ -452,19 +453,33 @@ def parseParagraphStyle(
 nameQuotedCharacters: frozenset[str] = frozenset(';:"\\')
 
 
-def formatParagraphStyleApplied(
-    applied: ParagraphStyleApplied, typefaces: Typefaces | None = None
+def formatStyleApplied(
+    name: str, variation: TextStyleBase | None, typefaces: Typefaces | None
 ) -> str:
-    """Return a cell's paragraph style as `Heading; font-weight: bold`."""
-    name = applied.name
+    """Return a named style and its variation as `Heading; font-weight: bold`.
+
+    The one text form of a style a part follows, a paragraph's or a run's.
+    """
     if not name or name == "none" or name != name.strip() or (
         nameQuotedCharacters & set(name)
     ):
         name = formatQuoted(name)
-    stated = [] if applied.variation is None else formatTextStyle(
-        applied.variation, typefaces
-    )
+    stated = [] if variation is None else formatTextStyle(variation, typefaces)
     return "; ".join([name, *stated])
+
+
+def formatParagraphStyleApplied(
+    applied: ParagraphStyleApplied, typefaces: Typefaces | None = None
+) -> str:
+    """Return a cell's paragraph style as `Heading; font-weight: bold`."""
+    return formatStyleApplied(applied.name, applied.variation, typefaces)
+
+
+def formatCharacterStyleApplied(
+    applied: CharacterStyleApplied, typefaces: Typefaces | None = None
+) -> str:
+    """Return a run's character style as `Emphasis; font-weight: normal`."""
+    return formatStyleApplied(applied.name, applied.variation, typefaces)
 
 
 def parseParagraphStyleApplied(
@@ -499,7 +514,8 @@ def parseParagraphStyleApplied(
 
 
 __all__ = [
-    "ParsingTypefaces", "TextStyleError", "formatParagraphStyleApplied",
+    "ParsingTypefaces", "TextStyleError", "formatCharacterStyleApplied",
+    "formatParagraphStyleApplied", "formatStyleApplied",
     "formatTextStyle", "textProperties",
     "parseCharacterStyle", "parseParagraphStyle", "parseParagraphStyleApplied",
 ]

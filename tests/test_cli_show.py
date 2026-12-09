@@ -91,6 +91,7 @@ def testACellFoldsItsFieldsOntoLinesUnderIt() -> None:
         "font-slant: normal; font-size: 10pt; text-color: #000000ff; "
         "text-transform: none; font-variant: normal; text-align: auto; "
         "indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt",
+        "  Rich text: none",
         "  Borders: none",
         "  Unrecognized type code: none",
     ]

@@ -325,6 +325,16 @@
           "$ref": "#/$defs/ParagraphStyle",
           "readOnly": true
         },
+        "richText": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RichText"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "borders": {
           "$ref": "#/$defs/CellBorders"
         },
@@ -835,7 +845,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "sheetName": {
           "anyOf": [
@@ -1158,13 +1168,36 @@
       "required": [],
       "additionalProperties": false
     },
+    "CharacterStyleApplied": {
+      "type": "object",
+      "description": "The named character style a run follows, and the variation set on it alone.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "variation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CharacterStyle"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
     "CharacterStyleJsonForm": {
       "type": "object",
       "description": "One named character style, as a selector of named styles matches one.",
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1230,7 +1263,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1320,7 +1353,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1417,7 +1450,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -2007,7 +2040,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -2129,7 +2162,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "sheetName": {
           "anyOf": [
@@ -2166,6 +2199,77 @@
       ],
       "additionalProperties": false
     },
+    "RichText": {
+      "type": "object",
+      "description": "A cell's paragraphs and runs, each list covering its whole text in order.",
+      "properties": {
+        "paragraphs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RichTextParagraph"
+          }
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RichTextRun"
+          }
+        }
+      },
+      "required": [
+        "paragraphs",
+        "runs"
+      ],
+      "additionalProperties": false
+    },
+    "RichTextParagraph": {
+      "type": "object",
+      "description": "One paragraph of a cell's text, its break included, and its paragraph style.",
+      "properties": {
+        "start": {
+          "type": "integer"
+        },
+        "end": {
+          "type": "integer"
+        },
+        "paragraphStyle": {
+          "$ref": "#/$defs/ParagraphStyleApplied"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "paragraphStyle"
+      ],
+      "additionalProperties": false
+    },
+    "RichTextRun": {
+      "type": "object",
+      "description": "Characters carrying one character style, or None where they follow the paragraph.",
+      "properties": {
+        "start": {
+          "type": "integer"
+        },
+        "end": {
+          "type": "integer"
+        },
+        "characterStyle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CharacterStyleApplied"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
     "SheetForm": {
       "type": "object",
       "description": "One sheet as the JSON form holds it, its tables in the order Numbers keeps.",
@@ -2192,7 +2296,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -2548,7 +2652,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "sheetName": {
           "anyOf": [
@@ -2863,7 +2967,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

@@ -1,0 +1,135 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
+"""A cell's rich text as pybers reads it: its paragraphs, its runs and their styles."""
+
+import json
+
+import pytest
+
+import pybers
+from conftest import findDocumentPath, findLines, removeGutter, runShowCommand
+
+styled: str = "117b-rich-text-styled"
+chosen: str = "117c-rich-text-styles-chosen"
+collapsed: str = "118b-rich-text-collapsed"
+
+
+def readRichCell(stem: str, address: str) -> tuple[str, pybers.RichText]:
+    """Return a measured cell's text and its rich text, which it must hold."""
+    cell = pybers.open(findDocumentPath(stem)).table("Table 1").cell(address)
+    assert isinstance(cell.value, str) and cell.richText is not None
+    return cell.value, cell.richText
+
+
+def listRunTexts(stem: str, address: str) -> list[str]:
+    """Return the text each run of a measured cell covers, in order."""
+    text, richText = readRichCell(stem, address)
+    return [text[run.start:run.end] for run in richText.runs]
+
+
+def testARunAfterAnAstralCharacterCountsPythonCharacters() -> None:
+    assert listRunTexts(styled, "A1") == ["Lorem ", "\U0001F600 ipsum", " dolor"]
+
+
+def testAnUnformattedRunFollowsItsParagraph() -> None:
+    _, richText = readRichCell(styled, "A1")
+    assert [run.characterStyle is None for run in richText.runs] == [True, False, True]
+
+
+def testFormattingGivenNoNamedStyleIsAVariationOfNone() -> None:
+    _, richText = readRichCell(styled, "A1")
+    assert richText.runs[1].characterStyle == pybers.CharacterStyleApplied(
+        "None", pybers.CharacterStyle(fontWeight=pybers.TypefaceWeight.BOLD)
+    )
+
+
+def testANamedCharacterStyleIsReadByName() -> None:
+    _, richText = readRichCell(chosen, "G1")
+    assert richText.runs[1].characterStyle == pybers.CharacterStyleApplied("Emphasis")
+
+
+def testARunOverridingItsNamedCharacterStyleHoldsAVariationOfIt() -> None:
+    _, richText = readRichCell(chosen, "I1")
+    assert richText.runs[1].characterStyle == pybers.CharacterStyleApplied(
+        "Emphasis", pybers.CharacterStyle(fontWeight=pybers.TypefaceWeight.NORMAL)
+    )
+
+
+def testEachParagraphCarriesItsOwnParagraphStyle() -> None:
+    _, richText = readRichCell(chosen, "J1")
+    assert [
+        (each.start, each.end, each.paragraphStyle.name)
+        for each in richText.paragraphs
+    ] == [(0, 14, "Table Style 2"), (14, 31, "Heading"), (31, 46, "Table Style 2")]
+
+
+def testAParagraphStoredWithNoStyleContinuesItsPredecessor() -> None:
+    _, richText = readRichCell(styled, "K1")
+    first, *rest = richText.paragraphs
+    assert all(each.paragraphStyle is first.paragraphStyle for each in rest)
+
+
+def testALineBreakStartsNoParagraph() -> None:
+    text, richText = readRichCell(styled, "L1")
+    assert " " in text and len(richText.paragraphs) == 2
+
+
+def testARichCellHoldsItsParagraphStylesInItsRichTextAlone() -> None:
+    table = pybers.open(findDocumentPath(chosen)).table("Table 1")
+    assert table.cell("H1").paragraphStyle is None
+
+
+def testOneRunOverTheWholeTextKeepsACellRich() -> None:
+    _, richText = readRichCell(collapsed, "C1")
+    assert [(run.start, run.end) for run in richText.runs] == [(0, 19)]
+
+
+@pytest.mark.parametrize("address", ["B1", "D1", "E1", "F1", "G1"])
+def testUniformTextReadsAsPlain(address: str) -> None:
+    cell = pybers.open(findDocumentPath(collapsed)).table("Table 1").cell(address)
+    assert (cell.kind, cell.richText) == (pybers.CellKind.TEXT, None)
+
+
+def testRichTextReadsBackEqualFromTheJsonForm() -> None:
+    cell = pybers.open(findDocumentPath(chosen)).table("Table 1").cell("J1")
+    read = pybers.parseJsonForm(pybers.formatJsonForm(cell))
+    assert isinstance(read, pybers.Cell) and read.richText == cell.richText
+
+
+@pytest.mark.parametrize(("change", "fault"), [
+    (lambda form: form | {"richText": None}, "holds no richText"),
+    (lambda form: form | {"kind": "text"}, "holds richText"),
+    (lambda form: form | {"value": form["value"] + "!"}, "do not cover"),
+])
+def testRichTextNotMatchingItsCellIsRejected(change: object, fault: str) -> None:
+    cell = pybers.open(findDocumentPath(chosen)).table("Table 1").cell("J1")
+    tree = json.loads(pybers.formatJsonForm(cell))
+    cells = tree["table"]["cells"]
+    cells[0] = change(cells[0])  # type: ignore[operator]
+    with pytest.raises(pybers.JsonFormError, match=fault):
+        pybers.parseJsonForm(json.dumps(tree))
+
+
+def testShowPrintsEachRunAsASliceThatPastesBack() -> None:
+    result = runShowCommand(findDocumentPath(chosen), "Sheet 1::Table 1::I1")
+    lines = removeGutter(result.stdout).splitlines()
+    assert [each.strip() for each in lines if each.strip().startswith("Run:")] == [
+        'Run: Sheet 1::Table 1::I1:slice(0:6)   Text: "Lorem "   Character style: none',
+        'Run: Sheet 1::Table 1::I1:slice(6:13)   Text: "\U0001F600 ipsum"   '
+        "Character style: Emphasis; font-weight: normal",
+        'Run: Sheet 1::Table 1::I1:slice(13:19)   Text: " dolor"   '
+        "Character style: none",
+    ]
+
+
+def testShowPrintsAPlainCellAsHoldingNoRichText() -> None:
+    result = runShowCommand(findDocumentPath(collapsed), "Sheet 1::Table 1::B1")
+    assert findLines(result, "Rich text") == ["Rich text: none"]
+
+
+@pytest.mark.parametrize(("text", "shown"), [
+    ("Lorem ", '"Lorem "'), ("a\nb", '"a\\A b"'), ("a\ns", '"a\\As"'),
+    ('say "hi"\\', '"say \\"hi\\"\\\\"'), ("p q", '"p\\2028q"'),
+])
+def testSliceTextIsQuotedAsCssQuotesAString(text: str, shown: str) -> None:
+    assert pybers.formatSliceText(text) == shown

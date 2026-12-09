@@ -77,6 +77,45 @@ def formatParagraphStyle(applied: pybers.ParagraphStyleApplied | None) -> str:
     )
 
 
+def formatRichText(cell: pybers.Cell, indent: int) -> Group:
+    """Return a cell's rich text: its counts, then each paragraph and each run.
+
+    Each line opens with the slice it covers, which pastes back as a selector.
+    """
+    richText = cell.richText
+    if richText is None:
+        return Group(formatFields(indent, ("Rich text", "none")))
+    text = cell.value if isinstance(cell.value, str) else ""
+
+    def formatSlice(start: int, end: int) -> str:
+        return f"{cell.reference}:slice({pybers.formatTextSlice(slice(start, end))})"
+
+    inner = indent + childIndent
+    paragraphs = [
+        formatSegments(inner, "Paragraph", formatSlice(each.start, each.end))
+        .append(fieldGap).append_text(formatFields(
+            0, ("Paragraph style", formatParagraphStyle(each.paragraphStyle)),
+        ))
+        for each in richText.paragraphs
+    ]
+    runs = [
+        formatSegments(inner, "Run", formatSlice(each.start, each.end))
+        .append(fieldGap).append_text(formatFields(
+            0, ("Text", pybers.formatSliceText(text[each.start:each.end])),
+            ("Character style", "none" if each.characterStyle is None
+             else pybers.formatCharacterStyleApplied(each.characterStyle)),
+        ))
+        for each in richText.runs
+    ]
+    return Group(
+        formatFields(indent, ("Rich text", ", ".join((
+            formatCount(len(richText.paragraphs), "paragraph"),
+            formatCount(len(richText.runs), "run"),
+        )))),
+        *paragraphs, *runs,
+    )
+
+
 def formatComputedText(cell: pybers.Cell) -> str:
     """Return the properties a cell's text shows, its font by PostScript name.
 
@@ -122,6 +161,7 @@ def formatCell(cell: pybers.Cell, indent: int = 0) -> Group:
             inner, ("Paragraph style", formatParagraphStyle(cell.paragraphStyle))
         ),
         formatFields(inner, ("Paragraph style computed", formatComputedText(cell))),
+        formatRichText(cell, inner),
         formatFields(inner, ("Borders", pybers.formatCellBorders(cell) or "none")),
         formatFields(
             inner,

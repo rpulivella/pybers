@@ -46,14 +46,18 @@ def testACellWithNoParagraphStyleOfItsOwnReadsAsNone() -> None:
     assert table.cell("A1").paragraphStyle is None
 
 
-def testCellsReachingOneVariationReceiveOneObject() -> None:
+def testACellAndARichParagraphReachingOneVariationReceiveOneObject() -> None:
     table = readNamedStylesTable()
-    assert table.cell("J1").paragraphStyle is table.cell("K1").paragraphStyle
+    rich = table.cell("K1").richText
+    assert rich is not None
+    assert table.cell("J1").paragraphStyle is rich.paragraphs[0].paragraphStyle
 
 
-def testCellsReachingOneNamedStyleReceiveOneObject() -> None:
+def testACellAndARichParagraphReachingOneNamedStyleReceiveOneObject() -> None:
     table = readNamedStylesTable()
-    assert table.cell("C1").paragraphStyle is table.cell("D1").paragraphStyle
+    rich = table.cell("D1").richText
+    assert rich is not None
+    assert table.cell("C1").paragraphStyle is rich.paragraphs[0].paragraphStyle
 
 
 def testEachSectionReportsTheParagraphStyleItsCellsFollow() -> None:
