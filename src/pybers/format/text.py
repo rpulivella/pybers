@@ -58,7 +58,11 @@ controlsByType: frozendict[CellControlType, type[CellControlBase]] = frozendict(
 })
 camelBoundary: re.Pattern[str] = re.compile(r"(?<!^)(?=[A-Z])")
 quotedItems: re.Pattern[str] = re.compile(r'\s*"((?:[^"\\]|\\.)*)"\s*(?:,|$)')
-quotedText: re.Pattern[str] = re.compile(r'"((?:[^"\\]|\\.)*)"')
+quotedText: re.Pattern[str] = re.compile(r'"((?:[^"\\]|\\.)*)"', re.DOTALL)
+# A CSS escape: a hex code point and one optional space, or any character itself.
+cssEscape: re.Pattern[str] = re.compile(r"\\(?:([0-9a-fA-F]{1,6}) ?|(.))", re.DOTALL)
+lineBreaks: str = "\n\u2028"
+hexDigitsOrSpace: str = "0123456789abcdefABCDEF "
 
 
 class CellFormatError(PybersError, ValueError):
@@ -114,9 +118,23 @@ def parseSettingName(text: str) -> str:
 
 
 def formatQuoted(text: str) -> str:
-    """Return text quoted as every text form quotes it, `"` and `\\` escaped."""
-    escaped = text.replace("\\", "\\\\").replace('"', '\\"')
-    return f'"{escaped}"'
+    """Return text quoted as every text form quotes it, as CSS quotes a string.
+
+    `"` and `\\` are escaped, and a line break is written as its CSS hex escape,
+    `\\A` or `\\2028`, with a space after it when a hex digit follows, so the text
+    stays on one line.
+    """
+    shown = []
+    for position, each in enumerate(text):
+        if each in '"\\':
+            shown.append(f"\\{each}")
+        elif each in lineBreaks:
+            following = text[position + 1:position + 2]
+            gap = " " if following and following in hexDigitsOrSpace else ""
+            shown.append(f"\\{ord(each):X}{gap}")
+        else:
+            shown.append(each)
+    return '"' + "".join(shown) + '"'
 
 
 def parseQuoted(text: str) -> str | None:
@@ -126,8 +144,10 @@ def parseQuoted(text: str) -> str | None:
 
 
 def parseEscapedText(text: str) -> str:
-    """Return a quoted string's contents with each escape removed."""
-    return re.sub(r"\\(.)", r"\1", text)
+    """Return a quoted string's contents with each escape read, a CSS hex escape too."""
+    return cssEscape.sub(
+        lambda found: chr(int(found[1], 16)) if found[1] else found[2], text
+    )
 
 
 def formatCellFormat(cellFormat: CellFormat | UNDETERMINED) -> str:

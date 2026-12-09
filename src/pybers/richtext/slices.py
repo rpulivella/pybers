@@ -8,13 +8,12 @@
 import re
 
 from pybers.errors import PybersError, composeRejection
+from pybers.format.text import formatQuoted, parseQuoted
 
 slicePattern: re.Pattern[str] = re.compile(r"(-?\d+)?:(-?\d+)?")
 # The names of the selector forms that narrow a cell to part of its text.
 sliceMarker: str = "slice"
 textMarker: str = "text"
-# A CSS escape: a hex code point and one optional space, or any character itself.
-cssEscape: re.Pattern[str] = re.compile(r"\\(?:([0-9a-fA-F]{1,6}) ?|(.))", re.DOTALL)
 
 
 class RichTextError(PybersError, ValueError):
@@ -43,44 +42,19 @@ def formatTextSlice(textSlice: slice) -> str:
 
 
 def formatSliceText(text: str) -> str:
-    """Return text in quotes as `:text("…")` reads it, line breaks escaped as in CSS.
-
-    A line feed becomes `\\A` and a line separator `\\2028`, with a space after the
-    escape when a hex digit follows, so the text stays on one line.
-    """
-    shown = []
-    for position, each in enumerate(text):
-        if each in '"\\':
-            shown.append(f"\\{each}")
-        elif each in "\n\u2028":
-            following = text[position + 1:position + 2]
-            gap = " " if following and following in "0123456789abcdefABCDEF " else ""
-            shown.append(f"\\{ord(each):X}{gap}")
-        else:
-            shown.append(each)
-    return '"' + "".join(shown) + '"'
+    """Return text quoted as `:text("…")` reads it, which every text form shares."""
+    return formatQuoted(text)
 
 
 def parseSliceText(text: str) -> str:
-    """Return the text inside a `:text("…")` argument, each CSS escape decoded.
-
-    It reverses `formatSliceText`, so `\\A` becomes a line feed and `\\"` a quote.
-    """
-    stripped = text.strip()
-    if len(stripped) < 2 or stripped[0] != '"' or stripped[-1] != '"':
+    """Return the text inside a `:text("…")` argument, each escape read."""
+    found = parseQuoted(text)
+    if found is None:
         raise RichTextError(composeRejection(
-            f"The text {text!r}", "is not quoted",
+            f"The text {text!r}", "is not one quoted string",
             'Write it as CSS quotes a string, such as `"ipsum"`',
         ))
-    inner = stripped[1:-1]
-    if re.search(r'(?<!\\)(?:\\\\)*"', inner):
-        raise RichTextError(composeRejection(
-            f"The text {text!r}", "holds a quote that is not escaped",
-            'Write it as `\\"`',
-        ))
-    return cssEscape.sub(
-        lambda found: chr(int(found[1], 16)) if found[1] else found[2], inner
-    )
+    return found
 
 
 def findTextOccurrences(

@@ -31,7 +31,7 @@ def testASliceSelectorWritesAsItReads(written: str) -> None:
 
 @pytest.mark.parametrize(("written", "fault"), [
     ("B4:slice(6:13)[kind=text]", "ends a group"),
-    ("B4:text(ipsum)", "is not quoted"),
+    ("B4:text(ipsum)", "is not one quoted string"),
     ('B4:not(:text("a"))', r"inside `:not\(\)`"),
     ("B4:slice(x)", "is not a start and an end"),
     ('B4:text("")', "seeks no text"),

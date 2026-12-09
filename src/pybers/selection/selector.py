@@ -32,6 +32,7 @@ from pybers.errors import (
     composeTextRejection,
     formatChoiceList,
 )
+from pybers.format.text import formatQuoted, parseEscapedText
 from pybers.richtext.slices import (
     RichTextError,
     formatSliceText,
@@ -58,7 +59,6 @@ attributePattern: re.Pattern[str] = re.compile(
     r'(?P<name>[^=<>"]*?)\s*(?:(?P<operator>>=|<=|=|>|<)\s*'
     r'(?:"(?P<quoted>(?:[^"\\]|\\.)*)"\s*(?P<flag>s)?|(?P<bare>[^"]*?)))?\s*'
 )
-quoteEscape: re.Pattern[str] = re.compile(r'\\(.)')
 exactFlag: str = "s"
 # The at-rule selecting the fonts a document's styles state.
 fontAtRule: Final = "font"
@@ -114,8 +114,7 @@ class SelectorAttribute:
     def __str__(self) -> str:
         if self.value is None:
             return f"[{self.name}]"
-        value = self.value.replace("\\", "\\\\").replace('"', '\\"')
-        written = f'"{value}"' if self.quoted else self.value
+        written = formatQuoted(self.value) if self.quoted else self.value
         flag = f" {exactFlag}" if self.exact else ""
         return f"[{self.name}{self.operator}{written}{flag}]"
 
@@ -464,17 +463,25 @@ class SelectorParser:
         return inner < self.end and self.text[inner] in "[:"
 
     def parenthesesRead(self) -> tuple[int, int]:
-        """Return the span inside the parentheses opening here, and move past them."""
+        """Return the span inside the parentheses opening here, and move past them.
+
+        A parenthesis inside quotes, as in `:text("a)")`, is part of the text.
+        """
         if not self.matchesToken("("):
             raise self.fault("lacks the `(` that opens a condition's argument")
         depth = 0
+        quoted = False
         index = self.index
         while index < self.end:
             character = self.text[index]
             if character == escapeMarker:
                 index += 2
                 continue
-            if character == "(":
+            if character == '"':
+                quoted = not quoted
+            elif quoted:
+                pass
+            elif character == "(":
                 depth += 1
             elif character == ")":
                 depth -= 1
@@ -538,19 +545,8 @@ class SelectorParser:
         start = self.index
         name = sliceMarker if self.matchesToken(f":{sliceMarker}") else textMarker
         self.index += 1 + len(name)
-        if not self.matchesToken("("):
-            raise self.fault(f"lacks the `(` that opens `:{name}()`")
-        index, quoted = self.index + 1, False
-        while index < self.end and (quoted or self.text[index] != ")"):
-            if self.text[index] == escapeMarker:
-                index += 1
-            elif self.text[index] == '"':
-                quoted = not quoted
-            index += 1
-        if index >= self.end:
-            raise self.fault("opens a `(` that is never closed", "Close it with `)`")
-        argument = self.text[self.index + 1:index].strip()
-        self.index = index + 1
+        begin, finish = self.parenthesesRead()
+        argument = self.text[begin:finish].strip()
         try:
             if name == sliceMarker:
                 return SelectorTextSlice(textSlice=parseTextSlice(argument))
@@ -619,7 +615,7 @@ class SelectorParser:
             )
         quoted = found["quoted"] is not None
         value = (
-            quoteEscape.sub(r"\1", found["quoted"]) if quoted
+            parseEscapedText(found["quoted"]) if quoted
             else found["bare"].strip()
         )
         exact = found["flag"] is not None
