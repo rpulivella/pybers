@@ -1,0 +1,105 @@
+# How Numbers makes 118-rich-text-collapse-base: seven labeled columns of Lorem ipsum holding the astral 😀, three typed with paragraph breaks, each awaiting the styling its label specifies, which leaves its text uniform again, and H1 left empty.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 118-rich-text-collapse-base`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "tableExtend"
+range = "H2"
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "Lorem 😀 ipsum dolor"
+
+[[step]]
+action = "labelSet"
+range = "A2"
+value = "input as Lorem 😀 ipsum dolor, awaiting characters 0:6 Bold, then characters 6:13 Bold, then characters 13:19 Bold"
+
+[[step]]
+action = "valueSet"
+range = "B1"
+value = "Lorem 😀 ipsum dolor"
+
+[[step]]
+action = "labelSet"
+range = "B2"
+value = "input as Lorem 😀 ipsum dolor, awaiting characters 0:19, the whole text, Bold"
+
+[[step]]
+action = "valueSet"
+range = "C1"
+value = "Lorem 😀 ipsum dolor"
+
+[[step]]
+action = "labelSet"
+range = "C2"
+value = "input as Lorem 😀 ipsum dolor, awaiting characters 0:19, the whole text, Character Style Emphasis"
+
+[[step]]
+action = "valueSet"
+range = "D1"
+value = "Lorem 😀 ipsum dolor"
+
+[[step]]
+action = "labelSet"
+range = "D2"
+value = "input as Lorem 😀 ipsum dolor, awaiting characters 6:13 Character Style Emphasis, then characters 6:13 Character Style None"
+
+[[step]]
+action = "valueSet"
+range = "E1"
+value = "Lorem 😀 ipsum"
+
+[[step]]
+action = "textType"
+range = "E1"
+value = "\nsecond paragraph\nthird paragraph"
+
+[[step]]
+action = "labelSet"
+range = "E2"
+value = "input as Lorem 😀 ipsum, then a paragraph break typed with Option-Return, then second paragraph, then a paragraph break typed with Option-Return, then third paragraph, awaiting the cell selected and Paragraph Style Body, then characters 14:20 Paragraph Style Heading, then characters 14:20 Paragraph Style Body"
+
+[[step]]
+action = "valueSet"
+range = "F1"
+value = "Lorem 😀 ipsum"
+
+[[step]]
+action = "textType"
+range = "F1"
+value = "\nsecond paragraph\nthird paragraph"
+
+[[step]]
+action = "labelSet"
+range = "F2"
+value = "input as Lorem 😀 ipsum, then a paragraph break typed with Option-Return, then second paragraph, then a paragraph break typed with Option-Return, then third paragraph, awaiting characters 6:13 Bold, then characters 6:13 Bold again"
+
+[[step]]
+action = "valueSet"
+range = "G1"
+value = "Lorem 😀 ipsum"
+
+[[step]]
+action = "textType"
+range = "G1"
+value = "\nsecond paragraph\nthird paragraph"
+
+[[step]]
+action = "labelSet"
+range = "G2"
+value = "input as Lorem 😀 ipsum, then a paragraph break typed with Option-Return, then second paragraph, then a paragraph break typed with Option-Return, then third paragraph, awaiting characters 0:46, the whole text, Bold"
+
+[[step]]
+action = "labelSet"
+range = "H2"
+value = "empty"
+
+[[step]]
+action = "select"
+range = "H1"

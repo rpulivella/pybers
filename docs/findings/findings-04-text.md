@@ -1031,6 +1031,28 @@ record's paragraph slot.
 **Formatting the whole of a rich cell writes the paragraph's variation**, `D`, and
 leaves every run as it was.
 
+`118b-rich-text-collapsed` makes text uniform again in seven ways, on `Lorem 😀 ipsum
+dolor` and on the three paragraphs of `117`.
+
+```
+A  0:6, 6:13, then 13:19 Bold               rich   char: @0 None+bold, one run
+B  0:19, the whole text, Bold               plain  record slot: Table Style 2 + bold
+C  0:19 Emphasis                            rich   char: @0 Emphasis, one run
+D  6:13 Emphasis, then 6:13 None            plain  no paragraph slot
+E  cell Body, 14:20 Heading, then 14:20 Body plain record slot: Body
+F  6:13 Bold, then Bold again, 3 paragraphs plain  no paragraph slot
+G  0:46, the whole text, Bold, 3 paragraphs plain  record slot: Table Style 2 + bold
+```
+
+**A cell is plain exactly when no run carries a character style and every paragraph
+follows one paragraph style.** `D`, `E` and `F` return to plain text, and a run holding a
+style over the whole text keeps the cell rich, a variation in `A` and a named style in
+`C`. Neighboring runs of one style merge into one, as `A`'s three became.
+
+**Formatting all of the text is formatting its paragraph.** Selecting the whole text, as
+in `B` and `G`, stores what selecting the cell stores, a variation in the record's
+paragraph slot, where styling it run by run, `A`, stores a run.
+
 **A run overriding what its paragraph shows states the value outright**, `bold: false`
 in `E` and `F`, as a variation of the character style named `None`, and over a named
 character style as that style's variation, `I`.
