@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
+"""Styling part of a cell's text at the command line, as a person types it."""
+
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner, Result
+
+import pybers
+from conftest import copyDocument
+from pybers.cli._app import app
+
+cell: str = "Sheet 1::Table 1::A1"
+
+
+@pytest.fixture
+def working(tmp_path: Path) -> Path:
+    """Return a copy of the measurement whose cells hold Lorem ipsum and an emoji."""
+    return copyDocument("117-rich-text-base", tmp_path)
+
+
+def runCommand(*arguments: str | Path) -> Result:
+    """Return what `pybers` does with these arguments."""
+    return CliRunner().invoke(app, [str(each) for each in arguments])
+
+
+def listStyledRuns(path: Path) -> list[tuple[int, int, str]]:
+    """Return each styled run of A1, its start, end and the style's name."""
+    richText = pybers.open(path).table("Table 1").cell("A1").richText
+    if richText is None:
+        return []
+    return [
+        (run.start, run.end, run.characterStyle.name) for run in richText.runs
+        if run.characterStyle is not None
+    ]
+
+
+def testUpdateBoldsAWordFoundByItsText(working: Path) -> None:
+    result = runCommand(
+        "update", working, f'{cell}:text("ipsum")', "--character-style",
+        "font-weight: bold",
+    )
+    assert result.exit_code == 0
+    assert listStyledRuns(working) == [(8, 13, "None")]
+
+
+def testSetGivesASliceANamedCharacterStyle(working: Path) -> None:
+    result = runCommand(
+        "set", working, f"{cell}:slice(0:5)", "--character-style", "Emphasis"
+    )
+    assert result.exit_code == 0
+    assert listStyledRuns(working) == [(0, 5, "Emphasis")]
+
+
+def testRemovingTheOnlyStyledPropertyLeavesPlainText(working: Path) -> None:
+    runCommand(
+        "update", working, f'{cell}:text("ipsum")', "--character-style",
+        "font-weight: bold",
+    )
+    result = runCommand(
+        "remove", working, f'{cell}:text("ipsum")', "--character-style-property",
+        "font-weight",
+    )
+    assert result.exit_code == 0
+    assert pybers.open(working).table("Table 1").cell("A1").kind is (
+        pybers.CellKind.TEXT
+    )
+
+
+def testAPreviewPrintsTheRunsAndWritesNothing(working: Path) -> None:
+    before = working.read_bytes()
+    result = runCommand(
+        "set", working, f"{cell}:slice(0:5)", "--character-style", "Emphasis",
+        "--preview",
+    )
+    assert "Run: Sheet 1::Table 1::A1:slice(0:5)" in result.stdout
+    assert "Nothing written: previewing only" in result.stderr
+    assert working.read_bytes() == before
+
+
+def testAParagraphPropertyIsRejectedAsACharacterProperty(working: Path) -> None:
+    result = runCommand(
+        "remove", working, f"{cell}:slice(0:5)", "--character-style-property",
+        "text-align",
+    )
+    assert result.exit_code == 1
+    assert "a character style property" in result.stderr

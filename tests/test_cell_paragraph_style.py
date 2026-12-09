@@ -119,7 +119,7 @@ def testNoneIsNoParagraphStyleOfTheCellsOwn() -> None:
 
 @pytest.mark.parametrize(("text", "reason"), [
     ('"Lorem; font-size: 12pt', "one quoted string"),
-    ('""', "names no style"),
+    ('""', "gives no style's name"),
     ("Heading; text-colr: red", "text-colr"),
 ])
 def testAParagraphStyleTextThatSpecifiesNoStyleIsRejected(

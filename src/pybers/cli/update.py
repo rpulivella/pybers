@@ -28,6 +28,7 @@ from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import (
     composeMatchSkip,
     findAmbiguousSkip,
+    isTextPart,
     openParsingTypefaces,
     typefacesOption,
     updateNamedStyle,
@@ -81,7 +82,8 @@ from pybers.cli.show import ShownPart
 @click.option(
     "--character-style", "characterStyle", metavar="STYLE",
     help="The declarations to change on each named character style SELECTOR "
-    "matches, every property not given kept.",
+    "matches, or on the text of each cell or :slice() it matches, such as "
+    "`font-weight: bold`, every property not given kept.",
 )
 @typefacesOption
 @outputOption
@@ -130,6 +132,14 @@ def runUpdate(
                 ), extend=extend,
             )
             changes += text
+        if characterStyle is not None and any(
+            isTextPart(each) for each in matches
+        ):
+            changes += document.cellCharacterStyleUpdate(
+                selector, pybers.parseCharacterStyle(
+                    characterStyle, openParsingTypefaces(typefacesPath)
+                ),
+            )
         shown: list[ShownPart] = []
         skipped: list[pybers.PartSkip] = []
         for match in matches:
@@ -156,14 +166,16 @@ def runUpdate(
                         shown.append(change.after)
                 case pybers.CellReference() | pybers.CellRange() if (
                     cellStyle is not None or paragraphStyle is not None
+                    or characterStyle is not None
                 ):
+                    pass
+                case pybers.TextSliceReference() if characterStyle is not None:
                     pass
                 case _:
                     skipped.append(composeMatchSkip(match))
         # A part the cell call skipped for not being a cell is reported above.
         uncelled = {
-            str(each) for each in matches
-            if not isinstance(each, pybers.CellReference | pybers.CellRange)
+            str(each) for each in matches if not isTextPart(each)
         }
         skipped += [each for each in changes.skipped if each.place not in uncelled]
         changed = changes.changed or bool(shown)

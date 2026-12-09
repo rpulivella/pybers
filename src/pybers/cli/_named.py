@@ -26,6 +26,13 @@ typefacesOption = click.option(
 )
 
 
+def isTextPart(match: pybers.SelectionMatch) -> bool:
+    """Report whether a match is a cell, a range or a slice of a cell's text."""
+    return isinstance(
+        match, pybers.CellReference | pybers.CellRange | pybers.TextSliceReference
+    )
+
+
 def findMatchKind(match: pybers.SelectionMatch) -> str:
     """Return the kind of part a match is, in the words a skip uses for it."""
     match match:

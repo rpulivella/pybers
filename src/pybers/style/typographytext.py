@@ -482,19 +482,21 @@ def formatCharacterStyleApplied(
     return formatStyleApplied(applied.name, applied.variation, typefaces)
 
 
-def parseParagraphStyleApplied(
-    text: str, typefaces: ParsingTypefaces = None
-) -> ParagraphStyleApplied | ParagraphStyle | None:
-    """Return the paragraph style text specifies for a cell, None for `none`.
+def parseStyleApplied[StyleT: (CharacterStyle, ParagraphStyle)](
+    text: str, parseStyle: Callable[[str, ParsingTypefaces], StyleT], kind: str,
+    typefaces: ParsingTypefaces,
+) -> tuple[str, StyleT | None] | StyleT | None:
+    """Return the named style and variation text specifies, or a bare variation.
 
-    `Heading` and `Heading; font-weight: bold` follow a named style, and declarations
-    alone, `font-weight: bold`, are a variation over the cell's section's style.
+    The one reader of a style a part follows, a paragraph's or a run's: `Heading`
+    and `Heading; font-weight: bold` give a name, declarations alone a variation,
+    and `none` gives None.
     """
     head, declarations = splitDeclarations(text)
     if text.strip() == "none":
         return None
     if ":" in head and not head.startswith('"'):
-        return parseParagraphStyle(text, typefaces)
+        return parseStyle(text, typefaces)
     name: str | None = head
     if head.startswith('"'):
         name = parseQuoted(head)
@@ -505,17 +507,40 @@ def parseParagraphStyleApplied(
             ))
     if not name:
         raise TextStyleError(composeRejection(
-            "The paragraph style", "names no style", "Give a style's name first",
+            f"The {kind} style", "gives no style's name", "Give the name first",
         ))
     stated = "; ".join(f"{key}: {value}" for key, value in declarations)
-    return ParagraphStyleApplied(
-        name, parseParagraphStyle(stated, typefaces) if stated else None
-    )
+    return name, parseStyle(stated, typefaces) if stated else None
+
+
+def parseParagraphStyleApplied(
+    text: str, typefaces: ParsingTypefaces = None
+) -> ParagraphStyleApplied | ParagraphStyle | None:
+    """Return the paragraph style text specifies for a cell, None for `none`.
+
+    `Heading` and `Heading; font-weight: bold` follow a named style, and declarations
+    alone, `font-weight: bold`, are a variation over the cell's section's style.
+    """
+    parsed = parseStyleApplied(text, parseParagraphStyle, "paragraph", typefaces)
+    return ParagraphStyleApplied(*parsed) if isinstance(parsed, tuple) else parsed
+
+
+def parseCharacterStyleApplied(
+    text: str, typefaces: ParsingTypefaces = None
+) -> CharacterStyleApplied | CharacterStyle | None:
+    """Return the character style text specifies for a slice, None for `none`.
+
+    `Emphasis` and `Emphasis; font-weight: bold` follow a named style, and
+    declarations alone, `font-weight: bold`, are a variation of the style `None`.
+    """
+    parsed = parseStyleApplied(text, parseCharacterStyle, "character", typefaces)
+    return CharacterStyleApplied(*parsed) if isinstance(parsed, tuple) else parsed
 
 
 __all__ = [
     "ParsingTypefaces", "TextStyleError", "formatCharacterStyleApplied",
     "formatParagraphStyleApplied", "formatStyleApplied",
     "formatTextStyle", "textProperties",
-    "parseCharacterStyle", "parseParagraphStyle", "parseParagraphStyleApplied",
+    "parseCharacterStyle", "parseCharacterStyleApplied", "parseParagraphStyle",
+    "parseParagraphStyleApplied", "parseStyleApplied",
 ]

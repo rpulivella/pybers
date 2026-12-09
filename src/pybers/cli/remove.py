@@ -24,7 +24,7 @@ from pybers.cli._common import (
 from pybers.cli._console import showProgress
 from pybers.cli._formats import OutputFormat, outputFormatOption, showStatus
 from pybers.cli._help import PybersArgument, PybersCommand
-from pybers.cli._named import composeMatchSkip, findAmbiguousSkip
+from pybers.cli._named import composeMatchSkip, findAmbiguousSkip, isTextPart
 from pybers.cli._report import composeOutcome, findUnchangedReason
 from pybers.cli.set import showCellChanges
 from pybers.cli.show import ShownPart
@@ -53,6 +53,12 @@ from pybers.cli.show import ShownPart
     "indent-right.",
 )
 @click.option(
+    "--character-style-property", "characterStyleProperty", metavar="PROPERTY",
+    help="One property to clear from the text of each cell or :slice() SELECTOR "
+    "matches, so it shows what its named styles state: font, font-weight, "
+    "font-slant, font-size, text-color, text-transform or a font-variant.",
+)
+@click.option(
     "--replacement", metavar="NAME",
     help="The named style of the same kind each part using a removed style takes, "
     "needed while it is in use.",
@@ -68,7 +74,7 @@ from pybers.cli.show import ShownPart
 def runRemove(
     context: click.Context, file: Path, selector: str,
     cellStyleProperty: str | None, paragraphStyleProperty: str | None,
-    replacement: str | None, output: Path | None,
+    characterStyleProperty: str | None, replacement: str | None, output: Path | None,
     preview: bool, extend: bool, outputFormat: OutputFormat,
 ) -> None:
     """Remove each named style SELECTOR matches, or a property of each cell."""
@@ -86,7 +92,16 @@ def runRemove(
             paragraphStyleProperty, "a paragraph style property", textProperties,
             "remove", pybers.nothingWritten,
         )
-    cellProperty = cellStyleProperty is not None or paragraphStyleProperty is not None
+    if characterStyleProperty is not None and (
+        characterStyleProperty not in textProperties
+    ):
+        raise composeUsageChoiceRejection(
+            characterStyleProperty, "a character style property", textProperties,
+            "remove", pybers.nothingWritten,
+        )
+    cellProperty = any(each is not None for each in (
+        cellStyleProperty, paragraphStyleProperty, characterStyleProperty
+    ))
     target = findSaveTarget(file, output, preview)
     with showPybersErrors(context), showProgress() as onProgress:
         document = pybers.open(file, onProgress=onProgress)
@@ -102,6 +117,10 @@ def runRemove(
                 extend=extend,
             )
             changes += text
+        if characterStyleProperty is not None:
+            changes += document.cellCharacterStylePropertyRemove(
+                selector, pybers.ParagraphStyleProperty(characterStyleProperty)
+            )
         removed: list[ShownPart] = []
         reassigned: dict[str, tuple[pybers.PartDependent, ...]] = {}
         skipped: list[pybers.PartSkip] = []
@@ -123,12 +142,13 @@ def runRemove(
                         )
                 case pybers.CellReference() | pybers.CellRange() if cellProperty:
                     pass
+                case pybers.TextSliceReference() if characterStyleProperty is not None:
+                    pass
                 case _:
                     skipped.append(composeMatchSkip(match))
         # A part the cell call skipped for not being a cell is reported above.
         uncelled = {
-            str(each) for each in matches
-            if not isinstance(each, pybers.CellReference | pybers.CellRange)
+            str(each) for each in matches if not isTextPart(each)
         }
         skipped += [each for each in changes.skipped if each.place not in uncelled]
         changed = changes.changed or bool(removed)

@@ -227,7 +227,8 @@ def testACommandGivenNeitherPartIsRejected(working: Path) -> None:
     shown = readPlainText(result.output)
     assert (
         "Give a VALUE, a --cell-format, a --cell-control, a --cell-style, a "
-        "--paragraph-style or a --border. Nothing was written." in shown
+        "--paragraph-style, a --character-style or a --border. Nothing was "
+        "written." in shown
     )
 
 

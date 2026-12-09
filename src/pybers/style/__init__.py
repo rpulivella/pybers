@@ -67,6 +67,7 @@ from pybers.style.typographytext import (
     formatParagraphStyleApplied,
     formatTextStyle,
     parseCharacterStyle,
+    parseCharacterStyleApplied,
     parseParagraphStyle,
     parseParagraphStyleApplied,
 )
@@ -91,7 +92,8 @@ __all__ = [
     "TextStyleBase", "TypefaceWeight",
     "TextStyleError", "formatCharacterStyleApplied", "formatParagraphStyleApplied",
     "formatTextStyle",
-    "parseCharacterStyle", "parseParagraphStyle", "parseParagraphStyleApplied",
+    "parseCharacterStyle", "parseCharacterStyleApplied", "parseParagraphStyle",
+    "parseParagraphStyleApplied",
     "FontDependents", "PartDependent", "PartDependentKind", "PartDependentShown",
     "formatPartDependents",
 ]
