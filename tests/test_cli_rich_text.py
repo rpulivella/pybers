@@ -84,8 +84,8 @@ def testAParagraphPropertyIsRejectedAsACharacterProperty(working: Path) -> None:
         "remove", working, f"{cell}:slice(0:5)", "--character-style-property",
         "text-align",
     )
-    assert result.exit_code == 1
-    assert "a character style property" in result.stderr
+    assert result.exit_code == 2
+    assert "a character style property" in result.output
 
 
 def testSetGivesTheParagraphHoldingATextAParagraphStyle(working: Path) -> None:

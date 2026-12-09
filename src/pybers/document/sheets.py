@@ -22,7 +22,6 @@ learn by being wrong:
   is handled rather than assumed away.
 """
 
-import dataclasses
 import datetime
 from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
@@ -164,9 +163,6 @@ firstPosition: int = 1
 
 # The named character style formatting with no style of its own varies.
 noCharacterStyle: str = "None"
-characterFields: frozenset[str] = frozenset(
-    each.name for each in dataclasses.fields(CharacterStyle) if each.init
-)
 
 
 def buildTextChange(
@@ -994,12 +990,12 @@ class Document:
         The text then shows what its named styles state for that property.
         """
         if not isinstance(styleProperty, ParagraphStyleProperty) or (
-            styleProperty.fieldName not in characterFields
+            not styleProperty.isCharacterProperty
         ):
             raise composeChoiceRejection(
                 WriteError, styleProperty, "a character style property",
                 [each.value for each in ParagraphStyleProperty
-                 if each.fieldName in characterFields], nothingWritten,
+                 if each.isCharacterProperty], nothingWritten,
             )
         return self._textWrite(
             selector,

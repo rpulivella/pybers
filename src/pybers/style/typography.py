@@ -578,6 +578,12 @@ class ParagraphStyleApplied:
     _identifier: int | None = field(default=None, repr=False, compare=False)
 
 
+# The fields every text style holds for its characters, a paragraph style's included.
+characterFieldNames: frozenset[str] = frozenset(
+    each.name for each in fields(TextStyleBase) if not each.name.startswith("_")
+)
+
+
 class ParagraphStyleProperty(StrEnum):
     """One property a paragraph style states, by the name its text form gives it."""
 
@@ -598,6 +604,11 @@ class ParagraphStyleProperty(StrEnum):
     FONT_VARIANT_POSITION = "font-variant-position"
     FONT_VARIANT_LIGATURES = "font-variant-ligatures"
     FONT_VARIANT_ALTERNATES = "font-variant-alternates"
+
+    @property
+    def isCharacterProperty(self) -> bool:
+        """Report whether a character style holds this property, as `font-size` is."""
+        return self.fieldName in characterFieldNames
 
     @property
     def fieldName(self) -> str:
@@ -761,24 +772,19 @@ def resolveParagraphStyle[StyleT: (CharacterStyle, ParagraphStyle)](
     return updateTextStyle(named, variation, flagsInherited=True)
 
 
+def readCharacterFields(style: TextStyleBase) -> dict[str, Any]:
+    """Return a style's character fields by name, as either text style accepts them."""
+    return {name: getattr(style, name) for name in characterFieldNames}
+
+
 def toCharacterStyle(style: TextStyleBase) -> CharacterStyle:
     """Return a style's character properties, a paragraph style's included."""
-    return CharacterStyle(
-        font=style.font, fontWeight=style.fontWeight, fontSlant=style.fontSlant,
-        fontSize=style.fontSize, textColor=style.textColor,
-        textTransform=style.textTransform, fontVariant=style.fontVariant,
-        archiveFields=style.archiveFields,
-    )
+    return CharacterStyle(**readCharacterFields(style))
 
 
 def toParagraphStyle(style: CharacterStyle) -> ParagraphStyle:
     """Return a character style's properties as a paragraph style states them."""
-    return ParagraphStyle(
-        font=style.font, fontWeight=style.fontWeight, fontSlant=style.fontSlant,
-        fontSize=style.fontSize, textColor=style.textColor,
-        textTransform=style.textTransform, fontVariant=style.fontVariant,
-        archiveFields=style.archiveFields,
-    )
+    return ParagraphStyle(**readCharacterFields(style))
 
 
 def resolveRunStyle(

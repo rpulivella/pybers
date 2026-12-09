@@ -92,12 +92,16 @@ def runRemove(
             paragraphStyleProperty, "a paragraph style property", textProperties,
             "remove", pybers.nothingWritten,
         )
+    characterProperties = [
+        each.value for each in pybers.ParagraphStyleProperty
+        if each.isCharacterProperty
+    ]
     if characterStyleProperty is not None and (
-        characterStyleProperty not in textProperties
+        characterStyleProperty not in characterProperties
     ):
         raise composeUsageChoiceRejection(
-            characterStyleProperty, "a character style property", textProperties,
-            "remove", pybers.nothingWritten,
+            characterStyleProperty, "a character style property",
+            characterProperties, "remove", pybers.nothingWritten,
         )
     cellProperty = any(each is not None for each in (
         cellStyleProperty, paragraphStyleProperty, characterStyleProperty
