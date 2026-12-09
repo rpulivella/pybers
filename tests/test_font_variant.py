@@ -8,10 +8,15 @@ import json
 from pathlib import Path
 
 import pytest
-from test_cli_named_styles import runPybers
 
 import pybers
-from conftest import findDocumentPath, findLines, goldenDirectory, runShowCommand
+from conftest import (
+    findDocumentPath,
+    findLines,
+    goldenDirectory,
+    runCommand,
+    runShowCommand,
+)
 from pybers import (
     INITIAL,
     CharacterStyle,
@@ -240,7 +245,7 @@ def testScriptAddsSmallCapitalsKeepingTheNumerals(tmp_path: Path) -> None:
 
 def testCommandAddsSmallCapitalsKeepingTheNumerals(tmp_path: Path) -> None:
     path = createFeaturedCells(tmp_path)
-    result = runPybers(
+    result = runCommand(
         "update", path, cells, "--paragraph-style", "font-variant-caps: all-small-caps"
     )
     assert result.exit_code == 0
@@ -249,8 +254,8 @@ def testCommandAddsSmallCapitalsKeepingTheNumerals(tmp_path: Path) -> None:
 
 def testCommandRemovesOneLonghandKeepingTheRest(tmp_path: Path) -> None:
     path = createFeaturedCells(tmp_path)
-    runPybers("update", path, cells, "--paragraph-style", "font-variant: small-caps")
-    result = runPybers(
+    runCommand("update", path, cells, "--paragraph-style", "font-variant: small-caps")
+    result = runCommand(
         "remove", path, cells, "--paragraph-style-property", "font-variant-numeric"
     )
     assert result.exit_code == 0

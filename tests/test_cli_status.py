@@ -11,13 +11,12 @@ import io
 from pathlib import Path
 
 import pytest
-from click.testing import CliRunner, Result
+from click.testing import CliRunner
 from rich.console import Console
 
 import pybers
-from conftest import copyDocument, renderPlain
+from conftest import copyDocument, renderPlain, runCommand
 from pybers.cli import _console
-from pybers.cli._app import app
 from pybers.cli._report import composeOutcome, formatSkip
 
 runner: CliRunner = CliRunner()
@@ -40,11 +39,6 @@ def terminal(monkeypatch: pytest.MonkeyPatch) -> io.StringIO:
 def working(tmp_path: Path) -> Path:
     """Return a copy of the document, so a write never touches the fixture."""
     return copyDocument("20-formula-shapes", tmp_path)
-
-
-def runCommand(*arguments: str | Path) -> Result:
-    """Return what `pybers` does with these arguments."""
-    return runner.invoke(app, [str(each) for each in arguments])
 
 
 def testAStepShowsASpinnerAndLeavesNothing(terminal: io.StringIO) -> None:

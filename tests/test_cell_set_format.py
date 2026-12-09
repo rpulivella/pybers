@@ -14,11 +14,10 @@ from typing import Any
 
 import pytest
 from test_cell_value_kinds import readFormatEntry
-from test_cli_set import runSetCommand
 from test_writer import listArchiveDifferences, readCellRecord
 
 import pybers
-from conftest import copyDocument, readPlainText
+from conftest import copyDocument, readPlainText, runSetCommand
 from pybers import (
     UNCHANGED,
     CellFormatAutomatic,

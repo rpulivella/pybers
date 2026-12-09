@@ -5,11 +5,9 @@
 from pathlib import Path
 
 import pytest
-from click.testing import CliRunner, Result
 
 import pybers
-from conftest import copyDocument
-from pybers.cli._app import app
+from conftest import copyDocument, runCommand
 
 cell: str = "Sheet 1::Table 1::A1"
 
@@ -18,11 +16,6 @@ cell: str = "Sheet 1::Table 1::A1"
 def working(tmp_path: Path) -> Path:
     """Return a copy of the measurement whose cells hold Lorem ipsum and an emoji."""
     return copyDocument("117-rich-text-base", tmp_path)
-
-
-def runCommand(*arguments: str | Path) -> Result:
-    """Return what `pybers` does with these arguments."""
-    return CliRunner().invoke(app, [str(each) for each in arguments])
 
 
 def listStyledRuns(path: Path) -> list[tuple[int, int, str]]:

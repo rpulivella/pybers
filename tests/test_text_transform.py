@@ -6,10 +6,8 @@ A run's casing as CSS `text-transform`, and the capital forms All Caps writes be
 
 from pathlib import Path
 
-from test_cli_named_styles import runPybers
-
 import pybers
-from conftest import findDocumentPath
+from conftest import findDocumentPath, runCommand
 from pybers import (
     INITIAL,
     CharacterStyle,
@@ -155,7 +153,7 @@ def testScriptSetsUppercaseKeepingTheNamedStylesNumerals(tmp_path: Path) -> None
 
 def testCommandSetsUppercase(tmp_path: Path) -> None:
     path = createOldstyleCells(tmp_path)
-    result = runPybers(
+    result = runCommand(
         "update", path, cells, "--paragraph-style", "text-transform: uppercase"
     )
     assert result.exit_code == 0

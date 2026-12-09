@@ -10,11 +10,16 @@ columns of labeled cells awaiting a border.
 from pathlib import Path
 
 import pytest
-from click.testing import CliRunner, Result
+from click.testing import CliRunner
 
 import pybers
-from conftest import copyDocument, findDocumentPath, listShownFields, readPlainText
-from pybers.cli._app import app
+from conftest import (
+    copyDocument,
+    findDocumentPath,
+    listShownFields,
+    readPlainText,
+    runSetCommand,
+)
 from pybers.cli.set import borderPositions, borderStyles
 
 runner: CliRunner = CliRunner()
@@ -24,11 +29,6 @@ runner: CliRunner = CliRunner()
 def working(tmp_path: Path) -> Path:
     """Return a copy of the document, so a write never touches the measurement."""
     return copyDocument("100-lines-base", tmp_path)
-
-
-def runSetCommand(*arguments: str) -> Result:
-    """Return what `pybers set` does with these arguments."""
-    return runner.invoke(app, ["set", *arguments])
 
 
 def readBorders(path: Path, address: str) -> pybers.CellBorders:

@@ -121,9 +121,19 @@ def listShownFields(text: str) -> list[tuple[str, str]]:
     ]
 
 
+def runCommand(*arguments: str | Path) -> Result:
+    """Return what `pybers` does with these arguments."""
+    return CliRunner().invoke(app, [str(each) for each in arguments])
+
+
 def runShowCommand(*arguments: str | Path) -> Result:
     """Return what `pybers show` does with these arguments."""
-    return CliRunner().invoke(app, ["show", *(str(each) for each in arguments)])
+    return runCommand("show", *arguments)
+
+
+def runSetCommand(*arguments: str | Path) -> Result:
+    """Return what `pybers set` does with these arguments."""
+    return runCommand("set", *arguments)
 
 
 def findLines(result: Result, label: str) -> list[str]:

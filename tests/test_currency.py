@@ -16,11 +16,10 @@ from pathlib import Path
 
 import pytest
 from test_cell_value_kinds import openFirstTable, readFormatEntry, writeAndReopen
-from test_cli_set import runSetCommand
 from test_writer import readCellRecord
 
 import pybers
-from conftest import copyDocument, findDocumentPath, listShownFields
+from conftest import copyDocument, findDocumentPath, listShownFields, runSetCommand
 from pybers import CurrencyAmount, CurrencyError, currencies, findCurrency
 from pybers.table.series import findSeriesContinuation
 

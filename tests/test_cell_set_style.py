@@ -9,11 +9,16 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from test_cli_set import runSetCommand
 from test_writer import listArchiveDifferences, readCellRecord, tableInfoTypeId
 
 import pybers
-from conftest import copyDocument, findDocumentPath, removeGutter, runShowCommand
+from conftest import (
+    copyDocument,
+    findDocumentPath,
+    removeGutter,
+    runSetCommand,
+    runShowCommand,
+)
 from pybers import (
     CellStyle,
     CellStyleTextWrap,
