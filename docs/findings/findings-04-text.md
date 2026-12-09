@@ -998,6 +998,61 @@ case-sensitive spacing and layout, which is what makes its all-caps run render c
 `(6, 0)` is the counterpart of the `(6, 1)` that appears throughout, both type 6, number
 spacing.
 
+## A cell becomes rich text only while part of it differs
+
+`117b-rich-text-styled` and `117c-rich-text-styles-chosen` change each cell of
+`117-rich-text-base` through Numbers' menu and Text tab, on characters 6:13 of
+`Lorem 😀 ipsum dolor`, the astral emoji and `ipsum`, unless the column says otherwise.
+
+```
+117b A  6:13 Bold                       rich   char: @0 none, @6 None+bold, @13 none
+117b B  6:13 Bold, then Bold again      plain  no storage, no paragraph slot
+117b C  6:13 Bold, then the cell Bold   plain  record slot: Table Style 2 + bold
+117b D  6:13 Bold, then cell Italic     rich   para @0: Table Style 2 + italic, runs as A
+117b E  Heading, then 6:13 Bold         rich   char @6: None + bold false
+117b F  the cell Bold, then 6:13 Bold   rich   char @6: None + bold false
+117c G  6:13 Emphasis                   rich   char @6: Emphasis itself
+117c H  Heading, cell Bold, 6:13 Emph.  rich   para @0: Heading + bold false; char @6: Emphasis
+117c I  6:13 Emphasis, then 6:13 Bold   rich   char @6: Emphasis + bold false
+117c J  14:20 Heading, three paragraphs rich   para @0 Table Style 2, @14 Heading, @31 Table Style 2
+117b K  6:13 Bold, three paragraphs     rich   para @0 Table Style 2, @14 none, @31 none
+117b L  6:13 Bold, a line break         rich   para @0 Table Style 2, @14 none
+```
+
+**The least storage** is what `A` holds: `kind` CELL, one paragraph entry naming the
+section's style with no variation, `table_para_data`, `table_para_starts` and
+`table_para_bidi` at `(0, 0)`, `table_list_style` naming `None`, and three character
+entries. No language table is written.
+
+**Uniform text is plain text.** Once no run differs, as in `B` and `C`, Numbers stores a
+plain string again, and formatting the whole cell carries lands in the record's
+paragraph slot.
+
+**Formatting the whole of a rich cell writes the paragraph's variation**, `D`, and
+leaves every run as it was.
+
+**A run overriding what its paragraph shows states the value outright**, `bold: false`
+in `E` and `F`, as a variation of the character style named `None`, and over a named
+character style as that style's variation, `I`.
+
+**A property resolves through the run's variation, its named character style, its
+paragraph's variation, then that paragraph's named style.** Quick Look draws `ipsum`
+plain in `E`, `F` and `I`, and bold in `G` and `H`, where Emphasis outranks a
+Heading varied to `bold: false`.
+
+**Every paragraph after the first has an entry, and one with no object continues the
+paragraph before it.** `K`'s three paragraphs of one style hold `@14 none` and
+`@31 none`, and in `J` Numbers restates `Table Style 2` at `@31` once the paragraph
+before it is a Heading.
+
+**A line break is not a paragraph.** Shift-Option-Return stores `U+2028`, and `L` holds
+no paragraph entry for it. Option-Return stores `\n` and begins one.
+
+**The record's paragraph slot names the archive of the first paragraph entry**, in 12
+of the 14 rich cells across `03`, `32`, `36` and `117b`. A cell following its section's
+style has no slot, and `03`'s A1 and `32`'s N1 keep a slot older than a restyled first
+paragraph.
+
 ## Bold and italic choose the typeface's own font, never a synthetic one
 
 `font_name` holds a PostScript name, and `bold` and `italic` are traits Numbers resolves
