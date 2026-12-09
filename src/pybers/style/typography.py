@@ -715,18 +715,42 @@ def updateTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
     return replace(base, **changes)
 
 
-def resolveParagraphStyle(
-    named: ParagraphStyle, variation: ParagraphStyle | None
-) -> ParagraphStyle:
-    """Return what a paragraph shows: each property its variation states, else named."""
+def resolveParagraphStyle[StyleT: (CharacterStyle, ParagraphStyle)](
+    named: StyleT, variation: StyleT | None
+) -> StyleT:
+    """Return what a part shows: each property its variation states, else named."""
     if variation is None:
         return named
     return updateTextStyle(named, variation, flagsInherited=True)
 
 
-def findTextOverrides(
-    variation: ParagraphStyle | None, named: ParagraphStyle
-) -> ParagraphStyle | None:
+def toCharacterStyle(style: TextStyleBase) -> CharacterStyle:
+    """Return the character properties a style states, a paragraph's included."""
+    return CharacterStyle(
+        font=style.font, fontWeight=style.fontWeight, fontSlant=style.fontSlant,
+        fontSize=style.fontSize, textColor=style.textColor,
+        textTransform=style.textTransform, fontVariant=style.fontVariant,
+        archiveFields=style.archiveFields,
+    )
+
+
+def resolveRunStyle(
+    paragraph: ParagraphStyle, named: CharacterStyle | None,
+    variation: CharacterStyle | None,
+) -> CharacterStyle:
+    """Return what a run shows: its variation, its named style, then its paragraph.
+
+    The order Numbers draws, as `117b` and `117c` measure (findings-04-text.md).
+    """
+    beneath = toCharacterStyle(paragraph)
+    if named is not None:
+        beneath = updateTextStyle(beneath, named)
+    return resolveParagraphStyle(beneath, variation)
+
+
+def findTextOverrides[StyleT: (CharacterStyle, ParagraphStyle)](
+    variation: StyleT | None, named: StyleT
+) -> StyleT | None:
     """Return what a variation states beyond its named style, None when nothing.
 
     The one place a property equal to the named style's is dropped, so setting what
@@ -744,12 +768,13 @@ def findTextOverrides(
         name: text for name, text in variation.archiveFields.items()
         if named.archiveFields.get(name) != text
     })
-    changes["archiveParagraphFields"] = frozendict({
-        name: text for name, text in variation.archiveParagraphFields.items()
-        if named.archiveParagraphFields.get(name) != text
-    })
+    if isinstance(variation, ParagraphStyle) and isinstance(named, ParagraphStyle):
+        changes["archiveParagraphFields"] = frozendict({
+            name: text for name, text in variation.archiveParagraphFields.items()
+            if named.archiveParagraphFields.get(name) != text
+        })
     overrides = replace(variation, **changes)
-    return None if overrides == ParagraphStyle() else overrides
+    return None if overrides == type(variation)() else overrides
 
 
 def countStatedProperties(style: TextStyleBase) -> int:
@@ -874,5 +899,5 @@ __all__ = [
     "countStatedProperties",
     "findAppliedNamed", "findStyleNamed", "findFontFlags",
     "findTextOverrides", "removeTextStyleProperty", "updateFontVariant",
-    "resolveParagraphStyle", "updateTextStyle",
+    "resolveParagraphStyle", "resolveRunStyle", "toCharacterStyle", "updateTextStyle",
 ]
