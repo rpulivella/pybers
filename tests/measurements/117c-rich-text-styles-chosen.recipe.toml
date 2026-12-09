@@ -1,4 +1,4 @@
-# How Numbers makes 117c-rich-text-styles-chosen: row 1 cells G to J of 117-rich-text-base styled as each label specifies, in the order it lists, each style chosen from the Text tab while the cell is edited.
+# How Numbers makes 117c-rich-text-styles-chosen: cells G1 to J1 of 117-rich-text-base styled as each label describes, in the order listed, each style chosen from the Text tab while the cell is being edited.
 # Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 117c-rich-text-styles-chosen`.
 
 base = "117-rich-text-base"

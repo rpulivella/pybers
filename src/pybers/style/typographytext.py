@@ -456,9 +456,9 @@ nameQuotedCharacters: frozenset[str] = frozenset(';:"\\')
 def formatStyleApplied(
     name: str, variation: TextStyleBase | None, typefaces: Typefaces | None
 ) -> str:
-    """Return a named style and its variation as `Heading; font-weight: bold`.
+    """Return a named style and its variation as text, `Heading; font-weight: bold`.
 
-    The one text form of a style a part follows, a paragraph's or a run's.
+    Paragraph styles and character styles both print this way.
     """
     if not name or name == "none" or name != name.strip() or (
         nameQuotedCharacters & set(name)

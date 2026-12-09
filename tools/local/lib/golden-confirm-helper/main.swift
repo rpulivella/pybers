@@ -130,10 +130,10 @@ struct EditStep: Codable {
     // A paragraph style's row in Numbers' menu and the rows it lists, as measure resolves them.
     var row: Int?
     var rows: Int?
-    // A slice of a cell's text in characters, each one Right Arrow press, as measure resolves it.
+    // The characters to select, counted as measure counts them, one Right Arrow press each.
     var textStart: Int?
     var textLength: Int?
-    // The characters the slice holds, which a copy of the selection must match.
+    // The characters the slice covers, which a copy of the selection must match.
     var text: String?
 }
 
@@ -767,11 +767,11 @@ func readTextControls(in window: AXUIElement) throws -> [DataFormatControl] {
     return section
 }
 
-// The settings naming the Text tab's two style buttons, which carry no names of their own.
+// A step sets "Paragraph Style" or "Character Style", because neither button has a label.
 let paragraphStyleSetting = "Paragraph Style"
 let characterStyleSetting = "Character Style"
 
-// The paragraph style button heads the Text tab, and the character style one follows its caption.
+// The paragraph style button is first in the Text tab, and the character style one follows its caption.
 func findStyleButton(_ setting: String, in section: [DataFormatControl]) -> DataFormatControl? {
     guard setting == characterStyleSetting else {
         // Titled with the style it shows, the first button with a title heads the tab.
@@ -786,7 +786,7 @@ func findStyleButton(_ setting: String, in section: [DataFormatControl]) -> Data
     return section[(caption + 1)...].first { $0.reading.role == kAXButtonRole }
 }
 
-// Each button opens a popover listing the document's listed styles of its kind by name.
+// Each button opens a popover listing the styles of its kind that Numbers' menu shows.
 func chooseTextStyle(
     _ setting: String, name: String, row: Int, of expected: Int, in window: AXUIElement, pid: pid_t
 ) throws {
@@ -821,7 +821,7 @@ func chooseTextStyle(
     }
     AXUIElementSetAttributeValue(rows[row - 1], kAXSelectedAttribute as CFString, kCFBooleanTrue)
     Thread.sleep(forTimeInterval: 0.5)
-    // Return confirms the row, as Escape would cancel a style previewed on text being edited.
+    // Return confirms the row, since Escape would cancel a style previewed on text being edited.
     postKey(returnKey)
     Thread.sleep(forTimeInterval: 0.5)
     let stillOpen = collectElements(AXUIElementCreateApplication(pid))
@@ -1962,7 +1962,7 @@ func selectRange(_ step: EditStep, documentId: String) throws {
     Thread.sleep(forTimeInterval: 0.5)
 }
 
-// Whether a textSelect step left a cell open for editing, which a cell selection must end first.
+// Whether a textSelect step left a cell open for editing, which must end before cells are selected.
 nonisolated(unsafe) var isEditingText = false
 
 // Command-Return stops editing and selects the cell, as Numbers' shortcuts list it.
@@ -2012,7 +2012,7 @@ func typeCellText(_ step: EditStep, documentId: String) throws {
     }
     if !pending.isEmpty { typeCharacters(pending) }
     Thread.sleep(forTimeInterval: 0.3)
-    // Autocorrect rewrites a word it doubts, so the cell is read back and the run stops on a change.
+    // Autocorrect can replace a typed word, so the cell is read back and the run stops if it changed.
     endTextEditing()
     let (table, _) = try formatRangeReference(step, documentId: documentId)
     let held = try runAppleScript(
@@ -2097,7 +2097,7 @@ func runEditStep(_ step: EditStep, documentId: String, numbers: NSRunningApplica
                 kind: "request", detail: "a textControlSet step needs a setting and a value",
                 remedy: "name a Text tab control, such as Paragraph Style, and its value"))
         }
-        // A step naming no range acts on the text a textSelect step selected.
+        // A step with no range acts on the text a textSelect step selected.
         if step.range != nil { try selectRange(step, documentId: documentId) }
         try openFormatTab("Text", in: window)
         if [paragraphStyleSetting, characterStyleSetting].contains(setting) {

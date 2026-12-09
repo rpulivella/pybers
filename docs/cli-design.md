@@ -140,9 +140,9 @@ A cell holding rich text prints `Rich text:` with its counts, then each paragrap
 ```
 
 - **Each line opens with the slice it covers**, which pastes back as a selector.
-- **A run's text is quoted as `:text("…")` reads it**, each line break escaped as CSS escapes it, `\A` for a paragraph break, so it stays on one line and pastes back.
-- **A slice a selector matches prints as `Slice:`**, its text, then the paragraphs and runs it overlaps. Its JSON is its cell's form, whose rich text holds those runs.
-- **A write acting on whole cells skips a slice**, printing why, so a value never replaces a cell's text through a selector naming part of it.
+- **A run's text prints in quotes, in the form `:text("…")` reads**, with a paragraph break written `\A` as CSS writes one, so the text stays on one line and pastes back into a selector.
+- **A selected slice prints as `Slice:` with its text**, followed by the paragraphs and runs it overlaps. In JSON a slice prints as its whole cell, whose rich text includes those runs.
+- **A write that replaces whole cells skips a slice and says why**, so writing a value through a slice selector never replaces the cell's whole text.
 
 ## Formulas
 
@@ -180,7 +180,7 @@ A command shows a formula as the library returns it, stored and never recalculat
 - **A value pybers could not determine reads `unknown`**, and an empty one reads `none`.
 - **A value is a phrase, never a sentence, and takes no period**: `Nothing written: previewing only`, `Nothing written: already set`, `Nothing written: already de_DE`.
 - **A part a call skipped prints its place, then two spaces and its `PartSkip` phrase**, through `formatSkip`: `Skipped: Sheet 1::Table 1::B4  holds a formula`, worded as [the message design](message-design.md) sets out for a skipped part.
-- **A writing command ends with its outcome on stderr**, `Written: budget.numbers` or `Nothing written: already set`, which `composeOutcome` in `pybers.cli._report` builds. A write that changed nothing says why: `already set` where a match holds what was asked, `every match skipped` where each was skipped and printed why, and `nothing matched`, as `findUnchangedReason` decides.
+- **A writing command ends with its outcome on stderr**, `Written: budget.numbers` or `Nothing written: already set`, which `composeOutcome` in `pybers.cli._report` builds. When a write changes nothing, the outcome says why: `already set` when the matched parts already hold what was asked, `every match skipped` when every match was skipped and each skip is printed above it, and `nothing matched` when the selector matched nothing. `findUnchangedReason` chooses the phrase.
 - **A count names its noun in the number it agrees with**: `1 row`, `10 rows`, through `formatCount` in `pybers.cli._report`, which holds every line more than one command prints.
 - **A flag reads `yes` or `no`.**
 - **Several parts print one after another, a blank line between each**, and each opens with a line specifying it in full, its label a `heading` and its reference a `reference`: `Table: Sheet 1::Table 2`, `Cell: Sheet 1::Table 2::B3`. A part's children are indented two spaces beneath it, and a part printed alone starts in the gutter's column. `show` prints a whole document as its locale, then a `Sheets` section and a `Named styles` section.

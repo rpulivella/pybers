@@ -1170,7 +1170,7 @@
     },
     "CharacterStyleApplied": {
       "type": "object",
-      "description": "The named character style a run follows, and the variation set on it alone.",
+      "description": "The named character style a run follows, and the variation applied to it alone.",
       "properties": {
         "name": {
           "type": "string"
@@ -2869,7 +2869,7 @@
     },
     "TextSliceReference": {
       "type": "object",
-      "description": "Characters of a cell's text, `Q3::B4:slice(6:13)`, counted as Python counts.",
+      "description": "A slice of one cell's text, written `Q3::B4:slice(6:13)`.",
       "properties": {
         "cell": {
           "type": "string",

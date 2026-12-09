@@ -121,12 +121,12 @@ cellsMerge       merge the range, as Table, Merge Cells does
 fontSet          set the range's font to the PostScript name in value, read back
 textControlSet   set one Text tab control of the range's cells, named by setting, to value
 textColorSet     give the range's text the opaque color in value, such as #FF0000
-textSelect       open the cell in range for editing and select the characters value
-                 specifies, such as 6:13, counted as `:slice()` counts them,
-                 then copy them and stop unless they are the characters expected
+textSelect       open the cell in range for editing and select the characters given
+                 in value, such as 6:13, counted as `:slice()` counts them, then
+                 copy them and stop if they are not the characters expected
 textType         type value at the end of the cell in range, \n as a paragraph
-                 break and \u2028 as a line break, then stop unless the cell holds
-                 the text expected
+                 break and \u2028 as a line break, then stop if the cell does not
+                 hold the text expected
 ```
 
 `dataFormatSet` and `cellFillSet` name a control by the label Numbers shows beside it, such as
@@ -140,6 +140,6 @@ newest format field. `textControlSet` names a control as `cellFillSet` does, suc
 Text tab. Numbers draws each style's name in the style itself and exposes no text for it,
 so `measure` reads the style's row from the document's listed paragraph styles, the menu's
 own order, and the helper rejects a menu holding another number of rows. `Character Style`
-chooses a character style the same way. A `textControlSet` or `menuPress` step naming no
-range acts on the characters a `textSelect` step selected, and the next step selecting a
-range stops the editing first, as Command-Return does.
+chooses a character style the same way. A `textControlSet` or `menuPress` step with no
+range acts on the characters a `textSelect` step selected, and the next step that selects
+a range first ends the editing with Command-Return.

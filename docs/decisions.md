@@ -912,28 +912,30 @@ one, `title-case`, and `capitalize` keeps its CSS meaning, Numbers' Start Case.
 
 ---
 
-## A slice of a cell's text is selected, by its text or by its characters, decided 9 December 2026
+## Part of a cell's text is selected by its text or by its position, decided 9 December 2026
 
-PYB-270 styles part of a cell's text, and a selector is how text reaches a part, so the
-part a caller styles is selected rather than given as an option beside the selector.
+PYB-270 styles part of a cell's text. Every other part of a document is reached through a
+selector, so part of a cell's text is reached that way too, rather than through an option
+beside the selector.
 
 **`:text("ipsum")` selects each occurrence of a text in a cell**, left to right and never
 overlapping, and `:text("Ipsum" i)` ignores case, as the `i` flag of a CSS attribute
-selector does. An agent and a person both think of the word they want styled, and
-counting characters to reach it is where either errs, most of all around an emoji. A cell
-not holding the text selects nothing, as a pattern matching nothing does, so one selector
-reaches across cells: `Q3::B:text("Total")` is every `Total` in column B.
+selector does. Agents and people think of the word they want styled, and both miscount
+characters, most of all around emoji. A cell that does not contain the text adds no match,
+as with any pattern, so one selector can cover many cells: `Q3::B:text("Total")` is every
+`Total` in column B.
 
-**`:slice(6:13)` selects characters by Python's slice**, counted in characters as
-`text[6:13]` counts them. It is the form every match prints, so `--preview` shows exactly
-which characters a text matched, and a printed run pastes back as a selector even where
-its text repeats or holds nothing searchable. A match is a `TextSliceReference`, the
-cell's reference and the start and end of its slice. An option such as `--text-slice` was rejected as a second
-way of reaching a part, and regular expressions as a grammar CSS does not have.
+**`:slice(6:13)` selects characters by position**, counted as Python's `text[6:13]`
+counts them. Every match prints in this form, so `--preview` shows exactly which
+characters were matched, and a printed run pastes back as a selector even when its text
+repeats or contains nothing worth searching for. A match is a `TextSliceReference`: the
+cell's reference plus the start and end of the slice. An option such as `--text-slice`
+was rejected as a second way of reaching a part, and regular expressions as a grammar CSS
+does not have.
 
-**Both narrow a cell rather than filter it**, the role CSS gives a pseudo-element such as
-`::highlight()`. `::` already separates a selector's positions, so they take a
-pseudo-class's form on the cells position.
+**Both narrow a cell to part of its text rather than filter cells**, which is what a CSS
+pseudo-element such as `::highlight()` does. Because `::` already separates a selector's
+positions, both are written as pseudo-classes after the cells.
 
 ---
 

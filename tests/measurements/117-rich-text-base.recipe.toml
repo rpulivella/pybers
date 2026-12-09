@@ -1,4 +1,4 @@
-# How Numbers makes 117-rich-text-base: twelve labeled columns of Lorem ipsum holding the astral 😀, three of them typed with paragraph and line breaks, each awaiting the styling of part of its text its label specifies, and M1 left empty.
+# How Numbers makes 117-rich-text-base: twelve labeled columns of Lorem ipsum containing the emoji 😀, three typed with paragraph and line breaks, each waiting for the styling its label describes, and M1 left empty.
 # Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 117-rich-text-base`.
 
 base = "00-baseline"

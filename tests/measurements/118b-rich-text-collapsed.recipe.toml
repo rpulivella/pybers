@@ -1,4 +1,4 @@
-# How Numbers makes 118b-rich-text-collapsed: each row 1 cell of 118-rich-text-collapse-base styled as its label specifies, in the order it lists.
+# How Numbers makes 118b-rich-text-collapsed: each cell in row 1 of 118-rich-text-collapse-base styled as its label describes, in the order listed.
 # Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 118b-rich-text-collapsed`.
 
 base = "118-rich-text-collapse-base"

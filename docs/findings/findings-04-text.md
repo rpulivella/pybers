@@ -1000,9 +1000,9 @@ spacing.
 
 ## A cell becomes rich text only while part of it differs
 
-`117b-rich-text-styled` and `117c-rich-text-styles-chosen` change each cell of
-`117-rich-text-base` through Numbers' menu and Text tab, on characters 6:13 of
-`Lorem 😀 ipsum dolor`, the astral emoji and `ipsum`, unless the column says otherwise.
+`117b-rich-text-styled` and `117c-rich-text-styles-chosen` style the cells of
+`117-rich-text-base` through Numbers' menus and Text tab. Unless a row says otherwise, each
+styles characters 6:13 of `Lorem 😀 ipsum dolor`, which are the emoji and `ipsum`.
 
 ```
 117b A  6:13 Bold                       rich   char: @0 none, @6 None+bold, @13 none
@@ -1019,17 +1019,18 @@ spacing.
 117b L  6:13 Bold, a line break         rich   para @0 Table Style 2, @14 none
 ```
 
-**The least storage** is what `A` holds: `kind` CELL, one paragraph entry naming the
-section's style with no variation, `table_para_data`, `table_para_starts` and
-`table_para_bidi` at `(0, 0)`, `table_list_style` naming `None`, and three character
-entries. No language table is written.
+**The smallest storage Numbers writes is `A`'s.** It has `kind` CELL and one paragraph
+entry pointing at the section's stored style with no variation. Its `table_para_data`,
+`table_para_starts` and `table_para_bidi` each hold `(0, 0)`, its `table_list_style`
+points at the list style `None`, and it has three character entries. It has no language
+table.
 
 **Uniform text is plain text.** Once no run differs, as in `B` and `C`, Numbers stores a
 plain string again, and formatting that covers the whole cell is stored in the
 record's paragraph slot.
 
-**Formatting the whole of a rich cell writes the paragraph's variation**, `D`, and
-leaves every run as it was.
+**Formatting a whole rich cell changes its paragraph's variation** and leaves every run
+alone, as `D` shows.
 
 `118b-rich-text-collapsed` makes text uniform again in seven ways, on `Lorem 😀 ipsum
 dolor` and on the three paragraphs of `117`.
@@ -1045,35 +1046,35 @@ G  0:46, the whole text, Bold, 3 paragraphs plain  record slot: Table Style 2 + 
 ```
 
 **A cell is plain exactly when no run carries a character style and every paragraph
-follows one paragraph style.** `D`, `E` and `F` return to plain text, and a run holding a
-style over the whole text keeps the cell rich, a variation in `A` and a named style in
-`C`. Neighboring runs of one style merge into one, as `A`'s three became.
+follows one paragraph style.** `D`, `E` and `F` return to plain text. A single run styled
+over the whole text keeps the cell rich, whether its style is a variation, as in `A`, or a
+named style, as in `C`. Adjacent runs of one style merge, as `A`'s three runs did.
 
-**Formatting all of the text is formatting its paragraph.** Selecting the whole text, as
-in `B` and `G`, stores what selecting the cell stores, a variation in the record's
-paragraph slot, where styling it run by run, `A`, stores a run.
+**Formatting all of the text at once formats its paragraph.** Selecting the whole text,
+as in `B` and `G`, stores the same thing as selecting the cell: a variation in the
+record's paragraph slot. Styling the same text in pieces, as in `A`, stores a run.
 
-**A run overriding what its paragraph shows states the value outright**, `bold: false`
-in `E` and `F`, as a variation of the character style named `None`, and over a named
-character style as that style's variation, `I`.
+**A run that overrides its paragraph stores the value explicitly**: `bold: false` in `E`
+and `F`, as a variation of the character style named `None`. Over a named character
+style, the override is a variation of that style instead, as in `I`.
 
 **A property resolves through the run's variation, its named character style, its
 paragraph's variation, then that paragraph's named style.** Quick Look draws `ipsum`
-plain in `E`, `F` and `I`, and bold in `G` and `H`, where Emphasis outranks a
-Heading varied to `bold: false`.
+plain in `E`, `F` and `I`, and bold in `G` and `H`. In `H`, Emphasis wins over a Heading
+whose variation sets `bold: false`.
 
-**Every paragraph after the first has an entry, and one with no object continues the
-paragraph before it.** `K`'s three paragraphs of one style hold `@14 none` and
+**Every paragraph after the first has an entry, and an entry with no style keeps the
+style of the paragraph before it.** `K`'s three paragraphs of one style hold `@14 none` and
 `@31 none`, and in `J` Numbers restates `Table Style 2` at `@31` once the paragraph
 before it is a Heading.
 
 **A line break is not a paragraph.** Shift-Option-Return stores `U+2028`, and `L` holds
 no paragraph entry for it. Option-Return stores `\n` and begins one.
 
-**The record's paragraph slot names the archive of the first paragraph entry**, in 12
-of the 14 rich cells across `03`, `32`, `36` and `117b`. A cell following its section's
-style has no slot, and `03`'s A1 and `32`'s N1 keep a slot older than a restyled first
-paragraph.
+**The record's paragraph slot points at the same stored style as the first paragraph**
+in 12 of the 14 rich cells across `03`, `32`, `36` and `117b`. A cell that follows its
+section's style has an empty slot. The two exceptions, `03` A1 and `32` N1, still hold the
+slot from before their first paragraph was restyled.
 
 ## Bold and italic choose the typeface's own font, never a synthetic one
 

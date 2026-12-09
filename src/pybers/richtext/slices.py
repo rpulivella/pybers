@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
-"""A slice of a cell's text: what a caller chooses, in Python characters.
+"""Part of a cell's text a caller chooses, its positions in Python characters.
 
-`3:7` is the text a `:slice(3:7)` selector holds, as Python writes `text[3:7]`.
+`3:7` is what `:slice(3:7)` contains, written as Python writes `text[3:7]`.
 """
 
 import re
@@ -10,7 +10,7 @@ import re
 from pybers.errors import PybersError, composeRejection
 
 slicePattern: re.Pattern[str] = re.compile(r"(-?\d+)?:(-?\d+)?")
-# The selector forms narrowing a cell to part of its text.
+# The names of the selector forms that narrow a cell to part of its text.
 sliceMarker: str = "slice"
 textMarker: str = "text"
 # A CSS escape: a hex code point and one optional space, or any character itself.
@@ -22,7 +22,7 @@ class RichTextError(PybersError, ValueError):
 
 
 def parseTextSlice(text: str) -> slice:
-    """Return the slice `3:7` specifies, either end omitted as Python omits it."""
+    """Return the slice `3:7` describes, either end left out as Python allows."""
     found = slicePattern.fullmatch(text.strip())
     if found is None:
         raise RichTextError(composeRejection(
@@ -43,10 +43,10 @@ def formatTextSlice(textSlice: slice) -> str:
 
 
 def formatSliceText(text: str) -> str:
-    """Return text quoted as `:text("…")` reads it, a break escaped as CSS escapes it.
+    """Return text in quotes as `:text("…")` reads it, line breaks escaped as in CSS.
 
-    A line feed is `\\A` and a line separator `\\2028`, followed by a space where a
-    hex digit comes next, so the text stays on one line.
+    A line feed becomes `\\A` and a line separator `\\2028`, with a space after the
+    escape when a hex digit follows, so the text stays on one line.
     """
     shown = []
     for position, each in enumerate(text):
@@ -62,9 +62,9 @@ def formatSliceText(text: str) -> str:
 
 
 def parseSliceText(text: str) -> str:
-    """Return the text a `:text("…")` argument holds, each CSS escape read.
+    """Return the text inside a `:text("…")` argument, each CSS escape decoded.
 
-    The inverse of `formatSliceText`, so `\\A` is a line feed and `\\"` a quote.
+    It reverses `formatSliceText`, so `\\A` becomes a line feed and `\\"` a quote.
     """
     stripped = text.strip()
     if len(stripped) < 2 or stripped[0] != '"' or stripped[-1] != '"':
@@ -86,10 +86,10 @@ def parseSliceText(text: str) -> str:
 def findTextOccurrences(
     text: str, wanted: str, ignoreCase: bool = False
 ) -> list[tuple[int, int]]:
-    """Return where each occurrence of `wanted` sits in text, left to right, apart.
+    """Return each occurrence of `wanted` in text, left to right and not overlapping.
 
-    Ignoring case compares each character casefolded where that keeps its length, so
-    every offset stays one in the text.
+    Ignoring case compares characters casefolded, except one whose casefolded form is
+    longer, so every position still counts characters of the original text.
     """
     if not wanted:
         raise RichTextError(composeRejection(
@@ -116,9 +116,9 @@ def resolveTextSlice(
 ) -> tuple[int, int]:
     """Return a slice's start and end in `text`, a negative one counted from its end.
 
-    Rejected where it reaches outside the text, selects no character, or steps,
-    rather than clipped as Python clips, since a clipped slice would style characters
-    the caller did not choose.
+    A slice is rejected if it reaches outside the text, selects no character, or has a
+    step. Python would clip it instead, which would style characters the caller did
+    not choose.
     """
     if not isinstance(textSlice, slice):
         raise RichTextError(composeRejection(

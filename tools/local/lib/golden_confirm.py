@@ -473,7 +473,7 @@ def readMeasurementRecipe(name: str) -> MeasurementRecipe:
 def findStyleMenuRows(
     steps: list[dict[str, Any]], documents: list[Path]
 ) -> list[dict[str, Any]]:
-    """Return the steps with each paragraph or character style named by its menu row.
+    """Return the steps with each paragraph or character style given as its menu row.
 
     Numbers draws each style's name in the style itself and exposes no text for it, so
     the helper picks the row. The menu lists a document's listed styles of its kind in
@@ -506,13 +506,13 @@ def findStyleMenuRows(
 def findTextSlices(
     steps: list[dict[str, Any]], documents: list[Path]
 ) -> list[dict[str, Any]]:
-    """Return the steps with each text slice resolved against the cell's text.
+    """Return the steps with each text slice checked against its cell's text.
 
-    A recipe gives `value = "3:7"` as `:slice(3:7)` does, against the text the
-    document holds or an earlier `valueSet` typed, and any `textType` added. The
-    helper selects with one Right Arrow press per character, so text holding a mark,
-    a variation selector or a joiner, which a press passes with its neighbor, is
-    rejected.
+    A recipe gives `value = "3:7"` as `:slice(3:7)` does. The cell's text is what the
+    document holds, or what an earlier `valueSet` typed, plus anything `textType`
+    added. The helper selects with one Right Arrow press per character, so text
+    containing a combining mark, a variation selector or a joiner is rejected, since
+    one press moves past it together with its neighbor.
     """
     typed: dict[tuple[Any, ...], str] = {}
     resolved = []

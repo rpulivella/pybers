@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
-"""A cell's rich text: its paragraphs and its runs, each a partition of its text.
+"""A cell's rich text: its paragraphs and its runs, each list covering the whole text.
 
-A cell is rich exactly while some run carries a character style or its paragraphs
-follow different paragraph styles, which is when Numbers stores it so
-(findings-04-text.md). Every offset counts Python characters.
+A cell is rich only while some run has a character style or its paragraphs have
+different paragraph styles, which is when Numbers stores it as rich text
+(findings-04-text.md). Every position counts Python characters.
 """
 
 from dataclasses import dataclass

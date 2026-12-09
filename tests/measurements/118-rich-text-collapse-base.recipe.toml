@@ -1,4 +1,4 @@
-# How Numbers makes 118-rich-text-collapse-base: seven labeled columns of Lorem ipsum holding the astral 😀, three typed with paragraph breaks, each awaiting the styling its label specifies, which leaves its text uniform again, and H1 left empty.
+# How Numbers makes 118-rich-text-collapse-base: seven labeled columns of Lorem ipsum containing the emoji 😀, three typed with paragraph breaks, each waiting for styling that leaves its text uniform again, and H1 left empty.
 # Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 118-rich-text-collapse-base`.
 
 base = "00-baseline"

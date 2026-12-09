@@ -243,10 +243,10 @@ def matchCells(
 def listTextSlices(
     table: Table, address: CellAddress, narrowing: SelectorTextSlice
 ) -> list[slice]:
-    """Return each slice of a cell's text a group selects, none where it holds none.
+    """Return each part of a cell's text a group selects, none for a cell without text.
 
-    A slice reaching outside the text is rejected rather than clipped, and a text
-    the cell does not hold selects nothing there.
+    A slice reaching past the end of the text is rejected rather than shortened, and
+    text the cell does not contain selects nothing.
     """
     cell = table.cells.get(address)
     text = None if cell is None else cell.value

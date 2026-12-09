@@ -63,7 +63,7 @@ exactFlag: str = "s"
 # The at-rule selecting the fonts a document's styles state.
 fontAtRule: Final = "font"
 ordinals: frozendict[int, str] = frozendict({2: "third", 3: "fourth"})
-# The forms narrowing each cell a group reaches to part of its text.
+# The selector forms that narrow each matched cell to part of its text.
 textNarrowings: tuple[str, ...] = (sliceMarker, textMarker)
 ignoreCaseFlag: str = "i"
 
@@ -155,7 +155,7 @@ type SelectorCondition = SelectorAttribute | SelectorPseudoClass | SelectorNegat
 class SelectorTextSlice:
     """The part of each cell's text a group selects, `:slice(6:13)` or `:text("ipsum")`.
 
-    Exactly one of `textSlice` and `text` is given, and `ignoreCase` reads with `text`.
+    Exactly one of `textSlice` and `text` is set, and `ignoreCase` applies to `text`.
     """
 
     textSlice: slice | None = None
@@ -534,7 +534,7 @@ class SelectorParser:
                 )
 
     def textSliceParse(self) -> SelectorTextSlice:
-        """Return the `:slice(6:13)` or `:text("ipsum" i)` here, a group's last part."""
+        """Return the `:slice(6:13)` or `:text("ipsum" i)` here, ending its group."""
         start = self.index
         name = sliceMarker if self.matchesToken(f":{sliceMarker}") else textMarker
         self.index += 1 + len(name)

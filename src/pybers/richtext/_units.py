@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
-"""The one place a Python character offset and a UTF-16 code unit offset convert.
+"""Convert positions between Python characters and UTF-16 code units.
 
-A run table counts UTF-16 code units, and a caller counts characters, so the two
-differ at every astral character (findings-04-text.md).
+Numbers counts UTF-16 code units in a cell's runs, and pybers counts characters. The
+two counts differ after every emoji (findings-04-text.md).
 """
 
 from pybers.errors import composeRejection
@@ -16,7 +16,7 @@ def toCodeUnitOffset(text: str, offset: int) -> int:
 
 
 def toCharacterOffset(text: str, units: int) -> int:
-    """Return how many characters of text the first `units` UTF-16 code units hold.
+    """Return how many characters of text the first `units` UTF-16 code units cover.
 
     A count ending inside an astral character's surrogate pair is a fault in what
     stored it, so it is rejected rather than rounded.

@@ -214,10 +214,10 @@ def findUnchangedReason(
     matches: Sequence[pybers.SelectionMatch], changes: pybers.CellChanges,
     skipped: Sequence[pybers.PartSkip], settled: str,
 ) -> str:
-    """Return why a write that changed nothing wrote nothing, as its outcome says it.
+    """Return the phrase saying why a write changed nothing.
 
-    `settled` where some part matched holds what was asked already, and otherwise
-    whether every match was skipped or nothing matched at all.
+    `settled` when a matched part already holds what was asked, `every match skipped`
+    when every match was skipped, and `nothing matched` otherwise.
     """
     places = {each.place for each in skipped}
     reached = bool(changes.changes) or any(

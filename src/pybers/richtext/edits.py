@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
-"""Changing a cell's rich text: styling a slice's runs, and when it turns plain again.
+"""Change a cell's rich text: style the runs of a slice, and find when it is plain.
 
-Each function returns a new `RichText`, so what a cell held stays the value a change
-reports as its before. Runs of one style merge, and text no run styles and one
-paragraph style covers is plain, as Numbers stores it (findings-04-text.md).
+Each function returns a new `RichText` and leaves the old one intact, for a change to
+report as its value before. Adjacent runs of one style merge, and text with no styled
+run and a single paragraph style is plain text, as Numbers stores it
+(findings-04-text.md).
 """
 
 from collections.abc import Callable
@@ -19,10 +20,10 @@ type RunStyleBuilder = Callable[
 
 
 def buildPlainRichText(text: str, paragraphStyle: ParagraphStyleApplied) -> RichText:
-    """Return plain text as rich text: a paragraph per break, one unstyled run.
+    """Return plain text as rich text: a paragraph per paragraph break, one plain run.
 
-    The shape a plain cell takes the moment part of it is styled, each paragraph
-    following the style the cell showed (findings-04-text.md, `117b` K).
+    This is what a plain cell becomes when part of it is first styled, each paragraph
+    taking the style the cell had (findings-04-text.md, `117b` K).
     """
     starts = [0] + [
         position + 1 for position, each in enumerate(text)
@@ -55,7 +56,7 @@ def splitRuns(
 
 
 def mergeRuns(runs: tuple[RichTextRun, ...]) -> tuple[RichTextRun, ...]:
-    """Return runs with each neighbor of the same style joined, as `118b` A shows."""
+    """Return runs with adjacent runs of one style merged, as `118b` A shows."""
     merged: list[RichTextRun] = []
     for run in runs:
         if merged and merged[-1].characterStyle == run.characterStyle:
@@ -68,9 +69,9 @@ def mergeRuns(runs: tuple[RichTextRun, ...]) -> tuple[RichTextRun, ...]:
 def applyRunStyles(
     richText: RichText, start: int, end: int, build: RunStyleBuilder
 ) -> RichText:
-    """Return rich text with each run inside a slice given the style `build` returns.
+    """Return rich text in which each run inside a slice takes the style `build` gives.
 
-    `build` receives a run and its style, and returns the style it then follows.
+    `build` is given a run and its current style.
     """
     runs = tuple(
         replace(run, characterStyle=build(run, run.characterStyle))

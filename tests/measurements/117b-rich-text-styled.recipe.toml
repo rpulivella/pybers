@@ -1,4 +1,4 @@
-# How Numbers makes 117b-rich-text-styled: row 1 cells A to F, K and L of 117-rich-text-base styled through the menu as each label specifies, in the order it lists. G to J are styled by 117c.
+# How Numbers makes 117b-rich-text-styled: cells A1 to F1, K1 and L1 of 117-rich-text-base styled from the menus as each label describes, in the order listed. 117c styles G1 to J1.
 # Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 117b-rich-text-styled`.
 
 base = "117-rich-text-base"

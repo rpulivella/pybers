@@ -664,10 +664,10 @@ class CharacterStyleNamed:
 
 @dataclass(frozen=True, slots=True)
 class CharacterStyleApplied:
-    """The named character style a run follows, and the variation set on it alone.
+    """The named character style a run follows, and the variation applied to it alone.
 
-    Formatting given no named style is a variation of the style named `None`, as
-    Numbers stores it. `_identifier` is the named style's archive.
+    Formatting with no named style is stored as a variation of the style named
+    `None`, as Numbers stores it. `_identifier` identifies the stored named style.
     """
 
     name: str
@@ -718,14 +718,14 @@ def updateTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
 def resolveParagraphStyle[StyleT: (CharacterStyle, ParagraphStyle)](
     named: StyleT, variation: StyleT | None
 ) -> StyleT:
-    """Return what a part shows: each property its variation states, else named."""
+    """Return what a part displays: each property from its variation, else its style."""
     if variation is None:
         return named
     return updateTextStyle(named, variation, flagsInherited=True)
 
 
 def toCharacterStyle(style: TextStyleBase) -> CharacterStyle:
-    """Return the character properties a style states, a paragraph's included."""
+    """Return a style's character properties, a paragraph style's included."""
     return CharacterStyle(
         font=style.font, fontWeight=style.fontWeight, fontSlant=style.fontSlant,
         fontSize=style.fontSize, textColor=style.textColor,
@@ -738,9 +738,10 @@ def resolveRunStyle(
     paragraph: ParagraphStyle, named: CharacterStyle | None,
     variation: CharacterStyle | None,
 ) -> CharacterStyle:
-    """Return what a run shows: its variation, its named style, then its paragraph.
+    """Return what a run displays, each property from the nearest layer that sets it.
 
-    The order Numbers draws, as `117b` and `117c` measure (findings-04-text.md).
+    The layers are its variation, its named style, then its paragraph, the order
+    Numbers draws in, as `117b` and `117c` measure (findings-04-text.md).
     """
     beneath = toCharacterStyle(paragraph)
     if named is not None:

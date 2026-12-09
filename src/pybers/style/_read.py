@@ -657,9 +657,9 @@ def readVariationStated[
     index: ArchiveIndex, identifier: int, archiveClass: type[ArchiveT],
     readStyle: Callable[[ArchiveT, StyleNameFinder], StyleT], styleClass: type[StyleT],
 ) -> tuple[str, StyleT | None, int]:
-    """Return the named style a text style archive follows, its variation and its root.
+    """Return the named style a stored text style follows, its variation, and its id.
 
-    A variation of a variation, which no document Numbers made holds, states the
+    A variation of a variation, which no document Numbers made contains, states the
     nearer variation's properties over the farther's.
     """
     findName = buildStyleNameFinder(index)
@@ -680,10 +680,10 @@ def readVariationStated[
 def readAppliedParagraphStyle(
     index: ArchiveIndex, identifier: int, read: dict[int, ParagraphStyleApplied]
 ) -> ParagraphStyleApplied:
-    """Return the named style a paragraph style archive follows and its variation.
+    """Return the named style a stored paragraph style follows, and its variation.
 
-    `read` holds each archive already read, so every part specifying one archive
-    receives one frozen object.
+    `read` caches each stored style already read, so every part pointing at one gets
+    the same frozen object.
     """
     if identifier not in read:
         read[identifier] = ParagraphStyleApplied(*readVariationStated(
@@ -696,9 +696,9 @@ def readAppliedParagraphStyle(
 def readAppliedCharacterStyle(
     index: ArchiveIndex, identifier: int, read: dict[int, CharacterStyleApplied]
 ) -> CharacterStyleApplied:
-    """Return the named style a character style archive follows and its variation.
+    """Return the named style a stored character style follows, and its variation.
 
-    `read` holds each archive already read, as for a paragraph style.
+    `read` caches each stored style already read, as for a paragraph style.
     """
     if identifier not in read:
         read[identifier] = CharacterStyleApplied(*readVariationStated(

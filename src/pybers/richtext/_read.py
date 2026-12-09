@@ -2,9 +2,9 @@
 # Copyright 2026 Richard P Ulivella
 """Reading a cell's rich text from its storage: the text, its paragraphs and its runs.
 
-A paragraph entry with no style continues the paragraph before it, and a run entry with
-none follows its paragraph (findings-04-text.md). Every other run table is left to the
-storage, which a save mutates rather than rebuilds.
+A paragraph entry with no style keeps the style of the paragraph before it, and a run
+entry with no style uses its paragraph's (findings-04-text.md). The storage's other
+tables are not read, since a save edits the storage in place rather than rebuilding it.
 """
 
 from pybers._generated import TSTArchives_pb2 as tst
@@ -20,9 +20,9 @@ from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
 def readRichTextStorages(
     index: ArchiveIndex, dataStore: tst.DataStore
 ) -> dict[int, tswp.StorageArchive]:
-    """Return the storage of each rich-text payload, keyed as cell records address it.
+    """Return each rich-text payload's storage, keyed by the number in its record.
 
-    An entry holds its payload in `rich_text_payload`, and reading `reference`
+    An entry points at its payload through `rich_text_payload`, and reading `reference`
     instead returns a reference to nothing without failing (findings-04-text.md).
     """
     if not dataStore.HasField("rich_text_table"):
@@ -38,7 +38,7 @@ def readRichTextStorages(
 
 
 def readStorageText(storage: tswp.StorageArchive) -> str:
-    """Return a storage's text, which it holds in pieces."""
+    """Return a storage's text, joining the pieces it is stored in."""
     return "".join(storage.text)
 
 
@@ -93,7 +93,10 @@ def readRichTexts(
     paragraphsRead: dict[int, ParagraphStyleApplied],
     charactersRead: dict[int, CharacterStyleApplied],
 ) -> dict[int, tuple[str, RichText]]:
-    """Return each payload's text and rich text, keyed as cell records address it."""
+    """Return the text and rich text of every rich-text cell in a table.
+
+    Each is keyed by the number its cell's record stores.
+    """
     return {
         key: (
             readStorageText(storage),

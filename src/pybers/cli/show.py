@@ -82,8 +82,8 @@ def formatRichText(
 ) -> Group:
     """Return a cell's rich text: its counts, then each paragraph and each run.
 
-    Each line opens with the slice it covers, which pastes back as a selector, and
-    `within` keeps only the paragraphs and runs overlapping one slice.
+    Each line starts with the slice it covers, which pastes back as a selector. Given
+    `within`, only the paragraphs and runs overlapping that slice are listed.
     """
     richText = cell.richText
     if richText is None:
@@ -134,7 +134,7 @@ def findSliceCell(
 def formatShownSlice(
     document: pybers.Document, reference: pybers.TextSliceReference
 ) -> Group:
-    """Return a slice's line and its text, then the paragraphs and runs it overlaps."""
+    """Return a slice's line with its text, then each paragraph and run it overlaps."""
     cell = findSliceCell(document, reference)
     text = cell.value if isinstance(cell.value, str) else ""
     within = reference.textSlice
@@ -522,7 +522,7 @@ def runShow(
             return
         parts = [findPart(document, each) for each in document.select(selector)]
     if outputFormat is OutputFormat.JSON:
-        # A slice's form is its cell's, whose rich text holds every run it overlaps.
+        # A slice is written as its whole cell, whose rich text includes its runs.
         parts = [
             findSliceCell(document, each)
             if isinstance(each, pybers.TextSliceReference) else each
