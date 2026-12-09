@@ -928,7 +928,7 @@ reaches across cells: `Q3::B:text("Total")` is every `Total` in column B.
 `text[6:13]` counts them. It is the form every match prints, so `--preview` shows exactly
 which characters a text matched, and a printed run pastes back as a selector even where
 its text repeats or holds nothing searchable. A match is a `TextSliceReference`, the
-cell's reference and its slice. An option such as `--text-slice` was rejected as a second
+cell's reference and the start and end of its slice. An option such as `--text-slice` was rejected as a second
 way of reaching a part, and regular expressions as a grammar CSS does not have.
 
 **Both narrow a cell rather than filter it**, the role CSS gives a pseudo-element such as

@@ -77,18 +77,24 @@ def formatParagraphStyle(applied: pybers.ParagraphStyleApplied | None) -> str:
     )
 
 
-def formatRichText(cell: pybers.Cell, indent: int) -> Group:
+def formatRichText(
+    cell: pybers.Cell, indent: int, within: slice | None = None
+) -> Group:
     """Return a cell's rich text: its counts, then each paragraph and each run.
 
-    Each line opens with the slice it covers, which pastes back as a selector.
+    Each line opens with the slice it covers, which pastes back as a selector, and
+    `within` keeps only the paragraphs and runs overlapping one slice.
     """
     richText = cell.richText
     if richText is None:
         return Group(formatFields(indent, ("Rich text", "none")))
     text = cell.value if isinstance(cell.value, str) else ""
 
+    def isShown(start: int, end: int) -> bool:
+        return within is None or (start < within.stop and within.start < end)
+
     def formatSlice(start: int, end: int) -> str:
-        return f"{cell.reference}:slice({pybers.formatTextSlice(slice(start, end))})"
+        return str(pybers.TextSliceReference(cell.reference, start, end))
 
     inner = indent + childIndent
     paragraphs = [
@@ -96,7 +102,7 @@ def formatRichText(cell: pybers.Cell, indent: int) -> Group:
         .append(fieldGap).append_text(formatFields(
             0, ("Paragraph style", formatParagraphStyle(each.paragraphStyle)),
         ))
-        for each in richText.paragraphs
+        for each in richText.paragraphs if isShown(each.start, each.end)
     ]
     runs = [
         formatSegments(inner, "Run", formatSlice(each.start, each.end))
@@ -105,14 +111,38 @@ def formatRichText(cell: pybers.Cell, indent: int) -> Group:
             ("Character style", "none" if each.characterStyle is None
              else pybers.formatCharacterStyleApplied(each.characterStyle)),
         ))
-        for each in richText.runs
+        for each in richText.runs if isShown(each.start, each.end)
     ]
     return Group(
         formatFields(indent, ("Rich text", ", ".join((
-            formatCount(len(richText.paragraphs), "paragraph"),
-            formatCount(len(richText.runs), "run"),
+            formatCount(len(paragraphs), "paragraph"),
+            formatCount(len(runs), "run"),
         )))),
         *paragraphs, *runs,
+    )
+
+
+def findSliceCell(
+    document: pybers.Document, reference: pybers.TextSliceReference
+) -> pybers.Cell:
+    """Return the cell holding a slice a selector matched."""
+    table = reference.cell.table
+    assert table is not None
+    return document.table(table).cell(reference.cell)
+
+
+def formatShownSlice(
+    document: pybers.Document, reference: pybers.TextSliceReference
+) -> Group:
+    """Return a slice's line and its text, then the paragraphs and runs it overlaps."""
+    cell = findSliceCell(document, reference)
+    text = cell.value if isinstance(cell.value, str) else ""
+    within = reference.textSlice
+    return Group(
+        formatSegments(0, "Slice", str(reference)).append(fieldGap).append_text(
+            formatFields(0, ("Text", pybers.formatSliceText(text[within])))
+        ),
+        formatRichText(cell, childIndent, within),
     )
 
 
@@ -352,7 +382,7 @@ def formatPart(part: DocumentPart) -> RenderableType:
 
 
 type ShownPart = (
-    DocumentPart | NamedStyle | pybers.FontDependents
+    DocumentPart | NamedStyle | pybers.FontDependents | pybers.TextSliceReference
     | tuple[pybers.Table, pybers.CellRange]
 )
 
@@ -377,6 +407,8 @@ def findPart(document: pybers.Document, match: pybers.SelectionMatch) -> ShownPa
             return next(each for each in styles if each.name == name)
         case pybers.FontReference(postScriptName=font):
             return pybers.FontDependents(font, findDependentsShown(document, match))
+        case pybers.TextSliceReference():
+            return match
         case _:
             pass
     raise AssertionError(f"The match {match!r} belongs to no table.")
@@ -395,6 +427,8 @@ def formatShownPart(
         )
     if isinstance(part, pybers.FontDependents):
         return formatFontDependents(part)
+    if isinstance(part, pybers.TextSliceReference):
+        return formatShownSlice(document, part)
     return formatPart(part)
 
 
@@ -487,6 +521,13 @@ def runShow(
             showResult(document, outputFormat, formatPart)
             return
         parts = [findPart(document, each) for each in document.select(selector)]
+    if outputFormat is OutputFormat.JSON:
+        # A slice's form is its cell's, whose rich text holds every run it overlaps.
+        parts = [
+            findSliceCell(document, each)
+            if isinstance(each, pybers.TextSliceReference) else each
+            for each in parts
+        ]
     showResult(parts, outputFormat, lambda shown: formatShownParts(shown, document))
 
 __all__ = ["runShow"]

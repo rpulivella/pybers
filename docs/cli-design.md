@@ -128,6 +128,22 @@ pybers remove FILE '@paragraph-style::Old Body' [--replacement Body]
 - **Its dependents follow**, as a style's do.
 - **`--output-format json`** prints each font's `FontDependents` form, its PostScript name and its dependents, which `parseJsonForm` reads back.
 
+## Rich text
+
+A cell holding rich text prints `Rich text:` with its counts, then each paragraph and each run on a line of its own, and a plain cell prints `Rich text: none`. Paragraphs and runs are two lists, since each covers the whole text and neither nests in the other, as Numbers stores them.
+
+```
+ Rich text: 1 paragraph, 3 runs
+   Paragraph: Sheet 1::Table 1::I1:slice(0:19)   Paragraph style: Table Style 2
+   Run: Sheet 1::Table 1::I1:slice(0:6)   Text: "Lorem "   Character style: none
+   Run: Sheet 1::Table 1::I1:slice(6:13)   Text: "😀 ipsum"   Character style: Emphasis; font-weight: normal
+```
+
+- **Each line opens with the slice it covers**, which pastes back as a selector.
+- **A run's text is quoted as `:text("…")` reads it**, each line break escaped as CSS escapes it, `\A` for a paragraph break, so it stays on one line and pastes back.
+- **A slice a selector matches prints as `Slice:`**, its text, then the paragraphs and runs it overlaps. Its JSON is its cell's form, whose rich text holds those runs.
+- **A write acting on whole cells skips a slice**, printing why, so a value never replaces a cell's text through a selector naming part of it.
+
 ## Formulas
 
 A command shows a formula as the library returns it, stored and never recalculated. CSV holds one thing per cell, so `export` writes the cached values to CSV unless `--formulas` asks for the formulas.

@@ -10,6 +10,11 @@ import re
 from pybers.errors import PybersError, composeRejection
 
 slicePattern: re.Pattern[str] = re.compile(r"(-?\d+)?:(-?\d+)?")
+# The selector forms narrowing a cell to part of its text.
+sliceMarker: str = "slice"
+textMarker: str = "text"
+# A CSS escape: a hex code point and one optional space, or any character itself.
+cssEscape: re.Pattern[str] = re.compile(r"\\(?:([0-9a-fA-F]{1,6}) ?|(.))", re.DOTALL)
 
 
 class RichTextError(PybersError, ValueError):
@@ -56,7 +61,59 @@ def formatSliceText(text: str) -> str:
     return '"' + "".join(shown) + '"'
 
 
-def resolveTextSlice(textSlice: slice, text: str) -> tuple[int, int]:
+def parseSliceText(text: str) -> str:
+    """Return the text a `:text("…")` argument holds, each CSS escape read.
+
+    The inverse of `formatSliceText`, so `\\A` is a line feed and `\\"` a quote.
+    """
+    stripped = text.strip()
+    if len(stripped) < 2 or stripped[0] != '"' or stripped[-1] != '"':
+        raise RichTextError(composeRejection(
+            f"The text {text!r}", "is not quoted",
+            'Write it as CSS quotes a string, such as `"ipsum"`',
+        ))
+    inner = stripped[1:-1]
+    if re.search(r'(?<!\\)(?:\\\\)*"', inner):
+        raise RichTextError(composeRejection(
+            f"The text {text!r}", "holds a quote that is not escaped",
+            'Write it as `\\"`',
+        ))
+    return cssEscape.sub(
+        lambda found: chr(int(found[1], 16)) if found[1] else found[2], inner
+    )
+
+
+def findTextOccurrences(
+    text: str, wanted: str, ignoreCase: bool = False
+) -> list[tuple[int, int]]:
+    """Return where each occurrence of `wanted` sits in text, left to right, apart.
+
+    Ignoring case compares each character casefolded where that keeps its length, so
+    every offset stays one in the text.
+    """
+    if not wanted:
+        raise RichTextError(composeRejection(
+            "The text sought", "is empty", "Give at least one character"
+        ))
+    haystack, needle = text, wanted
+    if ignoreCase:
+        haystack = "".join(
+            folded if len(folded := each.casefold()) == 1 else each for each in text
+        )
+        needle = "".join(
+            folded if len(folded := each.casefold()) == 1 else each for each in wanted
+        )
+    found: list[tuple[int, int]] = []
+    start = haystack.find(needle)
+    while start >= 0:
+        found.append((start, start + len(needle)))
+        start = haystack.find(needle, start + len(needle))
+    return found
+
+
+def resolveTextSlice(
+    textSlice: slice, text: str, place: str | None = None
+) -> tuple[int, int]:
     """Return a slice's start and end in `text`, a negative one counted from its end.
 
     Rejected where it reaches outside the text, selects no character, or steps,
@@ -83,20 +140,21 @@ def resolveTextSlice(textSlice: slice, text: str) -> tuple[int, int]:
         position = default if end is None else end + length if end < 0 else end
         if not 0 <= position <= length:
             raise RichTextError(composeRejection(
-                f"The text slice {formatTextSlice(textSlice)}",
+                place or f"The text slice {formatTextSlice(textSlice)}",
                 f"reaches outside the cell's text of {length} characters",
             ))
         ends.append(position)
     start, stop = ends
     if start >= stop:
         raise RichTextError(composeRejection(
-            f"The text slice {formatTextSlice(textSlice)}", "selects no characters",
+            place or f"The text slice {formatTextSlice(textSlice)}",
+            "selects no characters",
             "Give an end after its start",
         ))
     return start, stop
 
 
 __all__ = [
-    "RichTextError", "formatSliceText", "formatTextSlice", "parseTextSlice",
-    "resolveTextSlice",
+    "RichTextError", "findTextOccurrences", "formatSliceText", "formatTextSlice",
+    "parseSliceText", "parseTextSlice", "resolveTextSlice", "sliceMarker", "textMarker",
 ]

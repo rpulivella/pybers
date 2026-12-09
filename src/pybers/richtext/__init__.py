@@ -7,8 +7,8 @@ A run table counts UTF-16 code units and a caller counts Python characters, and
 `_units` is the one place either count becomes the other (findings-04-text.md).
 """
 
-from pybers.richtext.runs import RichText, RichTextParagraph, RichTextRun
-from pybers.richtext.slices import (
+lazy from pybers.richtext.runs import RichText, RichTextParagraph, RichTextRun
+lazy from pybers.richtext.slices import (
     RichTextError,
     formatSliceText,
     formatTextSlice,

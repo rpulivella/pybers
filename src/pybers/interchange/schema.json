@@ -2107,6 +2107,9 @@
               "$ref": "#/$defs/FontReference"
             },
             {
+              "$ref": "#/$defs/TextSliceReference"
+            },
+            {
               "type": "null"
             }
           ]
@@ -2863,6 +2866,30 @@
         "at-least",
         "between"
       ]
+    },
+    "TextSliceReference": {
+      "type": "object",
+      "description": "Characters of a cell's text, `Q3::B4:slice(6:13)`, counted as Python counts.",
+      "properties": {
+        "cell": {
+          "type": "string",
+          "examples": [
+            "Sheet 1::Table 1::$B$3"
+          ]
+        },
+        "start": {
+          "type": "integer"
+        },
+        "end": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cell",
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
     },
     "TextTransform": {
       "enum": [

@@ -32,6 +32,15 @@ from pybers.errors import (
     composeTextRejection,
     formatChoiceList,
 )
+from pybers.richtext.slices import (
+    RichTextError,
+    formatSliceText,
+    formatTextSlice,
+    parseSliceText,
+    parseTextSlice,
+    sliceMarker,
+    textMarker,
+)
 from pybers.selection.conditions import (
     documentScheme,
     fontScheme,
@@ -54,6 +63,9 @@ exactFlag: str = "s"
 # The at-rule selecting the fonts a document's styles state.
 fontAtRule: Final = "font"
 ordinals: frozendict[int, str] = frozendict({2: "third", 3: "fourth"})
+# The forms narrowing each cell a group reaches to part of its text.
+textNarrowings: tuple[str, ...] = (sliceMarker, textMarker)
+ignoreCaseFlag: str = "i"
 
 
 class SelectorError(PybersError, ValueError):
@@ -140,6 +152,26 @@ type SelectorCondition = SelectorAttribute | SelectorPseudoClass | SelectorNegat
 
 
 @dataclass(frozen=True, slots=True)
+class SelectorTextSlice:
+    """The part of each cell's text a group selects, `:slice(6:13)` or `:text("ipsum")`.
+
+    Exactly one of `textSlice` and `text` is given, and `ignoreCase` reads with `text`.
+    """
+
+    textSlice: slice | None = None
+    text: str | None = None
+    ignoreCase: bool = False
+
+    @override
+    def __str__(self) -> str:
+        if self.textSlice is not None:
+            return f":{sliceMarker}({formatTextSlice(self.textSlice)})"
+        assert self.text is not None
+        flag = f" {ignoreCaseFlag}" if self.ignoreCase else ""
+        return f":{textMarker}({formatSliceText(self.text)}{flag})"
+
+
+@dataclass(frozen=True, slots=True)
 class SelectorGroup:
     """One selector of a comma-separated list: its components and its conditions.
 
@@ -152,6 +184,7 @@ class SelectorGroup:
     fromRight: bool = False
     conditions: tuple[SelectorCondition, ...] = ()
     atRule: NamedStyleKind | Literal["font"] | None = None
+    textSlice: SelectorTextSlice | None = None
 
     @override
     def __str__(self) -> str:
@@ -161,7 +194,9 @@ class SelectorGroup:
                 [f"{atMarker}{self.atRule}", *([written] if written else [])]
             )
         lead = referenceSeparator if self.fromRight else ""
-        return f"{lead}{written}{''.join(str(each) for each in self.conditions)}"
+        narrowed = "" if self.textSlice is None else str(self.textSlice)
+        conditions = "".join(str(each) for each in self.conditions)
+        return f"{lead}{written}{conditions}{narrowed}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -250,13 +285,18 @@ def splitTopLevel(text: str, start: int, end: int) -> list[tuple[int, int]]:
     """Return the spans of text between commas outside brackets and parentheses."""
     spans: list[tuple[int, int]] = []
     depth = 0
+    quoted = False
     begin = index = start
     while index < end:
         character = text[index]
         if character == escapeMarker:
             index += 2
             continue
-        if character in "[(":
+        if character == '"':
+            quoted = not quoted
+        elif quoted:
+            pass
+        elif character in "[(":
             depth += 1
         elif character in "])":
             depth -= 1
@@ -278,6 +318,7 @@ class SelectorParser:
         self.index = start
         self.end = end
         self.scheme = scheme
+        self.textSlice: SelectorTextSlice | None = None
 
     def fault(
         self, cause: str, fix: str | None = None, index: int | None = None
@@ -300,8 +341,9 @@ class SelectorParser:
         if not self.matchesToken(":") or self.matchesToken(referenceSeparator):
             return None
         found = pseudoName.match(self.text, self.index + 1, self.end)
+        narrowings = textNarrowings if self.scheme is documentScheme else ()
         if found is None or found.group() not in {
-            *self.scheme.pseudoClasses, pseudoNegation
+            *self.scheme.pseudoClasses, pseudoNegation, *narrowings
         }:
             return None
         return found.group()
@@ -342,7 +384,9 @@ class SelectorParser:
                 "Write a part after it, such as "
                 f"`::{self.scheme.groupExample.rsplit(referenceSeparator)[-1]}`",
             )
-        return SelectorGroup(tuple(components), fromRight, conditions)
+        return SelectorGroup(
+            tuple(components), fromRight, conditions, textSlice=self.textSlice
+        )
 
     def atRuleGroupParse(self) -> SelectorGroup:
         """Return the group selecting named styles or fonts, `@font::Avenir-Book`."""
@@ -469,8 +513,15 @@ class SelectorParser:
                     "component",
                     "Move the conditions to the end",
                 )
+            if self.textSlice is not None:
+                raise self.fault(
+                    f"holds text after its `{self.textSlice}`, which ends a group",
+                    "Move the conditions before it",
+                )
             if self.matchesToken("["):
                 conditions.append(self.attributeParse())
+            elif self.matchesToken(":") and self.pseudoNameFind() in textNarrowings:
+                self.textSlice = self.textSliceParse()
             elif self.matchesToken(":"):
                 conditions.append(self.pseudoClassParse())
             else:
@@ -481,6 +532,43 @@ class SelectorParser:
                     "holds text after its components that is not a condition",
                     f"Write a condition as {examples}",
                 )
+
+    def textSliceParse(self) -> SelectorTextSlice:
+        """Return the `:slice(6:13)` or `:text("ipsum" i)` here, a group's last part."""
+        start = self.index
+        name = sliceMarker if self.matchesToken(f":{sliceMarker}") else textMarker
+        self.index += 1 + len(name)
+        if not self.matchesToken("("):
+            raise self.fault(f"lacks the `(` that opens `:{name}()`")
+        index, quoted = self.index + 1, False
+        while index < self.end and (quoted or self.text[index] != ")"):
+            if self.text[index] == escapeMarker:
+                index += 1
+            elif self.text[index] == '"':
+                quoted = not quoted
+            index += 1
+        if index >= self.end:
+            raise self.fault("opens a `(` that is never closed", "Close it with `)`")
+        argument = self.text[self.index + 1:index].strip()
+        self.index = index + 1
+        try:
+            if name == sliceMarker:
+                return SelectorTextSlice(textSlice=parseTextSlice(argument))
+            written, flagged = argument, False
+            if argument.endswith(f'" {ignoreCaseFlag}'):
+                written, flagged = argument[:-len(ignoreCaseFlag)].rstrip(), True
+            sought = parseSliceText(written)
+            if not sought:
+                raise self.fault(
+                    f"holds `:{name}({argument})`, which seeks no text",
+                    "Give at least one character", start,
+                )
+            return SelectorTextSlice(text=sought, ignoreCase=flagged)
+        except RichTextError as exc:
+            raise self.fault(
+                f"holds `:{name}({argument})`, and {str(exc)[0].lower()}"
+                f"{str(exc)[1:].removesuffix('.')}", index=start,
+            ) from exc
 
     def attributeEndFind(self) -> int:
         """Return where the `[` here closes, a `]` inside quotes not counting."""
@@ -568,6 +656,15 @@ class SelectorParser:
                 SelectorParser(self.text, each, last, self.scheme).conditionsParse()
                 for each, last in splitTopLevel(self.text, begin, finish)
             )
+            for each, last in splitTopLevel(self.text, begin, finish):
+                if any(
+                    f":{narrowing}(" in self.text[each:last]
+                    for narrowing in textNarrowings
+                ):
+                    raise self.fault(
+                        "holds a slice of text inside `:not()`, which removes cells",
+                        "Narrow the cells after `:not()` instead", start,
+                    )
             if not all(alternatives):
                 raise self.fault(
                     "holds a `:not()` with no condition",
@@ -607,6 +704,7 @@ __all__ = [
     "SelectorLike",
     "SelectorNegation",
     "SelectorPseudoClass",
+    "SelectorTextSlice",
     "findWildcard",
     "toSelector",
 ]

@@ -30,6 +30,7 @@ from pybers.addressing.reference import (
     NamedStyleReference,
     SheetReference,
     TableReference,
+    TextSliceReference,
     cellPattern,
 )
 from pybers.addressing.text import (
@@ -43,6 +44,11 @@ from pybers.errors import (
     composeRejection,
     composeTextRejection,
     nothingWritten,
+)
+from pybers.richtext.slices import (
+    RichTextError,
+    findTextOccurrences,
+    resolveTextSlice,
 )
 from pybers.selection.conditions import (
     documentScheme,
@@ -66,6 +72,7 @@ from pybers.selection.selector import (
     SelectorError,
     SelectorGroup,
     SelectorLike,
+    SelectorTextSlice,
     fontAtRule,
     toSelector,
 )
@@ -87,6 +94,7 @@ class PartMatch:
     table: Table | None = None
     cells: CellAddress | CellRange | None = None
     documentPart: NamedStyleReference | FontReference | None = None
+    textSlice: slice | None = None
 
     @property
     def reference(self) -> SelectionMatch:
@@ -101,9 +109,12 @@ class PartMatch:
         if self.cells is None:
             return tableReference
         if isinstance(self.cells, CellAddress):
-            return CellReference(
-                self.cells.row, self.cells.col, table=tableReference
-            )
+            cell = CellReference(self.cells.row, self.cells.col, table=tableReference)
+            if self.textSlice is not None:
+                return TextSliceReference(
+                    cell, self.textSlice.start, self.textSlice.stop
+                )
+            return cell
         return replace(self.cells, table=tableReference)
 
 
@@ -189,7 +200,7 @@ def matchCells(
         found for each in component.exclusions
         if (found := readCellsComponent(SelectorComponent(each), group)) is not None
     ]
-    expand = bool(group.conditions or exclusions)
+    expand = bool(group.conditions or exclusions or group.textSlice)
     matches: list[PartMatch] = []
     misses: list[str] = []
     for sheet, table in tables:
@@ -212,10 +223,14 @@ def matchCells(
             CellRange.fromReferences(area, area) if isinstance(area, CellAddress)
             else area.resolve(extent)
         )
-        matches += [
-            PartMatch(sheet, table, address)
-            for address in listCells(table, bounded, group, exclusions)
-        ]
+        for address in listCells(table, bounded, group, exclusions):
+            if group.textSlice is None:
+                matches.append(PartMatch(sheet, table, address))
+                continue
+            matches += [
+                PartMatch(sheet, table, address, textSlice=each)
+                for each in listTextSlices(table, address, group.textSlice)
+            ]
     if selected is not None and misses and len(misses) == len(tables):
         if len(misses) == 1:
             raise ReferenceError(misses[0])
@@ -223,6 +238,36 @@ def matchCells(
             f"`{selected}`", f"is outside each of the {len(tables)} tables selected"
         ))
     return matches
+
+
+def listTextSlices(
+    table: Table, address: CellAddress, narrowing: SelectorTextSlice
+) -> list[slice]:
+    """Return each slice of a cell's text a group selects, none where it holds none.
+
+    A slice reaching outside the text is rejected rather than clipped, and a text
+    the cell does not hold selects nothing there.
+    """
+    cell = table.cells.get(address)
+    text = None if cell is None else cell.value
+    if not isinstance(text, str):
+        return []
+    if narrowing.text is not None:
+        return [
+            slice(start, end) for start, end in findTextOccurrences(
+                text, narrowing.text, narrowing.ignoreCase
+            )
+        ]
+    assert narrowing.textSlice is not None
+    reference = CellReference(
+        address.row, address.col, table=table.reference
+    )
+    place = f"`{reference}{narrowing}`"
+    try:
+        start, end = resolveTextSlice(narrowing.textSlice, text, place)
+    except RichTextError as exc:
+        raise SelectionError(str(exc)) from exc
+    return [slice(start, end)]
 
 
 def formatTablesPlace(
@@ -328,6 +373,12 @@ def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
                 ),
             )
         if depth == 0:
+            if group.textSlice is not None:
+                raise SelectionError(composeRejection(
+                    f"`{group}`", f"narrows text with `{group.textSlice}`, and "
+                    "selects sheets rather than cells",
+                    f"Select cells first, such as `::B4{group.textSlice}`",
+                ))
             return [PartMatch(sheet) for sheet in sheets]
     tables = [
         (sheet, table) for sheet in sheets
@@ -345,6 +396,12 @@ def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
             ]),
         )
     if depth == 1:
+        if group.textSlice is not None:
+            raise SelectionError(composeRejection(
+                f"`{group}`", f"narrows text with `{group.textSlice}`, and selects "
+                "tables rather than cells",
+                f"Select cells first, such as `::B4{group.textSlice}`",
+            ))
         return [PartMatch(sheet, table) for sheet, table in tables]
     return matchCells(tables, placed[2], group)
 
@@ -484,6 +541,11 @@ def findCellTargets(
     skipped: list[PartSkip] = []
     for part in selectParts(document, selector):
         table, cells = part.table, part.cells
+        if part.textSlice is not None:
+            skipped.append(PartSkip(
+                str(part.reference), "is a slice of a cell's text, not a cell"
+            ))
+            continue
         if table is None or cells is None:
             kind = (
                 "font" if isinstance(part.documentPart, FontReference)
@@ -511,7 +573,9 @@ def findBlockTarget(
     Rejected before anything is written, listing what the selector matched.
     """
     parts = selectParts(document, selector)
-    if len(parts) != 1 or parts[0].table is None or parts[0].cells is None:
+    if len(parts) != 1 or parts[0].table is None or parts[0].cells is None or (
+        parts[0].textSlice is not None
+    ):
         raise SelectionError(composeRejection(
             f"`{selector}`",
             f"matches {formatMatches([part.reference for part in parts])}, and a "
@@ -547,7 +611,7 @@ def findExtendTarget(
     component = placed[2]
     address = (
         None if len(found.groups) != 1 or group.conditions or depth != 2
-        or component is None or component.exclusions
+        or component is None or component.exclusions or group.textSlice
         else readCellsComponent(component, group)
     )
     if not isinstance(address, CellAddress):
