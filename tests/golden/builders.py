@@ -1594,6 +1594,84 @@ def setSectionParagraphStyles(document: pybers.Document) -> None:
     buildTableCases(document, sectionParagraphCases)
 
 
+# An astral character, a paragraph break and a line break, so each case shows that
+# offsets count Python characters and that a line break does not start a paragraph.
+richText: str = "Lorem \U0001F600 ipsum\ndolor sit\u2028amet"
+
+
+def buildRichTextCase(*steps: tuple[str, str, str]) -> GoldenCase:
+    """Return a case writing `richText`, then taking each step on part of it.
+
+    A step is a selector suffix, a verb and what it gives: declarations for
+    `updated with`, a style name for `set to`, a property for `removed`, or a
+    paragraph style for `paragraph style set to`.
+    """
+
+    def applyRichText(document: pybers.Document, reference: str) -> None:
+        document.cellSet(reference, richText)
+        for suffix, verb, given in steps:
+            target = f"{reference}{suffix}"
+            match verb:
+                case "updated with":
+                    document.cellCharacterStyleUpdate(
+                        target, pybers.parseCharacterStyle(given)
+                    )
+                case "set to":
+                    document.cellCharacterStyleSet(target, given)
+                case "removed":
+                    document.cellCharacterStylePropertyRemove(
+                        target, pybers.ParagraphStyleProperty(given)
+                    )
+                case _:
+                    document.cellSet(target, paragraphStyle=given)
+
+    described = ", then ".join(
+        f"{suffix or 'the cell'} {verb} {given}" for suffix, verb, given in steps
+    )
+    return GoldenCase(
+        f"set by pybers to {pybers.formatSliceText(richText)}, then {described}",
+        applyRichText,
+    )
+
+
+# Each way to style part of a cell's text, one per column.
+richTextCases: tuple[GoldenCase, ...] = (
+    buildRichTextCase((":slice(6:13)", "updated with", "font-weight: bold")),
+    buildRichTextCase((':text("ipsum")', "set to", "pybers-small-caps")),
+    buildRichTextCase(
+        (':text("dolor")', "updated with", "font-weight: bold; text-color: #ff3b30ff")
+    ),
+    buildRichTextCase(
+        (":slice(6:13)", "updated with", "font-weight: bold"),
+        ("", "updated with", "font-slant: italic"),
+    ),
+    buildRichTextCase(
+        (":slice(6:13)", "updated with", "font-weight: bold"),
+        (":slice(6:13)", "updated with", "font-weight: normal"),
+    ),
+    buildRichTextCase(
+        (":slice(6:13)", "updated with", "font-weight: bold"),
+        (":slice(6:13)", "removed", "font-weight"),
+    ),
+    buildRichTextCase((':text("dolor")', "paragraph style set to", "Lorem")),
+    buildRichTextCase(
+        (":slice(6:13)", "updated with", "font-weight: bold"),
+        ("", "paragraph style set to", "Lorem"),
+    ),
+)
+
+
+def setCellRichText(document: pybers.Document) -> None:
+    """Style part of one cell's text per case, its steps labeled beneath."""
+    addLoremStyle(document)
+    buildCaseTable(document, "Rich Text", richTextCases)
+    # The text wraps, so its paragraphs and lines show in a narrow column.
+    document.cellStyleUpdate(
+        f"::Rich Text::A1:{pybers.toColumnLetter(len(richTextCases))}1",
+        pybers.CellStyle(textWrap=pybers.CellStyleTextWrap.WRAP),
+    )
+
+
 createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-blank-by-pybers", None, writeNothing),
     GoldenBuilder("00-created-sheets-added-by-pybers", None, addSheets),
@@ -1647,6 +1725,8 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   updateCellParagraphStyles, labeled=True),
     GoldenBuilder("00-created-section-paragraph-styles-set-by-pybers", None,
                   setSectionParagraphStyles),
+    GoldenBuilder("00-created-cell-rich-text-styled-by-pybers", None, setCellRichText,
+                  labeled=True),
 )
 
 # No golden joins this tuple, since one added from a measurement states its own reason.
