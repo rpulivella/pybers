@@ -97,6 +97,20 @@ def testAChangeThatAltersNothingWritesNothingAndSaysSo(working: Path) -> None:
     assert working.read_bytes() == before
 
 
+def testAWriteMatchingNothingSaysSo(working: Path) -> None:
+    result = runSetCommand(str(working), "::Table 2::B2[kind=duration]", "42")
+    assert result.exit_code == 0
+    assert "Nothing written: nothing matched" in result.stderr
+
+
+def testARemovalWhoseEveryMatchIsSkippedSaysSo(working: Path) -> None:
+    result = runner.invoke(app, [
+        "remove", str(working), "@paragraph-style::Body",
+        "--cell-style-property", "background",
+    ])
+    assert "Nothing written: every match skipped" in result.stderr
+
+
 def testAPreviewAndANewFileTogetherAreRejected(working: Path) -> None:
     result = runSetCommand(
         str(working), "::Table 2::B2", "1", "--preview", "-o", "elsewhere.numbers"

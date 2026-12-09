@@ -121,6 +121,8 @@ A writing command's last line, saying where it wrote or, as a phrase, why it wro
 Written: budget.numbers
 Nothing written: previewing only
 Nothing written: already set
+Nothing written: every match skipped
+Nothing written: nothing matched
 ```
 
 ### Skipped part

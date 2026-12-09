@@ -36,7 +36,12 @@ from pybers.cli._formats import (
 )
 from pybers.cli._help import ChoiceOfValues, PybersArgument, PybersCommand
 from pybers.cli._named import openParsingTypefaces, typefacesOption
-from pybers.cli._report import composeOutcome, formatLine, formatSkip
+from pybers.cli._report import (
+    composeOutcome,
+    findUnchangedReason,
+    formatLine,
+    formatSkip,
+)
 from pybers.cli.show import ShownPart, formatShownParts
 
 # Spelled out rather than read from the enums, so `--help` never loads the model;
@@ -322,7 +327,9 @@ def runSet(
         if target is not None and changes.changed:
             document.save(target, onProgress=onProgress)
     showCellChanges(document, changes, [], outputFormat)
-    showStatus(composeOutcome(changes.changed, target, "already set"))
+    showStatus(composeOutcome(changes.changed, target, findUnchangedReason(
+        (), changes, changes.skipped, "already set"
+    )))
 
 
 def setLocale(

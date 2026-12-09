@@ -210,6 +210,25 @@ def composeOutcome(changed: bool, target: Path | None, unchanged: str) -> Text:
     return formatLine("Written", str(target))
 
 
+def findUnchangedReason(
+    matches: Sequence[pybers.SelectionMatch], changes: pybers.CellChanges,
+    skipped: Sequence[pybers.PartSkip], settled: str,
+) -> str:
+    """Return why a write that changed nothing wrote nothing, as its outcome says it.
+
+    `settled` where some part matched holds what was asked already, and otherwise
+    whether every match was skipped or nothing matched at all.
+    """
+    places = {each.place for each in skipped}
+    reached = bool(changes.changes) or any(
+        str(each) not in places for each in matches
+        if not isinstance(each, pybers.CellReference | pybers.CellRange)
+    )
+    if reached:
+        return settled
+    return "every match skipped" if skipped else "nothing matched"
+
+
 def formatSkip(skip: pybers.PartSkip) -> Text:
     """Return a part a call skipped, `Skipped: Budget::Q3::B4  holds a formula`."""
     return formatLine("Skipped", f"{skip.place}{segmentGap}{skip.reason}")
@@ -222,7 +241,8 @@ def formatCount(count: int, noun: str) -> str:
 
 __all__ = [
     "BadgeLevel", "Gutter", "SectionHeading", "childIndent", "composeOutcome",
-    "fieldGap", "formatBadge", "formatBadgedNode", "formatDependentsListed",
+    "fieldGap", "findUnchangedReason", "formatBadge", "formatBadgedNode",
+    "formatDependentsListed",
     "formatCount", "formatCountShown", "formatFields", "formatHeading",
     "formatLine", "formatListed", "formatNote", "formatParts", "formatRejection",
     "formatSection", "formatSegments", "formatSkip",

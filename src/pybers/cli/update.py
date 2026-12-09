@@ -32,7 +32,7 @@ from pybers.cli._named import (
     typefacesOption,
     updateNamedStyle,
 )
-from pybers.cli._report import composeOutcome
+from pybers.cli._report import composeOutcome, findUnchangedReason
 from pybers.cli.set import showCellChanges
 from pybers.cli.show import ShownPart
 
@@ -173,7 +173,9 @@ def runUpdate(
         document, pybers.CellChanges(changes.changes, tuple(skipped)), shown,
         outputFormat,
     )
-    showStatus(composeOutcome(changed, target, "already set"))
+    showStatus(composeOutcome(
+        changed, target, findUnchangedReason(matches, changes, skipped, "already set")
+    ))
 
 
 __all__ = ["runUpdate"]

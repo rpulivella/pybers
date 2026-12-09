@@ -107,7 +107,7 @@ def testSetPrintsACellItSkipped(working: Path) -> None:
     result = runCommand("set", working, "Sheet 1::Table 1::A11", "1")
     assert result.stderr.splitlines() == [
         " Skipped: Sheet 1::Table 1::A11  holds a formula",
-        " Nothing written: already set",
+        " Nothing written: every match skipped",
     ]
 
 
