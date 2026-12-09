@@ -46,11 +46,16 @@ from .sheets import Document, Sheet
 
 
 def isNewStyleApplied(document: Document, index: ArchiveIndex) -> bool:
-    """Report whether a cell or a section asks for a style no archive holds yet."""
-    held = {each.name for each in readDocumentStyles(index).paragraphStyles}
+    """Report whether any part asks for a named style no archive holds yet."""
+    held = readDocumentStyles(index)
+    paragraphs = {each.name for each in held.paragraphStyles}
+    characters = {each.name for each in held.characterStyles}
     return any(
-        applied.name not in held
+        applied.name not in paragraphs
         for _, _, applied in document._paragraphStylesIterate()
+    ) or any(
+        applied.name not in characters
+        for _, _, applied in document._characterStylesIterate()
     )
 
 

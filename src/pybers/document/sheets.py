@@ -284,6 +284,12 @@ def validateStyleName(name: object, held: Sequence[str], kind: str) -> None:
         ))
 
 
+def iterateTableCells(table: Table) -> Iterator[Cell]:
+    """Yield a table's cells row by row, so a walk lists a style's users in order."""
+    for _, cell in sorted(table.cells.items(), key=lambda each: each[0].asRowColumn()):
+        yield cell
+
+
 def countAddedProperties(before: TextStyleBase, after: TextStyleBase) -> int:
     """Return how many properties `after` states that `before` did not.
 
@@ -1287,7 +1293,7 @@ class Document:
         self.styles = replace(
             self.styles, paragraphStyles=(*held[:position], after, *held[position + 1:])
         )
-        self._paragraphStyleUsersSet(before, after)
+        self._textStyleUsersSet(before, after)
         return ParagraphStyleChange(before, after)
 
     def characterStyleRename(self, name: str, newName: str) -> CharacterStyleChange:
@@ -1301,6 +1307,7 @@ class Document:
         self.styles = replace(
             self.styles, characterStyles=(*held[:position], after, *held[position + 1:])
         )
+        self._textStyleUsersSet(before, after)
         return CharacterStyleChange(before, after)
 
     def paragraphStyleRemove(
@@ -1322,7 +1329,7 @@ class Document:
             _, taking = findStyleNamed(
                 self.styles.paragraphStyles, replacement, "paragraph"
             )
-            self._paragraphStyleUsersSet(removed, taking)
+            self._textStyleUsersSet(removed, taking)
         if removed._identifier is not None:
             self._styleRemovals.append((removed._identifier, replacement))
         return removed
@@ -1342,6 +1349,11 @@ class Document:
         self.styles = replace(
             self.styles, characterStyles=(*held[:position], *held[position + 1:])
         )
+        if replacement is not None:
+            _, taking = findStyleNamed(
+                self.styles.characterStyles, replacement, "character"
+            )
+            self._textStyleUsersSet(removed, taking)
         if removed._identifier is not None:
             self._styleRemovals.append((removed._identifier, replacement))
         return removed
@@ -1480,70 +1492,117 @@ class Document:
                     index is not None
                 ):
                     found += listStyleDependents(index, each._identifier, references)
-                if isinstance(each, ParagraphStyleNamed):
-                    found += self._paragraphStyleUsersFind(each)
+                found += self._textStyleUsersFind(each)
         return tuple(dict.fromkeys(found))
 
     def _paragraphStylesIterate(
         self,
     ) -> Iterator[tuple[Table, str | Cell, ParagraphStyleApplied]]:
-        """Yield each section's and each cell's paragraph style, and where it is set.
+        """Yield each section's, cell's and paragraph's paragraph style, and its place.
 
-        A section by its `TableStyle` field, a cell by itself, this session's edits
-        included. The one walk over every part a paragraph style can reach.
+        A section by its `TableStyle` field, a cell or a paragraph of its rich text by
+        the cell, this session's edits included. The one walk over every part a
+        paragraph style can reach.
         """
         for sheet in self.sheets:
             for table in sheet.tables:
                 for name in (each.paragraphStyle for each in sectionFields.values()):
                     yield table, name, getattr(table.tableStyle, name)
-                for _, cell in sorted(
-                    table.cells.items(), key=lambda each: each[0].asRowColumn()
-                ):
+                for cell in iterateTableCells(table):
                     if cell.paragraphStyle is not None:
                         yield table, cell, cell.paragraphStyle
+                    for paragraph in cell.richText.paragraphs if cell.richText else ():
+                        yield table, cell, paragraph.paragraphStyle
 
-    def _paragraphStyleUsersFind(
-        self, named: ParagraphStyleNamed
+    def _characterStylesIterate(
+        self,
+    ) -> Iterator[tuple[Table, Cell, CharacterStyleApplied]]:
+        """Yield each run's character style and the cell holding it.
+
+        This session's edits included. The one walk over every part a character style
+        can reach.
+        """
+        for sheet in self.sheets:
+            for table in sheet.tables:
+                for cell in iterateTableCells(table):
+                    for run in cell.richText.runs if cell.richText else ():
+                        if run.characterStyle is not None:
+                            yield table, cell, run.characterStyle
+
+    def _textStyleUsersFind(
+        self, named: ParagraphStyleNamed | CharacterStyleNamed
     ) -> list[PartDependent]:
-        """Return each table and cell this model sets in a named paragraph style."""
+        """Return each table, cell and run of text this model sets in a named style."""
+        users: Iterator[tuple[
+            Table, str | Cell, ParagraphStyleApplied | CharacterStyleApplied
+        ]] = (
+            self._paragraphStylesIterate() if isinstance(named, ParagraphStyleNamed)
+            else self._characterStylesIterate()
+        )
         found: list[PartDependent] = []
-        for table, place, applied in self._paragraphStylesIterate():
+        for table, place, applied in users:
             if not isFollowingNamedStyle(applied, named):
                 continue
-            found.append(
-                PartDependent(PartDependentKind.CELL, place.reference)
-                if isinstance(place, Cell)
-                else PartDependent(PartDependentKind.TABLE, table.reference)
-            )
+            if isinstance(place, str):
+                found.append(PartDependent(PartDependentKind.TABLE, table.reference))
+            else:
+                found.append(PartDependent(
+                    PartDependentKind.CELL if place.richText is None
+                    else PartDependentKind.TEXT_RUN, place.reference,
+                ))
         return list(dict.fromkeys(found))
 
-    def _paragraphStyleUsersSet(
-        self, named: ParagraphStyleNamed, taking: ParagraphStyleNamed
+    def _textStyleUsersSet(
+        self, named: ParagraphStyleNamed | CharacterStyleNamed,
+        taking: ParagraphStyleNamed | CharacterStyleNamed,
     ) -> None:
-        """Point every table section and cell following `named` at `taking`.
+        """Point every section, cell, paragraph and run following `named` at `taking`.
 
         A renamed style takes itself under its new name, and a removed one its
         replacement, each user keeping its variation, as Numbers does (105i). A cell's
         stored and asked styles both move, so neither names a style no longer held.
         """
 
-        def setStyle(applied: ParagraphStyleApplied) -> ParagraphStyleApplied:
+        def setStyle[Applied: (ParagraphStyleApplied, CharacterStyleApplied)](
+            applied: Applied,
+        ) -> Applied:
+            if not isFollowingNamedStyle(applied, named):
+                return applied
             return replace(applied, name=taking.name, _identifier=taking._identifier)
 
-        for table, place, applied in list(self._paragraphStylesIterate()):
-            if isinstance(place, str):
-                if isFollowingNamedStyle(applied, named):
-                    repointed: dict[str, Any] = {place: setStyle(applied)}
+        def setRichText(richText: RichText) -> RichText:
+            return RichText(
+                tuple(
+                    replace(each, paragraphStyle=setStyle(each.paragraphStyle))
+                    for each in richText.paragraphs
+                ),
+                tuple(
+                    replace(each, characterStyle=setStyle(each.characterStyle))
+                    if each.characterStyle is not None else each
+                    for each in richText.runs
+                ),
+            )
+
+        for sheet in self.sheets:
+            for table in sheet.tables:
+                for name in (each.paragraphStyle for each in sectionFields.values()):
+                    repointed: dict[str, Any] = {
+                        name: setStyle(getattr(table.tableStyle, name))
+                    }
                     table._tableStyle = replace(table._tableStyle, **repointed)
-                continue
-            stored = place._stored.paragraphStyle
-            if stored is not None and isFollowingNamedStyle(stored, named):
-                place._stored = replace(place._stored, paragraphStyle=setStyle(stored))
-            asked = place._paragraphStyleAsked
-            if isinstance(asked, ParagraphStyleApplied) and (
-                isFollowingNamedStyle(asked, named)
-            ):
-                place._paragraphStyleAsked = setStyle(asked)
+                for cell in table.cells.values():
+                    stored = cell._stored
+                    cell._stored = replace(
+                        stored,
+                        paragraphStyle=None if stored.paragraphStyle is None
+                        else setStyle(stored.paragraphStyle),
+                        richText=None if stored.richText is None
+                        else setRichText(stored.richText),
+                    )
+                    if isinstance(cell._paragraphStyleAsked, ParagraphStyleApplied):
+                        cell._paragraphStyleAsked = setStyle(cell._paragraphStyleAsked)
+                    if isinstance(cell._richTextAsked, RichText):
+                        cell._richTextAsked = setRichText(cell._richTextAsked)
 
     def tableFind(self, identity: str) -> Table:
         """Return the table a formula reaches by identity, or raise saying which.

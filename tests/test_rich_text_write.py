@@ -259,3 +259,58 @@ def testRichTextSurvivesAnEditAndASave(
     assert {
         (written.cell(each).value, written.cell(each).richText) for each in addresses
     } == {(original.value, original.richText)}
+
+
+def buildStressedDocument() -> pybers.Document:
+    """Return a created document whose A1 holds a run in a new style, `Stress`."""
+    document = pybers.create("en_US")
+    document.sheet().tableAdd("T", rows=1, cols=1)
+    document.cellSet("::T::A1", "Lorem\nipsum")
+    document.characterStyleAdd("Stress", bold)
+    document.paragraphStyleAdd(
+        "Stress", pybers.ParagraphStyle(fontSize=20), source="pybers-base"
+    )
+    document.cellCharacterStyleSet("::T::A1:slice(0:5)", "Stress")
+    return document
+
+
+def listCellStyleNames(document: pybers.Document) -> tuple[list[str], list[str]]:
+    """Return A1's paragraph style names and its styled runs' character style names."""
+    richText = document.sheet().table("T").cell("A1").richText
+    assert richText is not None
+    return (
+        [each.paragraphStyle.name for each in richText.paragraphs],
+        [each.characterStyle.name for each in richText.runs if each.characterStyle],
+    )
+
+
+def testStylesCreatedInASessionStyleRichTextAndSave(tmp_path: Path) -> None:
+    document = buildStressedDocument()
+    document.cellSet('::T::A1:text("ipsum")', paragraphStyle="Stress")
+    saved = tmp_path / "created.numbers"
+    document.save(saved)
+    assert listCellStyleNames(pybers.open(saved)) == (
+        ["pybers-base", "Stress"], ["Stress"]
+    )
+
+
+def testRemovingACharacterStyleARunFollowsIsRejectedNamingTheRun() -> None:
+    with pytest.raises(pybers.WriteError, match="a run of text in Sheet 1::T::A1"):
+        buildStressedDocument().characterStyleRemove("Stress")
+
+
+def testRenamingACharacterStyleMovesOnlyRunsToTheNewName() -> None:
+    document = buildStressedDocument()
+    document.cellSet('::T::A1:text("ipsum")', paragraphStyle="Stress")
+    document.characterStyleRename("Stress", "Strong")
+    document.cellCharacterStyleUpdate("::T::A1:slice(0:5)", italic)
+    assert listCellStyleNames(document) == (["pybers-base", "Stress"], ["Strong"])
+
+
+def testRemovingAParagraphStyleMovesEachParagraphToItsReplacement() -> None:
+    document = buildStressedDocument()
+    document.cellSet('::T::A1:text("ipsum")', paragraphStyle="Stress")
+    document.paragraphStyleRemove("Stress", "pybers-heading")
+    assert listCellStyleNames(document) == (
+        ["pybers-base", "pybers-heading"], ["Stress"]
+    )

@@ -892,13 +892,19 @@ class DocumentStyles:
 
 
 def isFollowingNamedStyle(
-    applied: ParagraphStyleApplied, named: ParagraphStyleNamed
+    applied: ParagraphStyleApplied | CharacterStyleApplied,
+    named: ParagraphStyleNamed | CharacterStyleNamed,
 ) -> bool:
-    """Report whether a part's paragraph style follows a named style.
+    """Report whether a part's paragraph or character style follows a named style.
 
-    The archive decides where both have one, since a rename changes only the name,
-    and the name decides for a style no save has written yet.
+    Only a style of the same kind can. The archive decides where both have one,
+    since a rename changes only the name, and the name decides for a style no save
+    has written yet.
     """
+    if isinstance(applied, ParagraphStyleApplied) is not isinstance(
+        named, ParagraphStyleNamed
+    ):
+        return False
     if applied._identifier is not None and named._identifier is not None:
         return applied._identifier == named._identifier
     return applied.name == named.name
