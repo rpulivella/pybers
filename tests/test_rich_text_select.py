@@ -109,3 +109,8 @@ def testAValueWriteSkipsASliceRatherThanReplacingItsCell(
     assert [(each.place, each.reason) for each in changes.skipped] == [
         ("Sheet 1::Table 1::I1:slice(0:3)", "is a slice of a cell's text, not a cell")
     ]
+
+
+def testAnEmptyTextSoughtIsRejected(document: pybers.Document) -> None:
+    with pytest.raises(pybers.SelectorError, match="seeks no text"):
+        document.select('::I1:text("")')

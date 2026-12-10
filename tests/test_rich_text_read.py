@@ -190,3 +190,13 @@ def testOnlyAPlainCellReportsAComputedParagraphStyle() -> None:
         "paragraphStyleComputed"
     ] is None
     assert plain.paragraphStyleComputed() == table.cellParagraphStyleComputed("M1")
+
+
+@pytest.mark.parametrize(
+    "position", [3, 6, 19], ids=["inside", "at a boundary", "at the end"]
+)
+def testAnEmptySliceReachesNoCharacterWhereverItSits(position: int) -> None:
+    table = pybers.open(findDocumentPath(styled)).table("Table 1")
+    empty = pybers.TextSliceReference(table.cell("A1").reference, position, position)
+    with pytest.raises(pybers.TextStyleError, match="reaches no character"):
+        table.cellCharacterStyleComputed(empty)

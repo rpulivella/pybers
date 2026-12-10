@@ -68,12 +68,9 @@ def findTextOccurrences(
     """Return each occurrence of `wanted` in text, left to right and not overlapping.
 
     Ignoring case compares characters casefolded, except one whose casefolded form is
-    longer, so every position still counts characters of the original text.
+    longer, so every position still counts characters of the original text. The
+    selector rejects an empty `wanted` before it reaches here.
     """
-    if not wanted:
-        raise RichTextError(composeRejection(
-            "The text sought", "is empty", "Give at least one character"
-        ))
     haystack, needle = text, wanted
     if ignoreCase:
         haystack = "".join(

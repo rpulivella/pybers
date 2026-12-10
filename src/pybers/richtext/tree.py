@@ -138,8 +138,14 @@ def findSpanSlices(
 
 
 def isPartReached(part: slice, within: slice) -> bool:
-    """Return whether a slice holds any character of a paragraph or a span."""
-    return bool(part.start < within.stop and within.start < part.stop)
+    """Return whether a slice holds any character of a paragraph or a span.
+
+    An empty slice holds no character, so it reaches nothing, wherever it sits.
+    """
+    return bool(
+        within.start < within.stop
+        and part.start < within.stop and within.start < part.stop
+    )
 
 
 __all__ = [
