@@ -69,6 +69,10 @@ class CellForm:
         default=None, metadata={jsonFormReadOnly: True}
     )
     paragraphStyle: ParagraphStyleApplied | None = None
+    # The section's paragraph style, where the cell's plain text states none of its own.
+    paragraphStyleInherited: ParagraphStyleApplied | None = field(
+        default=None, metadata={jsonFormReadOnly: True}
+    )
     # Its modeled properties alone: a named root's archive fields add 2.6 KB a cell.
     paragraphStyleComputed: ParagraphStyle | None = field(
         default=None, metadata={jsonFormReadOnly: True}
@@ -129,6 +133,7 @@ def buildCellForm(cell: Cell) -> CellForm:
             None if cell.table is None else cell.table.cellStyleComputed(cell.address)
         ),
         paragraphStyle=cell.paragraphStyle,
+        paragraphStyleInherited=cell.paragraphStyleInheritedFind(),
         paragraphStyleComputed=findModeledParagraphStyle(cell),
         richText=cell.richText,
         borders=cell.borders,

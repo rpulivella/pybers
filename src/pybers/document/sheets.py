@@ -727,7 +727,7 @@ class Document:
             if statedBuilder is not UNCHANGED:
                 applied = statedBuilder(
                     None if cell is None else cell.paragraphStyle,
-                    table._paragraphStyleInheritedFind(address),
+                    table.cellParagraphStyleInheritedFind(address),
                 )
                 skip = None if paragraphStated is None else (
                     self._paragraphFeaturesReduce(
@@ -763,7 +763,7 @@ class Document:
                 cell._cellStyleRequest(cellStyleBuilder(cell.cellStyle))
             richBefore = cell.richText
             if paragraphStyleBuilder is not UNCHANGED:
-                section = table._paragraphStyleInheritedFind(address)
+                section = table.cellParagraphStyleInheritedFind(address)
                 own = cell.paragraphStyle
                 if richBefore is not None:
                     self._richTextApply(
@@ -880,7 +880,7 @@ class Document:
                 not isinstance(cell.value, str)
             ):
                 continue
-            section = table._paragraphStyleInheritedFind(address)
+            section = table.cellParagraphStyleInheritedFind(address)
             before, paragraphBefore = cell.richText, cell.paragraphStyle
             self._richTextApply(cell, section, textSlice, build, None)
             changes.append(buildTextChange(cell, before, paragraphBefore))
@@ -1133,7 +1133,7 @@ class Document:
             start, end = (0, len(text)) if textSlice is None else (
                 textSlice.start, textSlice.stop
             )
-            section = table._paragraphStyleInheritedFind(address)
+            section = table.cellParagraphStyleInheritedFind(address)
             before, paragraphBefore = cell.richText, cell.paragraphStyle
             whole = (start, end) == (0, len(text))
             found: dict[PartSkip, None] = {}

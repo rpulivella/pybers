@@ -335,7 +335,7 @@ def listShownTextStyles(
     if cell is None or richText is None or not isinstance(cell.value, str):
         paragraph = resolveParagraph(
             (None if cell is None else cell.paragraphStyle)
-            or table._paragraphStyleInheritedFind(where)
+            or table.cellParagraphStyleInheritedFind(where)
         )
         return [(paragraph, toCharacterStyle(paragraph))]
     span = within or slice(0, 1)

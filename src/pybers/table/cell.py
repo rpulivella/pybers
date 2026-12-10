@@ -467,6 +467,18 @@ class Cell:
             return None
         return table.cellParagraphStyleComputed(self.address)
 
+    def paragraphStyleInheritedFind(self) -> ParagraphStyleApplied | None:
+        """Return the section's paragraph style this cell follows, stating none itself.
+
+        None where the cell states its own, holds rich text, or sits in no table.
+        """
+        table = self.table
+        if self.paragraphStyle is not None or self.richText is not None or (
+            table is None
+        ):
+            return None
+        return table.cellParagraphStyleInheritedFind(self.address)
+
     def _paragraphStyleRequest(self, applied: ParagraphStyleApplied | None) -> None:
         """Ask the next save to give this cell a paragraph style, unless it has it."""
         if applied != self.paragraphStyle:

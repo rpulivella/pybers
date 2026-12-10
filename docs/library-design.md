@@ -182,7 +182,7 @@ A style's `fontVariant` is a tuple rather than a set, because Numbers stores fea
 `table.tableStyle` also holds the style each section's cells inherit, since Numbers keeps one in each table, and `tableStyleSet` writes a changed one for that table alone.
 
 - **The box** is `bodyCellStyle`, `headerRowsCellStyle`, `headerColumnsCellStyle` or `footerRowsCellStyle`. `table.cellStyleComputed(address)` returns the box a cell displays: its own `cellStyle` over its section's, with the band's fill on a banded row.
-- **The paragraph style** is `bodyParagraphStyle` or its counterpart for each other section, each a `ParagraphStyleApplied`. `table.cellParagraphStyleComputed(reference)` returns every property a cell's text displays, including those it inherits from its section.
+- **The paragraph style** is `bodyParagraphStyle` or its counterpart for each other section, each a `ParagraphStyleApplied`. `table.cellParagraphStyleComputed(reference)` returns every property a cell's text displays, including those it inherits from its section, and `table.cellParagraphStyleInheritedFind(reference)` the paragraph style a cell follows from its section. `cell.paragraphStyleInheritedFind()` returns that style only where a plain cell states none of its own, as its JSON form's `paragraphStyleInherited` carries it.
 
 ## Rich text
 

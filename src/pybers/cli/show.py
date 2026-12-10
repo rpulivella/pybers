@@ -6,7 +6,8 @@
 The command opens the document, makes at most one `select` call, and never saves.
 Each match prints in full, one after another with a blank line between: a range as its
 table narrowed to it, as `formatJsonForm` writes one, and a cell the fields of its JSON
-form, in that form's order and under its names, folded onto three lines. A selector's
+form, in that form's order and under its names, folded onto three lines, its computed
+paragraph style only where it differs from its named style. A selector's
 JSON is always an array of those forms, which `parseJsonForm` reads back.
 `tests/test_cli_show.py` fails when the form gains a field this command does not print.
 """
@@ -152,16 +153,32 @@ def formatShownSlice(
     )
 
 
-def formatComputedText(cell: pybers.Cell) -> str:
-    """Return the properties a cell's text shows, its font by PostScript name.
+def formatComputedText(cell: pybers.Cell) -> str | None:
+    """Return the properties a cell's text shows, None where its named style shows all.
 
-    By name, since every named style states a font and reading the typefaces to
-    print a family would slow every cell shown.
+    A cell following its own or its section's named style with no variation shows that
+    style exactly, which the closing `Named styles` section prints. The font prints by
+    PostScript name, since reading the typefaces would slow every cell shown.
     """
     computed = cell.paragraphStyleComputed()
-    if computed is None:
+    if computed is None or cell.table is None:
         return "none"
+    applied = cell.paragraphStyle or cell.paragraphStyleInheritedFind()
+    if applied is None or applied.variation is None:
+        return None
     return "; ".join(pybers.formatTextStyle(computed)) or "none"
+
+
+def formatParagraphStyleFields(cell: pybers.Cell) -> list[tuple[str, str]]:
+    """Return a cell's paragraph style, and the section's it inherits where it has none.
+
+    `Inherits:` is a field of its own, so the cell's own value still pastes back.
+    """
+    fields = [("Paragraph style", formatParagraphStyle(cell.paragraphStyle))]
+    inherited = cell.paragraphStyleInheritedFind()
+    if inherited is not None:
+        fields.append(("Inherits", formatParagraphStyle(inherited)))
+    return fields
 
 
 def formatFormat(cellFormat: pybers.CellFormat | pybers.UNDETERMINED | None) -> str:
@@ -175,6 +192,7 @@ def formatCell(cell: pybers.Cell, indent: int = 0) -> Group:
     text, typeCode = cell.formulaText, cell.unrecognizedTypeCode
     table = cell.table
     computed = None if table is None else table.cellStyleComputed(cell.address)
+    computedText = formatComputedText(cell)
     inner = indent + childIndent
     return Group(
         formatSegments(indent, "Cell", str(cell.reference)),
@@ -192,10 +210,10 @@ def formatCell(cell: pybers.Cell, indent: int = 0) -> Group:
         ),
         formatFields(inner, ("Cell style", formatCellStyle(cell.cellStyle))),
         formatFields(inner, ("Cell style computed", formatCellStyle(computed))),
-        formatFields(
-            inner, ("Paragraph style", formatParagraphStyle(cell.paragraphStyle))
-        ),
-        formatFields(inner, ("Paragraph style computed", formatComputedText(cell))),
+        formatFields(inner, *formatParagraphStyleFields(cell)),
+        *(() if computedText is None else (
+            formatFields(inner, ("Paragraph style computed", computedText)),
+        )),
         formatRichText(cell, inner),
         formatFields(inner, ("Borders", pybers.formatCellBorders(cell) or "none")),
         formatFields(
@@ -475,12 +493,17 @@ def listShownCells(part: ShownPart, document: pybers.Document) -> list[pybers.Ce
 def listFollowedStyles(
     document: pybers.Document, cells: Sequence[pybers.Cell]
 ) -> list[NamedStyle]:
-    """Return each named style the cells' text follows, in the document's order."""
+    """Return each named style the cells' text follows, in the document's order.
+
+    A cell with no paragraph style of its own follows its table section's.
+    """
     paragraphs: set[str] = set()
     characters: set[str] = set()
     for cell in cells:
         if cell.paragraphStyle is not None:
             paragraphs.add(cell.paragraphStyle.name)
+        elif (inherited := cell.paragraphStyleInheritedFind()) is not None:
+            paragraphs.add(inherited.name)
         for paragraph in cell.richText.paragraphs if cell.richText else ():
             paragraphs.add(paragraph.paragraphStyle.name)
             characters.update(

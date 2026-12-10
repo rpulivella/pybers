@@ -335,6 +335,17 @@
             }
           ]
         },
+        "paragraphStyleInherited": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ParagraphStyleApplied"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
         "paragraphStyleComputed": {
           "anyOf": [
             {
@@ -866,7 +877,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 19
         },
         "sheetName": {
           "anyOf": [
@@ -1218,7 +1229,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 19
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1284,7 +1295,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 19
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1374,7 +1385,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 19
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1471,7 +1482,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 19
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -2061,7 +2072,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 19
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -2186,7 +2197,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 19
         },
         "sheetName": {
           "anyOf": [
@@ -2307,7 +2318,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 19
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -2663,7 +2674,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 19
         },
         "sheetName": {
           "anyOf": [
@@ -3002,7 +3013,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 19
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"
