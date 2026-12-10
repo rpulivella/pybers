@@ -7,7 +7,12 @@ import json
 import pytest
 
 import pybers
-from conftest import findDocumentPath, findLines, removeGutter, runShowCommand
+from conftest import (
+    findDocumentPath,
+    findLines,
+    listRichTextLines,
+    runShowCommand,
+)
 
 styled: str = "117b-rich-text-styled"
 chosen: str = "117c-rich-text-styles-chosen"
@@ -112,8 +117,7 @@ def testRichTextNotMatchingItsCellIsRejected(change: object, fault: str) -> None
 
 def testShowPrintsEachRunAsASliceThatPastesBack() -> None:
     result = runShowCommand(findDocumentPath(chosen), "Sheet 1::Table 1::I1")
-    lines = removeGutter(result.stdout).splitlines()
-    assert [each.strip() for each in lines if each.strip().startswith("Run:")] == [
+    assert [each for each in listRichTextLines(result) if each.startswith("Run:")] == [
         'Run: Sheet 1::Table 1::I1:slice(0:6)   Text: "Lorem "   Character style: none',
         'Run: Sheet 1::Table 1::I1:slice(6:13)   Text: "\U0001F600 ipsum"   '
         "Character style: Emphasis; font-weight: normal",
@@ -133,3 +137,35 @@ def testShowPrintsAPlainCellAsHoldingNoRichText() -> None:
 ])
 def testSliceTextIsQuotedAsCssQuotesAString(text: str, shown: str) -> None:
     assert pybers.formatSliceText(text) == shown
+
+
+@pytest.mark.parametrize(("stem", "address", "weight"), [
+    (styled, "E1", pybers.TypefaceWeight.NORMAL),
+    (styled, "F1", pybers.TypefaceWeight.NORMAL),
+    (chosen, "G1", pybers.TypefaceWeight.BOLD),
+    (chosen, "H1", pybers.TypefaceWeight.BOLD),
+    (chosen, "I1", pybers.TypefaceWeight.NORMAL),
+])
+def testARunResolvesEachPropertyAsNumbersDrawsIt(
+    stem: str, address: str, weight: pybers.TypefaceWeight
+) -> None:
+    table = pybers.open(findDocumentPath(stem)).table("Table 1")
+    ipsum = pybers.TextSliceReference(table.cell(address).reference, 8, 13)
+    assert table.cellCharacterStyleComputed(ipsum).fontWeight is weight
+
+
+def testASliceReachingRunsThatShowDifferentStylesIsRejected() -> None:
+    table = pybers.open(findDocumentPath(styled)).table("Table 1")
+    across = pybers.TextSliceReference(table.cell("A1").reference, 0, 13)
+    with pytest.raises(pybers.TextStyleError, match="more than one character style"):
+        table.cellCharacterStyleComputed(across)
+
+
+def testAParagraphOfRichTextReportsItsOwnComputedStyle() -> None:
+    document = pybers.open(findDocumentPath(chosen))
+    table = document.table("Table 1")
+    second = pybers.TextSliceReference(table.cell("J1").reference, 14, 31)
+    heading = document.styles.paragraphStyles
+    assert table.cellParagraphStyleComputed(second).fontSize == next(
+        each.properties.fontSize for each in heading if each.name == "Heading"
+    )

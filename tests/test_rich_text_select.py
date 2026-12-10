@@ -5,7 +5,7 @@
 import pytest
 
 import pybers
-from conftest import findDocumentPath, removeGutter, runShowCommand
+from conftest import findDocumentPath, listRichTextLines, runShowCommand
 
 chosen: str = "117c-rich-text-styles-chosen"
 
@@ -88,7 +88,7 @@ def testAPrintedSliceSelectsItself(document: pybers.Document) -> None:
 
 def testShowPrintsASliceThenTheRunsItOverlaps() -> None:
     result = runShowCommand(findDocumentPath(chosen), "::I1:slice(4:10)")
-    assert [each.strip() for each in removeGutter(result.stdout).splitlines()] == [
+    assert listRichTextLines(result) == [
         'Slice: Sheet 1::Table 1::I1:slice(4:10)   Text: "m \U0001F600 ip"',
         "Rich text: 1 paragraph, 2 runs",
         "Paragraph: Sheet 1::Table 1::I1:slice(0:19)   Paragraph style: Table Style 2",

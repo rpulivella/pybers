@@ -56,5 +56,6 @@ def testACommandEmphasizesOneWordOfALabel(tmp_path: Path) -> None:
     assert (bolded.exit_code, capped.exit_code) == (0, 0)
     assert findLines(shown, "Character style") == [
         "Character style: none", "Character style: None; font-weight: bold",
-        "Character style: none", "Character style: pybers-small-caps",
+        "Character style: none", "Character style: none",
+        "Character style: pybers-small-caps",
     ]

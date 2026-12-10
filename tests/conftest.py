@@ -12,6 +12,7 @@ import dataclasses
 import io
 import os
 import pickle
+import re
 import shutil
 from collections.abc import Callable, Generator
 from functools import cache
@@ -46,6 +47,12 @@ allDocuments: list[Path] = sorted(
     key=lambda path: path.name,
 )
 documentSet: frozenset[Path] = frozenset(allDocuments)
+
+
+# A computed text style closes its line in `pybers show`, and runs past a test's width.
+computedFieldPattern: re.Pattern[str] = re.compile(
+    r"\s+(Paragraph|Character) style computed: .*$"
+)
 
 
 def findDocumentPath(stem: str) -> Path:
@@ -134,6 +141,14 @@ def runShowCommand(*arguments: str | Path) -> Result:
 def runSetCommand(*arguments: str | Path) -> Result:
     """Return what `pybers set` does with these arguments."""
     return runCommand("set", *arguments)
+
+
+def listRichTextLines(result: Result) -> list[str]:
+    """Return each line a command printed, its computed text styles left out."""
+    return [
+        computedFieldPattern.sub("", each.strip())
+        for each in removeGutter(result.stdout).splitlines()
+    ]
 
 
 def findLines(result: Result, label: str) -> list[str]:

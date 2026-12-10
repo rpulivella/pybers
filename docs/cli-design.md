@@ -130,15 +130,17 @@ pybers remove FILE '@paragraph-style::Old Body' [--replacement Body]
 
 ## Rich text
 
-A cell holding rich text prints `Rich text:` with its counts, then each paragraph and each run on a line of its own, and a plain cell prints `Rich text: none`. Paragraphs and runs are two lists, since each covers the whole text and neither nests in the other, as Numbers stores them.
+A cell holding rich text prints `Rich text:` with its counts, then each paragraph on a line of its own with its runs beneath it, and a plain cell prints `Rich text: none`. Numbers stores paragraphs and runs as two lists that each cover the whole text, so a run can cross a paragraph break. Such a run prints beneath each paragraph it reaches, cut to that paragraph, since each part shows its own paragraph's style. The counts still count the runs Numbers stores.
 
 ```
  Rich text: 1 paragraph, 3 runs
-   Paragraph: Sheet 1::Table 1::I1:slice(0:19)   Paragraph style: Table Style 2
-   Run: Sheet 1::Table 1::I1:slice(0:6)   Text: "Lorem "   Character style: none
-   Run: Sheet 1::Table 1::I1:slice(6:13)   Text: "😀 ipsum"   Character style: Emphasis; font-weight: normal
+   Paragraph: Sheet 1::Table 1::I1:slice(0:19)   Paragraph style: Table Style 2   Paragraph style computed: font: HelveticaNeue; font-weight: normal; …
+     Run: Sheet 1::Table 1::I1:slice(0:6)   Text: "Lorem "   Character style: none   Character style computed: font: HelveticaNeue; font-weight: normal; …
+     Run: Sheet 1::Table 1::I1:slice(6:13)   Text: "😀 ipsum"   Character style: Emphasis; font-weight: normal   Character style computed: font: HelveticaNeue; font-weight: normal; …
+     Run: Sheet 1::Table 1::I1:slice(13:19)   Text: " dolor"   Character style: none   Character style computed: font: HelveticaNeue; font-weight: normal; …
 ```
 
+- **Each paragraph and run prints its computed style**, every property resolved as `cellParagraphStyleComputed` and `cellCharacterStyleComputed` resolve it for that slice. The example shortens each one.
 - **Each line opens with the slice it covers**, which pastes back as a selector.
 - **A run's text prints in quotes, in the form `:text("…")` reads**, with a paragraph break written `\A` as CSS writes one, so the text stays on one line and pastes back into a selector.
 - **A cell's value holding a line break prints in quotes too**, as a run's text does, so the field stays on its line. A value with no line break prints as it is.

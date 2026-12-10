@@ -69,7 +69,7 @@ from pybers.richtext.edits import (
     isTextPlain,
     mergeRuns,
 )
-from pybers.richtext.runs import RichText, isPartReached
+from pybers.richtext.runs import RichText, findPartHolding, isPartReached
 from pybers.status import (
     PartSkip,
     ProgressListener,
@@ -1090,10 +1090,7 @@ class Document:
             named = findStyleNamed(
                 self.styles.characterStyles, style.name, "character"
             )[1]
-            paragraph = next(
-                each for each in richText.paragraphs
-                if each.start <= run.start < each.end or each.end == run.start == 0
-            ).paragraphStyle
+            paragraph = findPartHolding(richText.paragraphs, run.start).paragraphStyle
             shown = resolveParagraphStyle(
                 findAppliedNamed(self.styles, paragraph).properties,
                 paragraph.variation,

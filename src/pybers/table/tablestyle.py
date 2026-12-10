@@ -24,6 +24,7 @@ from pybers.errors import (
     composeRejection,
     nothingWritten,
 )
+from pybers.richtext.runs import findPartHolding
 from pybers.style.cells import (
     CellStyle,
     CellStyleProperty,
@@ -42,11 +43,15 @@ from pybers.style.strokes import (
     StrokeSolid,
 )
 from pybers.style.typography import (
+    CharacterStyle,
     ParagraphStyle,
     ParagraphStyleApplied,
     TextStyleError,
     findAppliedNamed,
+    findStyleNamed,
     resolveParagraphStyle,
+    resolveRunStyle,
+    toCharacterStyle,
 )
 from pybers.table.headers import TableHeaders, TableSection, formatHeaderName
 
@@ -299,25 +304,89 @@ def findComputedCellStyle(table: Table, where: CellAddress) -> CellStyle:
     return replace(resolved, background=findComputedFill(table, where))
 
 
-def findComputedParagraphStyle(table: Table, where: CellAddress) -> ParagraphStyle:
-    """Return the paragraph style a cell's text shows, its variation over a named one.
+def listShownTextStyles(
+    table: Table, where: CellAddress, within: slice | None
+) -> list[tuple[ParagraphStyle, CharacterStyle]]:
+    """Return the paragraph and character styles each stretch a slice reaches shows.
 
-    A cell stating none follows its section's, and a merge shows what its anchor
-    shows. The named style comes from the table's document, so a table outside one
-    is rejected.
+    Every property is resolved. With no slice, the cell's first character is reported.
+    A cell stating no paragraph style follows its section's, and a merge shows what
+    its anchor shows. A run resolves through its variation, its named character
+    style, then its paragraph, as `117b` and `117c` measure (findings-04-text.md).
+    The named styles come from the table's document, so a table outside one is
+    rejected.
     """
-    where = findShownAddress(table, where)
-    cell = table.cells.get(where)
-    applied = None if cell is None else cell.paragraphStyle
-    if applied is None:
-        applied = table._paragraphStyleInheritedFind(where)
-    if table.document is None:
+    document = table.document
+    if document is None:
         raise TextStyleError(composeRejection(
             f"The table {table.name!r}", "belongs to no document, so the named "
-            "paragraph styles its cells follow are unknown",
+            "styles its text follows are unknown",
         ))
-    named = findAppliedNamed(table.document.styles, applied).properties
-    return resolveParagraphStyle(named, applied.variation)
+    styles = document.styles
+
+    def resolveParagraph(applied: ParagraphStyleApplied) -> ParagraphStyle:
+        return resolveParagraphStyle(
+            findAppliedNamed(styles, applied).properties, applied.variation
+        )
+
+    where = findShownAddress(table, where)
+    cell = table.cells.get(where)
+    richText = None if cell is None else cell.richText
+    if cell is None or richText is None or not isinstance(cell.value, str):
+        paragraph = resolveParagraph(
+            (None if cell is None else cell.paragraphStyle)
+            or table._paragraphStyleInheritedFind(where)
+        )
+        return [(paragraph, toCharacterStyle(paragraph))]
+    span = within or slice(0, 0)
+    shown = []
+    starts = [each.start for each in richText.paragraphs] + [
+        each.start for each in richText.runs
+    ]
+    for position in sorted({span.start, *(
+        each for each in starts if span.start < each < span.stop
+    )}):
+        paragraph = resolveParagraph(
+            findPartHolding(richText.paragraphs, position).paragraphStyle
+        )
+        run = findPartHolding(richText.runs, position).characterStyle
+        named = None if run is None else findStyleNamed(
+            styles.characterStyles, run.name, "character"
+        )[1].properties
+        shown.append((paragraph, resolveRunStyle(
+            paragraph, named, None if run is None else run.variation
+        )))
+    return shown
+
+
+def findOneShownStyle[StyleT: (ParagraphStyle, CharacterStyle)](
+    styles: list[StyleT], place: str, kind: str, part: str
+) -> StyleT:
+    """Return the one style every stretch shows, or reject a slice showing several."""
+    if any(each != styles[0] for each in styles):
+        raise TextStyleError(composeRejection(
+            place, f"shows text in more than one {kind} style",
+            f"Give a slice within one {part}",
+        ))
+    return styles[0]
+
+
+def findComputedParagraphStyle(
+    table: Table, where: CellAddress, within: slice | None, place: str
+) -> ParagraphStyle:
+    """Return the paragraph style a cell's text, or a slice of it, shows."""
+    return findOneShownStyle([
+        paragraph for paragraph, _ in listShownTextStyles(table, where, within)
+    ], place, "paragraph", "paragraph")
+
+
+def findComputedCharacterStyle(
+    table: Table, where: CellAddress, within: slice | None, place: str
+) -> CharacterStyle:
+    """Return the character style a cell's text, or a slice of it, shows."""
+    return findOneShownStyle([
+        character for _, character in listShownTextStyles(table, where, within)
+    ], place, "character", "run")
 
 
 def findComputedFill(table: Table, where: CellAddress) -> Fill:
@@ -471,7 +540,7 @@ __all__ = [
     "TableBand", "TableLine", "TableStyle", "TableStyleChange", "TableStyleError",
     "alwaysShown", "applyTableReset", "bandGray", "blankTableStyle", "buildTableStyle",
     "composeBandRejection", "findComputedCellStyle", "findComputedFill",
-    "findComputedParagraphStyle", "findTableLine",
+    "findComputedCharacterStyle", "findComputedParagraphStyle", "findTableLine",
     "flagNames", "gridlineStroke", "resetParagraphStyleName", "resetTableStyle",
     "sectionFields", "TableSectionFields",
     "separatorStroke", "tableStrokePresets",

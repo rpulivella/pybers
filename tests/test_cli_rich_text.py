@@ -7,7 +7,13 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import copyDocument, findLines, runCommand, runShowCommand
+from conftest import (
+    copyDocument,
+    findLines,
+    listRichTextLines,
+    runCommand,
+    runShowCommand,
+)
 
 cell: str = "Sheet 1::Table 1::A1"
 
@@ -107,3 +113,22 @@ def testShowPrintsAValueWithNoLineBreakAsItIs(working: Path) -> None:
     assert findLines(runShowCommand(working, cell), "Value")[0].startswith(
         "Value: Lorem "
     )
+
+
+def testShowCutsARunAtEachParagraphItCrosses(tmp_path: Path) -> None:
+    document = pybers.create("en_US")
+    document.sheet().tableAdd("T", rows=1, cols=1)
+    document.cellSet("::T::A1", "Lorem\nipsum")
+    document.cellSet('::T::A1:text("ipsum")', paragraphStyle="pybers-heading")
+    saved = tmp_path / "crossed.numbers"
+    document.save(saved)
+    assert [
+        each for each in listRichTextLines(runShowCommand(saved, "::T::A1"))
+        if each.startswith(("Rich text:", "Paragraph:", "Run:"))
+    ] == [
+        "Rich text: 2 paragraphs, 1 run",
+        "Paragraph: Sheet 1::T::A1:slice(0:6)   Paragraph style: pybers-base",
+        'Run: Sheet 1::T::A1:slice(0:6)   Text: "Lorem\\A"   Character style: none',
+        "Paragraph: Sheet 1::T::A1:slice(6:11)   Paragraph style: pybers-heading",
+        'Run: Sheet 1::T::A1:slice(6:11)   Text: "ipsum"   Character style: none',
+    ]

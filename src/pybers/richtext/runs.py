@@ -39,6 +39,13 @@ class RichText:
     runs: tuple[RichTextRun, ...]
 
 
+def findPartHolding[Part: (RichTextParagraph, RichTextRun)](
+    parts: tuple[Part, ...], position: int
+) -> Part:
+    """Return the paragraph or run holding a character, the last one past the text."""
+    return [each for each in parts if each.start <= position][-1]
+
+
 def isPartReached(
     part: RichTextParagraph | RichTextRun, within: slice[int, int, None]
 ) -> bool:
@@ -46,4 +53,6 @@ def isPartReached(
     return part.start < within.stop and within.start < part.end
 
 
-__all__ = ["RichText", "RichTextParagraph", "RichTextRun", "isPartReached"]
+__all__ = [
+    "RichText", "RichTextParagraph", "RichTextRun", "findPartHolding", "isPartReached",
+]

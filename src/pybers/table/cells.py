@@ -21,6 +21,7 @@ from pybers.addressing.reference import (
     CellReferenceLike,
     SheetReference,
     TableReference,
+    TextSliceReference,
     firstColumn,
     firstRow,
     toCellReference,
@@ -34,6 +35,7 @@ from pybers.style.cells import CellStyle
 from pybers.style.fills import Fill
 from pybers.style.strokes import Stroke
 from pybers.style.typography import (
+    CharacterStyle,
     ParagraphStyle,
     ParagraphStyleApplied,
     findAppliedNamed,
@@ -66,6 +68,7 @@ from pybers.table.tablestyle import (
     TableStyleError,
     buildTableStyle,
     findComputedCellStyle,
+    findComputedCharacterStyle,
     findComputedFill,
     findComputedParagraphStyle,
     resetTableStyle,
@@ -539,9 +542,35 @@ class Table:
         """Return the box a cell displays, every property resolved as CSS computes."""
         return findComputedCellStyle(self, self._addressResolve(address))
 
-    def cellParagraphStyleComputed(self, address: CellReferenceLike) -> ParagraphStyle:
-        """Return the paragraph style a cell's text shows, every property resolved."""
-        return findComputedParagraphStyle(self, self._addressResolve(address))
+    def cellParagraphStyleComputed(
+        self, reference: CellReferenceLike | TextSliceReference
+    ) -> ParagraphStyle:
+        """Return the paragraph style a cell or a slice of its text shows, resolved.
+
+        A cell reports its first character, and a slice reaching paragraphs that show
+        different styles is rejected.
+        """
+        where, within = self._textResolve(reference)
+        return findComputedParagraphStyle(self, where, within, str(reference))
+
+    def cellCharacterStyleComputed(
+        self, reference: CellReferenceLike | TextSliceReference
+    ) -> CharacterStyle:
+        """Return the character style a cell or a slice of its text shows, resolved.
+
+        A cell reports its first character, and a slice reaching runs that show
+        different styles is rejected.
+        """
+        where, within = self._textResolve(reference)
+        return findComputedCharacterStyle(self, where, within, str(reference))
+
+    def _textResolve(
+        self, reference: CellReferenceLike | TextSliceReference
+    ) -> tuple[CellAddress, slice | None]:
+        """Return where a cell or a slice points in this table, and the slice's span."""
+        if isinstance(reference, TextSliceReference):
+            return self._addressResolve(reference.cell), reference.textSlice
+        return self._addressResolve(reference), None
 
     def mergeFind(self, address: CellReferenceLike) -> MergeRange | None:
         """Return the merge occupying this cell, or None when none does.

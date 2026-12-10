@@ -80,43 +80,62 @@ def formatParagraphStyle(applied: pybers.ParagraphStyleApplied | None) -> str:
 def formatRichText(
     cell: pybers.Cell, indent: int, within: slice | None = None
 ) -> Group:
-    """Return a cell's rich text: its counts, then each paragraph and each run.
+    """Return a cell's rich text: its counts, then each paragraph with its runs beneath.
 
-    Each line starts with the slice it covers, which pastes back as a selector. Given
-    `within`, only the paragraphs and runs overlapping that slice are listed.
+    A run crossing a paragraph break is listed under each paragraph, cut to it, since
+    each part shows its own paragraph's style. Each line starts with the slice it
+    covers, which pastes back as a selector. Given `within`, only the paragraphs and
+    runs overlapping that slice are listed.
     """
     richText = cell.richText
     if richText is None:
         return Group(formatFields(indent, ("Rich text", "none")))
     text = cell.value if isinstance(cell.value, str) else ""
     span = within or slice(0, len(text))
-
-    def formatSlice(start: int, end: int) -> str:
-        return str(pybers.TextSliceReference(cell.reference, start, end))
-
     inner = indent + childIndent
-    paragraphs = [
-        formatSegments(inner, "Paragraph", formatSlice(each.start, each.end))
-        .append(fieldGap).append_text(formatFields(
-            0, ("Paragraph style", formatParagraphStyle(each.paragraphStyle)),
-        ))
-        for each in richText.paragraphs if pybers.isPartReached(each, span)
-    ]
-    runs = [
-        formatSegments(inner, "Run", formatSlice(each.start, each.end))
-        .append(fieldGap).append_text(formatFields(
-            0, ("Text", pybers.formatSliceText(text[each.start:each.end])),
-            ("Character style", "none" if each.characterStyle is None
-             else pybers.formatCharacterStyleApplied(each.characterStyle)),
-        ))
-        for each in richText.runs if pybers.isPartReached(each, span)
-    ]
+    lines = []
+    for paragraph in richText.paragraphs:
+        if not pybers.isPartReached(paragraph, span):
+            continue
+        reference = pybers.TextSliceReference(
+            cell.reference, paragraph.start, paragraph.end
+        )
+        lines.append(
+            formatSegments(inner, "Paragraph", str(reference))
+            .append(fieldGap).append_text(formatFields(
+                0, ("Paragraph style", formatParagraphStyle(paragraph.paragraphStyle)),
+                ("Paragraph style computed", formatComputedText(cell, reference)),
+            ))
+        )
+        for run in richText.runs:
+            if not pybers.isPartReached(run, slice(paragraph.start, paragraph.end)) or (
+                not pybers.isPartReached(run, span)
+            ):
+                continue
+            piece = pybers.TextSliceReference(
+                cell.reference, max(run.start, paragraph.start),
+                min(run.end, paragraph.end),
+            )
+            lines.append(
+                formatSegments(inner + childIndent, "Run", str(piece))
+                .append(fieldGap).append_text(formatFields(
+                    0, ("Text", pybers.formatSliceText(text[piece.textSlice])),
+                    ("Character style", "none" if run.characterStyle is None
+                     else pybers.formatCharacterStyleApplied(run.characterStyle)),
+                    ("Character style computed",
+                     formatComputedText(cell, piece, character=True)),
+                ))
+            )
     return Group(
         formatFields(indent, ("Rich text", ", ".join((
-            formatCount(len(paragraphs), "paragraph"),
-            formatCount(len(runs), "run"),
+            formatCount(sum(
+                pybers.isPartReached(each, span) for each in richText.paragraphs
+            ), "paragraph"),
+            formatCount(sum(
+                pybers.isPartReached(each, span) for each in richText.runs
+            ), "run"),
         )))),
-        *paragraphs, *runs,
+        *lines,
     )
 
 
@@ -144,16 +163,24 @@ def formatShownSlice(
     )
 
 
-def formatComputedText(cell: pybers.Cell) -> str:
-    """Return the properties a cell's text shows, its font by PostScript name.
+def formatComputedText(
+    cell: pybers.Cell, reference: pybers.TextSliceReference | None = None,
+    character: bool = False,
+) -> str:
+    """Return the properties a cell's text, or a slice of it, shows, its font by name.
 
-    By name, since every named style states a font and reading the typefaces to
-    print a family would slow every cell shown.
+    By PostScript name, since every named style states a font and reading the
+    typefaces to print a family would slow every cell shown. `character` asks for
+    the character style rather than the paragraph style.
     """
     table = cell.table
     if table is None or table.document is None:
         return "none"
-    computed = table.cellParagraphStyleComputed(cell.address)
+    where = cell.address if reference is None else reference
+    computed = (
+        table.cellCharacterStyleComputed(where) if character
+        else table.cellParagraphStyleComputed(where)
+    )
     return "; ".join(pybers.formatTextStyle(computed)) or "none"
 
 
