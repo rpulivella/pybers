@@ -48,6 +48,22 @@ def buildDirtySet(
     return dirty
 
 
+def readDirtySet(
+    dirty: tsce.ReferencesToDirtyArchive,
+) -> dict[int, list[tuple[int, int]]]:
+    """Return the cells a dirty set lists, by owner, as `buildDirtySet` takes them."""
+    cells: dict[int, list[tuple[int, int]]] = {}
+    for owner in dirty.to_dirty_cells.owner_entries:
+        listed = cells.setdefault(owner.owner_id, [])
+        for entry in owner.coord_set.column_entries:
+            for run in entry.row_set.entries:
+                end = run.range_end if run.HasField("range_end") else run.range_begin
+                listed.extend(
+                    (row, entry.column) for row in range(run.range_begin, end + 1)
+                )
+    return cells
+
+
 def requestRecalculation(
     index: ArchiveIndex, written: dict[int, list[tuple[int, int]]]
 ) -> int:
@@ -71,7 +87,10 @@ def requestRecalculation(
         ))
 
     ownerIds = readTableOwnerIds(index, engine)
-    edits: dict[int, list[tuple[int, int]]] = {}
+    # Cells an earlier save listed still await Numbers, so they stay listed.
+    edits = readDirtySet(
+        index.resolve(engine.refs_to_dirty, tsce.ReferencesToDirtyArchive)
+    )
     for tableIdentifier, cells in written.items():
         ownerId = ownerIds.get(tableIdentifier)
         if ownerId is None:
@@ -88,6 +107,6 @@ def requestRecalculation(
 
 
 __all__ = [
-    "buildDirtySet",
+    "buildDirtySet", "readDirtySet",
     "requestRecalculation",
 ]

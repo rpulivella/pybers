@@ -34,6 +34,8 @@ from conftest import (
     readSharedPackage,
 )
 from pybers._engine import readTableOwnerIds
+from pybers._engine.owners import findCalculationEngine
+from pybers._engine.recalculation import readDirtySet
 from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSCEArchives_pb2 as tsce
 from pybers._generated import TSTArchives_pb2 as tst
@@ -1170,3 +1172,24 @@ def testAPlainNumericEditLeavesTheFormatListAlone(tmp_path: Path) -> None:
     document.save()
 
     assert readFormatEntries(working, None) == before
+
+
+def testASecondSaveKeepsTheCellsTheFirstListedForRecalculation(
+    tmp_path: Path,
+) -> None:
+    document = pybers.create("en_US")
+    document.sheet().tableAdd("T", rows=1, cols=2)
+    document.cellSet("::T::A1", 1)
+    path = tmp_path / "saved-twice.numbers"
+    document.save(path)
+    reopened = pybers.open(path)
+    reopened.cellSet("::T::B1", 2)
+    reopened.save(path)
+    index = ArchiveIndex(readPackage(path))
+    engine = findCalculationEngine(index)
+    listed = readDirtySet(
+        index.resolve(engine.refs_to_dirty, tsce.ReferencesToDirtyArchive)
+    )
+    assert sorted(cell for cells in listed.values() for cell in cells) == [
+        (0, 0), (0, 1)
+    ]

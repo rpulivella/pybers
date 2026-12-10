@@ -413,9 +413,7 @@ def writeStylePool(
     Numbers loads no style its list leaves undeclared, so it drew none of the fills
     pybers wrote until the list declared them, as `99` showed.
     """
-    identifier = store.styleTable.identifier
-    declared = registry.referencesUpdate(identifier, pool.dataList)
-    index.archiveWrite(identifier, pool.dataList, declared)
+    registry.archiveReferencesSet(store.styleTable.identifier, pool.dataList)
 
 
 def applyCellStyle(
@@ -796,9 +794,7 @@ def updateNamedStyles(
             style.override_count = named._overrideCount
         else:
             style.ClearField("override_count")
-        registry.archiveSet(
-            identifier, style, registry.referencesUpdate(identifier, style),
-        )
+        registry.archiveReferencesSet(identifier, style)
         updated = True
     return updated
 

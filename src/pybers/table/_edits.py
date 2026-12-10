@@ -550,10 +550,7 @@ def applyTableEdits(
     if richTextPool is not None and richTextPool.touched:
         removeSpentRichText(registry, richTextPool, tiles)
         richTextId = store.rich_text_table.identifier
-        index.archiveWrite(
-            richTextId, richTextPool.dataList,
-            registry.referencesUpdate(richTextId, richTextPool.dataList),
-        )
+        registry.archiveReferencesSet(richTextId, richTextPool.dataList)
 
     if controlPool is not None and controlPool.touched:
         # Numbers removed the control no cell named, measured in `63b-fill-menu-down`.

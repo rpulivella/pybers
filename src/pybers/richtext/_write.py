@@ -162,9 +162,7 @@ def applyStorageRuns(
     storageId = int(payload.storage.identifier)
     storage = index.identifierResolve(storageId, tswp.StorageArchive)
     writeRunTables(index, registry, storage, richText, cache)
-    registry.archiveSet(
-        storageId, storage, registry.referencesUpdate(storageId, storage)
-    )
+    registry.archiveReferencesSet(storageId, storage)
 
 
 class RichTextWrite:

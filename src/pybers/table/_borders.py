@@ -151,7 +151,7 @@ def createStrokeSidecar(
         sidecar,
     )
     model.stroke_sidecar.identifier = identifier
-    index.archiveWrite(modelId, model, registry.referencesUpdate(modelId, model))
+    registry.archiveReferencesSet(modelId, model)
 
 
 def writeTableBorders(

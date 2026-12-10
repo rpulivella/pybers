@@ -316,7 +316,7 @@ def writeSectionParagraphStyles(
         )
         changed = True
     if changed:
-        index.archiveWrite(modelId, model, registry.referencesUpdate(modelId, model))
+        registry.archiveReferencesSet(modelId, model)
 
 
 def writeTableStyle(
@@ -346,7 +346,7 @@ def writeTableStyle(
             [(identifier, variation)], [(rootId, identifier)],
         )
         model.table_style.identifier = identifier
-    index.archiveWrite(modelId, model, registry.referencesUpdate(modelId, model))
+    registry.archiveReferencesSet(modelId, model)
 
 
 __all__ = [

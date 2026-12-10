@@ -186,7 +186,7 @@ def writeSectionCellStyles(
         getattr(model, slot).identifier = identifier
     if not changed:
         return
-    index.archiveWrite(modelId, model, registry.referencesUpdate(modelId, model))
+    registry.archiveReferencesSet(modelId, model)
     for address, cell in table.cells.items():
         section = table.headers.sectionFind(address, table.rowCount)
         if section in changed and cell._cellStyleAsked is UNCHANGED:
