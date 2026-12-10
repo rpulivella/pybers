@@ -247,6 +247,44 @@ class FontVariantAat:
 
 
 type FontVariantEntry = FontVariantValue | FontVariantAat
+type FontVariantPair = tuple[int, int]
+# The pairs Numbers stores for each value, in the order it stores them. Each pair is the
+# selector SFNTLayoutTypes.h (macOS 27.2 SDK) names at the line given, and those
+# 05-opentype, 07-text-superscript and 32-named-styles hold are measured there too.
+fontVariantPairs: frozendict[
+    FontVariantValue, tuple[FontVariantPair, ...]
+] = frozendict({
+    FontVariantValue.OLDSTYLE_NUMS: ((21, 0),),  # line 365, 05-opentype
+    FontVariantValue.LINING_NUMS: ((21, 1),),  # line 366, 05-opentype
+    FontVariantValue.TABULAR_NUMS: ((6, 0),),  # line 176, 32-named-styles
+    FontVariantValue.PROPORTIONAL_NUMS: ((6, 1),),  # line 177, 05-opentype
+    FontVariantValue.STACKED_FRACTIONS: ((11, 1),),  # line 231
+    FontVariantValue.DIAGONAL_FRACTIONS: ((11, 2),),  # line 232
+    FontVariantValue.SUPER: ((10, 1),),  # line 218, 07-text-superscript
+    FontVariantValue.SUB: ((10, 2),),  # line 219, 07-text-superscript
+    FontVariantValue.ORDINAL: ((10, 3),),  # line 220, 07-text-superscript
+    FontVariantValue.SLASHED_ZERO: ((14, 4),),  # line 255, 05-opentype
+    FontVariantValue.SMALL_CAPS: ((37, 1),),  # line 612
+    FontVariantValue.PETITE_CAPS: ((37, 2),),  # line 613
+    FontVariantValue.ALL_SMALL_CAPS: ((38, 1), (37, 1)),  # lines 623 and 612
+    FontVariantValue.ALL_PETITE_CAPS: ((38, 2), (37, 2)),  # lines 624 and 613
+    FontVariantValue.COMMON_LIGATURES: ((1, 2),),  # line 103
+    FontVariantValue.NO_COMMON_LIGATURES: ((1, 3),),  # line 104, 05-opentype
+    FontVariantValue.DISCRETIONARY_LIGATURES: ((1, 4),),  # line 105, 05-opentype
+    FontVariantValue.NO_DISCRETIONARY_LIGATURES: ((1, 5),),  # line 106
+    FontVariantValue.HISTORICAL_LIGATURES: ((1, 20),),  # line 121
+    FontVariantValue.NO_HISTORICAL_LIGATURES: ((1, 21),),  # line 122
+    FontVariantValue.CONTEXTUAL: ((36, 0),),  # line 597
+    FontVariantValue.NO_CONTEXTUAL: ((36, 1),),  # line 598
+    FontVariantValue.SWASH: ((36, 2),),  # line 599
+    # OpenType hist: type 40 is absent from the header, and 05-opentype measures it.
+    FontVariantValue.HISTORICAL_FORMS: ((40, 0),),
+    # Stylistic set n is selector 2n, lines 549 to 587; set 3 measured in 05-opentype.
+    **{
+        FontVariantValue(f"styleset({number})"): ((35, 2 * number),)
+        for number in range(1, 21)
+    },
+})
 # The largest feature type or selector `FontFeatureArchive` stores, a uint32.
 aatNumberLimit: int = 2**32 - 1
 
@@ -955,7 +993,8 @@ def findAppliedNamed(
 __all__ = [
     "INITIAL", "CharacterStyle", "CharacterStyleApplied", "CharacterStyleChange",
     "CharacterStyleNamed", "noStyleName",
-    "DocumentStyles", "FontVariantAat", "FontVariantEntry", "FontVariantValue",
+    "DocumentStyles", "FontVariantAat", "FontVariantEntry", "FontVariantPair",
+    "FontVariantValue", "fontVariantPairs",
     "ParagraphStyle", "ParagraphStyleApplied", "ParagraphStyleChange",
     "ParagraphStyleNamed", "ParagraphStyleProperty", "TextAlign", "TextLineHeight",
     "TextLineHeightMode", "TextStyleBase", "TextTransform", "TextStyleError",

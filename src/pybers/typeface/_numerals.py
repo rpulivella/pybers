@@ -13,6 +13,7 @@ Private. The font feature's read half for numerals, reached by a style's check.
 """
 
 import functools
+from collections.abc import Collection
 from pathlib import Path
 
 from fontTools.ttLib import TTCollection, TTFont
@@ -39,8 +40,10 @@ def findFontInFile(opened: TTFont | TTCollection, postScriptName: str) -> TTFont
     return fonts[0] if len(fonts) == 1 else None
 
 
-def findFeatureLookups(ttFont: TTFont) -> dict[str, frozenset[int]]:
-    """Return the lookups each numeral feature runs, by its tag, for Latin text."""
+def findFeatureLookups(
+    ttFont: TTFont, tags: Collection[str]
+) -> dict[str, frozenset[int]]:
+    """Return the lookups each feature of `tags` runs, by its tag, for Latin text."""
     table = ttFont["GSUB"].table
     if table.ScriptList is None or table.FeatureList is None:
         return {}
@@ -54,7 +57,7 @@ def findFeatureLookups(ttFont: TTFont) -> dict[str, frozenset[int]]:
     found: dict[str, set[int]] = {}
     for index in script.DefaultLangSys.FeatureIndex:
         record = records[index]
-        if record.FeatureTag in (*caseTags, *spacingTags):
+        if record.FeatureTag in tags:
             found.setdefault(record.FeatureTag, set()).update(
                 record.Feature.LookupListIndex
             )
@@ -76,49 +79,63 @@ def readLookupMappings(ttFont: TTFont, index: int) -> list[dict[str, str]]:
     return mappings
 
 
+type NumeralStatements = dict[frozenset[str], tuple[str | None, bool]]
+
+
 @functools.cache
 def readNumeralStatements(
     file: Path, postScriptName: str, modified: int, size: int
-) -> dict[frozenset[str], tuple[str | None, bool]] | UNDETERMINED:
+) -> NumeralStatements | UNDETERMINED:
     """Return, for each statement of numeral features, the case and spacing drawn.
 
     Cached by the file's modification time and size, so a font replaced on disk is
-    read again. A case no feature decides is None, and a font whose numerals only
-    AAT tables decide, or that holds no digits, is `UNDETERMINED`.
+    read again.
     """
     try:
         with openFontFile(file) as opened:
             ttFont = findFontInFile(opened, postScriptName)
-            if ttFont is None or "morx" in ttFont:
-                return UNDETERMINED
-            cmap = ttFont.getBestCmap()
-            if cmap is None or any(ord(each) not in cmap for each in digits):
-                return UNDETERMINED
-            glyphs = [cmap[ord(each)] for each in digits]
-            features = findFeatureLookups(ttFont) if "GSUB" in ttFont else {}
-            mappings = {
-                index: readLookupMappings(ttFont, index)
-                for indices in features.values() for index in indices
-            }
-            widths = ttFont["hmtx"].metrics
-            statements = [
-                frozenset(tag for tag in (case, spacing) if tag is not None)
-                for case in (None, *caseTags) for spacing in (None, *spacingTags)
-            ]
-            substituted = {
-                statement: applyNumeralFeatures(glyphs, statement, features, mappings)
-                for statement in statements
-            }
-            defaultCase = findDefaultCase(substituted)
-            return {
-                statement: (
-                    findDrawnCase(statement, changers, defaultCase),
-                    len({widths[glyph][0] for glyph in drawn}) == 1,
-                )
-                for statement, (drawn, changers) in substituted.items()
-            }
+            return UNDETERMINED if ttFont is None else readFontNumerals(ttFont)
     except unreadable:
         return UNDETERMINED
+
+
+def readFontNumerals(ttFont: TTFont) -> NumeralStatements | UNDETERMINED:
+    """Return, for each statement of numeral features, the case and spacing drawn.
+
+    A case no feature decides is None, and a font whose numerals only AAT tables
+    decide, or that holds no digits, is `UNDETERMINED`.
+    """
+    if "morx" in ttFont:
+        return UNDETERMINED
+    cmap = ttFont.getBestCmap()
+    if cmap is None or any(ord(each) not in cmap for each in digits):
+        return UNDETERMINED
+    glyphs = [cmap[ord(each)] for each in digits]
+    features = (
+        findFeatureLookups(ttFont, (*caseTags, *spacingTags))
+        if "GSUB" in ttFont else {}
+    )
+    mappings = {
+        index: readLookupMappings(ttFont, index)
+        for indices in features.values() for index in indices
+    }
+    widths = ttFont["hmtx"].metrics
+    statements = [
+        frozenset(tag for tag in (case, spacing) if tag is not None)
+        for case in (None, *caseTags) for spacing in (None, *spacingTags)
+    ]
+    substituted = {
+        statement: applyNumeralFeatures(glyphs, statement, features, mappings)
+        for statement in statements
+    }
+    defaultCase = findDefaultCase(substituted)
+    return {
+        statement: (
+            findDrawnCase(statement, changers, defaultCase),
+            len({widths[glyph][0] for glyph in drawn}) == 1,
+        )
+        for statement, (drawn, changers) in substituted.items()
+    }
 
 
 def applyNumeralFeatures(
@@ -206,4 +223,7 @@ def findDrawnStatements(
     return tuple(statement for statement, missing in undrawn.items() if not missing)
 
 
-__all__ = ["findDrawnStatements", "findUndrawnNumerals"]
+__all__ = [
+    "findDrawnStatements", "findFeatureLookups", "findFontInFile",
+    "findUndrawnNumerals", "readFontNumerals", "readLookupMappings",
+]

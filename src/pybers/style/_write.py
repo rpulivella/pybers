@@ -47,7 +47,6 @@ from pybers.color.colors import Color
 from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.style._read import (
     caseFeatures,
-    fontVariantPairs,
     lineHeightModes,
     listStyleEntries,
     readAppliedParagraphStyle,
@@ -87,6 +86,7 @@ from pybers.style.typography import (
     TypefaceWeight,
     countStatedProperties,
     findFontFlags,
+    fontVariantPairs,
     ligaturesMenuGroups,
     noStyleName,
 )
