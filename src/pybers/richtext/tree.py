@@ -109,24 +109,32 @@ def buildParagraph(
     return RichTextParagraph(paragraphStyle, tuple(merged))
 
 
-def findParagraphSlices(richText: RichText) -> list[slice]:
-    """Return each paragraph's position in the cell's text, in order."""
-    slices: list[slice] = []
+def findParagraphSlices(richText: RichText) -> list[tuple[RichTextParagraph, slice]]:
+    """Return each paragraph with its position in the cell's text, in order.
+
+    The one place a paragraph's position is computed.
+    """
+    found: list[tuple[RichTextParagraph, slice]] = []
     start = 0
     for paragraph in richText.paragraphs:
         end = start + len(paragraph.text)
-        slices.append(slice(start, end))
+        found.append((paragraph, slice(start, end)))
         start = end
-    return slices
+    return found
 
 
-def findSpanSlices(paragraph: RichTextParagraph, start: int) -> list[slice]:
-    """Return each span's position, for a paragraph beginning at `start`, in order."""
-    slices: list[slice] = []
+def findSpanSlices(
+    paragraph: RichTextParagraph, start: int
+) -> list[tuple[RichTextSpan, slice]]:
+    """Return each span with its position, for a paragraph beginning at `start`.
+
+    The one place a span's position is computed.
+    """
+    found: list[tuple[RichTextSpan, slice]] = []
     for span in paragraph.spans:
-        slices.append(slice(start, start + len(span.text)))
+        found.append((span, slice(start, start + len(span.text))))
         start += len(span.text)
-    return slices
+    return found
 
 
 def isPartReached(part: slice, within: slice) -> bool:

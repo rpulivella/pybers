@@ -52,16 +52,12 @@ def applySpanStyles(
     A span the slice cuts is split at its edges, and neighbors left in one style merge.
     """
     paragraphs = []
-    for paragraph, place in zip(
-        richText.paragraphs, findParagraphSlices(richText), strict=True
-    ):
+    for paragraph, place in findParagraphSlices(richText):
         if not isPartReached(place, within):
             paragraphs.append(paragraph)
             continue
         pieces = []
-        for span, where in zip(
-            paragraph.spans, findSpanSlices(paragraph, place.start), strict=True
-        ):
+        for span, where in findSpanSlices(paragraph, place.start):
             cuts = sorted({where.start, where.stop, *(
                 each for each in (within.start, within.stop)
                 if where.start < each < where.stop
@@ -85,9 +81,7 @@ def applyParagraphStyles(
     return RichText(tuple(
         replace(paragraph, paragraphStyle=build(paragraph.paragraphStyle))
         if isPartReached(place, within) else paragraph
-        for paragraph, place in zip(
-            richText.paragraphs, findParagraphSlices(richText), strict=True
-        )
+        for paragraph, place in findParagraphSlices(richText)
     ))
 
 

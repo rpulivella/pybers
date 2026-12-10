@@ -194,7 +194,7 @@ RichText
   └ RichTextSpan      its text, and a CharacterStyleApplied or None
 ```
 
-- **The nodes own the text.** `pybers.findParagraphSlices(richText)` and `pybers.findSpanSlices(paragraph, start)` compute each node's position, and a tree that disagrees with its text cannot be built.
+- **The nodes own the text.** `pybers.findParagraphSlices(richText)` and `pybers.findSpanSlices(paragraph, start)` return each node with its position, and a tree that disagrees with its text cannot be built.
 - **A rich cell's paragraph styles live in its tree alone**, so its `paragraphStyle` and `paragraphStyleComputed()` are None. A plain cell's `cell.paragraphStyleComputed()` returns every property its text displays.
 - **Given a `TextSliceReference`**, `table.cellParagraphStyleComputed` returns the style of the slice's paragraph, and `table.cellCharacterStyleComputed` returns the style of its characters.
 - **A span resolves each property** through its variation, its named character style, its paragraph's variation, then that paragraph's named style.

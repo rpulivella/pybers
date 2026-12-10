@@ -37,7 +37,7 @@ def testASpanAfterAnAstralCharacterCountsPythonCharacters() -> None:
     assert [each.text for each in listSpans(styled, "A1")] == [
         "Lorem ", "\U0001F600 ipsum", " dolor"
     ]
-    assert pybers.findSpanSlices(richText.paragraphs[0], 0)[1] == slice(6, 13)
+    assert pybers.findSpanSlices(richText.paragraphs[0], 0)[1][1] == slice(6, 13)
 
 
 def testAnUnformattedSpanFollowsItsParagraph() -> None:
@@ -68,9 +68,7 @@ def testEachParagraphCarriesItsOwnParagraphStyle() -> None:
     _, richText = readRichCell(chosen, "J1")
     assert [
         (place.start, place.stop, each.paragraphStyle.name)
-        for each, place in zip(
-            richText.paragraphs, pybers.findParagraphSlices(richText), strict=True
-        )
+        for each, place in pybers.findParagraphSlices(richText)
     ] == [(0, 14, "Table Style 2"), (14, 31, "Heading"), (31, 46, "Table Style 2")]
 
 

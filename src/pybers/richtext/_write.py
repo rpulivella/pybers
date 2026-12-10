@@ -77,9 +77,7 @@ def writeRunTables(
     storage.ClearField("table_para_style")
     previous: ParagraphStyleApplied | None = None
     runs: list[tuple[int, CharacterStyleApplied | None]] = []
-    for paragraph, place in zip(
-        richText.paragraphs, findParagraphSlices(richText), strict=True
-    ):
+    for paragraph, place in findParagraphSlices(richText):
         entry = storage.table_para_style.entries.add(
             character_index=toCodeUnitOffset(text, place.start)
         )
@@ -89,9 +87,7 @@ def writeRunTables(
         ):
             entry.object.identifier = findStoredStyle(index, registry, style, cache)
         previous = style
-        for span, where in zip(
-            paragraph.spans, findSpanSlices(paragraph, place.start), strict=True
-        ):
+        for span, where in findSpanSlices(paragraph, place.start):
             if not runs or runs[-1][1] != span.characterStyle:
                 runs.append((where.start, span.characterStyle))
     storage.ClearField("table_char_style")

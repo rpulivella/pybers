@@ -33,7 +33,9 @@ def listSpans(richText: pybers.RichText) -> list[list[tuple[str, bool]]]:
 
 def testPlainTextTakesAParagraphPerBreakEachOneSpan() -> None:
     plain = buildPlainRichText(text, body)
-    assert pybers.findParagraphSlices(plain) == [slice(0, 14), slice(14, 30)]
+    assert [place for _, place in pybers.findParagraphSlices(plain)] == [
+        slice(0, 14), slice(14, 30)
+    ]
     assert listSpans(plain) == [
         [("Lorem \U0001F600 ipsum\n", False)], [("second paragraph", False)]
     ]

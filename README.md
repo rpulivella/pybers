@@ -686,7 +686,7 @@ document.save()
 
 ### Part of a cell's text
 
-`cell.richText` holds a rich cell's text as a tree, or None where the cell is plain: a `RichText` of `RichTextParagraph`s, each with its paragraph style and its `RichTextSpan`s, and each span with its text and a `CharacterStyleApplied` or None. `pybers.findParagraphSlices` and `pybers.findSpanSlices` return where each lies, counted in Python characters. A selector ending in `:text("…")` or `:slice(START:END)` reaches part of a cell's text: `document.cellCharacterStyleSet` applies a named character style there, `document.cellCharacterStyleUpdate` overrides the properties it states, and `document.cellCharacterStylePropertyRemove` clears one, while `document.cellSet` given a paragraph style styles each paragraph it reaches. `table.cellCharacterStyleComputed` returns every property a slice of text shows:
+`cell.richText` holds a rich cell's text as a tree, or None where the cell is plain: a `RichText` of `RichTextParagraph`s, each with its paragraph style and its `RichTextSpan`s, and each span with its text and a `CharacterStyleApplied` or None. `pybers.findParagraphSlices` and `pybers.findSpanSlices` return each paragraph and each span with its position, counted in Python characters. A selector ending in `:text("…")` or `:slice(START:END)` reaches part of a cell's text: `document.cellCharacterStyleSet` applies a named character style there, `document.cellCharacterStyleUpdate` overrides the properties it states, and `document.cellCharacterStylePropertyRemove` clears one, while `document.cellSet` given a paragraph style styles each paragraph it reaches. `table.cellCharacterStyleComputed` returns every property a slice of text shows:
 
 ```python
 from pybers import CharacterStyle, TypefaceWeight

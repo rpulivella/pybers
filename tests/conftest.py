@@ -142,12 +142,8 @@ def listStyledSpans(richText: pybers.RichText | None) -> list[tuple[int, int, st
         return []
     return [
         (where.start, where.stop, span.characterStyle.name)
-        for paragraph, place in zip(
-            richText.paragraphs, pybers.findParagraphSlices(richText), strict=True
-        )
-        for span, where in zip(
-            paragraph.spans, pybers.findSpanSlices(paragraph, place.start), strict=True
-        )
+        for paragraph, place in pybers.findParagraphSlices(richText)
+        for span, where in pybers.findSpanSlices(paragraph, place.start)
         if span.characterStyle is not None
     ]
 

@@ -340,15 +340,11 @@ def listShownTextStyles(
         return [(paragraph, toCharacterStyle(paragraph))]
     span = within or slice(0, 1)
     shown = []
-    for node, place in zip(
-        richText.paragraphs, findParagraphSlices(richText), strict=True
-    ):
+    for node, place in findParagraphSlices(richText):
         if not isPartReached(place, span):
             continue
         paragraphShown = resolveParagraph(node.paragraphStyle)
-        for each, spanPlace in zip(
-            node.spans, findSpanSlices(node, place.start), strict=True
-        ):
+        for each, spanPlace in findSpanSlices(node, place.start):
             if not isPartReached(spanPlace, span):
                 continue
             style = each.characterStyle

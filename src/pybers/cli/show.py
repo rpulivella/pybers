@@ -92,10 +92,7 @@ def formatRichText(
     inner = indent + childIndent
     lines = []
     paragraphCount = spanCount = 0
-    paragraphs = zip(
-        richText.paragraphs, pybers.findParagraphSlices(richText), strict=True
-    )
-    for paragraph, place in paragraphs:
+    for paragraph, place in pybers.findParagraphSlices(richText):
         if not pybers.isPartReached(place, span):
             continue
         paragraphCount += 1
@@ -108,10 +105,7 @@ def formatRichText(
         ))
         # A paragraph's one unstyled span would repeat the paragraph's line.
         repeated = [each.characterStyle for each in paragraph.spans] == [None]
-        for each, where in zip(
-            paragraph.spans, pybers.findSpanSlices(paragraph, place.start),
-            strict=True,
-        ):
+        for each, where in pybers.findSpanSlices(paragraph, place.start):
             if not pybers.isPartReached(where, span):
                 continue
             spanCount += 1
