@@ -18,7 +18,6 @@ from pathlib import Path
 
 import click
 from rich.console import Group, RenderableType
-from rich.text import Text
 
 import pybers
 from pybers.cli._common import listSelectorCompletions, showPybersErrors
@@ -546,7 +545,7 @@ def formatShownParts(
     return formatParts(formatSections(sections.items()))
 
 
-def formatFont(font: pybers.TypefaceFont) -> Text:
+def formatFont(font: pybers.TypefaceFont) -> RenderableType:
     """Return a font's line in `show typefaces`, which shows its name, not its typeface.
 
     The typeface already heads the group of fonts containing the line.

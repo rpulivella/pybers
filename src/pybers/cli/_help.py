@@ -19,18 +19,13 @@ from typing import Any, override
 
 import click
 from rich.console import Console, Group, RenderableType
-from rich.padding import Padding
 from rich.table import Table
 from rich.text import Text
 
 from pybers.cli._console import theme
 from pybers.cli._logo import formatLogo
+from pybers.cli._report import applyIndent, childIndent
 
-# How far a section's rows and a command's description sit under their title.
-rowIndent: int = 2
-# The spaces and color codes ending a line, and one color code.
-lineEnd: re.Pattern[str] = re.compile(r"(?: |\x1b\[[0-9;]*m)+$", re.MULTILINE)
-colorCode: re.Pattern[str] = re.compile(r"\x1b\[[0-9;]*m")
 # A span help quotes as code, `Budget::Q3`, as Markdown writes one.
 codeSpan: re.Pattern[str] = re.compile(r"`([^`]+)`")
 
@@ -106,7 +101,7 @@ def formatSection(title: str, rows: list[tuple[Text, Text]]) -> list[RenderableT
     table.add_column()
     for name, help in rows:
         table.add_row(name, help)
-    return [Text(""), Text(title, "heading"), Padding(table, (0, 0, 0, rowIndent))]
+    return [Text(""), Text(title, "heading"), applyIndent(table, childIndent)]
 
 
 def formatHelp(command: click.Command, context: click.Context) -> Group:
@@ -124,7 +119,7 @@ def formatHelp(command: click.Command, context: click.Context) -> Group:
     if command.help:
         shown += [
             Text(""),
-            Padding(formatHelpText(command.help, colored), (0, 0, 0, rowIndent)),
+            applyIndent(formatHelpText(command.help, colored), childIndent),
         ]
     parameters = command.get_params(context)
     shown += formatSection("Arguments", [
@@ -166,10 +161,7 @@ def writeHelp(
         file=buffer, width=width, theme=theme, highlight=False,
         force_terminal=True, color_system="standard",
     ).print(formatHelp(command, context))
-    # Rich pads each line to the width, and a pasted help needs none of it.
-    formatter.write(lineEnd.sub(
-        lambda end: "".join(colorCode.findall(end.group())), buffer.getvalue()
-    ))
+    formatter.write(buffer.getvalue())
 
 
 class PybersCommand(click.Command):

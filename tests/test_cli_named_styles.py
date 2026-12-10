@@ -16,7 +16,7 @@ from conftest import (
     removeGutter,
     runCommand,
 )
-from pybers.cli._report import formatDependentsListed
+from pybers.cli._report import IndentedLine, formatDependentsListed
 
 
 @pytest.fixture
@@ -176,7 +176,10 @@ def testADependentPrintsAsAReferenceOrANote() -> None:
         pybers.PartDependent(pybers.PartDependentKind.UNREADABLE),
     ])
     lines = formatDependentsListed(shown).renderables
-    assert [line.style for line in lines if isinstance(line, Text)] == [
+    texts = [
+        line.shown if isinstance(line, IndentedLine) else line for line in lines
+    ]
+    assert [each.style for each in texts if isinstance(each, Text)] == [
         "label", "note", "reference", "note",
     ]
     assert [each.text for each in shown] == [
