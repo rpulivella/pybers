@@ -121,7 +121,7 @@ def findRowsNeedingStorage(
 
 @dataclass(frozen=True, slots=True)
 class TableEdits:
-    """What one table's write changed, in the terms the engine requires.
+    """One table's write changes, in the terms the engine requires.
 
     `written` drives the dirty set and says a cell moved. `formulaAdded` and
     `formulaRemoved` are a different fact: the calculation engine keeps its own
@@ -129,7 +129,7 @@ class TableEdits:
     does not belong in either list.
 
     **A formula swapped for another is `formulaAdded`**, since the register also
-    carries what each formula reads, and the cell now reads something else.
+    carries each formula's references, and the cell now references something else.
     `tilesCreated` and `listsCreated` say the model now refers to tiles or to a list
     it did not refer to before, so the model must be written.
     """

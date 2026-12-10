@@ -137,7 +137,7 @@ currencyCellBit: int = 0x08
 
 
 def validateCellCreatable(cell: Cell) -> None:
-    """Reject a cell whose new record would leave out part of what the cell holds.
+    """Reject a cell whose new record would omit part of the cell's contents.
 
     This is the one place a new record's presentation is decided. A format is kept
     only when `findFormatEntry` has an entry for it, so a format family the writer

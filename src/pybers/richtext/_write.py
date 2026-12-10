@@ -2,7 +2,7 @@
 # Copyright 2026 Richard P Ulivella
 """Write a cell's rich text: its runs, the styles they follow, and its own storage.
 
-A storage pybers creates contains what Numbers wrote making `117b` A1 rich: the text,
+A storage pybers creates matches the one Numbers wrote making `117b` A1 rich: the text,
 the paragraph and character runs, and the paragraph data, starts, bidi and list tables
 at their defaults (findings-04-text.md). Payloads and storages go in the same file as
 the table's rich-text list, where Numbers keeps them.

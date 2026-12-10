@@ -934,7 +934,7 @@ class Document:
         self, selector: SelectorLike,
         characterStyle: str | CharacterStyle | CharacterStyleApplied | None,
     ) -> CellChanges:
-        """Give the text a selector reaches a character style, replacing what it had.
+        """Give the text a selector reaches a character style, replacing its old one.
 
         A name applies that named style with no variation. A `CharacterStyle` is applied
         as a variation of the style `None`. None returns the text to its paragraph's
@@ -992,7 +992,7 @@ class Document:
     ) -> CellChanges:
         """Clear one character property from the text a selector reaches.
 
-        The text then shows what its named styles state for that property.
+        The text then shows its named styles' value for that property.
         """
         if not isinstance(styleProperty, ParagraphStyleProperty) or (
             not styleProperty.isCharacterProperty
@@ -1052,7 +1052,7 @@ class Document:
         """Restyle the paragraphs and spans of a cell's text that a slice reaches.
 
         Every text styling call ends here. Each span keeps only the overrides that
-        change what it shows. Text left with no styled span and one paragraph style is
+        change its appearance. Text left with no styled span and one paragraph style is
         plain again, as Numbers stores it (findings-04-text.md). No slice means the
         whole text.
         """
@@ -1082,7 +1082,7 @@ class Document:
         """Return rich text in which each span keeps only the overrides that change it.
 
         This is the one place an override equal to what underlies it is dropped.
-        Setting what text already shows therefore changes nothing.
+        Setting a style the text already displays therefore changes nothing.
         """
 
         def reduceStyle(

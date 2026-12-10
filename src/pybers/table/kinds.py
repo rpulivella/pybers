@@ -56,7 +56,7 @@ class CellPresentation:
 
 @dataclass(frozen=True, slots=True)
 class CellStorage:
-    """What a cell's record stores beside its value, as read, copied or saved.
+    """A cell record's stored data beyond its value, as read, copied or saved.
 
     A failed formula is the `ERROR` kind, and an `UNKNOWN` kind keeps the record's
     own type in `unrecognizedTypeCode`. A rich text cell keeps its paragraphs and

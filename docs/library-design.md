@@ -150,9 +150,55 @@ A style's `fontVariant` is a tuple rather than a set, because Numbers stores fea
 
 ## Lines
 
-A cell's borders are `cell.borders`, and `document.cellBordersSet(selector, position, style=..., width=..., color=...)` draws them on one block of cells. The position is a `CellBorderPosition` specifying the part of the block drawn: `ALL`, `OUTER`, `OUTER_TOP`, `OUTER_RIGHT`, `OUTER_BOTTOM`, `OUTER_LEFT`, `BETWEEN`, `BETWEEN_ROWS` or `BETWEEN_COLUMNS`. The style is a `CellBorderStyle`, `SOLID`, `DASHED`, `DOTTED` or `HIDDEN`, and `None` removes the borders, so the table's own lines show. A style given alone draws 0.35pt black, as Numbers does. Both facing sides of every edge are written, so a border reads the same from either cell. A merged cell's sides run along the whole merge, a side reading `MIXED` where the positions along it store different strokes, and a block drawn on widens to cover each merge it touches.
+### A cell's borders
 
-A table's lines are `table.tableStyle`, set by `table.tableStyleSet(...)`, one `TableLine` per section: `bodyHorizontalGridlines`, `bodyVerticalGridlines`, `headerRowsHorizontalGridlines`, `headerRowsVerticalGridlines`, `headerColumnsHorizontalGridlines`, `headerColumnsVerticalGridlines`, `footerRowsHorizontalGridlines`, `footerRowsVerticalGridlines`, `headerRowsSeparator`, `headerColumnsSeparator`, `footerRowsSeparator` and `tableOutline`, with `tableTitle` and `tableOutlineTitle` beside them, and `bandedRows`, a `TableBand` of whether the table bands its rows and the color it bands with, which a hidden band keeps. A band colors every second body row from the first and never a header or footer row, and a band of any fill but a color is rejected, since Numbers offers none. `table.cellFillComputed(address)` returns the fill a cell displays: its own, else the band on its row, else its section's, a merged cell showing what its anchor shows across every row it spans. A band's gridlines are the lines inside it, and where two bands meet, the row band's prevail. `table.cellBorderComputed(address, side)` returns the line an edge displays: the border stored there, the later of two that disagree, or else the table's line for that edge. Beside its lines, `table.tableStyle` holds the box each section's cells inherit, `bodyCellStyle`, `headerRowsCellStyle`, `headerColumnsCellStyle` and `footerRowsCellStyle`, as Numbers keeps one in each table; `tableStyleSet` writes a changed one for that table alone. `table.cellStyleComputed(address)` returns the box a cell displays: its own `cellStyle` over its section's, with the band's fill on a banded row. The table style holds the paragraph style each section's text follows as well, `bodyParagraphStyle` among them, each a `ParagraphStyleApplied`, and `table.cellParagraphStyleComputed(reference)` returns every property a cell's text shows. Given a `TextSliceReference`, it returns what that slice's paragraph shows. `table.cellCharacterStyleComputed(reference)` returns what its characters show. A span resolves through its variation, its named character style, its paragraph's variation and that paragraph's named style. A cell reports its first character, and a slice reaching parts that show different styles is rejected. A rich text cell's text is in `cell.richText`, a `RichText` holding `RichTextParagraph`s, each with its `ParagraphStyleApplied` and its `RichTextSpan`s, each span its text and a `CharacterStyleApplied` or None. The nodes own the text, so `pybers.findParagraphSlices(richText)` and `pybers.findSpanSlices(paragraph, start)` compute where each lies. A tree that disagrees with its text cannot be built. Such a cell's `paragraphStyle` and `paragraphStyleComputed()` are None, because its rich text holds its paragraph styles. A plain cell's `cell.paragraphStyleComputed()` returns every property its text shows, its section's style included.
+`cell.borders` holds a cell's borders, and `document.cellBordersSet(selector, position, style=..., width=..., color=...)` draws them on one block of cells.
+
+- **The position** is a `CellBorderPosition`, the part of the block drawn: `ALL`, `OUTER`, `OUTER_TOP`, `OUTER_RIGHT`, `OUTER_BOTTOM`, `OUTER_LEFT`, `BETWEEN`, `BETWEEN_ROWS` or `BETWEEN_COLUMNS`.
+- **The style** is a `CellBorderStyle`: `SOLID`, `DASHED`, `DOTTED` or `HIDDEN`. `None` removes the borders, so the table's own lines show. A style given alone draws 0.35pt black, as Numbers does.
+- **Both facing sides of every edge are written**, so a border reads the same from either cell.
+- **A merged cell's sides run along the whole merge.** A side reads `MIXED` where positions along it store different strokes, and a block drawn on widens to cover each merge it touches.
+- **`table.cellBorderComputed(address, side)`** returns the line an edge displays: the border stored there, the later of two that disagree, or else the table's line for that edge.
+
+### A table's lines and bands
+
+`table.tableStyle` holds a table's lines, and `table.tableStyleSet(...)` sets them, one `TableLine` each:
+
+| Part | Lines |
+| ---- | ----- |
+| Body | `bodyHorizontalGridlines`, `bodyVerticalGridlines` |
+| Header rows | `headerRowsHorizontalGridlines`, `headerRowsVerticalGridlines`, `headerRowsSeparator` |
+| Header columns | `headerColumnsHorizontalGridlines`, `headerColumnsVerticalGridlines`, `headerColumnsSeparator` |
+| Footer rows | `footerRowsHorizontalGridlines`, `footerRowsVerticalGridlines`, `footerRowsSeparator` |
+| The whole table | `tableOutline`, with `tableTitle` and `tableOutlineTitle` beside it |
+
+- **`bandedRows`** is a `TableBand`: whether the table bands its rows, and the band's color, which a hidden band keeps.
+- **A band colors every second body row**, from the first, and never a header or footer row. A band of any fill but a color is rejected, since Numbers offers none.
+- **A band's gridlines are the lines inside it.** Where two bands meet, the row band's lines prevail.
+- **`table.cellFillComputed(address)`** returns the fill a cell displays: its own, else its row's band, else its section's. A merged cell displays its anchor's fill across every row it spans.
+
+### A section's box and paragraph style
+
+`table.tableStyle` also holds the style each section's cells inherit, since Numbers keeps one in each table, and `tableStyleSet` writes a changed one for that table alone.
+
+- **The box** is `bodyCellStyle`, `headerRowsCellStyle`, `headerColumnsCellStyle` or `footerRowsCellStyle`. `table.cellStyleComputed(address)` returns the box a cell displays: its own `cellStyle` over its section's, with the band's fill on a banded row.
+- **The paragraph style** is `bodyParagraphStyle` or its counterpart for each other section, each a `ParagraphStyleApplied`. `table.cellParagraphStyleComputed(reference)` returns every property a cell's text displays, including those it inherits from its section.
+
+## Rich text
+
+`cell.richText` holds a rich cell's text as a tree, and None where the cell is plain:
+
+```
+RichText
+└ RichTextParagraph   its ParagraphStyleApplied
+  └ RichTextSpan      its text, and a CharacterStyleApplied or None
+```
+
+- **The nodes own the text.** `pybers.findParagraphSlices(richText)` and `pybers.findSpanSlices(paragraph, start)` compute each node's position, and a tree that disagrees with its text cannot be built.
+- **A rich cell's paragraph styles live in its tree alone**, so its `paragraphStyle` and `paragraphStyleComputed()` are None. A plain cell's `cell.paragraphStyleComputed()` returns every property its text displays.
+- **Given a `TextSliceReference`**, `table.cellParagraphStyleComputed` returns the style of the slice's paragraph, and `table.cellCharacterStyleComputed` returns the style of its characters.
+- **A span resolves each property** through its variation, its named character style, its paragraph's variation, then that paragraph's named style.
+- **A cell reference reports its first character.** A slice reaching parts with different styles is rejected.
 
 ## What is stored
 

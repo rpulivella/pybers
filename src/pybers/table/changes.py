@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
-"""What a write did to each cell: every part before and after, and what it skipped."""
+"""A write's changes: each cell's parts before and after, and the parts skipped."""
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class CellChange:
-    """What a write did to one cell, and how far its table grew."""
+    """A write's change to one cell, and its table's growth."""
 
     reference: CellReference
     valueBefore: CellValue
@@ -62,7 +62,7 @@ class CellChange:
 
 @dataclass(frozen=True, slots=True)
 class CellChanges:
-    """What a write did to each cell a selector matched, and each part it skipped."""
+    """A write's changes to each cell a selector matched, and each part skipped."""
 
     changes: tuple[CellChange, ...]
     skipped: tuple[PartSkip, ...] = ()

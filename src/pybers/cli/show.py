@@ -547,7 +547,7 @@ def formatShownParts(
         if id(each) not in matched
     ]
     if followed:
-        # Each part prints the styles it follows; this section prints what each states.
+        # Each part prints the styles it follows; this section prints their properties.
         sections.setdefault(namedStylesTitle, []).extend(followed)
     return formatParts(formatSections(sections.items()))
 

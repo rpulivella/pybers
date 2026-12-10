@@ -944,14 +944,14 @@ tree of frozen dataclasses: a `RichText` holds `RichTextParagraph`s, and each pa
 holds its paragraph style and its `RichTextSpan`s, each span its text and character
 style.** The nodes own the text, so a rich cell's value is the text its spans hold, and
 every position is computed by walking them rather than stored. A list of starts and ends
-held a second copy of what the text already says: every paragraph begins after a `\n` in
+duplicated the text's paragraph breaks: every paragraph begins after a `\n` in
 all 103 rich cells in the tests. Storing the positions also cost a plain cell ending
 in `\n` the empty paragraph Numbers keeps after it, and no check compared the two.
 
 **A span never crosses a paragraph break, although Numbers' runs do.** 37 of the 308
 runs Numbers stored in those cells cross one. Numbers never restates an unchanged style,
 in none of 205 run boundaries, so the reader cuts each run at the breaks it crosses and
-the writer merges neighboring spans of one style, and the file is what Numbers writes.
+the writer merges neighboring spans of one style, and the file matches Numbers' output.
 
 **The piece is a span, as HTML calls the inline element inside a paragraph**, which
 suits styles modeled on CSS classes. Run was Numbers' and Word's word, and partition

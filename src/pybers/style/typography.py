@@ -580,7 +580,7 @@ class ParagraphStyleApplied:
     _identifier: int | None = field(default=None, repr=False, compare=False)
 
 
-# The character fields every text style holds, a paragraph style as well.
+# The character fields that both character and paragraph styles hold.
 characterFieldNames: frozenset[str] = frozenset(
     each.name for each in fields(TextStyleBase) if not each.name.startswith("_")
 )
@@ -671,7 +671,7 @@ def removeStyleAppliedProperty[
 ) -> AppliedT | None:
     """Return a part's style with one property cleared from its variation.
 
-    The part then shows what its named style states for that property.
+    The part then shows its named style's value for that property.
     """
     if applied is None or applied.variation is None:
         return applied
@@ -769,7 +769,10 @@ def updateTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
 def resolveParagraphStyle[StyleT: (CharacterStyle, ParagraphStyle)](
     named: StyleT, variation: StyleT | None
 ) -> StyleT:
-    """Return what a part displays: each property from its variation, else its style."""
+    """Return the style a part displays.
+
+    Each property comes from its variation where that sets one, else from its style.
+    """
     if variation is None:
         return named
     return updateTextStyle(named, variation, flagsInherited=True)
@@ -794,7 +797,7 @@ def resolveRunStyle(
     paragraph: ParagraphStyle, named: CharacterStyle | None,
     variation: CharacterStyle | None,
 ) -> CharacterStyle:
-    """Return what a span displays, each property from the nearest layer that sets it.
+    """Return a span's displayed style, each property from the nearest layer setting it.
 
     The layers are its variation, its named style, then its paragraph. Numbers draws
     them in that order, as `117b` and `117c` measure (findings-04-text.md).

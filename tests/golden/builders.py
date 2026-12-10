@@ -1309,7 +1309,7 @@ def addLabeledCharacterStyles(
     """Create each character style and apply it to its own name in row 1.
 
     Each name is written over the case's paragraph style, and a label beneath states
-    what was created, what it was applied over, and what Numbers should draw.
+    the style created, the paragraph style beneath it, and Numbers' expected drawing.
     """
     columns = len(cases) + 1
     table = document.sheet().tableAdd(tableName, rows=2, cols=columns)
@@ -1608,7 +1608,7 @@ richText: str = "Lorem \U0001F600 ipsum\ndolor sit\u2028amet"
 def buildRichTextCase(*steps: tuple[str, str, str]) -> GoldenCase:
     """Return a case writing `richText`, then taking each step on part of it.
 
-    A step is a selector suffix, a verb and what it gives: declarations for
+    A step is a selector suffix, a verb and its argument: declarations for
     `updated with`, a style name for `set to`, a property for `removed`, or a
     paragraph style for `paragraph style set to`.
     """

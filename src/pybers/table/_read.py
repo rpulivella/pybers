@@ -174,7 +174,7 @@ def readRecordStorage(
     paragraphStyles: Mapping[int, ParagraphStyleApplied],
     richTexts: Mapping[int, RichText],
 ) -> CellStorage:
-    """Return what a record stores beyond its value.
+    """Return a record's stored data beyond its value.
 
     A rich cell's paragraph styles belong to its rich text. Its record's paragraph slot
     repeats the first paragraph's style (findings-04-text.md), so it is ignored.
