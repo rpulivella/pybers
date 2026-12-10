@@ -182,3 +182,13 @@ def testAParagraphOfRichTextReportsItsOwnComputedStyle() -> None:
     assert table.cellParagraphStyleComputed(second).fontSize == next(
         each.properties.fontSize for each in heading if each.name == "Heading"
     )
+
+
+def testOnlyAPlainCellReportsAComputedParagraphStyle() -> None:
+    table = pybers.open(findDocumentPath(chosen)).table("Table 1")
+    rich, plain = table.cell("J1"), table.cell("M1")
+    assert rich.paragraphStyleComputed() is None
+    assert json.loads(pybers.formatJsonForm(rich))["table"]["cells"][0][
+        "paragraphStyleComputed"
+    ] is None
+    assert plain.paragraphStyleComputed() == table.cellParagraphStyleComputed("M1")

@@ -54,9 +54,10 @@ def formatYesNo(flag: bool) -> str:
 
 
 def formatSegments(
-    indent: int, label: str, name: str, *segments: str, badge: Text | None = None
+    indent: int, label: str, name: str, *segments: str, badge: Text | None = None,
+    fields: Sequence[tuple[str, str]] = (),
 ) -> Text:
-    """Return a part's line: its label, its name, an optional badge, then segments.
+    """Return a part's line: its label, its name, an optional badge, segments, fields.
 
     An empty segment is omitted, so a zero count or an empty list prints nothing.
     """
@@ -66,6 +67,8 @@ def formatSegments(
     for segment in segments:
         if segment:
             shown.append(segmentGap).append(segment, "value")
+    if fields:
+        shown.append(fieldGap).append_text(formatFields(0, *fields))
     return shown
 
 
@@ -92,6 +95,19 @@ def listChildren(children: Sequence[RenderableType]) -> list[RenderableType]:
 def formatParts(parts: Sequence[RenderableType]) -> Group:
     """Return parts one after another, a blank line between each."""
     return Group(*parts[:1], *listChildren(parts[1:]))
+
+
+def formatSections(
+    sections: Iterable[tuple[str, Sequence[RenderableType]]],
+) -> list[RenderableType]:
+    """Return each section as its title over its parts.
+
+    A section holding no part is left out.
+    """
+    return [
+        Group(formatSection(title), formatParts(parts))
+        for title, parts in sections if parts
+    ]
 
 
 def formatNote(text: str, indent: int = 0) -> Text:
@@ -245,7 +261,7 @@ __all__ = [
     "formatDependentsListed",
     "formatCount", "formatCountShown", "formatFields", "formatHeading",
     "formatLine", "formatListed", "formatNote", "formatParts", "formatRejection",
-    "formatSection", "formatSegments", "formatSkip",
+    "formatSection", "formatSections", "formatSegments", "formatSkip",
     "formatTree", "formatTreeNode",
     "formatYesNo", "listChildren", "sectionMarker", "segmentGap",
 ]

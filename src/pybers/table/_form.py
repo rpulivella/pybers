@@ -137,11 +137,10 @@ def buildCellForm(cell: Cell) -> CellForm:
 
 
 def findModeledParagraphStyle(cell: Cell) -> ParagraphStyle | None:
-    """Return the modeled properties a cell's text shows, None outside a document."""
-    table = cell.table
-    if table is None or table.document is None:
+    """Return the modeled properties a cell's text shows, without archive fields."""
+    computed = cell.paragraphStyleComputed()
+    if computed is None:
         return None
-    computed = table.cellParagraphStyleComputed(cell.address)
     return replace(
         computed, archiveFields=frozendict(), archiveParagraphFields=frozendict()
     )

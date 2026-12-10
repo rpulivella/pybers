@@ -33,7 +33,6 @@ from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._report import (
     BadgeLevel,
     childIndent,
-    fieldGap,
     formatBadge,
     formatCount,
     formatCountShown,
@@ -42,7 +41,7 @@ from pybers.cli._report import (
     formatLine,
     formatListed,
     formatParts,
-    formatSection,
+    formatSections,
     formatSegments,
     formatSkip,
     formatYesNo,
@@ -166,10 +165,9 @@ def formatComputedText(cell: pybers.Cell) -> str:
     By name, since every named style states a font and reading the typefaces to
     print a family would slow every cell shown.
     """
-    table = cell.table
-    if table is None or table.document is None:
+    computed = cell.paragraphStyleComputed()
+    if computed is None:
         return "none"
-    computed = table.cellParagraphStyleComputed(cell.address)
     return "; ".join(pybers.formatTextStyle(computed)) or "none"
 
 
@@ -352,7 +350,7 @@ def formatNamedStyleProperties(named: NamedStyle, document: pybers.Document) -> 
 
 
 def formatFontDependents(shown: pybers.FontDependents) -> Group:
-    """Return a font's line, its fields as `show typefaces` prints them, dependents."""
+    """Return a font's line, which names its typeface, and the parts relying on it."""
     font = readShownTypefaces().font(postScriptName=shown.font)
     reference = str(pybers.FontReference(shown.font))
     if font is None:
@@ -360,13 +358,18 @@ def formatFontDependents(shown: pybers.FontDependents) -> Group:
             0, "Font", reference, badge=formatBadge("unknown", BadgeLevel.WARNING)
         )
     else:
-        line = formatSegments(0, "Font", reference).append(fieldGap).append_text(
-            formatFields(
-                0, ("Typeface", font.typeface), ("Weight", str(font.weight)),
-                ("Slant", font.slant.value), ("Source", font.source.value),
-            )
-        )
+        line = formatSegments(0, "Font", reference, fields=(
+            ("Typeface", font.typeface), *listFontFields(font)
+        ))
     return Group(line, formatDependents(shown.dependents))
+
+
+def listFontFields(font: pybers.TypefaceFont) -> list[tuple[str, str]]:
+    """Return a font's weight, slant and source, which every font line shows."""
+    return [
+        ("Weight", str(font.weight)), ("Slant", font.slant.value),
+        ("Source", font.source.value),
+    ]
 
 
 # The section closing a document's report, and any report whose cells follow a style.
@@ -387,10 +390,9 @@ def formatDocument(document: pybers.Document) -> Group:
         (namedStylesTitle, [formatNamedStyle(each, document) for each in ordered]),
     ]
     locale = document.localeIdentifier
-    return Group(formatLine("Locale", locale or "none"), *listChildren([
-        Group(formatSection(title), formatParts(parts))
-        for title, parts in sections if parts
-    ]))
+    return Group(
+        formatLine("Locale", locale or "none"), *listChildren(formatSections(sections))
+    )
 
 
 def formatPart(part: DocumentPart) -> RenderableType:
@@ -517,7 +519,8 @@ def findPartSectionTitle(part: ShownPart) -> str:
         case pybers.FontDependents():
             return "Fonts"
         case _:
-            return "Documents"
+            pass
+    raise AssertionError(f"The part {part!r} prints under no section.")
 
 
 def formatShownParts(
@@ -546,18 +549,16 @@ def formatShownParts(
     if followed:
         # A part names its styles and variations, and this section what each states.
         sections.setdefault(namedStylesTitle, []).extend(followed)
-    return Group(*listChildren([
-        Group(formatSection(title), formatParts(shown))
-        for title, shown in sections.items()
-    ])[1:])
+    return formatParts(formatSections(sections.items()))
 
 
 def formatFont(font: pybers.TypefaceFont) -> Text:
-    """Return a font as a part's line, its PostScript name and then its fields."""
-    shown = formatSegments(childIndent, "Font", font.postScriptName)
-    return shown.append(fieldGap).append_text(formatFields(
-        0, ("Name", font.name), ("Weight", str(font.weight)),
-        ("Slant", font.slant.value), ("Source", font.source.value),
+    """Return a font's line in `show typefaces`, which names the font, not its typeface.
+
+    The typeface already heads the group of fonts the line sits in.
+    """
+    return formatSegments(childIndent, "Font", font.postScriptName, fields=(
+        ("Name", font.name), *listFontFields(font)
     ))
 
 

@@ -140,7 +140,7 @@ A cell holding rich text prints `Rich text:` with its counts, then each paragrap
      Span: " dolor"   Slice: Sheet 1::Table 1::I1:slice(13:19)   Character style: none
 ```
 
-- **The text comes first, then `Slice:`**, the part of the cell it covers, which pastes back as a selector.
+- **A part made of text opens with its text, then `Slice:`**, the part of the cell it covers, which pastes back as a selector. A paragraph and a span open with `Paragraph:` or `Span:` and their text, and a selected slice, which is not a node of the tree, opens with `Text:` and its text. Every other part opens with its label and its reference.
 - **A paragraph and a span print their named style and its variation, not their computed style.** The report's closing `Named styles` section prints each named style the cells shown follow, its properties beneath it and its dependents left out, since the section says what each style states.
 - **A paragraph holding one span with no character style prints no line for that span**, since the paragraph's line already holds its text. The counts still count it.
 - **A paragraph's and a span's text print in quotes, in the form `:text("…")` reads**, with a paragraph break written `\A` as CSS writes one, so the text stays on one line and pastes back into a selector.

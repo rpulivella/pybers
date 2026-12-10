@@ -32,7 +32,7 @@ from pybers.formula.nodes import Formula
 from pybers.formula.parse import parseFormula
 from pybers.richtext.tree import RichText
 from pybers.style.cells import CellStyle, findOverrides
-from pybers.style.typography import ParagraphStyleApplied
+from pybers.style.typography import ParagraphStyle, ParagraphStyleApplied
 from pybers.table.borders import CellBorders
 from pybers.table.changes import CellChange
 from pybers.table.kinds import (
@@ -455,6 +455,17 @@ class Cell:
         if self._paragraphStyleAsked is not UNCHANGED:
             return self._paragraphStyleAsked
         return self._stored.paragraphStyle
+
+    def paragraphStyleComputed(self) -> ParagraphStyle | None:
+        """Return every property this cell's text shows, its section's style included.
+
+        None outside a document, and None for rich text, whose paragraphs hold their
+        own styles in `richText`.
+        """
+        table = self.table
+        if table is None or table.document is None or self.richText is not None:
+            return None
+        return table.cellParagraphStyleComputed(self.address)
 
     def _paragraphStyleRequest(self, applied: ParagraphStyleApplied | None) -> None:
         """Ask the next save to give this cell a paragraph style, unless it has it."""

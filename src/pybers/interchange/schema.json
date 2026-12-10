@@ -291,7 +291,14 @@
           ]
         },
         "valueCached": {
-          "type": "boolean",
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "readOnly": true
         },
         "presentation": {
@@ -308,7 +315,14 @@
           ]
         },
         "cellStyleComputed": {
-          "$ref": "#/$defs/CellStyle",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CellStyle"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "readOnly": true
         },
         "paragraphStyle": {
@@ -322,7 +336,14 @@
           ]
         },
         "paragraphStyleComputed": {
-          "$ref": "#/$defs/ParagraphStyle",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ParagraphStyle"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "readOnly": true
         },
         "richText": {
