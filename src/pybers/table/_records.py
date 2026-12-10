@@ -164,7 +164,7 @@ def validateCellCreatable(cell: Cell) -> None:
 
 
 def applyTextRecordType(raw: bytes, typeByte: int, key: int) -> bytes:
-    """Return a text cell's record switched to plain or rich text, its text at `key`.
+    """Return a text cell's record retyped as plain or rich text and holding `key`.
 
     Numbers changes only the type, the value's kind and the key, and keeps every
     other byte, as `117b` A1 against `117` A1 shows.

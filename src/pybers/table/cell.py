@@ -474,7 +474,7 @@ class Cell:
 
     @property
     def richText(self) -> RichText | None:
-        """Return this cell's paragraphs and runs, or None where its text is plain.
+        """Return this cell's paragraphs and spans, or None where its text is plain.
 
         A rich cell's paragraph styles live here alone, so its `paragraphStyle` is None.
         """

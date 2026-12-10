@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
-"""Part of a cell's text a caller chooses, its positions in Python characters.
+"""Part of a cell's text a caller chooses. Its positions count Python characters.
 
 `3:7` is what `:slice(3:7)` contains, written as Python writes `text[3:7]`.
 """
@@ -17,11 +17,11 @@ textMarker: str = "text"
 
 
 class RichTextError(PybersError, ValueError):
-    """A cell's rich text or a slice of it is malformed, or a slice reaches outside."""
+    """A cell's rich text or a slice of it is malformed, or reaches outside the text."""
 
 
 def parseTextSlice(text: str) -> slice:
-    """Return the slice `3:7` describes, either end left out as Python allows."""
+    """Return the slice `3:7` describes, either end omitted as Python allows."""
     found = slicePattern.fullmatch(text.strip())
     if found is None:
         raise RichTextError(composeRejection(
@@ -35,14 +35,14 @@ def parseTextSlice(text: str) -> slice:
 
 
 def formatTextSlice(textSlice: slice) -> str:
-    """Return a slice as the text `parseTextSlice` reads back."""
+    """Return a slice as the text `parseTextSlice` parses."""
     start = "" if textSlice.start is None else str(textSlice.start)
     end = "" if textSlice.stop is None else str(textSlice.stop)
     return f"{start}:{end}"
 
 
 def formatSliceText(text: str) -> str:
-    """Return text quoted as `:text("…")` reads it, which every text form shares."""
+    """Return text quoted as `:text("…")` reads it. Every text form quotes this way."""
     return formatQuoted(text)
 
 
@@ -52,7 +52,7 @@ def formatTextField(text: str) -> str:
 
 
 def parseSliceText(text: str) -> str:
-    """Return the text inside a `:text("…")` argument, each escape read."""
+    """Return the text inside a `:text("…")` argument, reading each escape."""
     found = parseQuoted(text)
     if found is None:
         raise RichTextError(composeRejection(
@@ -93,7 +93,7 @@ def findTextOccurrences(
 def resolveTextSlice(
     textSlice: slice, text: str, place: str | None = None
 ) -> tuple[int, int]:
-    """Return a slice's start and end in `text`, a negative one counted from its end.
+    """Return a slice's start and end in `text`, counting a negative one from the end.
 
     A slice is rejected if it reaches outside the text, selects no character, or has a
     step. Python would clip it instead, which would style characters the caller did

@@ -68,9 +68,7 @@ from .headers import TableHeaders
 from .kinds import CellKind, CellPresentation, CellStorage, emptyStorage
 from .merges import MergeRange
 
-# Record type bytes whose value is a key into a pooled list, a string's four bytes
-# where a number holds sixteen. An entry's refcount is how many records name it, which
-# reproduces all 16 rich-text lists in the documents. See `pybers._persistence.cells`.
+# Record type bytes whose value is a four-byte key into a pooled list, not the value.
 stringTypeByte: int = 3
 richTextTypeByte: int = 9
 currencyTypeByte: int = 10
@@ -178,8 +176,8 @@ def readRecordStorage(
 ) -> CellStorage:
     """Return what a record stores beyond its value.
 
-    A rich cell's paragraph styles belong to its rich text, so its record's paragraph
-    slot, which repeats its first paragraph's style (findings-04-text.md), is ignored.
+    A rich cell's paragraph styles belong to its rich text. Its record's paragraph slot
+    repeats the first paragraph's style (findings-04-text.md), so it is ignored.
     """
     kind = storedKinds.get(record.typeByte, CellKind.UNKNOWN)
     presentation = CellPresentation(

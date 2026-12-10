@@ -60,7 +60,7 @@ class CellStorage:
 
     A failed formula is the `ERROR` kind, and an `UNKNOWN` kind keeps the record's
     own type in `unrecognizedTypeCode`. A rich text cell keeps its paragraphs and
-    runs in `richText` and no `paragraphStyle`.
+    spans in `richText` and no `paragraphStyle`.
     """
 
     kind: CellKind

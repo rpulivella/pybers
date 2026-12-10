@@ -931,7 +931,7 @@ characters were matched, and a printed span pastes back as a selector even when 
 repeats or contains nothing worth searching for. A match is a `TextSliceReference`: the
 cell's reference plus the start and end of the slice. An option such as `--text-slice`
 was rejected as a second way of reaching a part, and regular expressions as a grammar CSS
-does not have.
+lacks.
 
 **Both narrow a cell to part of its text rather than filter cells**, which is what a CSS
 pseudo-element such as `::highlight()` does. Because `::` already separates a selector's
@@ -945,7 +945,7 @@ holds its paragraph style and its `RichTextSpan`s, each span its text and charac
 style.** The nodes own the text, so a rich cell's value is the text its spans hold, and
 every position is computed by walking them rather than stored. A list of starts and ends
 held a second copy of what the text already says: every paragraph begins after a `\n` in
-all 103 rich cells in the tests. Storing the positions as well cost a plain cell ending
+all 103 rich cells in the tests. Storing the positions also cost a plain cell ending
 in `\n` the empty paragraph Numbers keeps after it, and no check compared the two.
 
 **A span never crosses a paragraph break, although Numbers' runs do.** 37 of the 308
@@ -955,7 +955,7 @@ the writer merges neighboring spans of one style, and the file is what Numbers w
 
 **The piece is a span, as HTML calls the inline element inside a paragraph**, which
 suits styles modeled on CSS classes. Run was Numbers' and Word's word, and partition
-names the whole division rather than one of its pieces. `pybers show` labels each line
+means the whole division rather than one of its pieces. `pybers show` labels each line
 with the node it prints, `Paragraph:` or `Span:` followed by its text, so the shape of
 the output carries the tree.
 

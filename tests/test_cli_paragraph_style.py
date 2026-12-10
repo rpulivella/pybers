@@ -30,7 +30,7 @@ def createDocument(tmp_path: Path) -> Path:
 def readShownStyles(path: Path, selector: str = cells) -> list[str]:
     """Return each cell's `Paragraph style:` line `pybers show` prints for a selector.
 
-    The named styles closing the report print as references, and are left out.
+    It omits the named styles closing the report, which print as references.
     """
     shown = removeGutter(runShowCommand(path, selector).stdout).splitlines()
     return [

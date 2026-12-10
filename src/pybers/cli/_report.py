@@ -57,7 +57,7 @@ def formatSegments(
     indent: int, label: str, name: str, *segments: str, badge: Text | None = None,
     fields: Sequence[tuple[str, str]] = (),
 ) -> Text:
-    """Return a part's line: its label, its name, an optional badge, segments, fields.
+    """Return a part's line: its label and name, then a badge, segments and fields.
 
     An empty segment is omitted, so a zero count or an empty list prints nothing.
     """
@@ -100,10 +100,7 @@ def formatParts(parts: Sequence[RenderableType]) -> Group:
 def formatSections(
     sections: Iterable[tuple[str, Sequence[RenderableType]]],
 ) -> list[RenderableType]:
-    """Return each section as its title over its parts.
-
-    A section holding no part is left out.
-    """
+    """Return each section as its title over its parts, omitting a section with none."""
     return [
         Group(formatSection(title), formatParts(parts))
         for title, parts in sections if parts

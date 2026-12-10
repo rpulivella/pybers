@@ -684,7 +684,7 @@ def readAppliedParagraphStyle(
 ) -> ParagraphStyleApplied:
     """Return the named style a stored paragraph style follows, and its variation.
 
-    `read` caches each stored style already read, so every part pointing at one gets
+    `read` caches each stored style already read, so every part referencing one gets
     the same frozen object.
     """
     if identifier not in read:

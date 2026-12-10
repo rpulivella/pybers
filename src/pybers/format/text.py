@@ -118,7 +118,7 @@ def parseSettingName(text: str) -> str:
 
 
 def formatQuoted(text: str) -> str:
-    """Return text quoted as every text form quotes it, as CSS quotes a string.
+    """Return text in quotes, escaped as CSS escapes a string.
 
     `"` and `\\` are escaped, and a line break is written as its CSS hex escape,
     `\\A` or `\\2028`, with a space after it when a hex digit follows, so the text
@@ -144,7 +144,10 @@ def parseQuoted(text: str) -> str | None:
 
 
 def parseEscapedText(text: str) -> str:
-    """Return a quoted string's contents with each escape read, a CSS hex escape too."""
+    """Return a quoted string's contents with every escape read.
+
+    A CSS hex escape, such as `\\A`, is also read.
+    """
     return cssEscape.sub(
         lambda found: chr(int(found[1], 16)) if found[1] else found[2], text
     )

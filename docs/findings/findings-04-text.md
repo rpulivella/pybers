@@ -1027,9 +1027,9 @@ styles characters 6:13 of `Lorem 😀 ipsum dolor`, which are the emoji and `ips
 ```
 
 **The smallest storage Numbers writes is `A`'s.** It has `kind` CELL and one paragraph
-entry pointing at the section's stored style with no variation. Its `table_para_data`,
+entry referencing the section's stored style with no variation. Its `table_para_data`,
 `table_para_starts` and `table_para_bidi` each hold `(0, 0)`, its `table_list_style`
-points at the list style `None`, and it has three character entries. It has no language
+references the list style `None`, and it has three character entries. It has no language
 table.
 
 **Uniform text is plain text.** Once no run differs, as in `B` and `C`, Numbers stores a
@@ -1057,7 +1057,7 @@ follows one paragraph style.** `D`, `E` and `F` return to plain text. A single r
 over the whole text keeps the cell rich, whether its style is a variation, as in `A`, or a
 named style, as in `C`. Adjacent runs of one style merge, as `A`'s three runs did.
 
-**Formatting all of the text at once formats its paragraph.** Selecting the whole text,
+**Formatting the whole text in one selection formats its paragraph.** Selecting the whole text,
 as in `B` and `G`, stores the same thing as selecting the cell: a variation in the
 record's paragraph slot. Styling the same text in pieces, as in `A`, stores a run.
 
@@ -1078,7 +1078,7 @@ before it is a Heading.
 **A line break is not a paragraph.** Shift-Option-Return stores `U+2028`, and `L` holds
 no paragraph entry for it. Option-Return stores `\n` and begins one.
 
-**The record's paragraph slot points at the same stored style as the first paragraph**
+**The record's paragraph slot references the same stored style as the first paragraph**
 in 12 of the 14 rich cells across `03`, `32`, `36` and `117b`. A cell that follows its
 section's style has an empty slot. The two exceptions, `03` A1 and `32` N1, still hold the
 slot from before their first paragraph was restyled.

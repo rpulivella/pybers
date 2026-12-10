@@ -3,10 +3,10 @@
 """A cell's rich text: a tree of paragraphs, each holding spans of its text.
 
 The nodes own the text, and every position is computed by walking them rather than
-stored, so no position can disagree with the text (docs/decisions.md). A cell is rich
-only while some span has a character style or its paragraphs have different paragraph
-styles, which is when Numbers stores it as rich text (findings-04-text.md). Every
-position counts Python characters.
+stored, so no position can disagree with the text (docs/decisions.md). Numbers stores
+a cell as rich text only while some span has a character style or its paragraphs have
+different paragraph styles (findings-04-text.md). Every position counts Python
+characters.
 """
 
 from collections.abc import Iterable
@@ -40,7 +40,7 @@ class RichTextSpan:
 
 @dataclass(frozen=True, slots=True)
 class RichTextParagraph:
-    """One paragraph: its paragraph style, then its spans, its break ending the last."""
+    """One paragraph: its style, then its spans, then finally ending in the break."""
 
     paragraphStyle: ParagraphStyleApplied
     spans: tuple[RichTextSpan, ...] = ()
@@ -60,13 +60,13 @@ class RichTextParagraph:
 
     @property
     def text(self) -> str:
-        """Return the paragraph's text, its spans' joined."""
+        """Return the concatenated text of the paragraph's spans."""
         return "".join(each.text for each in self.spans)
 
 
 @dataclass(frozen=True, slots=True)
 class RichText:
-    """A cell's paragraphs in order, together holding its whole text."""
+    """A cell's paragraphs in order, which compose its whole text."""
 
     paragraphs: tuple[RichTextParagraph, ...]
 
@@ -89,7 +89,7 @@ class RichText:
 
     @property
     def text(self) -> str:
-        """Return the cell's whole text, its paragraphs' joined."""
+        """Return the concatenated text of the cell's paragraphs."""
         return "".join(each.text for each in self.paragraphs)
 
 
@@ -110,7 +110,7 @@ def buildParagraph(
 
 
 def findParagraphSlices(richText: RichText) -> list[slice]:
-    """Return where each paragraph lies in the cell's text, in order."""
+    """Return each paragraph's position in the cell's text, in order."""
     slices: list[slice] = []
     start = 0
     for paragraph in richText.paragraphs:
@@ -121,7 +121,7 @@ def findParagraphSlices(richText: RichText) -> list[slice]:
 
 
 def findSpanSlices(paragraph: RichTextParagraph, start: int) -> list[slice]:
-    """Return where each span of a paragraph beginning at `start` lies, in order."""
+    """Return each span's position, for a paragraph beginning at `start`, in order."""
     slices: list[slice] = []
     for span in paragraph.spans:
         slices.append(slice(start, start + len(span.text)))

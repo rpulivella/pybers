@@ -50,7 +50,7 @@ def buildTileInfo(identifier: int, references: list[int]) -> tspArchive.ArchiveI
 
 
 def listUndeclaredReferences(path: Path) -> list[str]:
-    """Return each component whose stored strong references differ from its archives'.
+    """Return each component declaring references other than those its contents make.
 
     Numbers rejects a document as damaged when a component reaches an object it does
     not declare.

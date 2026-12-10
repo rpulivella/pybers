@@ -323,9 +323,9 @@ def buildStyleVariation(
 ) -> int:
     """Return the id of a new variation of a named style, or the style's own id.
 
-    A variation states only its overrides and counts them, as `32-named-styles`
-    holds one, and is never an edit of a variation other parts use. It is built as
-    the model holds it, so one Numbers wrote is written back with the flags it stated.
+    A variation states only its overrides and counts them, as in `32-named-styles`.
+    A new variation never edits one that other parts use. It is built from the model,
+    so a variation Numbers wrote is written back with the flags it stated.
     """
     if variation is None:
         return parent
@@ -368,7 +368,7 @@ def isStoredVariation(
 def findNamedStyleIdentifier(
     index: ArchiveIndex, applied: ParagraphStyleApplied | CharacterStyleApplied
 ) -> int:
-    """Return the id of the named style a part follows, a paragraph's or a run's.
+    """Return the id of the named style a part follows, a paragraph's or a span's.
 
     The id the style was read with is used while the document still has it, since a
     rename keeps the id. Otherwise the style is found by its name.

@@ -153,7 +153,7 @@ def listStyledSpans(richText: pybers.RichText | None) -> list[tuple[int, int, st
 
 
 def listRichTextLines(result: Result) -> list[str]:
-    """Return each line a command printed, its indent removed."""
+    """Return each line a command printed, without its indent."""
     return [each.strip() for each in removeGutter(result.stdout).splitlines()]
 
 

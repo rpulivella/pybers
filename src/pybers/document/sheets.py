@@ -168,7 +168,8 @@ def buildTextChange(
 ) -> CellChange:
     """Return the change styling a cell's text made: its rich text and paragraph style.
 
-    The one place a text style call reports a cell, so every one reports it alike.
+    Every text style call reports a cell's change through this function, so all
+    report it alike.
     """
     shown = cell.presentation
     return CellChange(
@@ -185,7 +186,8 @@ def validateStyleStated(
 ) -> None:
     """Reject anything an update of a paragraph or character style cannot apply.
 
-    It must be a style of the kind given, state a property, and set none to none.
+    It must be a style of the kind given, state a property, and set no property to
+    none.
     """
     if not isinstance(properties, styleClass):
         raise WriteError(composeRejection(
@@ -934,8 +936,9 @@ class Document:
     ) -> CellChanges:
         """Give the text a selector reaches a character style, replacing what it had.
 
-        A name follows that named style alone, a `CharacterStyle` is a variation of
-        the style `None`, and None returns the text to its paragraph's style.
+        A name applies that named style with no variation. A `CharacterStyle` is applied
+        as a variation of the style `None`. None returns the text to its paragraph's
+        style.
         """
         match characterStyle:
             case None:
@@ -1011,7 +1014,7 @@ class Document:
     ) -> CellChanges:
         """Style the text each target holds, and return each cell's change.
 
-        The one write path of the character style calls. A property changed over a
+        Every character style call writes through here. A property changed over a
         cell's whole text changes its paragraphs, and text left uniform is plain again.
         """
         from pybers.selection.matching import findTextTargets
@@ -1048,9 +1051,10 @@ class Document:
     ) -> None:
         """Restyle the paragraphs and spans of a cell's text that a slice reaches.
 
-        The one place styling text ends. Spans keep only what they change, and text
-        left with no styled span and one paragraph style is plain again, as Numbers
-        stores it (findings-04-text.md). No slice means the whole text.
+        Every text styling call ends here. Each span keeps only the overrides that
+        change what it shows. Text left with no styled span and one paragraph style is
+        plain again, as Numbers stores it (findings-04-text.md). No slice means the
+        whole text.
         """
         text = cell.value if isinstance(cell.value, str) else ""
         richText = cell.richText or buildPlainRichText(
@@ -1075,10 +1079,10 @@ class Document:
             cell._richTextRequest(styled, None)
 
     def _spansReduce(self, richText: RichText) -> RichText:
-        """Return rich text whose spans state only what their text does not show anyway.
+        """Return rich text in which each span keeps only the overrides that change it.
 
-        The one place a span's override equal to what lies beneath it is dropped, so
-        setting what text already shows changes nothing.
+        This is the one place an override equal to what underlies it is dropped.
+        Setting what text already shows therefore changes nothing.
         """
 
         def reduceStyle(
@@ -1336,7 +1340,7 @@ class Document:
 
         A style in use needs `replacement`, another character style that each
         span of text using the removed one then takes, as Numbers requires.
-        Without one, the call is rejected and names each run.
+        Without one, the call is rejected and lists each span of text using it.
         """
         held = self.styles.characterStyles
         position, removed = findStyleNamed(held, name, "character")
@@ -1495,9 +1499,9 @@ class Document:
     ) -> Iterator[tuple[Table, str | Cell, ParagraphStyleApplied]]:
         """Yield each section's, cell's and paragraph's paragraph style, and its place.
 
-        A section by its `TableStyle` field, a cell or a paragraph of its rich text by
-        the cell, this session's edits included. The one walk over every part a
-        paragraph style can reach.
+        A section's place is its `TableStyle` field, and a cell's or a rich paragraph's
+        place is the cell. The walk includes edits not yet saved. A style's dependents
+        and the save's check for styles not yet stored both read it.
         """
         for sheet in self.sheets:
             for table in sheet.tables:
@@ -1514,8 +1518,8 @@ class Document:
     ) -> Iterator[tuple[Table, Cell, CharacterStyleApplied]]:
         """Yield each span's character style and the cell holding it.
 
-        This session's edits included. The one walk over every part a character style
-        can reach.
+        The walk includes edits not yet saved. A style's dependents and the save's
+        check for styles not yet stored both read it.
         """
         for sheet in self.sheets:
             for table in sheet.tables:
@@ -1552,11 +1556,12 @@ class Document:
         self, named: ParagraphStyleNamed | CharacterStyleNamed,
         taking: ParagraphStyleNamed | CharacterStyleNamed,
     ) -> None:
-        """Point every section, cell, paragraph and run following `named` at `taking`.
+        """Point every section, cell, paragraph and span following `named` at `taking`.
 
-        A renamed style takes itself under its new name, and a removed one its
-        replacement, each user keeping its variation, as Numbers does (105i). A cell's
-        stored and asked styles both move, so neither names a style no longer held.
+        After a rename, each user follows the style under its new name. After a removal,
+        each follows the replacement. Every user keeps its variation, as Numbers does
+        (`105i`). A cell's stored and requested styles both move, so neither refers to
+        a style the document no longer holds.
         """
 
         def setStyle[Applied: (ParagraphStyleApplied, CharacterStyleApplied)](

@@ -48,7 +48,7 @@ def findStoredStyle(
     index: ArchiveIndex, registry: PackageRegistry,
     applied: ParagraphStyleApplied | CharacterStyleApplied, cache: StyleCache,
 ) -> int:
-    """Return the id a storage uses to point at a paragraph's or a run's style.
+    """Return the id a storage uses to reference a paragraph's or a span's style.
 
     A style with a variation is added to the document first, and parts styled alike
     share it, as three runs share one in `03`.

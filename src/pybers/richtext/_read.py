@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
-"""Reading a cell's rich text from its storage: the text, its paragraphs and its runs.
+"""Reading a cell's rich text from its storage: its text, paragraphs and spans.
 
 A paragraph entry with no style keeps the style of the paragraph before it, and a run
 entry with no style uses its paragraph's (findings-04-text.md). The storage's other
@@ -23,7 +23,7 @@ def readRichTextStorages(
 ) -> dict[int, tswp.StorageArchive]:
     """Return each rich-text payload's storage, keyed by the number in its record.
 
-    An entry points at its payload through `rich_text_payload`, and reading `reference`
+    An entry references its payload through `rich_text_payload`, and reading `reference`
     instead returns a reference to nothing without failing (findings-04-text.md).
     """
     if not dataStore.HasField("rich_text_table"):

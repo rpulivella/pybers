@@ -311,9 +311,9 @@ def listShownTextStyles(
 
     Every property is resolved. With no slice, the cell's first character is reported.
     A cell stating no paragraph style follows its section's, and a merge shows what
-    its anchor shows. A run resolves through its variation, its named character
+    its anchor shows. A span resolves through its variation, its named character
     style, then its paragraph, as `117b` and `117c` measure (findings-04-text.md).
-    The named styles come from the table's document, so a table outside one is
+    The table's document supplies the named styles, so a table outside one is
     rejected.
     """
     document = table.document

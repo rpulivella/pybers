@@ -558,7 +558,7 @@ class Table:
     ) -> CharacterStyle:
         """Return the character style a cell or a slice of its text shows, resolved.
 
-        A cell reports its first character, and a slice reaching runs that show
+        A cell reports its first character, and a slice reaching spans that show
         different styles is rejected.
         """
         where, within = self._textResolve(reference)
@@ -567,7 +567,7 @@ class Table:
     def _textResolve(
         self, reference: CellReferenceLike | TextSliceReference
     ) -> tuple[CellAddress, slice | None]:
-        """Return where a cell or a slice points in this table, and the slice's span."""
+        """Return the cell a reference identifies here, and a slice's positions."""
         if isinstance(reference, TextSliceReference):
             return self._addressResolve(reference.cell), reference.textSlice
         return self._addressResolve(reference), None

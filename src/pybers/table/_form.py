@@ -137,7 +137,7 @@ def buildCellForm(cell: Cell) -> CellForm:
 
 
 def findModeledParagraphStyle(cell: Cell) -> ParagraphStyle | None:
-    """Return the modeled properties a cell's text shows, without archive fields."""
+    """Return the modeled properties a cell's text shows, omitting `archiveFields`."""
     computed = cell.paragraphStyleComputed()
     if computed is None:
         return None

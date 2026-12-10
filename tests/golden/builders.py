@@ -1254,8 +1254,7 @@ def updateCreatedNamedStyles(document: pybers.Document) -> None:
     document.characterStyleRename("Book Title", "Title Italic")
 
 
-# A character style a golden creates: its name, its properties, the text stating them,
-# what Numbers should draw with it, and the paragraph style of the text it styles.
+# A character style case: name, properties, label, expected drawing and base style.
 type CharacterStyleCase = tuple[str, pybers.CharacterStyle, str, str, str]
 
 # The text a character style case is applied over, unless the case states another.
@@ -1602,8 +1601,7 @@ def setSectionParagraphStyles(document: pybers.Document) -> None:
     buildTableCases(document, sectionParagraphCases)
 
 
-# An astral character, a paragraph break and a line break, so each case shows that
-# offsets count Python characters and that a line break does not start a paragraph.
+# Holds an emoji, a paragraph break and a line break, which every case must handle.
 richText: str = "Lorem \U0001F600 ipsum\ndolor sit\u2028amet"
 
 
@@ -1670,7 +1668,7 @@ richTextCases: tuple[GoldenCase, ...] = (
 
 
 def setCellRichText(document: pybers.Document) -> None:
-    """Style part of one cell's text per case, its steps labeled beneath."""
+    """Style part of one cell's text per case, and label its steps beneath."""
     addLoremStyle(document)
     buildCaseTable(document, "Rich Text", richTextCases)
     # The text wraps, so its paragraphs and lines show in a narrow column.

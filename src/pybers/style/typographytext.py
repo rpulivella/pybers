@@ -478,7 +478,7 @@ def formatParagraphStyleApplied(
 def formatCharacterStyleApplied(
     applied: CharacterStyleApplied, typefaces: Typefaces | None = None
 ) -> str:
-    """Return a run's character style as `Emphasis; font-weight: normal`."""
+    """Return a span's character style as `Emphasis; font-weight: normal`."""
     return formatStyleApplied(applied.name, applied.variation, typefaces)
 
 
@@ -488,9 +488,9 @@ def parseStyleApplied[StyleT: (CharacterStyle, ParagraphStyle)](
 ) -> tuple[str, StyleT | None] | StyleT | None:
     """Return the named style and variation text specifies, or a bare variation.
 
-    The one reader of a style a part follows, a paragraph's or a run's: `Heading`
-    and `Heading; font-weight: bold` give a name, declarations alone a variation,
-    and `none` gives None.
+    This is the one reader of the style a paragraph or a span follows. `Heading`
+    and `Heading; font-weight: bold` give a name, declarations alone give a
+    variation, and `none` gives None.
     """
     head, declarations = splitDeclarations(text)
     if text.strip() == "none":

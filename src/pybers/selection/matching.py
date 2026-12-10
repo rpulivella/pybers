@@ -535,8 +535,8 @@ def findCellTargets(
 ) -> tuple[list[tuple[Table, CellAddress]], list[PartSkip]]:
     """Return each cell a write to whole cells reaches, once, and each part it skips.
 
-    A range stands for each cell it covers, and a merge for its anchor. A slice of a
-    cell's text is skipped, so a value never replaces the cell's whole text.
+    A range represents each cell it covers. A merge represents its anchor. A slice of
+    a cell's text is skipped, so a value never replaces the cell's whole text.
     """
     targets: dict[tuple[int, CellAddress], tuple[Table, CellAddress]] = {}
     skipped: list[PartSkip] = []
@@ -571,10 +571,10 @@ def findCellTargets(
 def findTextTargets(
     document: Document, selector: SelectorLike
 ) -> tuple[list[tuple[Table, CellAddress, slice | None]], list[PartSkip]]:
-    """Return each cell, or slice of a cell's text, a write to text reaches, and skips.
+    """Return each cell or slice of text a write to text reaches, and each part skipped.
 
-    A cell or a range stands for the whole text of each cell it covers, a merge at
-    its anchor. A slice is its own target.
+    A cell or a range represents the whole text of each cell it covers, and a merge
+    represents its anchor's. A slice is its own target.
     """
     targets: dict[tuple[int, CellAddress, int, int], tuple[
         Table, CellAddress, slice | None

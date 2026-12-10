@@ -51,7 +51,7 @@ def buildDirtySet(
 def readDirtySet(
     dirty: tsce.ReferencesToDirtyArchive,
 ) -> dict[int, list[tuple[int, int]]]:
-    """Return the cells a dirty set lists, by owner, as `buildDirtySet` takes them."""
+    """Return the cells a dirty set lists, in the form `buildDirtySet` takes them."""
     cells: dict[int, list[tuple[int, int]]] = {}
     for owner in dirty.to_dirty_cells.owner_entries:
         listed = cells.setdefault(owner.owner_id, [])

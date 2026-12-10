@@ -81,9 +81,9 @@ def formatRichText(
 ) -> Group:
     """Return a cell's rich text: its counts, then each paragraph over its spans.
 
-    Each line names its node and its text, then the slice it covers, which pastes back
-    as a selector. Given `within`, only the paragraphs and spans overlapping that slice
-    are listed.
+    Each line opens with its node's label and text, then the slice it covers, which
+    pastes back as a selector. Given `within`, only the paragraphs and spans
+    overlapping that slice are listed.
     """
     richText = cell.richText
     if richText is None:
@@ -350,7 +350,7 @@ def formatNamedStyleProperties(named: NamedStyle, document: pybers.Document) -> 
 
 
 def formatFontDependents(shown: pybers.FontDependents) -> Group:
-    """Return a font's line, which names its typeface, and the parts relying on it."""
+    """Return a font's line, which shows its typeface, and the parts relying on it."""
     font = readShownTypefaces().font(postScriptName=shown.font)
     reference = str(pybers.FontReference(shown.font))
     if font is None:
@@ -415,7 +415,7 @@ type ShownPart = (
 
 
 def findPart(document: pybers.Document, match: pybers.SelectionMatch) -> ShownPart:
-    """Return the part a match points at, a range as its table and that range.
+    """Return the part a match identifies, a range as its table and that range.
 
     A slice of a cell's text stays its reference, since its cell is found when printed.
     """
@@ -502,7 +502,7 @@ def listFollowedStyles(
 
 
 def findPartSectionTitle(part: ShownPart) -> str:
-    """Return the title of the section a part prints under, its kind's noun."""
+    """Return the title of the section a part prints under: its kind, in the plural."""
     match part:
         case pybers.Sheet():
             return "Sheets"
@@ -529,9 +529,9 @@ def formatShownParts(
 ) -> Group:
     """Return each part as it prints alone, under a section for its kind.
 
-    A section per kind follows the order the kinds first match, and the named styles
+    Each kind gets one section, in the order the kinds first match. The named styles
     the shown cells follow close the report, beside any named style matched itself.
-    `removed` holds, by reference, the dependents each style a call removed had.
+    `removed` maps each style a call removed, by reference, to the dependents it had.
     """
     sections: dict[str, list[RenderableType]] = {}
     for part in parts:
@@ -547,15 +547,15 @@ def formatShownParts(
         if id(each) not in matched
     ]
     if followed:
-        # A part names its styles and variations, and this section what each states.
+        # Each part prints the styles it follows; this section prints what each states.
         sections.setdefault(namedStylesTitle, []).extend(followed)
     return formatParts(formatSections(sections.items()))
 
 
 def formatFont(font: pybers.TypefaceFont) -> Text:
-    """Return a font's line in `show typefaces`, which names the font, not its typeface.
+    """Return a font's line in `show typefaces`, which shows its name, not its typeface.
 
-    The typeface already heads the group of fonts the line sits in.
+    The typeface already heads the group of fonts containing the line.
     """
     return formatSegments(childIndent, "Font", font.postScriptName, fields=(
         ("Name", font.name), *listFontFields(font)
@@ -630,7 +630,7 @@ def runShow(
             return
         parts = [findPart(document, each) for each in document.select(selector)]
     if outputFormat is OutputFormat.JSON:
-        # A slice is written as its whole cell, whose rich text includes its runs.
+        # A slice is written as its whole cell, whose rich text includes its spans.
         parts = [
             findSliceCell(document, each)
             if isinstance(each, pybers.TextSliceReference) else each

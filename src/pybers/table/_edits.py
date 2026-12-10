@@ -121,7 +121,7 @@ def findRowsNeedingStorage(
 
 @dataclass(frozen=True, slots=True)
 class TableEdits:
-    """What one table's write changed, in the terms the engine has to be told.
+    """What one table's write changed, in the terms the engine requires.
 
     `written` drives the dirty set and says a cell moved. `formulaAdded` and
     `formulaRemoved` are a different fact: the calculation engine keeps its own

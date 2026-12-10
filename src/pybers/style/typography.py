@@ -483,8 +483,7 @@ class TextStyleBase:
 
 @dataclass(frozen=True, slots=True, init=False)
 class CharacterStyle(TextStyleBase):
-    """The properties a character style states for a span of text, never inherited ones.
-    """
+    """The properties a character style states for a span of text, none inherited."""
 
     def __init__(
         self, *, font: TextStyleFont | INITIAL | None = None,
@@ -581,7 +580,7 @@ class ParagraphStyleApplied:
     _identifier: int | None = field(default=None, repr=False, compare=False)
 
 
-# The fields every text style holds for its characters, a paragraph style's included.
+# The character fields every text style holds, a paragraph style as well.
 characterFieldNames: frozenset[str] = frozenset(
     each.name for each in fields(TextStyleBase) if not each.name.startswith("_")
 )
@@ -610,7 +609,7 @@ class ParagraphStyleProperty(StrEnum):
 
     @property
     def isCharacterProperty(self) -> bool:
-        """Report whether a character style holds this property, as `font-size` is."""
+        """Report whether a character style holds this property; `font-size` is one."""
         return self.fieldName in characterFieldNames
 
     @property
@@ -658,7 +657,8 @@ def updateStyleApplied(
 ) -> ParagraphStyleApplied | CharacterStyleApplied:
     """Return a part's style with each property `stated` sets changed in its variation.
 
-    The one update of a variation, a paragraph's or a run's, every other property kept.
+    This is the one update of a variation, for a paragraph and for a span. Every
+    other property is kept.
     """
     variation: Any = applied.variation or type(stated)()
     return replace(applied, variation=updateTextStyle(variation, stated))
@@ -715,7 +715,7 @@ class CharacterStyleNamed:
 
 @dataclass(frozen=True, slots=True)
 class CharacterStyleApplied:
-    """The named character style a run follows, and the variation applied to it alone.
+    """The named character style a span follows, and the variation applied to it alone.
 
     Formatting with no named style is stored as a variation of the style named
     `None`, as Numbers stores it. `_identifier` identifies the stored named style.
@@ -781,7 +781,7 @@ def readCharacterFields(style: TextStyleBase) -> dict[str, Any]:
 
 
 def toCharacterStyle(style: TextStyleBase) -> CharacterStyle:
-    """Return a style's character properties, a paragraph style's included."""
+    """Return the character properties of a character or a paragraph style."""
     return CharacterStyle(**readCharacterFields(style))
 
 
@@ -794,10 +794,10 @@ def resolveRunStyle(
     paragraph: ParagraphStyle, named: CharacterStyle | None,
     variation: CharacterStyle | None,
 ) -> CharacterStyle:
-    """Return what a run displays, each property from the nearest layer that sets it.
+    """Return what a span displays, each property from the nearest layer that sets it.
 
-    The layers are its variation, its named style, then its paragraph, the order
-    Numbers draws in, as `117b` and `117c` measure (findings-04-text.md).
+    The layers are its variation, its named style, then its paragraph. Numbers draws
+    them in that order, as `117b` and `117c` measure (findings-04-text.md).
     """
     beneath = toCharacterStyle(paragraph)
     if named is not None:
@@ -811,7 +811,7 @@ def findTextOverrides[StyleT: (CharacterStyle, ParagraphStyle)](
     """Return the properties a variation sets that its named style does not already set.
 
     This is the one place an override matching the style beneath is dropped, so
-    setting what a cell or a run already shows writes nothing. A font keeps its bold
+    setting what a cell or a span already shows writes nothing. A font keeps its bold
     and italic flags beside it, since an inherited flag would overrule the font
     (findings-04-text.md). Return None when no override is left.
     """
@@ -897,9 +897,9 @@ def isFollowingNamedStyle(
 ) -> bool:
     """Report whether a part's paragraph or character style follows a named style.
 
-    Only a style of the same kind can. The archive decides where both have one,
-    since a rename changes only the name, and the name decides for a style no save
-    has written yet.
+    Only a style of the same kind can. Where both carry the identifier a save stored,
+    the identifiers decide, since a rename changes only the name. A style no save has
+    written yet is matched by name.
     """
     if isinstance(applied, ParagraphStyleApplied) is not isinstance(
         named, ParagraphStyleNamed

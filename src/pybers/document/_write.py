@@ -46,7 +46,7 @@ from .sheets import Document, Sheet
 
 
 def isNewStyleApplied(document: Document, index: ArchiveIndex) -> bool:
-    """Report whether any part asks for a named style no archive holds yet."""
+    """Report whether any part asks for a named style the file does not hold yet."""
     held = readDocumentStyles(index)
     paragraphs = {each.name for each in held.paragraphStyles}
     characters = {each.name for each in held.characterStyles}

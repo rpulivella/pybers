@@ -174,9 +174,10 @@ class SelectorTextSlice:
 class SelectorGroup:
     """One selector of a comma-separated list: its components and its conditions.
 
-    `atRule` is what an `@paragraph-style::Body` or `@font::Avenir-Book` group
-    selects, a kind of named style or a font, its one component the name, and None for
-    a sheet, table or cell. `textSlice` narrows each matched cell to part of its text.
+    `atRule` is the kind of part an `@paragraph-style::Body` or `@font::Avenir-Book`
+    group selects, a kind of named style or a font, and None for a sheet, table or
+    cell. Such a group has one component, the name. `textSlice` narrows each matched
+    cell to part of its text.
     """
 
     components: tuple[SelectorComponent, ...]
@@ -281,7 +282,7 @@ def findWildcard(pattern: str) -> bool:
 
 
 def splitTopLevel(text: str, start: int, end: int) -> list[tuple[int, int]]:
-    """Return the spans between commas no bracket, parenthesis or quote encloses."""
+    """Return the pieces between commas no bracket, parenthesis or quote encloses."""
     spans: list[tuple[int, int]] = []
     depth = 0
     quoted = False
@@ -463,7 +464,7 @@ class SelectorParser:
         return inner < self.end and self.text[inner] in "[:"
 
     def parenthesesRead(self) -> tuple[int, int]:
-        """Return the span inside the parentheses opening here, and move past them.
+        """Return the text inside the parentheses opening here, and move past them.
 
         A parenthesis inside quotes, as in `:text("a)")`, is part of the text.
         """

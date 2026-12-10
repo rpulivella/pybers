@@ -2,9 +2,9 @@
 # Copyright 2026 Richard P Ulivella
 """Change a cell's rich text by slice, and find when it is plain.
 
-Each function returns a new `RichText` and leaves the old one intact, for a change to
-report as its value before. Neighboring spans of one style merge, and text with no
-styled span and a single paragraph style is plain text, as Numbers stores it
+Each function returns a new `RichText` and leaves the old one intact, so a change can
+report the old one as its value before. Neighboring spans of one style merge, and text
+with no styled span and a single paragraph style is plain text, as Numbers stores it
 (findings-04-text.md).
 """
 
@@ -24,14 +24,14 @@ from pybers.richtext.tree import (
 )
 from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
 
-# Given a span's paragraph style and its own character style, the style it takes.
+# Takes a span's paragraph style and character style, and returns the style it takes.
 type SpanStyleBuilder = Callable[
     [ParagraphStyleApplied, CharacterStyleApplied | None], CharacterStyleApplied | None
 ]
 
 
 def buildPlainRichText(text: str, paragraphStyle: ParagraphStyleApplied) -> RichText:
-    """Return plain text as rich text: a paragraph per paragraph break, each one span.
+    """Return plain text as rich text: one paragraph per break, each holding one span.
 
     This is what a plain cell becomes when part of it is first styled, each paragraph
     taking the style the cell had (findings-04-text.md, `117b` K). Text ending in a
@@ -81,7 +81,7 @@ def applyParagraphStyles(
     richText: RichText, within: slice,
     build: Callable[[ParagraphStyleApplied], ParagraphStyleApplied],
 ) -> RichText:
-    """Return rich text whose paragraphs a slice reaches each take the style built."""
+    """Return rich text in which `build` styles each paragraph a slice reaches."""
     return RichText(tuple(
         replace(paragraph, paragraphStyle=build(paragraph.paragraphStyle))
         if isPartReached(place, within) else paragraph

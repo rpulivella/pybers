@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
-"""Writing a cell's rich text: a storage built from nothing reads back as it was."""
+"""Writing a cell's rich text: a storage built from nothing rereads unchanged."""
 
 from pathlib import Path
 
@@ -166,7 +166,7 @@ def testStylingOneParagraphMakesPlainTextRichAsNumbersDoes(tmp_path: Path) -> No
 def listOtherRunTables(path: Path) -> list[tuple[tuple[str, bytes], ...]]:
     """Return each cell storage's run tables, its paragraph and character styles aside.
 
-    No public call shows them, so they are read from the archives.
+    No public call shows them, so they are read from the saved package directly.
     """
     index = ArchiveIndex(readPackage(path))
     tables = []
@@ -190,7 +190,7 @@ storageTypeId: int = next(
 def listRunStarts(path: Path) -> list[tuple[tuple[int, ...], ...]]:
     """Return each cell storage's paragraph starts and character run starts, sorted.
 
-    No public call shows the runs Numbers stores, so they are read from the archives.
+    No public call shows the runs Numbers stores, so they are read from the package.
     """
     index = ArchiveIndex(readPackage(path))
     starts = []
