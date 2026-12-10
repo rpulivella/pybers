@@ -368,6 +368,7 @@ def testCommandPrintsTheFeaturesACellStates() -> None:
     assert result.exit_code == 0
     assert findLines(result, "Paragraph style") == [
         "Paragraph style: Fira Features; font-variant: all-small-caps",
+        "Paragraph style: @paragraph-style::Fira Features",
     ]
 
 

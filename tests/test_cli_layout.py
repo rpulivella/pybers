@@ -42,7 +42,7 @@ def testEveryLineSitsInTheGutterOrOpensASection(arguments: list[str]) -> None:
         "Fonts",
     ]),
     (["show", namesPath], ["Sheets", "Named styles"]),
-    (["show", namesPath, "Sheet 1::Table 1"], []),
+    (["show", namesPath, "Sheet 1::Table 1"], ["Named styles"]),
 ], ids=["check", "show", "show a part"])
 def testOnlyASectionTakesTheMarker(arguments: list[str], sections: list[str]) -> None:
     lines = runner.invoke(app, arguments).stdout.splitlines()

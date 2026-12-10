@@ -28,9 +28,15 @@ def createDocument(tmp_path: Path) -> Path:
 
 
 def readShownStyles(path: Path, selector: str = cells) -> list[str]:
-    """Return each `Paragraph style:` line `pybers show` prints for a selector."""
+    """Return each cell's `Paragraph style:` line `pybers show` prints for a selector.
+
+    The named styles closing the report print as references, and are left out.
+    """
     shown = removeGutter(runShowCommand(path, selector).stdout).splitlines()
-    return [line.strip() for line in shown if "Paragraph style:" in line]
+    return [
+        line.strip() for line in shown
+        if "Paragraph style:" in line and "@paragraph-style::" not in line
+    ]
 
 
 def testSetAppliesANamedStyleWithAVariationAndShowPrintsIt(tmp_path: Path) -> None:

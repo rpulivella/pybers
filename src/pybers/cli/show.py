@@ -107,6 +107,8 @@ def formatRichText(
             ))),
             ("Paragraph style", formatParagraphStyle(paragraph.paragraphStyle)),
         ))
+        # A paragraph's one unstyled span would repeat the paragraph's line.
+        repeated = [each.characterStyle for each in paragraph.spans] == [None]
         for each, where in zip(
             paragraph.spans, pybers.findSpanSlices(paragraph, place.start),
             strict=True,
@@ -114,6 +116,8 @@ def formatRichText(
             if not pybers.isPartReached(where, span):
                 continue
             spanCount += 1
+            if repeated:
+                continue
             lines.append(formatFields(
                 inner + childIndent, ("Span", pybers.formatSliceText(each.text)),
                 ("Slice", str(pybers.TextSliceReference(
@@ -313,6 +317,17 @@ def formatNamedStyle(
 
     `dependents` are the ones it had, for a style just removed, which has none now.
     """
+    return Group(
+        formatNamedStyleProperties(named, document),
+        formatDependents(
+            findDependentsShown(document, findStyleReference(named))
+            if dependents is None else dependents
+        ),
+    )
+
+
+def formatNamedStyleProperties(named: NamedStyle, document: pybers.Document) -> Group:
+    """Return a named style's line, then each property it states."""
     declarations = pybers.formatTextStyle(named.properties, readShownTypefaces())
     badge = None if named.listed else formatBadge("unlisted", BadgeLevel.INFO)
     label = (
@@ -333,10 +348,6 @@ def formatNamedStyle(
         ),
         formatListed("Properties", declarations, childIndent) if declarations
         else formatFields(childIndent, ("Properties", "none")),
-        formatDependents(
-            findDependentsShown(document, findStyleReference(named))
-            if dependents is None else dependents
-        ),
     )
 
 
@@ -445,6 +456,45 @@ def formatShownPart(
     return formatPart(part)
 
 
+def listShownCells(part: ShownPart, document: pybers.Document) -> list[pybers.Cell]:
+    """Return the cells a part prints, whose named styles close the report."""
+    match part:
+        case pybers.Cell():
+            return [part]
+        case pybers.Table():
+            return listCells(part)
+        case pybers.Sheet():
+            return [cell for table in part.tables for cell in listCells(table)]
+        case (pybers.Table() as table, pybers.CellRange() as extent):
+            return listCells(table, extent)
+        case pybers.TextSliceReference():
+            return [findSliceCell(document, part)]
+        case _:
+            return []
+
+
+def listFollowedStyles(
+    document: pybers.Document, cells: Sequence[pybers.Cell]
+) -> list[NamedStyle]:
+    """Return each named style the cells' text follows, in the document's order."""
+    paragraphs: set[str] = set()
+    characters: set[str] = set()
+    for cell in cells:
+        if cell.paragraphStyle is not None:
+            paragraphs.add(cell.paragraphStyle.name)
+        for paragraph in cell.richText.paragraphs if cell.richText else ():
+            paragraphs.add(paragraph.paragraphStyle.name)
+            characters.update(
+                each.characterStyle.name for each in paragraph.spans
+                if each.characterStyle is not None
+            )
+    styles = document.styles
+    return [
+        *(each for each in styles.paragraphStyles if each.name in paragraphs),
+        *(each for each in styles.characterStyles if each.name in characters),
+    ]
+
+
 def formatShownParts(
     parts: list[ShownPart], document: pybers.Document,
     removed: Mapping[str, Sequence[pybers.PartDependent]] | None = None,
@@ -453,9 +503,19 @@ def formatShownParts(
 
     `removed` holds, by reference, the dependents each style a call removed had.
     """
-    return formatParts([
+    followed = listFollowedStyles(document, [
+        cell for part in parts for cell in listShownCells(part, document)
+    ])
+    shown = formatParts([
         formatShownPart(part, document, removed or {}) for part in parts
     ])
+    if not followed:
+        return shown
+    # A part names its styles and their variations, and this section what each states.
+    return Group(shown, *listChildren([Group(
+        formatSection("Named styles"),
+        formatParts([formatNamedStyleProperties(each, document) for each in followed]),
+    )]))
 
 
 def formatFont(font: pybers.TypefaceFont) -> Text:

@@ -59,4 +59,6 @@ def testACommandEmphasizesOneWordOfALabel(tmp_path: Path) -> None:
         "Character style: none", "Character style: None; font-weight: bold",
         "Character style: none", "Character style: none",
         "Character style: pybers-small-caps",
+        "Character style: @character-style::None",
+        "Character style: @character-style::pybers-small-caps",
     ]

@@ -127,8 +127,21 @@ def testShowPrintsEachParagraphOverItsSpans(tmp_path: Path) -> None:
         "Rich text: 2 paragraphs, 2 spans",
         'Paragraph: "Lorem\\A"   Slice: Sheet 1::T::A1:slice(0:6)   '
         "Paragraph style: pybers-base",
-        'Span: "Lorem\\A"   Slice: Sheet 1::T::A1:slice(0:6)   Character style: none',
         'Paragraph: "ipsum"   Slice: Sheet 1::T::A1:slice(6:11)   '
         "Paragraph style: pybers-heading",
-        'Span: "ipsum"   Slice: Sheet 1::T::A1:slice(6:11)   Character style: none',
     ]
+
+
+def testShowClosesWithTheNamedStylesItsCellsFollowAndNoDependents(
+    working: Path,
+) -> None:
+    runCommand("set", working, f"{cell}:slice(0:5)", "--character-style", "Emphasis")
+    lines = listRichTextLines(runShowCommand(working, cell))
+    section = lines[lines.index("▌Named styles"):]
+    assert [
+        each.split("  ")[0] for each in section if "style: @" in each
+    ] == [
+        "Paragraph style: @paragraph-style::Table Style 2",
+        "Character style: @character-style::Emphasis",
+    ]
+    assert not any(each.startswith("Dependents") for each in section)
