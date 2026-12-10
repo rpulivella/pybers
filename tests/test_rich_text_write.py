@@ -324,7 +324,7 @@ def testStylesCreatedInASessionStyleRichTextAndSave(tmp_path: Path) -> None:
 
 
 def testRemovingACharacterStyleARunFollowsIsRejectedNamingTheRun() -> None:
-    with pytest.raises(pybers.WriteError, match="a run of text in Sheet 1::T::A1"):
+    with pytest.raises(pybers.WriteError, match="a span of text in Sheet 1::T::A1"):
         buildStressedDocument().characterStyleRemove("Stress")
 
 

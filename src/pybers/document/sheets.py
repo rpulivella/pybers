@@ -1255,7 +1255,7 @@ class Document:
     ) -> CharacterStyleChange:
         """Change the properties `properties` states on a named character style.
 
-        A property it leaves None is kept, and every run of text using the style
+        A property it leaves None is kept, and every span of text using the style
         shows the change.
         """
         if not isinstance(properties, CharacterStyle):
@@ -1335,7 +1335,7 @@ class Document:
         """Remove a named character style and return it.
 
         A style in use needs `replacement`, another character style that each
-        run of text using the removed one then takes, as Numbers requires.
+        span of text using the removed one then takes, as Numbers requires.
         Without one, the call is rejected and names each run.
         """
         held = self.styles.characterStyles
@@ -1528,7 +1528,7 @@ class Document:
     def _textStyleUsersFind(
         self, named: ParagraphStyleNamed | CharacterStyleNamed
     ) -> list[PartDependent]:
-        """Return each table, cell and run of text this model sets in a named style."""
+        """Return each table, cell and span of text this model sets in a named style."""
         users: Iterator[tuple[
             Table, str | Cell, ParagraphStyleApplied | CharacterStyleApplied
         ]] = (
@@ -1544,7 +1544,7 @@ class Document:
             else:
                 found.append(PartDependent(
                     PartDependentKind.CELL if place.richText is None
-                    else PartDependentKind.TEXT_RUN, place.reference,
+                    else PartDependentKind.TEXT_SPAN, place.reference,
                 ))
         return list(dict.fromkeys(found))
 

@@ -95,7 +95,7 @@ def testUsedParagraphStyleIsRejectedNamingTheCell(tmp_path: Path) -> None:
 
 def testUsedCharacterStyleIsRejectedNamingTheRunOfText(tmp_path: Path) -> None:
     document, _ = openBase(tmp_path)
-    with pytest.raises(pybers.WriteError, match="run of text in Sheet 1::Table 1::C1"):
+    with pytest.raises(pybers.WriteError, match="span of text in Sheet 1::Table 1::C1"):
         document.characterStyleRemove("Fixture Char")
 
 

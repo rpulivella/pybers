@@ -1085,7 +1085,7 @@
     },
     "CharacterStyle": {
       "type": "object",
-      "description": "The properties a character style states for a run of text, never inherited ones.",
+      "description": "The properties a character style states for a span of text, never inherited ones.",
       "properties": {
         "font": {
           "anyOf": [
@@ -2155,7 +2155,7 @@
       "enum": [
         "named-style",
         "cell",
-        "text-run",
+        "text-span",
         "table",
         "table-preset",
         "theme",

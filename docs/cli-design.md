@@ -109,7 +109,7 @@ pybers remove FILE '@paragraph-style::Old Body' [--replacement Body]
 - **`remove` without `--replacement` is rejected while the style is in use**, naming each part using it, as the library rejects. Numbers asks for a replacement there, and a command never prompts. `--replacement` is a name of the same kind.
 - **A style prints as a part**: `Paragraph style: @paragraph-style::Body`, its reference so it pastes back, an `UNLISTED` badge where Numbers' style menu does not list it, then each declaration under `Properties:`. A writing verb prints each style it changed, then `Written:`, and `remove` prints each style it removed.
 - **`--output-format json`** prints an array of each style's own JSON form, which `parseJsonForm` reads back.
-- **A style prints its dependents** after its properties, under `Dependents:`, one per line, so a person sees what relies on a style before removing it. A dependent a reference reaches prints as that reference, a `reference` that pastes back as a selector. One no reference reaches prints in words as a `note`, such as `the theme's table preset`, and a run of text as `a run of text in` its cell.
+- **A style prints its dependents** after its properties, under `Dependents:`, one per line, so a person sees what relies on a style before removing it. A dependent a reference reaches prints as that reference, a `reference` that pastes back as a selector. One no reference reaches prints in words as a `note`, such as `the theme's table preset`, and a span of text as `a span of text in` its cell.
 
 ## Fonts in a document
 
@@ -121,7 +121,7 @@ pybers remove FILE '@paragraph-style::Old Body' [--replacement Body]
      @paragraph-style::Heading
      @character-style::Book Title
      Sheet 1::Table 1
-     a run of text in Sheet 1::Table 1::C2
+     a span of text in Sheet 1::Table 1::C2
 ```
 
 - **A font prints as a part**, its reference first and then the fields `show typefaces` prints, or an `UNKNOWN` badge where no typeface pybers knows has it.

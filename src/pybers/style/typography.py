@@ -483,7 +483,7 @@ class TextStyleBase:
 
 @dataclass(frozen=True, slots=True, init=False)
 class CharacterStyle(TextStyleBase):
-    """The properties a character style states for a run of text, never inherited ones.
+    """The properties a character style states for a span of text, never inherited ones.
     """
 
     def __init__(

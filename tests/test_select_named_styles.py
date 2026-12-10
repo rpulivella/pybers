@@ -140,7 +140,7 @@ def testStyleDependentsNameTheCellAndTheRunOfText() -> None:
     assert formatted == [pybers.PartDependentShown("Sheet 1::Table 1::B1", True)]
     assert pybers.formatPartDependents(
         base.dependentsFind(buildCharacter("Fixture Char"))
-    ) == [pybers.PartDependentShown("a run of text in Sheet 1::Table 1::C1", False)]
+    ) == [pybers.PartDependentShown("a span of text in Sheet 1::Table 1::C1", False)]
 
 
 def testFontDependentsIncludeEachNamedStyleStatingIt() -> None:

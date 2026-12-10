@@ -256,7 +256,7 @@ def listStorageDependents(
         if keys:
             return [
                 PartDependent(
-                    PartDependentKind.TEXT_RUN,
+                    PartDependentKind.TEXT_SPAN,
                     CellReference(address.row, address.col, table=reference),
                 )
                 for address in listStyleCells(index, model, keys, None)
