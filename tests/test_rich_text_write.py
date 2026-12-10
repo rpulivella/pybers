@@ -343,3 +343,20 @@ def testRemovingAParagraphStyleMovesEachParagraphToItsReplacement() -> None:
     assert listCellStyleNames(document) == (
         ["pybers-base", "pybers-heading"], ["Stress"]
     )
+
+
+@pytest.mark.parametrize(("address", "length"), [("B1", 19), ("G1", 46)])
+def testBoldOverAWholeTextSavesWhatNumbersSaves(
+    address: str, length: int, tmp_path: Path
+) -> None:
+    document = pybers.open(findDocumentPath("118-rich-text-collapse-base"))
+    document.cellCharacterStyleUpdate(f"{table}{address}:slice(0:{length})", bold)
+    saved = tmp_path / "bold.numbers"
+    document.save(saved)
+    mine = pybers.open(saved).table("Table 1").cell(address)
+    numbers = pybers.open(findDocumentPath("118b-rich-text-collapsed")).table(
+        "Table 1"
+    ).cell(address)
+    assert (mine.kind, mine.paragraphStyle, mine.richText) == (
+        numbers.kind, numbers.paragraphStyle, numbers.richText
+    )
