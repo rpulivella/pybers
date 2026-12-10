@@ -1157,6 +1157,30 @@ for 101 of them. pybers therefore records macOS's verdict for every font in its 
 read when the catalog is extracted, and takes weight 600 as the dividing line only for a
 font whose verdict is unrecorded.
 
+### A feature the font lacks is ignored, never faked
+
+`119-feature-font-lacks-probe`, which pybers wrote, states one feature per cell, each
+on a font that carries it beside one that lacks it, read with fontTools on 10 December
+2026. Numbers Creator Studio 15.4 opened it with no warning, and saving it unedited,
+`119b-feature-font-lacks-saved`, kept every pair as stated. The PDF it exported shows
+what it drew:
+
+```
+feature              font that carries it            font that lacks it
+small-caps           Avenir Next, Baskerville (AAT)  Georgia, Helvetica Neue: lowercase
+lining-nums                                          Georgia: its own oldstyle digits
+oldstyle-nums                                        Helvetica Neue: its own lining digits
+super                Avenir Next: superiors only     Arial: unchanged, nothing raised
+                     for 1, 2, 3 and o
+diagonal-fractions   Avenir Next: 1/2 as one glyph   Arial: unchanged
+styleset(3)                                          Arial: unchanged
+```
+
+Numbers neither fakes a missing feature, as its synthetic Small Caps and Superscript
+do, nor rejects the document. The text is drawn as if the feature were never stated, and
+the pair stays in the file. A feature drawn only for the glyphs the font has a form for,
+as Avenir Next's superiors are, is a fact about the font rather than about Numbers.
+
 ### A font no Mac carries opens, and Numbers asks the person to replace it
 
 `00-created-style-missing-font-by-pybers` creates a character style naming
