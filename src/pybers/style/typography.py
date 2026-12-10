@@ -32,7 +32,8 @@ from pybers.errors import (
     nothingWritten,
 )
 from pybers.format.text import parseSettingName
-from pybers.typeface.fonts import TypefaceFont, TypefaceSlant
+from pybers.status import PartSkip
+from pybers.typeface.fonts import TypefaceFont, TypefaceSlant, holdFontGiven
 
 
 class TypefaceWeight(StrEnum):
@@ -326,6 +327,11 @@ def validateFontVariant(entries: Sequence[FontVariantEntry]) -> None:
 ligaturesMenuGroups: frozenset[str] = frozenset({
     "common-ligatures", "discretionary-ligatures", "historical-ligatures",
 })
+# The values that turn a feature off, which a font lacking the feature leaves as is.
+fontVariantOffValues: frozenset[FontVariantValue] = frozenset({
+    FontVariantValue.NO_COMMON_LIGATURES, FontVariantValue.NO_DISCRETIONARY_LIGATURES,
+    FontVariantValue.NO_HISTORICAL_LIGATURES, FontVariantValue.NO_CONTEXTUAL,
+})
 # Numbers' Small Caps, which scales capitals down rather than drawing small capitals.
 syntheticSmallCaps: str = "capitalization: kSmallCaps"
 
@@ -348,27 +354,34 @@ numeralTags: frozendict[FontVariantValue, str] = frozendict({
 })
 
 
+def findStyleFont(style: TextStyleBase) -> TypefaceFont | None:
+    """Return the font a style names, where a caller gave it or pybers knows it."""
+    if not isinstance(style.font, str):
+        return None
+    # Imported here, as reading the typefaces loads the selection engine.
+    from pybers.typeface.typefaces import findFontKnown
+
+    return findFontKnown(style.font)
+
+
 def validateNumeralsDrawn(style: TextStyleBase, stated: TextStyleBase) -> None:
     """Reject numerals `style` shows that its font does not draw as stated.
 
-    The one place this is decided, from the font's own file on this machine, and only
-    when `stated`, what a call gives, sets a font or features. A font pybers cannot
-    find or read, or whose numerals it cannot decide, passes.
+    The one place this is decided, from the font's own file, and only when `stated`,
+    what a call gives, sets a font or features. A font pybers cannot find or read, or
+    whose numerals it cannot decide, passes.
     """
     if stated.font is None and stated.fontVariant is None:
         return
-    if not isinstance(style.font, str) or not isinstance(style.fontVariant, tuple):
+    if not isinstance(style.fontVariant, tuple):
         return
     numerals = [each for each in style.fontVariant if each in numeralTags]
-    if not numerals:
+    known = findStyleFont(style)
+    if not numerals or known is None:
         return
-    # Imported here, as reading a font loads fontTools and the selection engine.
+    # Imported here, as reading a font loads fontTools.
     from pybers.typeface._numerals import findDrawnStatements, findUndrawnNumerals
-    from pybers.typeface.typefaces import readKnownTypefaces
 
-    known = readKnownTypefaces().font(postScriptName=style.font)
-    if known is None:
-        return
     file = Path(known.file)
     undrawn = findUndrawnNumerals(
         file, known.postScriptName, frozenset(numeralTags[each] for each in numerals)
@@ -385,6 +398,75 @@ def validateNumeralsDrawn(style: TextStyleBase, stated: TextStyleBase) -> None:
         WriteError, " ".join(each.value for each in numerals),
         "a numeral combination the typeface "
         f"{formatQuotedReferenceText(known.typeface)} draws", choices, nothingWritten,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class FontVariantIncluded:
+    """What a style's font makes of its features: those kept, and the skip reported.
+
+    `skipped` reports features dropped, or a font whose features went unvalidated,
+    and is None where the font includes every feature.
+    """
+
+    fontVariant: tuple[FontVariantEntry, ...] | INITIAL | None
+    skipped: PartSkip | None = None
+
+
+def resolveFeaturesIncluded(
+    style: TextStyleBase, stated: TextStyleBase, place: str
+) -> FontVariantIncluded:
+    """Return the features `style` keeps on its font, rejecting one stated it lacks.
+
+    The one place a feature is decided against its font. A feature `stated` gives that
+    the font lacks is rejected. One a new font lacks or cannot draw beside the rest, or
+    an off value with nothing to turn off, is dropped and reported, as Numbers draws
+    none of them (findings-04-text.md). A font pybers cannot find is reported.
+    """
+    kept = style.fontVariant
+    if (stated.font is None and stated.fontVariant is None) or not (
+        isinstance(kept, tuple) and kept and isinstance(style.font, str)
+    ):
+        return FontVariantIncluded(kept)
+    known = findStyleFont(style)
+    # Imported here, as reading a font loads fontTools.
+    from pybers.typeface._features import findTypefaceFeatures
+
+    features = UNDETERMINED if known is None else findTypefaceFeatures(known)
+    if features is UNDETERMINED:
+        return FontVariantIncluded(kept, PartSkip(
+            place, f"names {style.font}, which pybers cannot find here, so its "
+            "features were not validated",
+        ))
+    given = stated.fontVariant if isinstance(stated.fontVariant, tuple) else ()
+    validated = kept if stated.font is not None else given
+    lacking = [each for each in validated if each not in features.fontVariant]
+    carried = [
+        each for each in validated
+        if each in numeralTags and each not in given and each not in lacking
+    ]
+    if carried and known is not None:
+        from pybers.typeface._numerals import findUndrawnNumerals
+
+        undrawn = findUndrawnNumerals(
+            Path(known.file), known.postScriptName,
+            frozenset(numeralTags[each] for each in carried),
+        )
+        if undrawn is not UNDETERMINED:
+            lacking += [each for each in carried if numeralTags[each] in undrawn]
+    for each in lacking:
+        if each in given and each not in fontVariantOffValues:
+            raise composeChoiceRejection(
+                WriteError, str(each), f"a feature the font {style.font} includes",
+                [str(value) for value in features.fontVariant], nothingWritten,
+            )
+    if not lacking:
+        return FontVariantIncluded(kept)
+    dropped = " and ".join(str(each) for each in lacking)
+    return FontVariantIncluded(
+        tuple(each for each in kept if each not in lacking),
+        PartSkip(place, f"states {dropped}, which {style.font} lacks, so "
+                 f"{'they were' if len(lacking) > 1 else 'it was'} dropped"),
     )
 
 
@@ -504,6 +586,8 @@ class TextStyleBase:
                 if name != "capitalization"
             })
             textTransform = textTransform or TextTransform.NONE
+        if isinstance(font, TypefaceFont):
+            holdFontGiven(font)
         name, weight, slant = findFontFlags(font, fontWeight, fontSlant)
         if isinstance(fontSize, int) and not isinstance(fontSize, bool):
             fontSize = Decimal(fontSize)
@@ -900,10 +984,14 @@ def countStatedProperties(style: TextStyleBase) -> int:
 
 @dataclass(frozen=True, slots=True)
 class ParagraphStyleChange:
-    """A named paragraph style before and after an update or a rename."""
+    """A named paragraph style before and after a write, and each part skipped.
 
-    before: ParagraphStyleNamed
+    `before` is None for a style the write created.
+    """
+
+    before: ParagraphStyleNamed | None
     after: ParagraphStyleNamed
+    skipped: tuple[PartSkip, ...] = ()
 
     @property
     def changed(self) -> bool:
@@ -913,10 +1001,14 @@ class ParagraphStyleChange:
 
 @dataclass(frozen=True, slots=True)
 class CharacterStyleChange:
-    """A named character style before and after an update or a rename."""
+    """A named character style before and after a write, and each part skipped.
 
-    before: CharacterStyleNamed
+    `before` is None for a style the write created.
+    """
+
+    before: CharacterStyleNamed | None
     after: CharacterStyleNamed
+    skipped: tuple[PartSkip, ...] = ()
 
     @property
     def changed(self) -> bool:
@@ -1002,6 +1094,8 @@ __all__ = [
     "boldWeight", "isFollowingNamedStyle", "validateFontVariant",
     "validateExplicitNone",
     "findFontVariantConflict", "validateNumeralsDrawn", "numeralTags",
+    "FontVariantIncluded", "findStyleFont", "fontVariantOffValues",
+    "resolveFeaturesIncluded",
     "countStatedProperties",
     "findAppliedNamed", "findStyleNamed", "findFontFlags",
     "findTextOverrides", "removeTextStyleProperty", "updateFontVariant",

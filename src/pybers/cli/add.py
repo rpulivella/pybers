@@ -29,8 +29,8 @@ from pybers.cli._formats import (
 )
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import openParsingTypefaces, typefacesOption
-from pybers.cli._report import composeOutcome
-from pybers.cli.show import NamedStyle, ShownPart, formatShownParts
+from pybers.cli._report import composeOutcome, formatSkip
+from pybers.cli.show import ShownPart, formatShownParts
 
 
 @click.command("add", cls=PybersCommand)
@@ -90,7 +90,7 @@ def runAdd(
     with showPybersErrors(context), showProgress() as onProgress:
         document = pybers.open(file, onProgress=onProgress)
         typefaces = openParsingTypefaces(typefacesPath)
-        added: NamedStyle
+        added: pybers.ParagraphStyleChange | pybers.CharacterStyleChange
         if paragraph:
             assert source is not None
             stated = (
@@ -105,9 +105,11 @@ def runAdd(
             ))
         if target is not None:
             document.save(target, onProgress=onProgress)
-    shown: list[ShownPart] = [added]
+    shown: list[ShownPart] = [added.after]
     showResult(shown, outputFormat,
                 lambda each: formatShownParts(each, document))
+    for skip in added.skipped:
+        showStatus(formatSkip(skip))
     showStatus(composeOutcome(True, target, ""))
 
 

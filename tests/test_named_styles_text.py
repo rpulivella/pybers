@@ -153,7 +153,7 @@ def testGuessedBoldFlagTakesTheOneTheDocumentStates() -> None:
     added = measured.characterStyleAdd(
         "Condensed", pybers.CharacterStyle(font=condensedMedium)
     )
-    assert added.properties.fontWeight is TypefaceWeight.BOLD
+    assert added.after.properties.fontWeight is TypefaceWeight.BOLD
 
 
 def testGuessedBoldFlagStandsWhereTheDocumentHasNoEvidence() -> None:
@@ -161,7 +161,7 @@ def testGuessedBoldFlagStandsWhereTheDocumentHasNoEvidence() -> None:
     added = created.characterStyleAdd(
         "Condensed", pybers.CharacterStyle(font=condensedMedium)
     )
-    assert added.properties.fontWeight is TypefaceWeight.NORMAL
+    assert added.after.properties.fontWeight is TypefaceWeight.NORMAL
 
 
 def testStatedBoldFlagIsNeverReplacedByTheDocument() -> None:
@@ -170,7 +170,7 @@ def testStatedBoldFlagIsNeverReplacedByTheDocument() -> None:
         font=condensedMedium, fontWeight=TypefaceWeight.NORMAL
     )
     added = measured.characterStyleAdd("Condensed", stated)
-    assert added.properties.fontWeight is TypefaceWeight.NORMAL
+    assert added.after.properties.fontWeight is TypefaceWeight.NORMAL
 
 
 def testTextNamingNoFontReadsNoTypefaces() -> None:

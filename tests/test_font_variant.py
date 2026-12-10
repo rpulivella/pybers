@@ -12,6 +12,7 @@ import pytest
 import pybers
 from conftest import (
     findDocumentPath,
+    findFiraSansBook,
     findLines,
     goldenDirectory,
     runCommand,
@@ -384,15 +385,18 @@ def readSavedFeatures(
     return applied.variation.fontVariant, applied.variation.archiveFields
 
 
-def createFeaturedCell(fontVariant: list[FontVariantValue]) -> pybers.Document:
-    """Return a created table `T` whose A1 states these features."""
+def createFeaturedCell(
+    fontVariant: list[FontVariantValue], font: pybers.TypefaceFont | None = None
+) -> pybers.Document:
+    """Return a created table `T` whose A1 states these features, in `font` if given."""
     document = pybers.create("en_US")
     document.sheets[0].tableAdd("T", rows=1, cols=1)
     document.cellSet(
         "Sheet 1::T::A1", "office",
-        paragraphStyle=ParagraphStyle(fontVariant=fontVariant),
+        paragraphStyle=ParagraphStyle(font=font, fontVariant=fontVariant),
     )
     return document
+
 
 
 def testRemovingTheLigaturesLonghandLeavesNeitherValueNorMenu(tmp_path: Path) -> None:
@@ -405,7 +409,9 @@ def testRemovingTheLigaturesLonghandLeavesNeitherValueNorMenu(tmp_path: Path) ->
 
 
 def testUpdatingRareLigaturesKeepsCommonLigaturesAsTheyWere(tmp_path: Path) -> None:
-    document = createFeaturedCell([FontVariantValue.NO_COMMON_LIGATURES])
+    document = createFeaturedCell(
+        [FontVariantValue.NO_COMMON_LIGATURES], findFiraSansBook()
+    )
     document.cellParagraphStyleUpdate(
         "Sheet 1::T::A1",
         ParagraphStyle(fontVariant=[FontVariantValue.DISCRETIONARY_LIGATURES]),
@@ -419,7 +425,9 @@ def testUpdatingRareLigaturesKeepsCommonLigaturesAsTheyWere(tmp_path: Path) -> N
 
 def testALigatureValueKeepsItsPlaceThroughASave(tmp_path: Path) -> None:
     stated = [FontVariantValue.DISCRETIONARY_LIGATURES, oldstyle]
-    features, _ = readSavedFeatures(createFeaturedCell(stated), tmp_path)
+    features, _ = readSavedFeatures(
+        createFeaturedCell(stated, findFiraSansBook()), tmp_path
+    )
     assert features == tuple(stated)
 
 

@@ -52,4 +52,17 @@ class TypefaceFont:
     bold: bool | None = None
 
 
-__all__ = ["TypefaceFont", "TypefaceSlant", "TypefaceSource", "fontSuffixes"]
+# Each font a caller gave as a `TypefaceFont`, by PostScript name, since a style keeps
+# only that name and a font read from a file is not among the typefaces pybers knows.
+fontsGiven: dict[str, TypefaceFont] = {}
+
+
+def holdFontGiven(font: TypefaceFont) -> None:
+    """Keep a font a caller gave, so a style naming it finds its file later."""
+    fontsGiven[font.postScriptName] = font
+
+
+__all__ = [
+    "TypefaceFont", "TypefaceSlant", "TypefaceSource", "fontSuffixes", "fontsGiven",
+    "holdFontGiven",
+]

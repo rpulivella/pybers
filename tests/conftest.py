@@ -20,6 +20,9 @@ from typing import cast
 
 import pytest
 from click.testing import CliRunner, Result
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+from fontTools.fontBuilder import FontBuilder
+from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 import pybers
 from pybers._generated import TSTArchives_pb2 as tst
@@ -119,6 +122,51 @@ def listShownFields(text: str) -> list[tuple[str, str]]:
         for field in line.strip().split("   ") if ": " in field
         for label, value in [field.split(": ", 1)]
     ]
+
+
+# The digits of a font a test builds, and the widths its numeral sets take.
+digitNames: tuple[str, ...] = (
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+)
+tabularWidth: int = 600
+proportionalWidths: tuple[int, ...] = (600, 400, 550, 560, 580, 570, 590, 520, 600, 590)
+
+
+def buildNumeralFont(
+    path: Path, sets: dict[str, tuple[int, ...]], features: str,
+    defaultWidths: tuple[int, ...] = (tabularWidth,) * 10,
+) -> Path:
+    """Write a font holding the ten digits, a glyph set per suffix, and the features."""
+    order = [".notdef", *digitNames]
+    widths = dict(zip(digitNames, defaultWidths, strict=True))
+    for suffix, setWidths in sets.items():
+        names = [f"{name}.{suffix}" for name in digitNames]
+        order += names
+        widths |= dict(zip(names, setWidths, strict=True))
+    builder = FontBuilder(1000, isTTF=True)
+    builder.setupGlyphOrder(order)
+    builder.setupCharacterMap(
+        {ord(str(digit)): name for digit, name in enumerate(digitNames)}
+    )
+    empty = TTGlyphPen(None).glyph()
+    builder.setupGlyf({name: empty for name in order})
+    builder.setupHorizontalMetrics(
+        {name: (widths.get(name, 500), 0) for name in order}
+    )
+    builder.setupHorizontalHeader(ascent=800, descent=-200)
+    builder.setupNameTable({"familyName": "Probe", "styleName": "Regular",
+                            "psName": "Probe-Regular"})
+    builder.setupOS2()
+    builder.setupPost()
+    if features:
+        addOpenTypeFeaturesFromString(builder.font, features)
+    builder.save(path)
+    return path
+
+
+def findFiraSansBook() -> pybers.TypefaceFont:
+    """Return Fira Sans Book, from the fonts the tests ship."""
+    return pybers.openTypefaces(firaSansDirectory).font("Fira Sans", 350)
 
 
 def runCommand(*arguments: str | Path) -> Result:

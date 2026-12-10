@@ -520,9 +520,9 @@ def resolveStyleFont[StyleT: (CharacterStyle, ParagraphStyle)](style: StyleT) ->
     ):
         return style
     # Imported here, as the typefaces load the selection engine.
-    from pybers.typeface.typefaces import readKnownTypefaces
+    from pybers.typeface.typefaces import findFontKnown
 
-    known = readKnownTypefaces().font(postScriptName=style.font)
+    known = findFontKnown(style.font)
     if known is None:
         return style
     _, fontWeight, fontSlant = findFontFlags(known, style.fontWeight, style.fontSlant)

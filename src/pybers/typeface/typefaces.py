@@ -48,6 +48,7 @@ from pybers.typeface.fonts import (
     TypefaceFont,
     TypefaceSlant,
     TypefaceSource,
+    fontsGiven,
     fontSuffixes,
 )
 
@@ -315,6 +316,16 @@ def readKnownTypefaces() -> Typefaces:
     return openTypefaces()
 
 
+def findFontKnown(postScriptName: str) -> TypefaceFont | None:
+    """Return the font a style's PostScript name specifies, or None where none is known.
+
+    The one lookup of a style's font: a font a caller gave first, then the typefaces
+    pybers knows.
+    """
+    given = fontsGiven.get(postScriptName)
+    return given or readKnownTypefaces().font(postScriptName=postScriptName)
+
+
 def readFontFiles(
     fonts: dict[str, TypefaceFont], files: Sequence[Path], source: TypefaceSource,
     phrase: str, report: ProgressListener,
@@ -336,6 +347,6 @@ def readFontFiles(
 
 
 __all__ = [
-    "Typefaces", "typefaceScheme", "openTypefaces", "readCatalogFonts",
-    "readKnownTypefaces",
+    "Typefaces", "typefaceScheme", "findFontKnown", "openTypefaces",
+    "readCatalogFonts", "readKnownTypefaces",
 ]
