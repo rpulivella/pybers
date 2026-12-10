@@ -11,6 +11,7 @@ from conftest import (
     copyDocument,
     findLines,
     listRichTextLines,
+    listStyledSpans,
     runCommand,
     runShowCommand,
 )
@@ -24,15 +25,9 @@ def working(tmp_path: Path) -> Path:
     return copyDocument("117-rich-text-base", tmp_path)
 
 
-def listStyledRuns(path: Path) -> list[tuple[int, int, str]]:
-    """Return each styled run of A1, its start, end and the style's name."""
-    richText = pybers.open(path).table("Table 1").cell("A1").richText
-    if richText is None:
-        return []
-    return [
-        (run.start, run.end, run.characterStyle.name) for run in richText.runs
-        if run.characterStyle is not None
-    ]
+def listStyledSpansOfA1(path: Path) -> list[tuple[int, int, str]]:
+    """Return each styled span of A1, its start, end and the style's name."""
+    return listStyledSpans(pybers.open(path).table("Table 1").cell("A1").richText)
 
 
 def testUpdateBoldsAWordFoundByItsText(working: Path) -> None:
@@ -41,7 +36,7 @@ def testUpdateBoldsAWordFoundByItsText(working: Path) -> None:
         "font-weight: bold",
     )
     assert result.exit_code == 0
-    assert listStyledRuns(working) == [(8, 13, "None")]
+    assert listStyledSpansOfA1(working) == [(8, 13, "None")]
 
 
 def testSetGivesASliceANamedCharacterStyle(working: Path) -> None:
@@ -49,7 +44,7 @@ def testSetGivesASliceANamedCharacterStyle(working: Path) -> None:
         "set", working, f"{cell}:slice(0:5)", "--character-style", "Emphasis"
     )
     assert result.exit_code == 0
-    assert listStyledRuns(working) == [(0, 5, "Emphasis")]
+    assert listStyledSpansOfA1(working) == [(0, 5, "Emphasis")]
 
 
 def testRemovingTheOnlyStyledPropertyLeavesPlainText(working: Path) -> None:
@@ -67,13 +62,13 @@ def testRemovingTheOnlyStyledPropertyLeavesPlainText(working: Path) -> None:
     )
 
 
-def testAPreviewPrintsTheRunsAndWritesNothing(working: Path) -> None:
+def testAPreviewPrintsTheSpansAndWritesNothing(working: Path) -> None:
     before = working.read_bytes()
     result = runCommand(
         "set", working, f"{cell}:slice(0:5)", "--character-style", "Emphasis",
         "--preview",
     )
-    assert "Run: Sheet 1::Table 1::A1:slice(0:5)" in result.stdout
+    assert 'Span: "Lorem"   Slice: Sheet 1::Table 1::A1:slice(0:5)' in result.stdout
     assert "Nothing written: previewing only" in result.stderr
     assert working.read_bytes() == before
 
@@ -94,7 +89,10 @@ def testSetGivesTheParagraphHoldingATextAParagraphStyle(working: Path) -> None:
     )
     assert result.exit_code == 0
     shown = runCommand("show", working, "Sheet 1::Table 1::J1").stdout
-    heading = "Paragraph: Sheet 1::Table 1::J1:slice(14:31)   Paragraph style: Heading"
+    heading = (
+        'Paragraph: "second paragraph\\A"   Slice: Sheet 1::Table 1::J1:slice(14:31)   '
+        "Paragraph style: Heading"
+    )
     assert heading in shown
 
 
@@ -115,7 +113,7 @@ def testShowPrintsAValueWithNoLineBreakAsItIs(working: Path) -> None:
     )
 
 
-def testShowCutsARunAtEachParagraphItCrosses(tmp_path: Path) -> None:
+def testShowPrintsEachParagraphOverItsSpans(tmp_path: Path) -> None:
     document = pybers.create("en_US")
     document.sheet().tableAdd("T", rows=1, cols=1)
     document.cellSet("::T::A1", "Lorem\nipsum")
@@ -124,11 +122,13 @@ def testShowCutsARunAtEachParagraphItCrosses(tmp_path: Path) -> None:
     document.save(saved)
     assert [
         each for each in listRichTextLines(runShowCommand(saved, "::T::A1"))
-        if each.startswith(("Rich text:", "Paragraph:", "Run:"))
+        if each.startswith(("Rich text:", "Paragraph:", "Span:"))
     ] == [
-        "Rich text: 2 paragraphs, 1 run",
-        "Paragraph: Sheet 1::T::A1:slice(0:6)   Paragraph style: pybers-base",
-        'Run: Sheet 1::T::A1:slice(0:6)   Text: "Lorem\\A"   Character style: none',
-        "Paragraph: Sheet 1::T::A1:slice(6:11)   Paragraph style: pybers-heading",
-        'Run: Sheet 1::T::A1:slice(6:11)   Text: "ipsum"   Character style: none',
+        "Rich text: 2 paragraphs, 2 spans",
+        'Paragraph: "Lorem\\A"   Slice: Sheet 1::T::A1:slice(0:6)   '
+        "Paragraph style: pybers-base",
+        'Span: "Lorem\\A"   Slice: Sheet 1::T::A1:slice(0:6)   Character style: none',
+        'Paragraph: "ipsum"   Slice: Sheet 1::T::A1:slice(6:11)   '
+        "Paragraph style: pybers-heading",
+        'Span: "ipsum"   Slice: Sheet 1::T::A1:slice(6:11)   Character style: none',
     ]

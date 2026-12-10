@@ -63,13 +63,13 @@ from pybers.format.formats import CellFormat, CellFormatAutomatic, CellFormatCon
 from pybers.formula.syntax import formulaQualifierSeparator
 from pybers.geometry import Position
 from pybers.richtext.edits import (
-    RunStyleBuilder,
-    applyRunStyles,
+    SpanStyleBuilder,
+    applyParagraphStyles,
+    applySpanStyles,
     buildPlainRichText,
     isTextPlain,
-    mergeRuns,
 )
-from pybers.richtext.runs import RichText, findPartHolding, isPartReached
+from pybers.richtext.tree import RichText, RichTextSpan, buildParagraph
 from pybers.status import (
     PartSkip,
     ProgressListener,
@@ -962,7 +962,7 @@ class Document:
                 ))
         if applied is not None:
             findStyleNamed(self.styles.characterStyles, applied.name, "character")
-        return self._textWrite(selector, lambda run, style: applied)
+        return self._textWrite(selector, lambda paragraph, style: applied)
 
     def cellCharacterStyleUpdate(
         self, selector: SelectorLike, properties: CharacterStyle
@@ -976,7 +976,7 @@ class Document:
         stated = self._variationFontResolve(properties)
         return self._textWrite(
             selector,
-            lambda run, style: updateStyleApplied(
+            lambda paragraph, style: updateStyleApplied(
                 style or CharacterStyleApplied(noStyleName), stated
             ),
             lambda own, section: updateStyleApplied(
@@ -1001,13 +1001,13 @@ class Document:
             )
         return self._textWrite(
             selector,
-            lambda run, style: removeStyleAppliedProperty(style, styleProperty),
+            lambda paragraph, style: removeStyleAppliedProperty(style, styleProperty),
             lambda own, section: removeStyleAppliedProperty(own, styleProperty),
         )
 
     def _textWrite(
-        self, selector: SelectorLike, buildRun: RunStyleBuilder,
-        buildParagraph: ParagraphStyleBuilder | None = None,
+        self, selector: SelectorLike, buildSpan: SpanStyleBuilder,
+        buildParagraphStyle: ParagraphStyleBuilder | None = None,
     ) -> CellChanges:
         """Style the text each target holds, and return each cell's change.
 
@@ -1036,20 +1036,20 @@ class Document:
             whole = (start, end) == (0, len(text))
             self._richTextApply(
                 cell, section, slice(start, end),
-                buildParagraph if whole else None, buildRun,
+                buildParagraphStyle if whole else None, buildSpan,
             )
             changes.append(buildTextChange(cell, before, paragraphBefore))
         return CellChanges(tuple(changes), tuple(skipped))
 
     def _richTextApply(
         self, cell: Cell, section: ParagraphStyleApplied, within: slice | None,
-        buildParagraph: ParagraphStyleBuilder | None,
-        buildRun: RunStyleBuilder | None,
+        buildParagraphStyle: ParagraphStyleBuilder | None,
+        buildSpan: SpanStyleBuilder | None,
     ) -> None:
-        """Restyle the paragraphs and runs of a cell's text that a slice reaches.
+        """Restyle the paragraphs and spans of a cell's text that a slice reaches.
 
-        The one place styling text ends. Runs keep only what they change, and text
-        left with no styled run and one paragraph style is plain again, as Numbers
+        The one place styling text ends. Spans keep only what they change, and text
+        left with no styled span and one paragraph style is plain again, as Numbers
         stores it (findings-04-text.md). No slice means the whole text.
         """
         text = cell.value if isinstance(cell.value, str) else ""
@@ -1057,17 +1057,16 @@ class Document:
             text, cell.paragraphStyle or section
         )
         span = within or slice(0, len(text))
-        if buildParagraph is not None:
-            richText = replace(richText, paragraphs=tuple(
-                replace(each, paragraphStyle=self._paragraphStyleReduce(
-                    buildParagraph(each.paragraphStyle, section), None, section
-                ) or section)
-                if isPartReached(each, span) else each
-                for each in richText.paragraphs
-            ))
-        if buildRun is not None:
-            richText = applyRunStyles(richText, span.start, span.stop, buildRun)
-        styled = self._runsReduce(richText)
+        if buildParagraphStyle is not None:
+            build = buildParagraphStyle
+            richText = applyParagraphStyles(
+                richText, span, lambda style: self._paragraphStyleReduce(
+                    build(style, section), None, section
+                ) or section,
+            )
+        if buildSpan is not None:
+            richText = applySpanStyles(richText, span, buildSpan)
+        styled = self._spansReduce(richText)
         if isTextPlain(styled):
             cell._richTextRequest(None, self._paragraphStyleReduce(
                 styled.paragraphs[0].paragraphStyle, cell.paragraphStyle, section
@@ -1075,33 +1074,32 @@ class Document:
         else:
             cell._richTextRequest(styled, None)
 
-    def _runsReduce(self, richText: RichText) -> RichText:
-        """Return rich text whose runs state only what their text would not show anyway.
+    def _spansReduce(self, richText: RichText) -> RichText:
+        """Return rich text whose spans state only what their text does not show anyway.
 
-        The one place a run's override equal to what lies beneath it is dropped, so
+        The one place a span's override equal to what lies beneath it is dropped, so
         setting what text already shows changes nothing.
         """
-        runs = []
-        for run in richText.runs:
-            style = run.characterStyle
+
+        def reduceStyle(
+            paragraph: ParagraphStyleApplied, style: CharacterStyleApplied | None
+        ) -> CharacterStyleApplied | None:
             if style is None:
-                runs.append(run)
-                continue
+                return None
             named = findStyleNamed(
                 self.styles.characterStyles, style.name, "character"
             )[1]
-            paragraph = findPartHolding(richText.paragraphs, run.start).paragraphStyle
             shown = resolveParagraphStyle(
                 findAppliedNamed(self.styles, paragraph).properties,
                 paragraph.variation,
             )
             beneath = resolveRunStyle(shown, named.properties, None)
             variation = findTextOverrides(style.variation, beneath)
-            kept = None if variation is None and style.name == noStyleName else (
-                CharacterStyleApplied(style.name, variation, named._identifier)
-            )
-            runs.append(replace(run, characterStyle=kept))
-        return replace(richText, runs=mergeRuns(tuple(runs)))
+            if variation is None and style.name == noStyleName:
+                return None
+            return CharacterStyleApplied(style.name, variation, named._identifier)
+
+        return applySpanStyles(richText, slice(0, len(richText.text)), reduceStyle)
 
     def cellBordersSet(
         self,
@@ -1514,7 +1512,7 @@ class Document:
     def _characterStylesIterate(
         self,
     ) -> Iterator[tuple[Table, Cell, CharacterStyleApplied]]:
-        """Yield each run's character style and the cell holding it.
+        """Yield each span's character style and the cell holding it.
 
         This session's edits included. The one walk over every part a character style
         can reach.
@@ -1522,9 +1520,10 @@ class Document:
         for sheet in self.sheets:
             for table in sheet.tables:
                 for cell in iterateTableCells(table):
-                    for run in cell.richText.runs if cell.richText else ():
-                        if run.characterStyle is not None:
-                            yield table, cell, run.characterStyle
+                    for paragraph in cell.richText.paragraphs if cell.richText else ():
+                        for each in paragraph.spans:
+                            if each.characterStyle is not None:
+                                yield table, cell, each.characterStyle
 
     def _textStyleUsersFind(
         self, named: ParagraphStyleNamed | CharacterStyleNamed
@@ -1568,17 +1567,15 @@ class Document:
             return replace(applied, name=taking.name, _identifier=taking._identifier)
 
         def setRichText(richText: RichText) -> RichText:
-            return RichText(
-                tuple(
-                    replace(each, paragraphStyle=setStyle(each.paragraphStyle))
-                    for each in richText.paragraphs
-                ),
-                tuple(
-                    replace(each, characterStyle=setStyle(each.characterStyle))
-                    if each.characterStyle is not None else each
-                    for each in richText.runs
-                ),
-            )
+            # A replacement can give neighboring spans one style, so they merge.
+            return RichText(tuple(
+                buildParagraph(setStyle(paragraph.paragraphStyle), (
+                    RichTextSpan(each.text, None if each.characterStyle is None
+                                 else setStyle(each.characterStyle))
+                    for each in paragraph.spans
+                ))
+                for paragraph in richText.paragraphs
+            ))
 
         for sheet in self.sheets:
             for table in sheet.tables:

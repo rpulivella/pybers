@@ -26,7 +26,7 @@ from pybers.formula.nodes import Formula
 from pybers.formula.parse import parseFormula
 from pybers.interchange._leaves import JsonFormError, composeFormRejection
 from pybers.interchange._tree import jsonFormReadOnly
-from pybers.richtext.runs import RichText
+from pybers.richtext.tree import RichText
 from pybers.style.cells import CellStyle
 from pybers.style.strokes import Stroke
 from pybers.style.typography import ParagraphStyle, ParagraphStyleApplied
@@ -228,18 +228,10 @@ def addCell(table: Table, form: CellForm, path: str) -> None:
             path, f"is a {form.kind} cell and holds "
             f"{'no ' if form.richText is None else ''}richText",
         ))
-    if form.richText is not None and isinstance(form.value, str):
-        length = len(form.value)
-        for part in ("paragraphs", "runs"):
-            ends = [(each.start, each.end) for each in getattr(form.richText, part)]
-            starts = [0] + [end for _, end in ends[:-1]]
-            if not ends or [start for start, _ in ends] != starts or (
-                ends[-1][1] != length
-            ):
-                raise JsonFormError(composeRejection(
-                    f"{path}.richText.{part}", f"do not cover its {length} "
-                    "characters in order, each starting where the one before ends",
-                ))
+    if form.richText is not None and form.richText.text != form.value:
+        raise JsonFormError(composeRejection(
+            f"{path}.richText", "does not hold the text its value holds",
+        ))
     try:
         cell = table.cell(form.address)
     except PybersError as exc:

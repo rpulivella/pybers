@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
-"""A cell's rich text as pybers reads it: its paragraphs, its runs and their styles."""
+"""A cell's rich text as pybers reads it: its paragraphs, its spans and their styles."""
 
 import json
 
@@ -26,36 +26,40 @@ def readRichCell(stem: str, address: str) -> tuple[str, pybers.RichText]:
     return cell.value, cell.richText
 
 
-def listRunTexts(stem: str, address: str) -> list[str]:
-    """Return the text each run of a measured cell covers, in order."""
-    text, richText = readRichCell(stem, address)
-    return [text[run.start:run.end] for run in richText.runs]
+def listSpans(stem: str, address: str) -> list[pybers.RichTextSpan]:
+    """Return every span of a measured cell, paragraph after paragraph."""
+    _, richText = readRichCell(stem, address)
+    return [span for paragraph in richText.paragraphs for span in paragraph.spans]
 
 
-def testARunAfterAnAstralCharacterCountsPythonCharacters() -> None:
-    assert listRunTexts(styled, "A1") == ["Lorem ", "\U0001F600 ipsum", " dolor"]
-
-
-def testAnUnformattedRunFollowsItsParagraph() -> None:
+def testASpanAfterAnAstralCharacterCountsPythonCharacters() -> None:
     _, richText = readRichCell(styled, "A1")
-    assert [run.characterStyle is None for run in richText.runs] == [True, False, True]
+    assert [each.text for each in listSpans(styled, "A1")] == [
+        "Lorem ", "\U0001F600 ipsum", " dolor"
+    ]
+    assert pybers.findSpanSlices(richText.paragraphs[0], 0)[1] == slice(6, 13)
+
+
+def testAnUnformattedSpanFollowsItsParagraph() -> None:
+    assert [each.characterStyle is None for each in listSpans(styled, "A1")] == [
+        True, False, True
+    ]
 
 
 def testFormattingGivenNoNamedStyleIsAVariationOfNone() -> None:
-    _, richText = readRichCell(styled, "A1")
-    assert richText.runs[1].characterStyle == pybers.CharacterStyleApplied(
+    assert listSpans(styled, "A1")[1].characterStyle == pybers.CharacterStyleApplied(
         "None", pybers.CharacterStyle(fontWeight=pybers.TypefaceWeight.BOLD)
     )
 
 
 def testANamedCharacterStyleIsReadByName() -> None:
-    _, richText = readRichCell(chosen, "G1")
-    assert richText.runs[1].characterStyle == pybers.CharacterStyleApplied("Emphasis")
+    assert listSpans(chosen, "G1")[1].characterStyle == pybers.CharacterStyleApplied(
+        "Emphasis"
+    )
 
 
-def testARunOverridingItsNamedCharacterStyleHoldsAVariationOfIt() -> None:
-    _, richText = readRichCell(chosen, "I1")
-    assert richText.runs[1].characterStyle == pybers.CharacterStyleApplied(
+def testASpanOverridingItsNamedCharacterStyleHoldsAVariationOfIt() -> None:
+    assert listSpans(chosen, "I1")[1].characterStyle == pybers.CharacterStyleApplied(
         "Emphasis", pybers.CharacterStyle(fontWeight=pybers.TypefaceWeight.NORMAL)
     )
 
@@ -63,8 +67,10 @@ def testARunOverridingItsNamedCharacterStyleHoldsAVariationOfIt() -> None:
 def testEachParagraphCarriesItsOwnParagraphStyle() -> None:
     _, richText = readRichCell(chosen, "J1")
     assert [
-        (each.start, each.end, each.paragraphStyle.name)
-        for each in richText.paragraphs
+        (place.start, place.stop, each.paragraphStyle.name)
+        for each, place in zip(
+            richText.paragraphs, pybers.findParagraphSlices(richText), strict=True
+        )
     ] == [(0, 14, "Table Style 2"), (14, 31, "Heading"), (31, 46, "Table Style 2")]
 
 
@@ -84,9 +90,15 @@ def testARichCellHoldsItsParagraphStylesInItsRichTextAlone() -> None:
     assert table.cell("H1").paragraphStyle is None
 
 
-def testOneRunOverTheWholeTextKeepsACellRich() -> None:
-    _, richText = readRichCell(collapsed, "C1")
-    assert [(run.start, run.end) for run in richText.runs] == [(0, 19)]
+def testOneSpanOverTheWholeTextKeepsACellRich() -> None:
+    assert [each.text for each in listSpans(collapsed, "C1")] == [
+        "Lorem \U0001F600 ipsum dolor"
+    ]
+
+
+def testARunCrossingAParagraphBreakIsReadAsASpanInEachParagraph() -> None:
+    _, richText = readRichCell(styled, "K1")
+    assert [len(each.spans) for each in richText.paragraphs] == [3, 1, 1]
 
 
 @pytest.mark.parametrize("address", ["B1", "D1", "E1", "F1", "G1"])
@@ -104,7 +116,7 @@ def testRichTextReadsBackEqualFromTheJsonForm() -> None:
 @pytest.mark.parametrize(("change", "fault"), [
     (lambda form: form | {"richText": None}, "holds no richText"),
     (lambda form: form | {"kind": "text"}, "holds richText"),
-    (lambda form: form | {"value": form["value"] + "!"}, "do not cover"),
+    (lambda form: form | {"value": form["value"] + "!"}, "not hold the text its value"),
 ])
 def testRichTextNotMatchingItsCellIsRejected(change: object, fault: str) -> None:
     cell = pybers.open(findDocumentPath(chosen)).table("Table 1").cell("J1")
@@ -115,13 +127,14 @@ def testRichTextNotMatchingItsCellIsRejected(change: object, fault: str) -> None
         pybers.parseJsonForm(json.dumps(tree))
 
 
-def testShowPrintsEachRunAsASliceThatPastesBack() -> None:
+def testShowPrintsEachSpanAsASliceThatPastesBack() -> None:
     result = runShowCommand(findDocumentPath(chosen), "Sheet 1::Table 1::I1")
-    assert [each for each in listRichTextLines(result) if each.startswith("Run:")] == [
-        'Run: Sheet 1::Table 1::I1:slice(0:6)   Text: "Lorem "   Character style: none',
-        'Run: Sheet 1::Table 1::I1:slice(6:13)   Text: "\U0001F600 ipsum"   '
+    assert [each for each in listRichTextLines(result) if each.startswith("Span:")] == [
+        'Span: "Lorem "   Slice: Sheet 1::Table 1::I1:slice(0:6)   '
+        "Character style: none",
+        'Span: "\U0001F600 ipsum"   Slice: Sheet 1::Table 1::I1:slice(6:13)   '
         "Character style: Emphasis; font-weight: normal",
-        'Run: Sheet 1::Table 1::I1:slice(13:19)   Text: " dolor"   '
+        'Span: " dolor"   Slice: Sheet 1::Table 1::I1:slice(13:19)   '
         "Character style: none",
     ]
 

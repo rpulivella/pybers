@@ -86,14 +86,16 @@ def testAPrintedSliceSelectsItself(document: pybers.Document) -> None:
     assert selectSlices(document, printed[0]) == printed
 
 
-def testShowPrintsASliceThenTheRunsItOverlaps() -> None:
+def testShowPrintsASliceThenTheSpansItOverlaps() -> None:
     result = runShowCommand(findDocumentPath(chosen), "::I1:slice(4:10)")
     assert listRichTextLines(result) == [
-        'Slice: Sheet 1::Table 1::I1:slice(4:10)   Text: "m \U0001F600 ip"',
-        "Rich text: 1 paragraph, 2 runs",
-        "Paragraph: Sheet 1::Table 1::I1:slice(0:19)   Paragraph style: Table Style 2",
-        'Run: Sheet 1::Table 1::I1:slice(0:6)   Text: "Lorem "   Character style: none',
-        'Run: Sheet 1::Table 1::I1:slice(6:13)   Text: "\U0001F600 ipsum"   '
+        'Text: "m \U0001F600 ip"   Slice: Sheet 1::Table 1::I1:slice(4:10)',
+        "Rich text: 1 paragraph, 2 spans",
+        'Paragraph: "Lorem \U0001F600 ipsum dolor"   '
+        "Slice: Sheet 1::Table 1::I1:slice(0:19)   Paragraph style: Table Style 2",
+        'Span: "Lorem "   Slice: Sheet 1::Table 1::I1:slice(0:6)   '
+        "Character style: none",
+        'Span: "\U0001F600 ipsum"   Slice: Sheet 1::Table 1::I1:slice(6:13)   '
         "Character style: Emphasis; font-weight: normal",
     ]
 

@@ -18,9 +18,8 @@ from pybers._persistence.metadata import PackageRegistry, buildArchive
 from pybers._persistence.pool import EntryPool
 from pybers.absence import UNCHANGED
 from pybers.errors import WriteError, composeRejection, nothingWritten
-from pybers.richtext._read import readStorageText
 from pybers.richtext._units import toCodeUnitOffset
-from pybers.richtext.runs import RichText
+from pybers.richtext.tree import RichText, findParagraphSlices, findSpanSlices
 from pybers.style._write import (
     StyleKey,
     applyCellParagraphStyle,
@@ -33,12 +32,9 @@ from pybers.style.typography import (
     ParagraphStyleApplied,
     noStyleName,
 )
+from pybers.table._read import richTextTypeByte, stringTypeByte
 from pybers.table._records import applyTextRecordType
-from pybers.table._refcounts import (
-    readRichTextPool,
-    richTextTypeByte,
-    stringTypeByte,
-)
+from pybers.table._refcounts import readRichTextPool
 from pybers.table.cell import Cell
 
 type StyleCache = dict[tuple[int, object], int]
@@ -73,14 +69,19 @@ def writeRunTables(
     """Write a storage's paragraph and character tables from the model.
 
     A paragraph in the same style as the one before it is written with no style, and
-    so is a run that follows its paragraph, as Numbers writes both.
+    so is a run that follows its paragraph, as Numbers writes both. Neighboring spans
+    of one style become one run, even across a paragraph break, since Numbers never
+    restates an unchanged style (docs/decisions.md).
     """
-    text = readStorageText(storage)
+    text = richText.text
     storage.ClearField("table_para_style")
     previous: ParagraphStyleApplied | None = None
-    for paragraph in richText.paragraphs:
+    runs: list[tuple[int, CharacterStyleApplied | None]] = []
+    for paragraph, place in zip(
+        richText.paragraphs, findParagraphSlices(richText), strict=True
+    ):
         entry = storage.table_para_style.entries.add(
-            character_index=toCodeUnitOffset(text, paragraph.start)
+            character_index=toCodeUnitOffset(text, place.start)
         )
         style = paragraph.paragraphStyle
         if previous is None or (style.name, style.variation) != (
@@ -88,16 +89,21 @@ def writeRunTables(
         ):
             entry.object.identifier = findStoredStyle(index, registry, style, cache)
         previous = style
+        for span, where in zip(
+            paragraph.spans, findSpanSlices(paragraph, place.start), strict=True
+        ):
+            if not runs or runs[-1][1] != span.characterStyle:
+                runs.append((where.start, span.characterStyle))
     storage.ClearField("table_char_style")
-    if all(run.characterStyle is None for run in richText.runs):
+    if all(characterStyle is None for _, characterStyle in runs):
         return
-    for run in richText.runs:
+    for start, characterStyle in runs:
         entry = storage.table_char_style.entries.add(
-            character_index=toCodeUnitOffset(text, run.start)
+            character_index=toCodeUnitOffset(text, start)
         )
-        if run.characterStyle is not None:
+        if characterStyle is not None:
             entry.object.identifier = findStoredStyle(
-                index, registry, run.characterStyle, cache
+                index, registry, characterStyle, cache
             )
 
 
@@ -113,7 +119,7 @@ def findNoListStyle(index: ArchiveIndex) -> int:
 
 
 def buildCellStorage(
-    index: ArchiveIndex, registry: PackageRegistry, componentId: int, text: str,
+    index: ArchiveIndex, registry: PackageRegistry, componentId: int,
     richText: RichText, cache: StyleCache,
 ) -> int:
     """Create a cell's storage holding its text and runs, and return its payload's id.
@@ -123,7 +129,7 @@ def buildCellStorage(
     """
     stylesheetId = int(findRoot(index).stylesheet.identifier)
     storage = tswp.StorageArchive(
-        kind=tswp.StorageArchive.CELL, text=[text], in_document=True,
+        kind=tswp.StorageArchive.CELL, text=[richText.text], in_document=True,
         style_sheet=tsp.Reference(identifier=stylesheetId),
     )
     for table in (storage.table_para_data, storage.table_para_starts,
@@ -242,7 +248,7 @@ class RichTextWrite:
         payloadId = buildCellStorage(
             self.index, self.registry,
             self.registry.component(self.store.rich_text_table.identifier),
-            text, asked, self.cache,
+            asked, self.cache,
         )
         key = pool.entryAdd(payloadId, 1)
         if record.typeByte == stringTypeByte and self.textPool is not None and (

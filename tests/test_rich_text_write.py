@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import findDocumentPath
+from conftest import findDocumentPath, listStyledSpans
 from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence import readPackage
 from pybers._persistence.index import ArchiveIndex
@@ -98,11 +98,8 @@ def testStylingWhatASliceAlreadyShowsChangesNothing() -> None:
 def testStylingAWholeCellMatchedByTextStylesEveryOccurrence() -> None:
     document = pybers.open(findDocumentPath("117-rich-text-base"))
     document.cellCharacterStyleSet(f"{table}J1:text(\"paragraph\")", "Emphasis")
-    runs = document.table("Table 1").cell("J1").richText
-    assert runs is not None
-    assert [
-        (run.start, run.end) for run in runs.runs if run.characterStyle is not None
-    ] == [(21, 30), (37, 46)]
+    richText = document.table("Table 1").cell("J1").richText
+    assert listStyledSpans(richText) == [(21, 30, "Emphasis"), (37, 46, "Emphasis")]
 
 
 def testACellHoldingNoTextIsSkipped() -> None:
@@ -135,9 +132,10 @@ def testANamedParagraphStyleReachesEveryParagraphOfRichText(tmp_path: Path) -> N
     richText = pybers.open(saved).table("Table 1").cell("G1").richText
     assert richText is not None
     assert [each.paragraphStyle.name for each in richText.paragraphs] == ["Heading"]
-    assert [run.characterStyle is not None for run in richText.runs] == [
-        False, True, False
-    ]
+    assert [
+        span.characterStyle is not None
+        for paragraph in richText.paragraphs for span in paragraph.spans
+    ] == [False, True, False]
 
 
 def testParagraphsLeftInOneStyleWithNoStyledRunAreSavedAsPlainText(
@@ -189,6 +187,37 @@ def listOtherRunTables(path: Path) -> list[tuple[tuple[str, bytes], ...]]:
 storageTypeId: int = next(
     key for key, value in archiveTypes.items() if value is tswp.StorageArchive
 )
+def listRunStarts(path: Path) -> list[tuple[tuple[int, ...], ...]]:
+    """Return each cell storage's paragraph starts and character run starts, sorted.
+
+    No public call shows the runs Numbers stores, so they are read from the archives.
+    """
+    index = ArchiveIndex(readPackage(path))
+    starts = []
+    for identifier in index.byIdentifier:
+        if readArchiveTypeId(index.archive(identifier)) != storageTypeId:
+            continue
+        storage = index.identifierResolve(identifier, tswp.StorageArchive)
+        if storage.kind == tswp.StorageArchive.CELL:
+            starts.append(tuple(
+                tuple(each.character_index for each in table.entries)
+                for table in (storage.table_para_style, storage.table_char_style)
+            ))
+    return sorted(starts)
+
+
+@pytest.mark.parametrize("stem", ["05-opentype", "117b-rich-text-styled"])
+def testSpansCutAtBreaksAreWrittenAsTheRunsNumbersStored(
+    stem: str, tmp_path: Path
+) -> None:
+    source = pybers.open(findDocumentPath(stem))
+    built = pybers.parseJsonForm(pybers.formatJsonForm(source))
+    assert isinstance(built, pybers.Document)
+    saved = tmp_path / f"{stem}.numbers"
+    built.save(saved)
+    assert listRunStarts(saved) == listRunStarts(findDocumentPath(stem))
+
+
 relocation: pybers.FormulaReferenceRelocation = (
     pybers.FormulaReferenceRelocation.PRESERVE_RELATIVE_POSITION
 )
@@ -275,12 +304,12 @@ def buildStressedDocument() -> pybers.Document:
 
 
 def listCellStyleNames(document: pybers.Document) -> tuple[list[str], list[str]]:
-    """Return A1's paragraph style names and its styled runs' character style names."""
+    """Return A1's paragraph style names and its styled spans' character style names."""
     richText = document.sheet().table("T").cell("A1").richText
     assert richText is not None
     return (
         [each.paragraphStyle.name for each in richText.paragraphs],
-        [each.characterStyle.name for each in richText.runs if each.characterStyle],
+        [name for _, _, name in listStyledSpans(richText)],
     )
 
 

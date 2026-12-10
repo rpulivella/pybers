@@ -7,12 +7,6 @@ Numbers counts positions in UTF-16 code units and a caller counts Python charact
 and `_units` is the one place that converts between them (findings-04-text.md).
 """
 
-lazy from pybers.richtext.runs import (
-    RichText,
-    RichTextParagraph,
-    RichTextRun,
-    isPartReached,
-)
 lazy from pybers.richtext.slices import (
     RichTextError,
     formatSliceText,
@@ -21,10 +15,17 @@ lazy from pybers.richtext.slices import (
     parseTextSlice,
     resolveTextSlice,
 )
+lazy from pybers.richtext.tree import (
+    RichText,
+    RichTextParagraph,
+    RichTextSpan,
+    findParagraphSlices,
+    findSpanSlices,
+    isPartReached,
+)
 
 __all__ = [
-    "RichText", "RichTextError", "RichTextParagraph", "RichTextRun", "formatSliceText",
-    "formatTextField",
-    "formatTextSlice",
-    "isPartReached", "parseTextSlice", "resolveTextSlice",
+    "RichText", "RichTextError", "RichTextParagraph", "RichTextSpan", "formatSliceText",
+    "formatTextField", "formatTextSlice", "isPartReached", "findParagraphSlices",
+    "findSpanSlices", "parseTextSlice", "resolveTextSlice",
 ]

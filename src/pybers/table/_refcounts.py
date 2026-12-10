@@ -28,17 +28,7 @@ from .._persistence.metadata import PackageRegistry, createSiblingArchive
 from .._persistence.pool import EntryPool, ListEntry
 from .._persistence.rows import StoredTiles
 from ..errors import WriteError, composeFault, nothingWritten
-from ._read import readStringTable
-
-# A pooled string cell holds a four-byte key where a number holds sixteen bytes of
-# decimal128, so changing between them moves every trailing reference.
-stringTypeByte: int = 3
-
-
-# A rich-text cell refers to its payload by key, and an entry's refcount is how many
-# such records name it, which reproduces all 16 rich-text lists in the documents.
-richTextTypeByte: int = 9
-
+from ._read import readStringTable, richTextTypeByte, stringTypeByte
 
 # A style's refcount is how often its key sits in these two slots, which reproduces
 # every style list in the documents, measured 2026-09-15 for PYB-92.
@@ -249,6 +239,4 @@ __all__ = [
     "readRichTextPool",
     "readStringPool",
     "removeSpentRichText",
-    "richTextTypeByte",
-    "stringTypeByte",
 ]

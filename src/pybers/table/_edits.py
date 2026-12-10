@@ -52,6 +52,7 @@ from ._read import (
     readCellValue,
     readCurrencyCodes,
     readStringTable,
+    richTextTypeByte,
 )
 from ._records import (
     applyAskedFormat,
@@ -78,7 +79,6 @@ from ._refcounts import (
     readRichTextPool,
     readStringPool,
     removeSpentRichText,
-    richTextTypeByte,
 )
 from ._relocation import (
     CellCopies,

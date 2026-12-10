@@ -12,7 +12,6 @@ import dataclasses
 import io
 import os
 import pickle
-import re
 import shutil
 from collections.abc import Callable, Generator
 from functools import cache
@@ -47,12 +46,6 @@ allDocuments: list[Path] = sorted(
     key=lambda path: path.name,
 )
 documentSet: frozenset[Path] = frozenset(allDocuments)
-
-
-# A computed text style closes its line in `pybers show`, and runs past a test's width.
-computedFieldPattern: re.Pattern[str] = re.compile(
-    r"\s+(Paragraph|Character) style computed: .*$"
-)
 
 
 def findDocumentPath(stem: str) -> Path:
@@ -143,12 +136,25 @@ def runSetCommand(*arguments: str | Path) -> Result:
     return runCommand("set", *arguments)
 
 
-def listRichTextLines(result: Result) -> list[str]:
-    """Return each line a command printed, its computed text styles left out."""
+def listStyledSpans(richText: pybers.RichText | None) -> list[tuple[int, int, str]]:
+    """Return each span carrying a character style: its start, end and style's name."""
+    if richText is None:
+        return []
     return [
-        computedFieldPattern.sub("", each.strip())
-        for each in removeGutter(result.stdout).splitlines()
+        (where.start, where.stop, span.characterStyle.name)
+        for paragraph, place in zip(
+            richText.paragraphs, pybers.findParagraphSlices(richText), strict=True
+        )
+        for span, where in zip(
+            paragraph.spans, pybers.findSpanSlices(paragraph, place.start), strict=True
+        )
+        if span.characterStyle is not None
     ]
+
+
+def listRichTextLines(result: Result) -> list[str]:
+    """Return each line a command printed, its indent removed."""
+    return [each.strip() for each in removeGutter(result.stdout).splitlines()]
 
 
 def findLines(result: Result, label: str) -> list[str]:

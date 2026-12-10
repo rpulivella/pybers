@@ -30,7 +30,7 @@ from pybers.format.formats import (
 from pybers.formula.formatting import formatFormula
 from pybers.formula.nodes import Formula
 from pybers.formula.parse import parseFormula
-from pybers.richtext.runs import RichText
+from pybers.richtext.tree import RichText
 from pybers.style.cells import CellStyle, findOverrides
 from pybers.style.typography import ParagraphStyleApplied
 from pybers.table.borders import CellBorders

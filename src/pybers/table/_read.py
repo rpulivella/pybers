@@ -55,7 +55,7 @@ from ..format.controls import CellControl
 from ..formula._read import readFormula, readFormulaTable, resolveFormula
 from ..formula.nodes import Formula
 from ..richtext._read import readRichTexts, readRichTextTable
-from ..richtext.runs import RichText
+from ..richtext.tree import RichText
 from ..style._read import readCellParagraphStyles, readCellStyles
 from ..style.cells import CellStyle
 from ..style.typography import ParagraphStyleApplied
@@ -68,10 +68,11 @@ from .headers import TableHeaders
 from .kinds import CellKind, CellPresentation, CellStorage, emptyStorage
 from .merges import MergeRange
 
-# Cell record type bytes whose decoded value is a key into a pooled data list
-# rather than the value itself. See `pybers._persistence.cells`.
-stringKeyType: int = 3
-richTextKeyType: int = 9
+# Record type bytes whose value is a key into a pooled list, a string's four bytes
+# where a number holds sixteen. An entry's refcount is how many records name it, which
+# reproduces all 16 rich-text lists in the documents. See `pybers._persistence.cells`.
+stringTypeByte: int = 3
+richTextTypeByte: int = 9
 currencyTypeByte: int = 10
 
 # The kind each measured type byte stores. Type 8 is a failed formula, which holds no
@@ -447,14 +448,14 @@ def resolveValue(
     assumed: a decoder that stopped returning one would otherwise index the pool
     with something else and hand back None, which reads as an empty cell.
     """
-    if record.typeByte in (stringKeyType, richTextKeyType):
+    if record.typeByte in (stringTypeByte, richTextTypeByte):
         key = record.value
         if not isinstance(key, int):
             raise ReadError(composeFault(
                 f"A type {record.typeByte} cell", "holds a key into a pooled list, "
                 f"and this one decoded as {type(key).__name__}",
             ))
-        pool = strings if record.typeByte == stringKeyType else richText
+        pool = strings if record.typeByte == stringTypeByte else richText
         return pool.get(key)
     # Everything the decoder returns beyond a pooled key is already a CellValue:
     # a Decimal, a datetime, a timedelta, a bool, or None for a type it does not

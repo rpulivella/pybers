@@ -272,7 +272,13 @@ def decodeDataclass(tree: Tree, form: type, path: str) -> Any:
         if each.name in choices:
             declared = chooseFieldType(tree, *choices[each.name], where)
         values[each.name] = decodeTree(tree[each.name], declared, where)
-    return form(**values)
+    try:
+        return form(**values)
+    except PybersError as exc:
+        # A type's own invariant, such as a span holding text, is reported at its path.
+        raise composeFormRejection(
+            path, f"does not read: {str(exc).removesuffix('.')}"
+        ) from exc
 
 
 def findJsonFormChoices(form: type) -> Mapping[str, tuple[str, Mapping[Any, type]]]:

@@ -33,8 +33,9 @@ def testAScriptAuthorEmphasizesOneWordOfALabel(tmp_path: Path) -> None:
     richText = pybers.open(path).table("Invoice").cell("A1").richText
     assert richText is not None
     assert [
-        (text[each.start:each.end], pybers.formatCharacterStyleApplied(style))
-        for each in richText.runs if (style := each.characterStyle) is not None
+        (each.text, pybers.formatCharacterStyleApplied(style))
+        for paragraph in richText.paragraphs for each in paragraph.spans
+        if (style := each.characterStyle) is not None
     ] == [
         ("due", "None; font-weight: bold"), ("Friday", "pybers-small-caps"),
     ]

@@ -2204,57 +2204,45 @@
     },
     "RichText": {
       "type": "object",
-      "description": "A cell's paragraphs and runs, each list covering its whole text in order.",
+      "description": "A cell's paragraphs in order, together holding its whole text.",
       "properties": {
         "paragraphs": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/RichTextParagraph"
           }
-        },
-        "runs": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/RichTextRun"
-          }
         }
       },
       "required": [
-        "paragraphs",
-        "runs"
+        "paragraphs"
       ],
       "additionalProperties": false
     },
     "RichTextParagraph": {
       "type": "object",
-      "description": "One paragraph of a cell's text, its break included, and its paragraph style.",
+      "description": "One paragraph: its paragraph style, then its spans, its break ending the last.",
       "properties": {
-        "start": {
-          "type": "integer"
-        },
-        "end": {
-          "type": "integer"
-        },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleApplied"
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RichTextSpan"
+          }
         }
       },
       "required": [
-        "start",
-        "end",
         "paragraphStyle"
       ],
       "additionalProperties": false
     },
-    "RichTextRun": {
+    "RichTextSpan": {
       "type": "object",
-      "description": "Characters carrying one character style, or None where they follow the paragraph.",
+      "description": "Part of one paragraph's text in one character style.",
       "properties": {
-        "start": {
-          "type": "integer"
-        },
-        "end": {
-          "type": "integer"
+        "text": {
+          "type": "string"
         },
         "characterStyle": {
           "anyOf": [
@@ -2268,8 +2256,7 @@
         }
       },
       "required": [
-        "start",
-        "end"
+        "text"
       ],
       "additionalProperties": false
     },

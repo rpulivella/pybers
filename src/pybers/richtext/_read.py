@@ -12,7 +12,8 @@ from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence.index import ArchiveIndex, readDataList, richTextListType
 from pybers.errors import ReadError, composeFault, nothingRead
 from pybers.richtext._units import toCharacterOffset
-from pybers.richtext.runs import RichText, RichTextParagraph, RichTextRun
+from pybers.richtext.slices import RichTextError
+from pybers.richtext.tree import RichText, RichTextSpan, buildParagraph
 from pybers.style._read import readAppliedCharacterStyle, readAppliedParagraphStyle
 from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
 
@@ -47,45 +48,54 @@ def readRichText(
     paragraphsRead: dict[int, ParagraphStyleApplied],
     charactersRead: dict[int, CharacterStyleApplied],
 ) -> RichText:
-    """Return a storage's paragraphs and runs, each offset counted in characters."""
+    """Return a storage's paragraphs, each holding the spans of its text.
+
+    Numbers stores runs that may cross a paragraph break, so each is cut at the breaks
+    it crosses (docs/decisions.md). An entry with no paragraph style keeps the style
+    of the paragraph before it (findings-04-text.md).
+    """
     text = readStorageText(storage)
-    starts = [
-        (toCharacterOffset(text, entry.character_index), entry)
-        for entry in storage.table_para_style.entries
-    ]
-    paragraphs: list[RichTextParagraph] = []
-    for position, (start, entry) in enumerate(starts):
-        end = starts[position + 1][0] if position + 1 < len(starts) else len(text)
+    starts: list[tuple[int, ParagraphStyleApplied]] = []
+    for entry in storage.table_para_style.entries:
         if entry.HasField("object"):
             style = readAppliedParagraphStyle(
                 index, int(entry.object.identifier), paragraphsRead
             )
-        elif paragraphs:
-            style = paragraphs[-1].paragraphStyle
+        elif starts:
+            style = starts[-1][1]
         else:
             raise ReadError(composeFault(
                 "A cell's rich text", "opens with a paragraph following no style",
                 nothingRead,
             ))
-        paragraphs.append(RichTextParagraph(start, end, style))
-    if not paragraphs or paragraphs[0].start != 0:
+        starts.append((toCharacterOffset(text, entry.character_index), style))
+    if not starts or starts[0][0] != 0:
         raise ReadError(composeFault(
             "A cell's rich text", "holds no paragraph style at its start", nothingRead
         ))
-    bounds = [
-        (toCharacterOffset(text, entry.character_index), entry)
+    runs: list[tuple[int, CharacterStyleApplied | None]] = [
+        (toCharacterOffset(text, entry.character_index), readAppliedCharacterStyle(
+            index, int(entry.object.identifier), charactersRead
+        ) if entry.HasField("object") else None)
         for entry in storage.table_char_style.entries
     ]
-    runs: list[RichTextRun] = []
-    if not bounds or bounds[0][0] != 0:
-        runs.append(RichTextRun(0, bounds[0][0] if bounds else len(text)))
-    for position, (start, entry) in enumerate(bounds):
-        end = bounds[position + 1][0] if position + 1 < len(bounds) else len(text)
-        characterStyle = readAppliedCharacterStyle(
-            index, int(entry.object.identifier), charactersRead
-        ) if entry.HasField("object") else None
-        runs.append(RichTextRun(start, end, characterStyle))
-    return RichText(tuple(paragraphs), tuple(runs))
+    if not runs or runs[0][0] != 0:
+        runs.insert(0, (0, None))
+    runEnds = [each for each, _ in runs[1:]] + [len(text)]
+    paragraphEnds = [each for each, _ in starts[1:]] + [len(text)]
+    try:
+        return RichText(tuple(
+            buildParagraph(style, (
+                RichTextSpan(text[max(start, runStart):min(end, runEnd)], runStyle)
+                for (runStart, runStyle), runEnd in zip(runs, runEnds, strict=True)
+                if max(start, runStart) < min(end, runEnd)
+            ))
+            for (start, style), end in zip(starts, paragraphEnds, strict=True)
+        ))
+    except RichTextError as exc:
+        raise ReadError(composeFault(
+            "A cell's rich text", f"does not read as paragraphs: {exc}", nothingRead
+        )) from exc
 
 
 def readRichTextTable(index: ArchiveIndex, dataStore: tst.DataStore) -> dict[int, str]:

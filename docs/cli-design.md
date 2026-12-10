@@ -130,21 +130,20 @@ pybers remove FILE '@paragraph-style::Old Body' [--replacement Body]
 
 ## Rich text
 
-A cell holding rich text prints `Rich text:` with its counts, then each paragraph on a line of its own with its runs beneath it, and a plain cell prints `Rich text: none`. Numbers stores paragraphs and runs as two lists that each cover the whole text, so a run can cross a paragraph break. Such a run prints beneath each paragraph it reaches, cut to that paragraph, since each part shows its own paragraph's style. The counts still count the runs Numbers stores.
+A cell holding rich text prints `Rich text:` with its counts, then each paragraph on a line of its own with its spans beneath it, and a plain cell prints `Rich text: none`. Each line opens with the node it prints and that node's text, `Paragraph:` or `Span:`, so the shape of the output carries the tree.
 
 ```
- Rich text: 1 paragraph, 3 runs
-   Paragraph: Sheet 1::Table 1::I1:slice(0:19)   Paragraph style: Table Style 2   Paragraph style computed: font: HelveticaNeue; font-weight: normal; …
-     Run: Sheet 1::Table 1::I1:slice(0:6)   Text: "Lorem "   Character style: none   Character style computed: font: HelveticaNeue; font-weight: normal; …
-     Run: Sheet 1::Table 1::I1:slice(6:13)   Text: "😀 ipsum"   Character style: Emphasis; font-weight: normal   Character style computed: font: HelveticaNeue; font-weight: normal; …
-     Run: Sheet 1::Table 1::I1:slice(13:19)   Text: " dolor"   Character style: none   Character style computed: font: HelveticaNeue; font-weight: normal; …
+ Rich text: 1 paragraph, 3 spans
+   Paragraph: "Lorem 😀 ipsum dolor"   Slice: Sheet 1::Table 1::I1:slice(0:19)   Paragraph style: Table Style 2
+     Span: "Lorem "   Slice: Sheet 1::Table 1::I1:slice(0:6)   Character style: none
+     Span: "😀 ipsum"   Slice: Sheet 1::Table 1::I1:slice(6:13)   Character style: Emphasis; font-weight: normal
+     Span: " dolor"   Slice: Sheet 1::Table 1::I1:slice(13:19)   Character style: none
 ```
 
-- **Each paragraph and run prints its computed style**, every property resolved as `cellParagraphStyleComputed` and `cellCharacterStyleComputed` resolve it for that slice. The example shortens each one.
-- **Each line opens with the slice it covers**, which pastes back as a selector.
-- **A run's text prints in quotes, in the form `:text("…")` reads**, with a paragraph break written `\A` as CSS writes one, so the text stays on one line and pastes back into a selector.
-- **A cell's value holding a line break prints in quotes too**, as a run's text does, so the field stays on its line. A value with no line break prints as it is.
-- **A selected slice prints as `Slice:` with its text**, followed by the paragraphs and runs it overlaps. In JSON a slice prints as its whole cell, whose rich text includes those runs.
+- **The text comes first, then `Slice:`**, the part of the cell it covers, which pastes back as a selector.
+- **A paragraph's and a span's text print in quotes, in the form `:text("…")` reads**, with a paragraph break written `\A` as CSS writes one, so the text stays on one line and pastes back into a selector.
+- **A cell's value holding a line break prints in quotes too**, as a span's text does, so the field stays on its line. A value with no line break prints as it is.
+- **A selected slice prints its `Text:` and then `Slice:`**, followed by the paragraphs and spans it overlaps. In JSON a slice prints as its whole cell, whose rich text includes those spans.
 - **A write that replaces whole cells skips a slice and says why**, so writing a value through a slice selector never replaces the cell's whole text.
 
 ## Formulas

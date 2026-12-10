@@ -18,7 +18,7 @@ from pybers.absence import UNDETERMINED
 from pybers.currency import CurrencyAmount
 from pybers.format.controls import CellControl
 from pybers.format.formats import CellFormat, CellFormatFamily
-from pybers.richtext.runs import RichText
+from pybers.richtext.tree import RichText
 from pybers.style.cells import CellStyle
 from pybers.style.typography import ParagraphStyleApplied
 

@@ -9,7 +9,7 @@ from pybers.absence import UNDETERMINED
 from pybers.addressing.reference import CellReference
 from pybers.format.controls import CellControl
 from pybers.format.formats import CellFormat
-from pybers.richtext.runs import RichText
+from pybers.richtext.tree import RichText
 from pybers.status import PartSkip
 from pybers.style.cells import CellStyle
 from pybers.style.typography import ParagraphStyleApplied

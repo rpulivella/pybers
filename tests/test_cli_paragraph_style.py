@@ -72,14 +72,14 @@ def testSetNamingNoStyleTheDocumentHoldsWritesNothing(tmp_path: Path) -> None:
     assert path.read_bytes() == before
 
 
-def testSetOnRichTextStylesEveryParagraphAndKeepsTheRuns(tmp_path: Path) -> None:
+def testSetOnRichTextStylesEveryParagraphAndKeepsTheSpans(tmp_path: Path) -> None:
     working = copyDocument("02-text-rich", tmp_path)
     result = runCommand("set", working, "::Table 1::A1", "--paragraph-style", "Body")
     assert result.exit_code == 0
-    assert "Paragraph: Sheet 1::Table 1::A1:slice(0:5)   Paragraph style: Body" in (
+    assert "Slice: Sheet 1::Table 1::A1:slice(0:5)   Paragraph style: Body" in (
         result.stdout
     )
-    assert result.stdout.count("Run: ") == 4
+    assert result.stdout.count("Span: ") == 4
 
 
 def testUpdateOverridesOnePropertyAndKeepsTheRest(tmp_path: Path) -> None:

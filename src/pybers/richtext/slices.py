@@ -17,7 +17,7 @@ textMarker: str = "text"
 
 
 class RichTextError(PybersError, ValueError):
-    """A slice of a cell's text is malformed, or reaches outside the text."""
+    """A cell's rich text or a slice of it is malformed, or a slice reaches outside."""
 
 
 def parseTextSlice(text: str) -> slice:

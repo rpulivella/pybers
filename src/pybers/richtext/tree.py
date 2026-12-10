@@ -1,58 +1,140 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
-"""A cell's rich text: its paragraphs and its runs, each list covering the whole text.
+"""A cell's rich text: a tree of paragraphs, each holding spans of its text.
 
-A cell is rich only while some run has a character style or its paragraphs have
-different paragraph styles, which is when Numbers stores it as rich text
-(findings-04-text.md). Every position counts Python characters.
+The nodes own the text, and every position is computed by walking them rather than
+stored, so no position can disagree with the text (docs/decisions.md). A cell is rich
+only while some span has a character style or its paragraphs have different paragraph
+styles, which is when Numbers stores it as rich text (findings-04-text.md). Every
+position counts Python characters.
 """
 
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
+from itertools import pairwise
 
+from pybers.errors import composeRejection
+from pybers.richtext.slices import RichTextError
 from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
+
+# Ends every paragraph but the last, as Option-Return types it (findings-04-text.md).
+paragraphBreak: str = "\n"
+
+
+@dataclass(frozen=True, slots=True)
+class RichTextSpan:
+    """Part of one paragraph's text in one character style.
+
+    A span with no character style shows its paragraph's.
+    """
+
+    text: str
+    characterStyle: CharacterStyleApplied | None = None
+
+    def __post_init__(self) -> None:
+        if not self.text:
+            raise RichTextError(composeRejection(
+                "A span", "holds no text", "Give each span at least one character"
+            ))
 
 
 @dataclass(frozen=True, slots=True)
 class RichTextParagraph:
-    """One paragraph of a cell's text, its break included, and its paragraph style."""
+    """One paragraph: its paragraph style, then its spans, its break ending the last."""
 
-    start: int
-    end: int
     paragraphStyle: ParagraphStyleApplied
+    spans: tuple[RichTextSpan, ...] = ()
 
+    def __post_init__(self) -> None:
+        if paragraphBreak in self.text[:-1]:
+            raise RichTextError(composeRejection(
+                "A paragraph", "holds a paragraph break before its end",
+                "Split it into a paragraph for each break",
+            ))
+        for first, second in pairwise(self.spans):
+            if first.characterStyle == second.characterStyle:
+                raise RichTextError(composeRejection(
+                    "A paragraph", "holds two neighboring spans in one character "
+                    "style", "Join them into one span",
+                ))
 
-@dataclass(frozen=True, slots=True)
-class RichTextRun:
-    """Characters carrying one character style, or None where they follow the paragraph.
-    """
-
-    start: int
-    end: int
-    characterStyle: CharacterStyleApplied | None = None
+    @property
+    def text(self) -> str:
+        """Return the paragraph's text, its spans' joined."""
+        return "".join(each.text for each in self.spans)
 
 
 @dataclass(frozen=True, slots=True)
 class RichText:
-    """A cell's paragraphs and runs, each list covering its whole text in order."""
+    """A cell's paragraphs in order, together holding its whole text."""
 
     paragraphs: tuple[RichTextParagraph, ...]
-    runs: tuple[RichTextRun, ...]
+
+    def __post_init__(self) -> None:
+        if not self.paragraphs:
+            raise RichTextError(composeRejection(
+                "A cell's rich text", "holds no paragraph", "Give it one at least"
+            ))
+        for each in self.paragraphs[:-1]:
+            if not each.text.endswith(paragraphBreak):
+                raise RichTextError(composeRejection(
+                    "A paragraph before the last", "does not end in a paragraph "
+                    "break", "Join it to the paragraph after it",
+                ))
+        if self.paragraphs[-1].text.endswith(paragraphBreak):
+            raise RichTextError(composeRejection(
+                "The last paragraph", "ends in a paragraph break, which begins "
+                "another paragraph", "Give an empty paragraph after it",
+            ))
+
+    @property
+    def text(self) -> str:
+        """Return the cell's whole text, its paragraphs' joined."""
+        return "".join(each.text for each in self.paragraphs)
 
 
-def findPartHolding[Part: (RichTextParagraph, RichTextRun)](
-    parts: tuple[Part, ...], position: int
-) -> Part:
-    """Return the paragraph or run holding a character, the last one past the text."""
-    return [each for each in parts if each.start <= position][-1]
+def buildParagraph(
+    paragraphStyle: ParagraphStyleApplied, spans: Iterable[RichTextSpan]
+) -> RichTextParagraph:
+    """Return a paragraph of spans, joining neighbors in one character style.
+
+    The one place spans merge, as Numbers merges runs (`118b` A).
+    """
+    merged: list[RichTextSpan] = []
+    for span in spans:
+        if merged and merged[-1].characterStyle == span.characterStyle:
+            merged[-1] = replace(merged[-1], text=merged[-1].text + span.text)
+        else:
+            merged.append(span)
+    return RichTextParagraph(paragraphStyle, tuple(merged))
 
 
-def isPartReached(
-    part: RichTextParagraph | RichTextRun, within: slice[int, int, None]
-) -> bool:
-    """Return whether a slice holds any character of a paragraph or a run."""
-    return part.start < within.stop and within.start < part.end
+def findParagraphSlices(richText: RichText) -> list[slice]:
+    """Return where each paragraph lies in the cell's text, in order."""
+    slices: list[slice] = []
+    start = 0
+    for paragraph in richText.paragraphs:
+        end = start + len(paragraph.text)
+        slices.append(slice(start, end))
+        start = end
+    return slices
+
+
+def findSpanSlices(paragraph: RichTextParagraph, start: int) -> list[slice]:
+    """Return where each span of a paragraph beginning at `start` lies, in order."""
+    slices: list[slice] = []
+    for span in paragraph.spans:
+        slices.append(slice(start, start + len(span.text)))
+        start += len(span.text)
+    return slices
+
+
+def isPartReached(part: slice, within: slice) -> bool:
+    """Return whether a slice holds any character of a paragraph or a span."""
+    return bool(part.start < within.stop and within.start < part.stop)
 
 
 __all__ = [
-    "RichText", "RichTextParagraph", "RichTextRun", "findPartHolding", "isPartReached",
+    "RichText", "RichTextParagraph", "RichTextSpan", "buildParagraph", "isPartReached",
+    "findParagraphSlices", "findSpanSlices", "paragraphBreak",
 ]

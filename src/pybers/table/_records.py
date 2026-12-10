@@ -66,8 +66,7 @@ from ..format._write import (
     formatSlots,
 )
 from ..format.formats import CellFormat, CellFormatAutomatic, findFormatShown
-from ._read import currencyTypeByte, storedKinds
-from ._refcounts import richTextTypeByte, stringTypeByte
+from ._read import currencyTypeByte, richTextTypeByte, storedKinds, stringTypeByte
 from .cell import Cell, CellValue, raiseValueOverFormula
 from .kinds import CellKind
 
