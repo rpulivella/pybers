@@ -14,7 +14,7 @@ selects Avenir Next.
 import difflib
 import functools
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import overload
 
@@ -190,6 +190,24 @@ class Typefaces:
                 ):
                     matches.setdefault(font.postScriptName, font)
         return tuple(matches.values())
+
+    def featuresFind(
+        self, *, onProgress: ProgressListener | None = None
+    ) -> Typefaces:
+        """Return these fonts with the features each includes read from its file.
+
+        `onProgress` receives each font read, since reading every font takes seconds.
+        """
+        from pybers.typeface._features import findTypefaceFeatures
+
+        report = onProgress or removeProgress
+        phrase = "reading each font's features"
+        report(composeProgressCount(phrase, 0, len(self.fonts)))
+        read: list[TypefaceFont] = []
+        for completed, font in enumerate(self.fonts, 1):
+            read.append(replace(font, features=findTypefaceFeatures(font)))
+            report(composeProgressCount(phrase, completed, len(self.fonts)))
+        return Typefaces(tuple(read), self.skipped)
 
     @overload
     def font(

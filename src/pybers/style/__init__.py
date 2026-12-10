@@ -61,6 +61,7 @@ from pybers.style.typography import (
     TextStyleError,
     TextTransform,
     TypefaceWeight,
+    fontVariantOffValues,
 )
 from pybers.style.typographytext import (
     formatCharacterStyleApplied,
@@ -87,6 +88,7 @@ __all__ = [
     "TextLineHeightMode",
     "TextTransform",
     "FontVariantAat",
+    "fontVariantOffValues",
     "FontVariantValue",
     "INITIAL",
     "TextStyleBase", "TypefaceWeight",

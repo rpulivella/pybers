@@ -50,6 +50,12 @@ from pybers.cli._report import (
 
 type DocumentPart = pybers.Document | pybers.Sheet | pybers.Table | pybers.Cell
 
+# The choices a font's `Numerals:` line reports, which `Features:` therefore omits.
+numeralGroups: frozenset[str] = frozenset({"numeral-case", "numeral-spacing"})
+# What a font's `case` does with punctuation, as `show typefaces` words it.
+capitalForms: dict[bool, str] = {
+    True: "raises punctuation", False: "leaves punctuation in place",
+}
 # The FILE showing the typefaces pybers knows, so a file of that name is `./typefaces`.
 typefacesFile: str = "typefaces"
 
@@ -568,14 +574,62 @@ def formatShownParts(
     return formatParts(formatSections(sections.items()))
 
 
-def formatFont(font: pybers.TypefaceFont) -> RenderableType:
+def formatFont(font: pybers.TypefaceFont) -> Group:
     """Return a font's line in `show typefaces`, which shows its name, not its typeface.
 
-    The typeface already heads the group of fonts containing the line.
+    The typeface already heads the group of fonts containing the line, and the
+    features the font includes follow it, where they were read.
     """
-    return formatSegments(childIndent, "Font", font.postScriptName, fields=(
-        ("Name", font.name), *listFontFields(font)
-    ))
+    return Group(
+        formatSegments(childIndent, "Font", font.postScriptName, fields=(
+            ("Name", font.name), *listFontFields(font)
+        )),
+        *formatFontFeatures(font.features, childIndent * 2),
+    )
+
+
+def formatFontFeatures(
+    features: pybers.TypefaceFeatures | pybers.UNDETERMINED | pybers.WITHHELD,
+    indent: int,
+) -> list[RenderableType]:
+    """Return the lines listing what a font includes, none where they were not read.
+
+    Numerals print first and stylistic sets last, by name, so `Features:` between them
+    omits both, and an off value, which its on value implies.
+    """
+    if features is pybers.WITHHELD:
+        return []
+    if features is pybers.UNDETERMINED:
+        return [formatFields(indent, ("Features", "undetermined"))]
+    sets = {
+        pybers.FontVariantValue(f"styleset({each.number})")
+        for each in features.stylesets
+    }
+    listed = [
+        str(each) for each in features.fontVariant
+        if each not in sets and each not in pybers.fontVariantOffValues and not (
+            isinstance(each, pybers.FontVariantValue) and each.group in numeralGroups
+        )
+    ]
+    numerals = "undetermined" if features.numerals is pybers.UNDETERMINED else (
+        ", ".join(" ".join(str(each) for each in drawn) for drawn in features.numerals)
+    )
+    fields = [("Numerals", numerals or "none")]
+    raised = features.casePunctuationRaised
+    if raised is not None:
+        fields.append(("Capital forms", "undetermined" if raised is pybers.UNDETERMINED
+                       else capitalForms[raised]))
+    lines = [
+        formatFields(indent, *fields),
+        formatFields(indent, ("Features", " ".join(listed) or "none")),
+    ]
+    if features.stylesets:
+        lines.append(formatFields(indent, ("Stylesets", "; ".join(
+            str(each.number) if each.name is None
+            else f"{each.number} '{each.name}'"
+            for each in features.stylesets
+        ))))
+    return lines
 
 
 def formatFonts(fonts: Sequence[pybers.TypefaceFont]) -> Group:
@@ -608,8 +662,11 @@ def showTypefaces(file: str, selector: str | None, outputFormat: OutputFormat) -
         typefaces = pybers.openTypefaces(
             None if file == typefacesFile else file, onProgress=onProgress
         )
-    if selector is not None:
-        typefaces = pybers.Typefaces(typefaces.select(selector), typefaces.skipped)
+        if selector is not None:
+            typefaces = pybers.Typefaces(
+                typefaces.select(selector), typefaces.skipped
+            )
+        typefaces = typefaces.featuresFind(onProgress=onProgress)
     for skip in typefaces.skipped:
         showStatus(formatSkip(skip))
     showResult(typefaces, outputFormat, lambda shown: formatFonts(shown.fonts))

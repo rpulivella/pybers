@@ -32,10 +32,10 @@ class TypefaceFeatures:
     tables decide it.
     """
 
-    fontVariant: tuple[FontVariantEntry, ...]
-    stylesets: tuple[TypefaceStyleset, ...]
     numerals: tuple[tuple[FontVariantValue, ...], ...] | UNDETERMINED
     casePunctuationRaised: bool | UNDETERMINED | None
+    fontVariant: tuple[FontVariantEntry, ...]
+    stylesets: tuple[TypefaceStyleset, ...]
 
 
 __all__ = ["TypefaceFeatures", "TypefaceStyleset"]

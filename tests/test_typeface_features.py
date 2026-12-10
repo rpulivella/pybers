@@ -12,7 +12,13 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import buildNumeralFont, findFiraSansBook, runCommand
+from conftest import (
+    buildNumeralFont,
+    findFiraSansBook,
+    findLines,
+    firaSansDirectory,
+    runCommand,
+)
 from pybers import (
     CharacterStyle,
     FontVariantValue,
@@ -200,3 +206,49 @@ def testCommandChangingAStyleToAFontLackingItsFeaturesReportsThemDropped(
         "@paragraph-style::pybers-base  states lining-nums, which Probe-Regular "
         "lacks, so it was dropped"
     ) in result.stderr
+
+
+def testAFontsFeaturesAreWithheldUntilRead() -> None:
+    assert findFiraSansBook().features is pybers.WITHHELD
+
+
+def testReadingTypefacesFeaturesGivesEachFontItsOwn() -> None:
+    font = findFiraSansBook()
+    typefaces = pybers.Typefaces((font,)).featuresFind()
+    assert typefaces.fonts[0].features == pybers.findTypefaceFeatures(font)
+
+
+def testAFontsFeaturesReadBackThroughTheJsonForm() -> None:
+    typefaces = pybers.Typefaces((findFiraSansBook(),)).featuresFind()
+    assert pybers.parseJsonForm(pybers.formatJsonForm(typefaces)) == typefaces
+
+
+def testCommandShowsWhatAFontIncludesUnderItsLine() -> None:
+    result = runCommand("show", firaSansDirectory, "Fira Sans::Book")
+    assert result.exit_code == 0
+    assert findLines(result, "Stylesets")[0].startswith(
+        "Stylesets: 1 'Stylistic variants Bulgarian, different African languages'; "
+    )
+    assert findLines(result, "Numerals") == [
+        "Numerals: lining-nums tabular-nums, lining-nums proportional-nums, "
+        "oldstyle-nums tabular-nums, oldstyle-nums proportional-nums",
+    ]
+    assert findLines(result, "Capital forms") == [
+        "Capital forms: raises punctuation"
+    ]
+
+
+def testCommandsFeaturesLineLeavesOutNumeralsStylesetsAndOffValues() -> None:
+    result = runCommand("show", firaSansDirectory, "Fira Sans::Book")
+    features = findLines(result, "Features")[0].split()
+    assert not {"lining-nums", "styleset(3)", "no-common-ligatures"} & set(features)
+    assert "small-caps" in features
+
+
+def testCommandShowsAFontsFeaturesInItsJsonForm() -> None:
+    result = runCommand(
+        "show", firaSansDirectory, "Fira Sans::Book", "--output-format", "json"
+    )
+    shown = pybers.parseJsonForm(result.stdout)
+    assert isinstance(shown, pybers.Typefaces)
+    assert shown.fonts[0].features == pybers.findTypefaceFeatures(findFiraSansBook())

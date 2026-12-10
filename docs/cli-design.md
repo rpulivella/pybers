@@ -78,13 +78,18 @@ A style names a font, and a person finds the font before writing the style, so `
 - **Conditions read what a font is**: `[weight=600]`, `[slant=italic]`, `[source=machine]` and `[postscript=AvenirNext-DemiBold]`. A weight also compares, as a CSS range query does, `[weight>=600]`.
 - **A quoted value ending in `s` matches exactly**, case, spaces and hyphens included, as the `s` flag of a CSS attribute selector does: `[postscript="AvenirNext-DemiBold" s]`. No other flag exists.
 - **The JSON is one form of the typefaces shown**, every font and each font file pybers could not read, rather than an array of each font's form, so thousands of fonts carry the form's version once. It reads back as a `Typefaces`.
-- **Each typeface prints as a part, its fonts beneath it**, through the components a table and its cells print with: the typeface's line folds its font count, and each font is a part's line, its PostScript name and then its fields on the same line, its file left to the JSON:
+- **Each typeface prints as a part, its fonts beneath it**, through the components a table and its cells print with: the typeface's line folds its font count, and each font is a part's line, its PostScript name and then its fields on the same line, its file left to the JSON.
+- **Beneath each font, what it includes**, so a person sees what a font offers before styling with it. `Numerals:` comes first, each numeral case and spacing the font draws, with `Capital forms:` beside it saying whether the font's `case` raises punctuation or leaves it in place, absent where the font has no `case`. `Features:` follows, each other `font-variant` value the font can draw and each pair without a keyword as `aat(TYPE SELECTOR)`, leaving out an off value its on value implies. `Stylesets:` comes last, each stylistic set by its number and the name the font gives it. A value only AAT tables decide reads `undetermined`. The JSON carries every value, off values included, in each font's `features`:
 
   ```
   $ pybers show typefaces 'avenir next::*demi*'
   Typeface: Avenir Next  2 fonts
     Font: AvenirNext-DemiBold   Name: Demi Bold   Weight: 600   Slant: normal   Source: catalog
+      Numerals: lining-nums tabular-nums, oldstyle-nums proportional-nums   Capital forms: leaves punctuation in place
+      Features: diagonal-fractions ordinal small-caps all-small-caps super common-ligatures discretionary-ligatures aat(17 1) aat(17 2) aat(17 3) aat(17 4) aat(33 0)
     Font: AvenirNext-DemiBoldItalic   Name: Demi Bold Italic   Weight: 600   Slant: italic   Source: catalog
+      Numerals: lining-nums tabular-nums, oldstyle-nums proportional-nums   Capital forms: leaves punctuation in place
+      Features: diagonal-fractions ordinal small-caps all-small-caps super common-ligatures discretionary-ligatures aat(17 1) aat(17 2) aat(17 3) aat(17 4) aat(33 0)
   ```
 
 ## Named styles
