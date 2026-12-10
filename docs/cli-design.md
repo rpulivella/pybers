@@ -19,11 +19,11 @@ Workflows are top-level verbs, each one the [vocabulary](vocabulary.md) defines,
 | `check FILE` | Whether pybers can read a document. It prints the tree of sheets and tables with each unrecognized cell badged, a count of each kind of named style such as `Paragraph styles: 12 (10 + 2 unlisted)`, and each font the document uses with where pybers finds it. The output is safe to post publicly. `--names` adds each sheet, table and named style's name, badges each unlisted style, and gives each unrecognized cell's address |
 | `show FILE [SELECTOR]` | A whole document, or every part a selector matches, for reading. `show typefaces [SELECTOR]` shows the typefaces pybers knows, and a font file or a folder of them as FILE shows its own |
 | `export FILE [SELECTOR]` | JSON, YAML, CSV or a new `.numbers` document, to stdout or `-o`, never changing FILE |
-| `set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--paragraph-style STYLE] [--border POSITION ...]` | Replaces the value, the format, the control, the cell style, the paragraph style and the borders of every cell a selector matches, each optional and each whole. `set FILE --locale LOCALE` changes a document's language and region instead |
+| `set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--paragraph-style STYLE] [--character-style STYLE] [--border POSITION ...]` | Replaces the value, the format, the control, the cell style, the paragraph style, the character style and the borders of every cell a selector matches. Each part is optional, and each given is replaced whole. The character style also applies to a slice of a cell's text. `set FILE --locale LOCALE` changes a document's language and region instead |
 | `update FILE SELECTOR [--cell-style STYLE] [--table-style STYLE] [--paragraph-style STYLE] [--character-style STYLE]` | Changes each property given on every part a selector matches and keeps every other |
 | `add FILE SELECTOR [--paragraph-style STYLE --source NAME] [--character-style STYLE]` | Creates the part a selector specifies |
 | `rename FILE SELECTOR NEW-NAME` | Gives the one part a selector matches a new name and keeps everything else |
-| `remove FILE SELECTOR [--cell-style-property PROPERTY] [--paragraph-style-property PROPERTY] [--replacement NAME]` | Removes every part a selector matches, or one property of each |
+| `remove FILE SELECTOR [--cell-style-property PROPERTY] [--paragraph-style-property PROPERTY] [--character-style-property PROPERTY] [--replacement NAME]` | Removes every part a selector matches, or one property of each |
 | `import [FILE] DATA` | Data brought into FILE in place, into a changed copy at `-o`, or into a new document when no FILE is given |
 | `diff A B` | The cells that differ between two documents |
 | `visinum FILE [ADDRESS]` | The read-only terminal browser |
@@ -109,7 +109,7 @@ pybers remove FILE '@paragraph-style::Old Body' [--replacement Body]
 - **`remove` without `--replacement` is rejected while the style is in use**, naming each part using it, as the library rejects. Numbers asks for a replacement there, and a command never prompts. `--replacement` is a name of the same kind.
 - **A style prints as a part**: `Paragraph style: @paragraph-style::Body`, its reference so it pastes back, an `UNLISTED` badge where Numbers' style menu does not list it, then each declaration under `Properties:`. A writing verb prints each style it changed, then `Written:`, and `remove` prints each style it removed.
 - **`--output-format json`** prints an array of each style's own JSON form, which `parseJsonForm` reads back.
-- **A style prints its dependents** after its properties, under `Dependents:`, one per line, so a person sees what relies on a style before removing it. A dependent a reference reaches prints as that reference, a `reference` that pastes back as a selector. One no reference reaches prints in words as a `note`, such as `the theme's table preset`, and a run of text as `a run of text in` its cell.
+- **A style prints its dependents** after its properties, under `Dependents:`, one per line, so a person sees what relies on a style before removing it. A dependent a reference reaches prints as that reference, a `reference` that pastes back as a selector. One no reference reaches prints in words as a `note`, such as `the theme's table preset`, and a span of text as `a span of text in` its cell.
 
 ## Fonts in a document
 
@@ -121,12 +121,32 @@ pybers remove FILE '@paragraph-style::Old Body' [--replacement Body]
      @paragraph-style::Heading
      @character-style::Book Title
      Sheet 1::Table 1
-     a run of text in Sheet 1::Table 1::C2
+     a span of text in Sheet 1::Table 1::C2
 ```
 
 - **A font prints as a part**, its reference first and then the fields `show typefaces` prints, or an `UNKNOWN` badge where no typeface pybers knows has it.
 - **Its dependents follow**, as a style's do.
 - **`--output-format json`** prints each font's `FontDependents` form, its PostScript name and its dependents, which `parseJsonForm` reads back.
+
+## Rich text
+
+A cell holding rich text prints `Rich text:` with its counts, then each paragraph on a line of its own with its spans beneath it, and a plain cell prints `Rich text: none`. Each line opens with the node it prints and that node's text, `Paragraph:` or `Span:`, so the shape of the output carries the tree.
+
+```
+ Rich text: 1 paragraph, 3 spans
+   Paragraph: "Lorem 😀 ipsum dolor"   Slice: Sheet 1::Table 1::I1:slice(0:19)   Paragraph style: Table Style 2
+     Span: "Lorem "   Slice: Sheet 1::Table 1::I1:slice(0:6)   Character style: none
+     Span: "😀 ipsum"   Slice: Sheet 1::Table 1::I1:slice(6:13)   Character style: Emphasis; font-weight: normal
+     Span: " dolor"   Slice: Sheet 1::Table 1::I1:slice(13:19)   Character style: none
+```
+
+- **A text part opens with its text, then `Slice:`**, the part of the cell it covers, which pastes back as a selector. A paragraph and a span open with `Paragraph:` or `Span:` and their text, and a selected slice, which is not a node of the tree, opens with `Text:` and its text. Every other part opens with its label and its reference.
+- **A paragraph and a span print their named style and its variation, not their computed style.** The report's closing `Named styles` section prints each named style the cells shown follow with its properties beneath it. It omits dependents, since the section reports each style's properties.
+- **A paragraph holding one span with no character style prints no line for that span**, since the paragraph's line already holds its text. The counts still count it.
+- **A paragraph's and a span's text print in quotes, in the form `:text("…")` reads**, with a paragraph break written `\A` as CSS writes one, so the text stays on one line and pastes back into a selector.
+- **A cell's value holding a line break prints in quotes too**, as a span's text does, so the field stays on its line. A value with no line break prints as it is.
+- **A selected slice prints its `Text:` and then `Slice:`**, followed by the paragraphs and spans it overlaps. In JSON a slice prints as its whole cell, whose rich text includes those spans.
+- **A write that replaces whole cells skips a slice and says why**, so writing a value through a slice selector never replaces the cell's whole text.
 
 ## Formulas
 
@@ -164,10 +184,10 @@ A command shows a formula as the library returns it, stored and never recalculat
 - **A value pybers could not determine reads `unknown`**, and an empty one reads `none`.
 - **A value is a phrase, never a sentence, and takes no period**: `Nothing written: previewing only`, `Nothing written: already set`, `Nothing written: already de_DE`.
 - **A part a call skipped prints its place, then two spaces and its `PartSkip` phrase**, through `formatSkip`: `Skipped: Sheet 1::Table 1::B4  holds a formula`, worded as [the message design](message-design.md) sets out for a skipped part.
-- **A writing command ends with its outcome on stderr**, `Written: budget.numbers` or `Nothing written: already set`, which `composeOutcome` in `pybers.cli._report` builds.
+- **A writing command ends with its outcome on stderr**, `Written: budget.numbers` or `Nothing written: already set`, which `composeOutcome` in `pybers.cli._report` builds. When a write changes nothing, the outcome says why: `already set` when the matched parts already hold what was asked, `every match skipped` when every match was skipped and each skip is printed above it, and `nothing matched` when the selector matched nothing. `findUnchangedReason` chooses the phrase.
 - **A count names its noun in the number it agrees with**: `1 row`, `10 rows`, through `formatCount` in `pybers.cli._report`, which holds every line more than one command prints.
 - **A flag reads `yes` or `no`.**
-- **Several parts print one after another, a blank line between each**, and each opens with a line specifying it in full, its label a `heading` and its reference a `reference`: `Table: Sheet 1::Table 2`, `Cell: Sheet 1::Table 2::B3`. A part's children are indented two spaces beneath it, and a part printed alone starts in the gutter's column. `show` prints a whole document as its locale, then a `Sheets` section and a `Named styles` section.
+- **Several parts print consecutively, a blank line between each**, and each opens with a line specifying it in full, its label a `heading` and its reference a `reference`: `Table: Sheet 1::Table 2`, `Cell: Sheet 1::Table 2::B3`. A part's children are indented two spaces beneath it, and a part printed alone starts in the gutter's column. `show` prints a whole document as its locale, then a `Sheets` section and a `Named styles` section. **Every other report of parts is made of sections too**: the parts a selector matched or a command changed print under a section titled by their kind, `Sheets`, `Tables`, `Ranges`, `Cells`, `Slices`, `Named styles` or `Fonts`, in the order the kinds first appear, and a `Named styles` section of the styles the cells shown follow closes the report.
 - **A part's line folds what describes it after its name, two spaces apart**: `Table: Budget::Q1  5 rows × 3 columns  1 header row, 1 footer row  12 cells`. A count of zero or an empty list is omitted. A size reads `5 rows × 3 columns`, in a tree as on a line.
 - **`show` prints a cell's fields in the order and under the names of its JSON form**, each key in words, so `formulaText` reads `Formula text`, folded three spaces apart onto fixed lines: its value, kind and formula, then its presentation, then its cell style, then its paragraph style and the one it computes, then its borders, then its unrecognized type code. A format prints as its text form, the format shown leading and `(automatic)` after one Automatic chose, `number (automatic)`, so it pastes into `set --cell-format`. A control prints as its text form too, `slider; minimum: 0; maximum: 100; increment: 1`, so it pastes into `set --cell-control`, and `none` removes one. A cell style prints as CSS declarations, `background: #ffd60aff; padding: 6pt`, so it pastes into `set --cell-style`, and `none` removes one. A paragraph style prints as the named style the cell follows, then the declarations its variation states, `Heading; font-weight: bold`, with a name holding `;`, `:` or a quotation mark written in quotes, so it pastes into `set --paragraph-style`, and `none` removes one. Borders print as CSS, `border: 1pt dashed #000000ff` where all four sides agree and a longhand per side otherwise, `border-top: 1pt dashed #000000ff; border-left: hidden`, leaving out a side that stores none, and a side whose neighbor stores another stroke specifies that cell and its stroke in parentheses. **Wherever CSS has a shorthand for what prints, it is used.** A color prints exactly as stored, so a value pastes back as the same color, which is why one off the 255 grid prints in `color()` rather than hex. `tests/test_cli_show.py` fails for a format or a control that does not read back from its line.
 - **A named style prints as a part, as a table does**: `Paragraph style: Body` or `Character style: Italic`. An `UNLISTED` info badge follows the name when Numbers' style menu does not list the style. Beneath it, each property the style states prints as a CSS declaration, one per line under `Properties:`, as a table's style does, or `Properties: none` when it states nothing. A document prints in the order of its JSON form: its locale, then its sheets with each table's style before the table, then its named styles. Listed paragraph styles come first, then listed character styles, then every unlisted style. A font prints as the fewest declarations that identify it: `font-family`, `font-weight` and `font-slant` when those identify exactly one font among the typefaces pybers knows, and otherwise `font` with its PostScript name.

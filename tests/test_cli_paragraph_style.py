@@ -7,11 +7,9 @@ A cell's paragraph style from the command line, and the scenario each consumer w
 from pathlib import Path
 
 import pytest
-from test_cli_named_styles import runPybers
-from test_cli_show import runShowCommand
 
 import pybers
-from conftest import copyDocument, removeGutter
+from conftest import copyDocument, removeGutter, runCommand, runShowCommand
 from pybers import ParagraphStyle, ParagraphStyleApplied, TextAlign, TypefaceWeight
 
 cells: str = "Sheet 1::T::A1:B1"
@@ -30,14 +28,20 @@ def createDocument(tmp_path: Path) -> Path:
 
 
 def readShownStyles(path: Path, selector: str = cells) -> list[str]:
-    """Return each `Paragraph style:` line `pybers show` prints for a selector."""
+    """Return each cell's `Paragraph style:` line `pybers show` prints for a selector.
+
+    It omits the named styles closing the report, which print as references.
+    """
     shown = removeGutter(runShowCommand(path, selector).stdout).splitlines()
-    return [line.strip() for line in shown if "Paragraph style:" in line]
+    return [
+        line.strip() for line in shown
+        if "Paragraph style:" in line and "@paragraph-style::" not in line
+    ]
 
 
 def testSetAppliesANamedStyleWithAVariationAndShowPrintsIt(tmp_path: Path) -> None:
     path = createDocument(tmp_path)
-    result = runPybers(
+    result = runCommand(
         "set", path, cells, "--paragraph-style", "Lorem; text-align: center"
     )
     assert result.exit_code == 0
@@ -48,7 +52,7 @@ def testSetAppliesANamedStyleWithAVariationAndShowPrintsIt(tmp_path: Path) -> No
 
 def testSetGivenDeclarationsAloneOverridesTheSectionsStyle(tmp_path: Path) -> None:
     path = createDocument(tmp_path)
-    runPybers("set", path, cells, "--paragraph-style", "font-weight: bold")
+    runCommand("set", path, cells, "--paragraph-style", "font-weight: bold")
     assert readShownStyles(path) == [
         "Paragraph style: pybers-base; font-weight: bold"
     ] * 2
@@ -56,15 +60,15 @@ def testSetGivenDeclarationsAloneOverridesTheSectionsStyle(tmp_path: Path) -> No
 
 def testSetGivenNoneRemovesTheCellsOwnStyle(tmp_path: Path) -> None:
     path = createDocument(tmp_path)
-    runPybers("set", path, cells, "--paragraph-style", "Lorem")
-    runPybers("set", path, cells, "--paragraph-style", "none")
+    runCommand("set", path, cells, "--paragraph-style", "Lorem")
+    runCommand("set", path, cells, "--paragraph-style", "none")
     assert readShownStyles(path) == ["Paragraph style: none"] * 2
 
 
 def testSetNamingNoStyleTheDocumentHoldsWritesNothing(tmp_path: Path) -> None:
     path = createDocument(tmp_path)
     before = path.read_bytes()
-    result = runPybers("set", path, cells, "--paragraph-style", "Ipsum")
+    result = runCommand("set", path, cells, "--paragraph-style", "Ipsum")
     assert result.exit_code == 1
     assert result.stderr == (
         "pybers set: 'Ipsum' is not a named paragraph style. The choices are "
@@ -74,19 +78,20 @@ def testSetNamingNoStyleTheDocumentHoldsWritesNothing(tmp_path: Path) -> None:
     assert path.read_bytes() == before
 
 
-def testSetOnRichTextWritesNothing(tmp_path: Path) -> None:
+def testSetOnRichTextStylesEveryParagraphAndKeepsTheSpans(tmp_path: Path) -> None:
     working = copyDocument("02-text-rich", tmp_path)
-    before = working.read_bytes()
-    result = runPybers("set", working, "::Table 1::A1", "--paragraph-style", "Body")
-    assert result.exit_code == 1
-    assert "holds rich text" in result.stderr
-    assert working.read_bytes() == before
+    result = runCommand("set", working, "::Table 1::A1", "--paragraph-style", "Body")
+    assert result.exit_code == 0
+    assert "Slice: Sheet 1::Table 1::A1:slice(0:5)   Paragraph style: Body" in (
+        result.stdout
+    )
+    assert result.stdout.count("Span: ") == 4
 
 
 def testUpdateOverridesOnePropertyAndKeepsTheRest(tmp_path: Path) -> None:
     path = createDocument(tmp_path)
-    runPybers("set", path, cells, "--paragraph-style", "Lorem; text-align: center")
-    result = runPybers("update", path, cells, "--paragraph-style", "font-weight: bold")
+    runCommand("set", path, cells, "--paragraph-style", "Lorem; text-align: center")
+    result = runCommand("update", path, cells, "--paragraph-style", "font-weight: bold")
     assert result.exit_code == 0
     assert readShownStyles(path) == [
         "Paragraph style: Lorem; font-weight: bold; text-align: center"
@@ -95,8 +100,8 @@ def testUpdateOverridesOnePropertyAndKeepsTheRest(tmp_path: Path) -> None:
 
 def testUpdateReachesANamedStyleAndACellInOneSelector(tmp_path: Path) -> None:
     path = createDocument(tmp_path)
-    runPybers("set", path, cells, "--paragraph-style", "Lorem")
-    result = runPybers(
+    runCommand("set", path, cells, "--paragraph-style", "Lorem")
+    result = runCommand(
         "update", path, "@paragraph-style::Lorem, Sheet 1::T::A1",
         "--paragraph-style", "text-align: right",
     )
@@ -111,11 +116,11 @@ def testUpdateReachesANamedStyleAndACellInOneSelector(tmp_path: Path) -> None:
 
 def testRemoveClearsOnePropertyOfEachCellsVariation(tmp_path: Path) -> None:
     path = createDocument(tmp_path)
-    runPybers(
+    runCommand(
         "set", path, cells, "--paragraph-style",
         "Lorem; font-weight: bold; text-align: center",
     )
-    result = runPybers(
+    result = runCommand(
         "remove", path, cells, "--paragraph-style-property", "text-align"
     )
     assert result.exit_code == 0
@@ -124,7 +129,7 @@ def testRemoveClearsOnePropertyOfEachCellsVariation(tmp_path: Path) -> None:
 
 def testRemoveGivenAPropertyNoStyleHasIsRejected(tmp_path: Path) -> None:
     path = createDocument(tmp_path)
-    result = runPybers("remove", path, cells, "--paragraph-style-property", "colr")
+    result = runCommand("remove", path, cells, "--paragraph-style-property", "colr")
     assert result.exit_code == 2
     assert "'colr' is not a paragraph style property" in result.stderr
 
@@ -138,7 +143,7 @@ def testACommandChangingNothingSavesNothing(
 ) -> None:
     path = createDocument(tmp_path)
     before = path.read_bytes()
-    result = runPybers(verb, path, cells, *option)
+    result = runCommand(verb, path, cells, *option)
     assert result.exit_code == 0
     assert outcome in result.stderr
     assert path.read_bytes() == before
@@ -165,8 +170,8 @@ def testAScriptAuthorStylesACellsText(tmp_path: Path) -> None:
 
 def testACommandStylesACellsText(tmp_path: Path) -> None:
     path = createDocument(tmp_path)
-    runPybers("set", path, "Sheet 1::T::A1", "--paragraph-style", "Lorem")
-    runPybers(
+    runCommand("set", path, "Sheet 1::T::A1", "--paragraph-style", "Lorem")
+    runCommand(
         "update", path, "Sheet 1::T::A1", "--paragraph-style", "font-weight: bold"
     )
     assert readShownStyles(path, "Sheet 1::T::A1") == [

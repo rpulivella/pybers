@@ -123,11 +123,6 @@ def buildDataclassSchema(form: type, definitions: dict[str, Any]) -> dict[str, A
     for each in listFormFields(form):
         declared = fieldTypes[each.name]
         readOnly = each.metadata.get(jsonFormReadOnly, False)
-        if readOnly:
-            declared = typing.Union[*(  # noqa: UP007
-                member for member in listUnionMembers(declared)
-                if member is not type(None)
-            )]
         described = buildTypeSchema(declared, definitions)
         if jsonFormConst in each.metadata:
             described = {**described, "const": each.metadata[jsonFormConst]}

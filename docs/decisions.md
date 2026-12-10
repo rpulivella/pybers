@@ -912,6 +912,55 @@ one, `title-case`, and `capitalize` keeps its CSS meaning, Numbers' Start Case.
 
 ---
 
+## Part of a cell's text is selected by its text or by its position, decided 9 December 2026
+
+PYB-270 styles part of a cell's text. Every other part of a document is reached through a
+selector, so part of a cell's text is reached that way too, rather than through an option
+beside the selector.
+
+**`:text("ipsum")` selects each occurrence of a text in a cell**, left to right and never
+overlapping, and `:text("Ipsum" i)` ignores case, as the `i` flag of a CSS attribute
+selector does. Agents and people think of the word they want styled, and both miscount
+characters, most of all around emoji. A cell that does not contain the text adds no match,
+as with any pattern, so one selector can cover many cells: `Q3::B:text("Total")` is every
+`Total` in column B.
+
+**`:slice(6:13)` selects characters by position**, counted as Python's `text[6:13]`
+counts them. Every match prints in this form, so `--preview` shows exactly which
+characters were matched, and a printed span pastes back as a selector even when its text
+repeats or contains nothing worth searching for. A match is a `TextSliceReference`: the
+cell's reference plus the start and end of the slice. An option such as `--text-slice`
+was rejected as a second way of reaching a part, and regular expressions as a grammar CSS
+lacks.
+
+**Both narrow a cell to part of its text rather than filter cells**, which is what a CSS
+pseudo-element such as `::highlight()` does. Because `::` already separates a selector's
+positions, both are written as pseudo-classes after the cells.
+
+## A cell's rich text is a tree of paragraphs and spans, decided 10 December 2026
+
+PYB-270 reads and styles the paragraphs and spans of a cell's text. **`cell.richText` is a
+tree of frozen dataclasses: a `RichText` holds `RichTextParagraph`s, and each paragraph
+holds its paragraph style and its `RichTextSpan`s, each span its text and character
+style.** The nodes own the text, so a rich cell's value is the text its spans hold, and
+every position is computed by walking them rather than stored. A list of starts and ends
+duplicated the text's paragraph breaks: every paragraph begins after a `\n` in
+all 103 rich cells in the tests. Storing the positions also cost a plain cell ending
+in `\n` the empty paragraph Numbers keeps after it, and no check compared the two.
+
+**A span never crosses a paragraph break, although Numbers' runs do.** 37 of the 308
+runs Numbers stored in those cells cross one. Numbers never restates an unchanged style,
+in none of 205 run boundaries, so the reader cuts each run at the breaks it crosses and
+the writer merges neighboring spans of one style, and the file matches Numbers' output.
+
+**The piece is a span, as HTML calls the inline element inside a paragraph**, which
+suits styles modeled on CSS classes. Run was Numbers' and Word's word, and partition
+means the whole division rather than one of its pieces. `pybers show` labels each line
+with the node it prints, `Paragraph:` or `Span:` followed by its text, so the shape of
+the output carries the tree.
+
+---
+
 ## Deliberately not here
 
 **The protobuf-extraction and named-styles rationale was deleted, not moved**, on

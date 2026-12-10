@@ -19,7 +19,7 @@ from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, override
+from typing import Any, overload, override
 
 from pybers.absence import UNDETERMINED
 from pybers.addressing.text import formatQuotedReferenceText
@@ -294,6 +294,9 @@ syntheticSmallCaps: str = "capitalization: kSmallCaps"
 # Bold where macOS's verdict is unrecorded: right for 637 of 663 static catalog fonts.
 boldWeight: int = 600
 
+# What Numbers names the character style and the list style that state nothing.
+noStyleName: str = "None"
+
 type TextStyleFont = str | TypefaceFont
 
 class TextStyleError(PybersError, ValueError):
@@ -480,8 +483,7 @@ class TextStyleBase:
 
 @dataclass(frozen=True, slots=True, init=False)
 class CharacterStyle(TextStyleBase):
-    """The properties a character style states for a run of text, never inherited ones.
-    """
+    """The properties a character style states for a span of text, none inherited."""
 
     def __init__(
         self, *, font: TextStyleFont | INITIAL | None = None,
@@ -578,6 +580,12 @@ class ParagraphStyleApplied:
     _identifier: int | None = field(default=None, repr=False, compare=False)
 
 
+# The character fields that both character and paragraph styles hold.
+characterFieldNames: frozenset[str] = frozenset(
+    each.name for each in fields(TextStyleBase) if not each.name.startswith("_")
+)
+
+
 class ParagraphStyleProperty(StrEnum):
     """One property a paragraph style states, by the name its text form gives it."""
 
@@ -600,6 +608,11 @@ class ParagraphStyleProperty(StrEnum):
     FONT_VARIANT_ALTERNATES = "font-variant-alternates"
 
     @property
+    def isCharacterProperty(self) -> bool:
+        """Report whether a character style holds this property; `font-size` is one."""
+        return self.fieldName in characterFieldNames
+
+    @property
     def fieldName(self) -> str:
         """Return the `ParagraphStyle` field holding this property, `fontSize`."""
         if self.value.startswith("font-variant"):
@@ -607,12 +620,14 @@ class ParagraphStyleProperty(StrEnum):
         return parseSettingName(self.value)
 
 
-def removeTextStyleProperty(
-    style: ParagraphStyle, styleProperty: ParagraphStyleProperty
-) -> ParagraphStyle:
-    """Return a style with one property cleared, a longhand clearing only its values.
+def removeTextStyleProperty[StyleT: (CharacterStyle, ParagraphStyle)](
+    style: StyleT, styleProperty: ParagraphStyleProperty
+) -> StyleT:
+    """Return a copy of a style without one property, so the style beneath shows it.
 
-    The one place a property is removed, so the text beneath shows through for it.
+    Removing a `font-variant-*` longhand, such as `font-variant-numeric`, removes only
+    that longhand's features and keeps the rest. This is the one place a property is
+    removed.
     """
     longhand = styleProperty.value
     if not longhand.startswith("font-variant-"):
@@ -626,6 +641,42 @@ def removeTextStyleProperty(
         if not isinstance(each, FontVariantValue) or each.longhand != longhand
     )
     return replace(style, fontVariant=kept or None)
+
+
+@overload
+def updateStyleApplied(
+    applied: ParagraphStyleApplied, stated: ParagraphStyle
+) -> ParagraphStyleApplied: ...
+@overload
+def updateStyleApplied(
+    applied: CharacterStyleApplied, stated: CharacterStyle
+) -> CharacterStyleApplied: ...
+def updateStyleApplied(
+    applied: ParagraphStyleApplied | CharacterStyleApplied,
+    stated: ParagraphStyle | CharacterStyle,
+) -> ParagraphStyleApplied | CharacterStyleApplied:
+    """Return a part's style with each property `stated` sets changed in its variation.
+
+    This is the one update of a variation, for a paragraph and for a span. Every
+    other property is kept.
+    """
+    variation: Any = applied.variation or type(stated)()
+    return replace(applied, variation=updateTextStyle(variation, stated))
+
+
+def removeStyleAppliedProperty[
+    AppliedT: (ParagraphStyleApplied, CharacterStyleApplied)
+](
+    applied: AppliedT | None, styleProperty: ParagraphStyleProperty
+) -> AppliedT | None:
+    """Return a part's style with one property cleared from its variation.
+
+    The part then shows its named style's value for that property.
+    """
+    if applied is None or applied.variation is None:
+        return applied
+    variation: Any = applied.variation
+    return replace(applied, variation=removeTextStyleProperty(variation, styleProperty))
 
 
 def updateFontVariant(
@@ -660,6 +711,19 @@ class CharacterStyleNamed:
     listed: bool
     _identifier: int | None = field(default=None, repr=False, compare=False)
     _overrideCount: int = field(default=0, repr=False, compare=False)
+
+
+@dataclass(frozen=True, slots=True)
+class CharacterStyleApplied:
+    """The named character style a span follows, and the variation applied to it alone.
+
+    Formatting with no named style is stored as a variation of the style named
+    `None`, as Numbers stores it. `_identifier` identifies the stored named style.
+    """
+
+    name: str
+    variation: CharacterStyle | None = None
+    _identifier: int | None = field(default=None, repr=False, compare=False)
 
 
 def listPropertyNames(style: TextStyleBase) -> list[str]:
@@ -702,23 +766,57 @@ def updateTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
     return replace(base, **changes)
 
 
-def resolveParagraphStyle(
-    named: ParagraphStyle, variation: ParagraphStyle | None
-) -> ParagraphStyle:
-    """Return what a paragraph shows: each property its variation states, else named."""
+def resolveParagraphStyle[StyleT: (CharacterStyle, ParagraphStyle)](
+    named: StyleT, variation: StyleT | None
+) -> StyleT:
+    """Return the style a part displays.
+
+    Each property comes from its variation where that sets one, else from its style.
+    """
     if variation is None:
         return named
     return updateTextStyle(named, variation, flagsInherited=True)
 
 
-def findTextOverrides(
-    variation: ParagraphStyle | None, named: ParagraphStyle
-) -> ParagraphStyle | None:
-    """Return what a variation states beyond its named style, None when nothing.
+def readCharacterFields(style: TextStyleBase) -> dict[str, Any]:
+    """Return a style's character fields by name, as either text style accepts them."""
+    return {name: getattr(style, name) for name in characterFieldNames}
 
-    The one place a property equal to the named style's is dropped, so setting what
-    a cell already shows writes nothing. A font's flags are kept beside it, since a
-    flag later inherited would overrule the font (findings-04-text.md).
+
+def toCharacterStyle(style: TextStyleBase) -> CharacterStyle:
+    """Return the character properties of a character or a paragraph style."""
+    return CharacterStyle(**readCharacterFields(style))
+
+
+def toParagraphStyle(style: CharacterStyle) -> ParagraphStyle:
+    """Return a character style's properties as a paragraph style states them."""
+    return ParagraphStyle(**readCharacterFields(style))
+
+
+def resolveRunStyle(
+    paragraph: ParagraphStyle, named: CharacterStyle | None,
+    variation: CharacterStyle | None,
+) -> CharacterStyle:
+    """Return a span's displayed style, each property from the nearest layer setting it.
+
+    The layers are its variation, its named style, then its paragraph. Numbers draws
+    them in that order, as `117b` and `117c` measure (findings-04-text.md).
+    """
+    beneath = toCharacterStyle(paragraph)
+    if named is not None:
+        beneath = updateTextStyle(beneath, named)
+    return resolveParagraphStyle(beneath, variation)
+
+
+def findTextOverrides[StyleT: (CharacterStyle, ParagraphStyle)](
+    variation: StyleT | None, named: StyleT
+) -> StyleT | None:
+    """Return the properties a variation sets that its named style does not already set.
+
+    This is the one place an override matching the style beneath is dropped, so
+    setting what a cell or a span already shows writes nothing. A font keeps its bold
+    and italic flags beside it, since an inherited flag would overrule the font
+    (findings-04-text.md). Return None when no override is left.
     """
     if variation is None:
         return None
@@ -731,12 +829,13 @@ def findTextOverrides(
         name: text for name, text in variation.archiveFields.items()
         if named.archiveFields.get(name) != text
     })
-    changes["archiveParagraphFields"] = frozendict({
-        name: text for name, text in variation.archiveParagraphFields.items()
-        if named.archiveParagraphFields.get(name) != text
-    })
+    if isinstance(variation, ParagraphStyle) and isinstance(named, ParagraphStyle):
+        changes["archiveParagraphFields"] = frozendict({
+            name: text for name, text in variation.archiveParagraphFields.items()
+            if named.archiveParagraphFields.get(name) != text
+        })
     overrides = replace(variation, **changes)
-    return None if overrides == ParagraphStyle() else overrides
+    return None if overrides == type(variation)() else overrides
 
 
 def countStatedProperties(style: TextStyleBase) -> int:
@@ -796,13 +895,19 @@ class DocumentStyles:
 
 
 def isFollowingNamedStyle(
-    applied: ParagraphStyleApplied, named: ParagraphStyleNamed
+    applied: ParagraphStyleApplied | CharacterStyleApplied,
+    named: ParagraphStyleNamed | CharacterStyleNamed,
 ) -> bool:
-    """Report whether a part's paragraph style follows a named style.
+    """Report whether a part's paragraph or character style follows a named style.
 
-    The archive decides where both have one, since a rename changes only the name,
-    and the name decides for a style no save has written yet.
+    Only a style of the same kind can. Where both carry the identifier a save stored,
+    the identifiers decide, since a rename changes only the name. A style no save has
+    written yet is matched by name.
     """
+    if isinstance(applied, ParagraphStyleApplied) is not isinstance(
+        named, ParagraphStyleNamed
+    ):
+        return False
     if applied._identifier is not None and named._identifier is not None:
         return applied._identifier == named._identifier
     return applied.name == named.name
@@ -848,7 +953,8 @@ def findAppliedNamed(
 
 
 __all__ = [
-    "INITIAL", "CharacterStyle", "CharacterStyleChange", "CharacterStyleNamed",
+    "INITIAL", "CharacterStyle", "CharacterStyleApplied", "CharacterStyleChange",
+    "CharacterStyleNamed", "noStyleName",
     "DocumentStyles", "FontVariantAat", "FontVariantEntry", "FontVariantValue",
     "ParagraphStyle", "ParagraphStyleApplied", "ParagraphStyleChange",
     "ParagraphStyleNamed", "ParagraphStyleProperty", "TextAlign", "TextLineHeight",
@@ -860,5 +966,7 @@ __all__ = [
     "countStatedProperties",
     "findAppliedNamed", "findStyleNamed", "findFontFlags",
     "findTextOverrides", "removeTextStyleProperty", "updateFontVariant",
-    "resolveParagraphStyle", "updateTextStyle",
+    "removeStyleAppliedProperty", "resolveParagraphStyle", "resolveRunStyle",
+    "toCharacterStyle", "toParagraphStyle",
+    "updateStyleApplied", "updateTextStyle",
 ]

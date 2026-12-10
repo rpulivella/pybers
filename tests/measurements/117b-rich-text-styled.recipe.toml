@@ -1,0 +1,122 @@
+# How Numbers makes 117b-rich-text-styled: cells A1 to F1, K1 and L1 of 117-rich-text-base styled from the menus as each label describes, in the order listed. 117c styles G1 to J1.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 117b-rich-text-styled`.
+
+base = "117-rich-text-base"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "textSelect"
+range = "A1"
+value = "6:13"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textSelect"
+range = "B1"
+value = "6:13"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textSelect"
+range = "B1"
+value = "6:13"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textSelect"
+range = "C1"
+value = "6:13"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "select"
+range = "C1"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textSelect"
+range = "D1"
+value = "6:13"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "select"
+range = "D1"
+
+[[step]]
+action = "menuPress"
+menuItem = "italic"
+
+[[step]]
+action = "textControlSet"
+range = "E1"
+setting = "Paragraph Style"
+value = "Heading"
+
+[[step]]
+action = "textSelect"
+range = "E1"
+value = "6:13"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "select"
+range = "F1"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textSelect"
+range = "F1"
+value = "6:13"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textSelect"
+range = "K1"
+value = "6:13"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textSelect"
+range = "L1"
+value = "6:13"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "select"
+range = "M1"

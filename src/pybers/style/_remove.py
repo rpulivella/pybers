@@ -87,9 +87,7 @@ def removeStyle(
     # Removed first, so reconciling each holder drops its declared reference.
     registry.archiveRemove(target)
     for identifier, holder in {**holders, stylesheetId: stylesheet}.items():
-        registry.archiveSet(
-            identifier, holder, registry.referencesUpdate(identifier, holder)
-        )
+        registry.archiveReferencesSet(identifier, holder)
 
 
 __all__ = ["removeStyle"]

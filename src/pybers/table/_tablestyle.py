@@ -35,13 +35,12 @@ from pybers.style._read import (
     readStyleChain,
 )
 from pybers.style._write import (
-    ParagraphStyleKey,
     addStyles,
     applyStyleHeader,
-    buildParagraphVariation,
     buildStroke,
     buildStyleIdentifierFinder,
-    findParagraphStyleIdentifier,
+    buildStyleVariation,
+    findNamedStyleIdentifier,
 )
 from pybers.style.cells import CellStyle
 from pybers.style.typography import ParagraphStyleApplied
@@ -311,15 +310,13 @@ def writeSectionParagraphStyles(
         ) else before.name == applied.name
         if same and before.variation == applied.variation:
             continue
-        key = ParagraphStyleKey(
-            findParagraphStyleIdentifier(index, applied), applied.variation
-        )
-        getattr(model, slot).identifier = buildParagraphVariation(
-            index, registry, key, findIdentifier
+        getattr(model, slot).identifier = buildStyleVariation(
+            index, registry, findNamedStyleIdentifier(index, applied),
+            applied.variation, findIdentifier,
         )
         changed = True
     if changed:
-        index.archiveWrite(modelId, model, registry.referencesUpdate(modelId, model))
+        registry.archiveReferencesSet(modelId, model)
 
 
 def writeTableStyle(
@@ -349,7 +346,7 @@ def writeTableStyle(
             [(identifier, variation)], [(rootId, identifier)],
         )
         model.table_style.identifier = identifier
-    index.archiveWrite(modelId, model, registry.referencesUpdate(modelId, model))
+    registry.archiveReferencesSet(modelId, model)
 
 
 __all__ = [

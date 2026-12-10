@@ -847,6 +847,13 @@ non-overlapping partition** of the text: a run ends where the next begins. Howev
 A model that represents every run as one ordered list of boundaries is therefore correct for
 nineteen tables and wrong for those two, which need real intervals.
 
+No cell holds either of those two. Across the 103 cell storages in the tests, measured on
+9 December 2026, the only run tables are the paragraph and character styles,
+`table_para_data`, `table_list_style`, `table_para_starts`, `table_para_bidi` and, in 32 of
+them, `table_language`. Dictation and the overlapping tables appear only in text boxes.
+pybers rewrites a cell's paragraph and character styles alone and carries every other
+table through unchanged.
+
 ### `StorageArchive.kind` defaults to TEXTBOX, so a cell must set it explicitly
 
 ```protobuf
@@ -997,6 +1004,84 @@ tabular numbers    (6, 0) (21, 1) (14, 4)
 case-sensitive spacing and layout, which is what makes its all-caps run render correctly.
 `(6, 0)` is the counterpart of the `(6, 1)` that appears throughout, both type 6, number
 spacing.
+
+## A cell becomes rich text only while part of it differs
+
+`117b-rich-text-styled` and `117c-rich-text-styles-chosen` style the cells of
+`117-rich-text-base` through Numbers' menus and Text tab. Unless a row says otherwise, each
+styles characters 6:13 of `Lorem 😀 ipsum dolor`, which are the emoji and `ipsum`.
+
+```
+117b A  6:13 Bold                       rich   char: @0 none, @6 None+bold, @13 none
+117b B  6:13 Bold, then Bold again      plain  no storage, no paragraph slot
+117b C  6:13 Bold, then the cell Bold   plain  record slot: Table Style 2 + bold
+117b D  6:13 Bold, then cell Italic     rich   para @0: Table Style 2 + italic, runs as A
+117b E  Heading, then 6:13 Bold         rich   char @6: None + bold false
+117b F  the cell Bold, then 6:13 Bold   rich   char @6: None + bold false
+117c G  6:13 Emphasis                   rich   char @6: Emphasis itself
+117c H  Heading, cell Bold, 6:13 Emph.  rich   para @0: Heading + bold false; char @6: Emphasis
+117c I  6:13 Emphasis, then 6:13 Bold   rich   char @6: Emphasis + bold false
+117c J  14:20 Heading, three paragraphs rich   para @0 Table Style 2, @14 Heading, @31 Table Style 2
+117b K  6:13 Bold, three paragraphs     rich   para @0 Table Style 2, @14 none, @31 none
+117b L  6:13 Bold, a line break         rich   para @0 Table Style 2, @14 none
+```
+
+**The smallest storage Numbers writes is `A`'s.** It has `kind` CELL and one paragraph
+entry referencing the section's stored style with no variation. Its `table_para_data`,
+`table_para_starts` and `table_para_bidi` each hold `(0, 0)`, its `table_list_style`
+references the list style `None`, and it has three character entries. It has no language
+table.
+
+**Uniform text is plain text.** Once no run differs, as in `B` and `C`, Numbers stores a
+plain string again, and formatting that covers the whole cell is stored in the
+record's paragraph slot.
+
+**Formatting a whole rich cell changes its paragraph's variation** and leaves every run
+alone, as `D` shows.
+
+`118b-rich-text-collapsed` makes text uniform again in seven ways, on `Lorem 😀 ipsum
+dolor` and on the three paragraphs of `117`.
+
+```
+A  0:6, 6:13, then 13:19 Bold               rich   char: @0 None+bold, one run
+B  0:19, the whole text, Bold               plain  record slot: Table Style 2 + bold
+C  0:19 Emphasis                            rich   char: @0 Emphasis, one run
+D  6:13 Emphasis, then 6:13 None            plain  no paragraph slot
+E  cell Body, 14:20 Heading, then 14:20 Body plain record slot: Body
+F  6:13 Bold, then Bold again, 3 paragraphs plain  no paragraph slot
+G  0:46, the whole text, Bold, 3 paragraphs plain  record slot: Table Style 2 + bold
+```
+
+**A cell is plain exactly when no run carries a character style and every paragraph
+follows one paragraph style.** `D`, `E` and `F` return to plain text. A single run styled
+over the whole text keeps the cell rich, whether its style is a variation, as in `A`, or a
+named style, as in `C`. Adjacent runs of one style merge, as `A`'s three runs did.
+
+**Formatting the whole text in one selection formats its paragraph.** Selecting the whole text,
+as in `B` and `G`, stores the same thing as selecting the cell: a variation in the
+record's paragraph slot. Styling the same text in pieces, as in `A`, stores a run.
+
+**A run that overrides its paragraph stores the value explicitly**: `bold: false` in `E`
+and `F`, as a variation of the character style named `None`. Over a named character
+style, the override is a variation of that style instead, as in `I`.
+
+**A property resolves through the run's variation, its named character style, its
+paragraph's variation, then that paragraph's named style.** Quick Look draws `ipsum`
+plain in `E`, `F` and `I`, and bold in `G` and `H`. In `H`, Emphasis wins over a Heading
+whose variation sets `bold: false`.
+
+**Every paragraph after the first has an entry, and an entry with no style keeps the
+style of the paragraph before it.** `K`'s three paragraphs of one style hold `@14 none` and
+`@31 none`, and in `J` Numbers restates `Table Style 2` at `@31` once the paragraph
+before it is a Heading.
+
+**A line break is not a paragraph.** Shift-Option-Return stores `U+2028`, and `L` holds
+no paragraph entry for it. Option-Return stores `\n` and begins one.
+
+**The record's paragraph slot references the same stored style as the first paragraph**
+in 12 of the 14 rich cells across `03`, `32`, `36` and `117b`. A cell that follows its
+section's style has an empty slot. The two exceptions, `03` A1 and `32` N1, still hold the
+slot from before their first paragraph was restyled.
 
 ## Bold and italic choose the typeface's own font, never a synthetic one
 

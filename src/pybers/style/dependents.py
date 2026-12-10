@@ -21,7 +21,7 @@ class PartDependentKind(StrEnum):
 
     NAMED_STYLE = "named-style"
     CELL = "cell"
-    TEXT_RUN = "text-run"
+    TEXT_SPAN = "text-span"
     TABLE = "table"
     TABLE_PRESET = "table-preset"
     THEME = "theme"
@@ -33,7 +33,7 @@ class PartDependentKind(StrEnum):
 class PartDependent:
     """One part relying on a named style or a font.
 
-    `reference` is the part's, or the cell holding a run of text, and None where no
+    `reference` is the part's, or the cell holding a span of text, and None where no
     reference reaches it. `excerpt` is a text box's opening text.
     """
 
@@ -61,9 +61,9 @@ class PartDependentShown:
 def formatPartDependent(dependent: PartDependent) -> PartDependentShown:
     """Return a dependent as its reference, or in words where none reaches it."""
     match dependent.kind:
-        case PartDependentKind.TEXT_RUN:
+        case PartDependentKind.TEXT_SPAN:
             return PartDependentShown(
-                f"a run of text in {dependent.reference}", False
+                f"a span of text in {dependent.reference}", False
             )
         case PartDependentKind.TABLE_PRESET:
             return PartDependentShown("the theme's table preset", False)

@@ -1,0 +1,155 @@
+# How Numbers makes 117-rich-text-base: twelve labeled columns of Lorem ipsum containing the emoji 😀, three typed with paragraph and line breaks, each waiting for the styling its label describes, and M1 left empty.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 117-rich-text-base`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "tableExtend"
+range = "M2"
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "Lorem 😀 ipsum dolor"
+
+[[step]]
+action = "labelSet"
+range = "A2"
+value = "input as Lorem 😀 ipsum dolor, awaiting characters 6:13 Bold"
+
+[[step]]
+action = "valueSet"
+range = "B1"
+value = "Lorem 😀 ipsum dolor"
+
+[[step]]
+action = "labelSet"
+range = "B2"
+value = "input as Lorem 😀 ipsum dolor, awaiting characters 6:13 Bold, then characters 6:13 Bold again"
+
+[[step]]
+action = "valueSet"
+range = "C1"
+value = "Lorem 😀 ipsum dolor"
+
+[[step]]
+action = "labelSet"
+range = "C2"
+value = "input as Lorem 😀 ipsum dolor, awaiting characters 6:13 Bold, then the cell selected and Bold"
+
+[[step]]
+action = "valueSet"
+range = "D1"
+value = "Lorem 😀 ipsum dolor"
+
+[[step]]
+action = "labelSet"
+range = "D2"
+value = "input as Lorem 😀 ipsum dolor, awaiting characters 6:13 Bold, then the cell selected and Italic"
+
+[[step]]
+action = "valueSet"
+range = "E1"
+value = "Lorem 😀 ipsum dolor"
+
+[[step]]
+action = "labelSet"
+range = "E2"
+value = "input as Lorem 😀 ipsum dolor, awaiting Paragraph Style Heading, then characters 6:13 Bold"
+
+[[step]]
+action = "valueSet"
+range = "F1"
+value = "Lorem 😀 ipsum dolor"
+
+[[step]]
+action = "labelSet"
+range = "F2"
+value = "input as Lorem 😀 ipsum dolor, awaiting the cell selected and Bold, then characters 6:13 Bold"
+
+[[step]]
+action = "valueSet"
+range = "G1"
+value = "Lorem 😀 ipsum dolor"
+
+[[step]]
+action = "labelSet"
+range = "G2"
+value = "input as Lorem 😀 ipsum dolor, awaiting characters 6:13 Character Style Emphasis"
+
+[[step]]
+action = "valueSet"
+range = "H1"
+value = "Lorem 😀 ipsum dolor"
+
+[[step]]
+action = "labelSet"
+range = "H2"
+value = "input as Lorem 😀 ipsum dolor, awaiting Paragraph Style Heading, the cell selected and Bold, then characters 6:13 Character Style Emphasis"
+
+[[step]]
+action = "valueSet"
+range = "I1"
+value = "Lorem 😀 ipsum dolor"
+
+[[step]]
+action = "labelSet"
+range = "I2"
+value = "input as Lorem 😀 ipsum dolor, awaiting characters 6:13 Character Style Emphasis, then characters 6:13 Bold"
+
+[[step]]
+action = "valueSet"
+range = "J1"
+value = "Lorem 😀 ipsum"
+
+[[step]]
+action = "textType"
+range = "J1"
+value = "\nsecond paragraph\nthird paragraph"
+
+[[step]]
+action = "labelSet"
+range = "J2"
+value = "input as Lorem 😀 ipsum, then a paragraph break typed with Option-Return, then second paragraph, then a paragraph break typed with Option-Return, then third paragraph, awaiting characters 14:20, second, in the second paragraph, Paragraph Style Heading"
+
+[[step]]
+action = "valueSet"
+range = "K1"
+value = "Lorem 😀 ipsum"
+
+[[step]]
+action = "textType"
+range = "K1"
+value = "\nsecond paragraph\nthird paragraph"
+
+[[step]]
+action = "labelSet"
+range = "K2"
+value = "input as Lorem 😀 ipsum, then a paragraph break typed with Option-Return, then second paragraph, then a paragraph break typed with Option-Return, then third paragraph, awaiting characters 6:13 Bold"
+
+[[step]]
+action = "valueSet"
+range = "L1"
+value = "Lorem 😀 ipsum"
+
+[[step]]
+action = "textType"
+range = "L1"
+value = "\nsecond paragraph\u2028third line"
+
+[[step]]
+action = "labelSet"
+range = "L2"
+value = "input as Lorem 😀 ipsum, then a paragraph break typed with Option-Return, then second paragraph, then a line break typed with Shift-Option-Return, then third line, awaiting characters 6:13 Bold"
+
+[[step]]
+action = "labelSet"
+range = "M2"
+value = "empty"
+
+[[step]]
+action = "select"
+range = "M1"

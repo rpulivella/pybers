@@ -178,15 +178,16 @@ class TableSave:
         writeTableStyle(index, self.registry, modelIdentifier, model, table.tableStyle)
         moved = applyMerges(table, model, entry.dependencies.formula_owner_uid)
         headed = applyHeaders(table, model)
-        reshaped = maps.changed or moves or copies or edits.tilesCreated
+        reshaped = (
+            maps.changed or moves or copies or edits.tilesCreated or edits.listsCreated
+        )
         if moved or swallowed or reshaped or headed:
             # A structural edit, a moved block or a created tile changes the tiles and
             # buckets, which the model has to declare as it points at them.
-            index.archiveWrite(
-                modelIdentifier, model,
-                self.registry.referencesUpdate(modelIdentifier, model)
-                if reshaped else None,
-            )
+            if reshaped:
+                self.registry.archiveReferencesSet(modelIdentifier, model)
+            else:
+                index.archiveWrite(modelIdentifier, model)
         # The engine's register of formula-bearing cells, which is a separate
         # fact from a cell having moved and is what makes a newly attached
         # formula evaluate at all, and recompute afterward. A structural edit

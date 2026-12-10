@@ -13,10 +13,16 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from click.testing import CliRunner, Result
+from click.testing import CliRunner
 
 import pybers
-from conftest import copyDocument, listShownFields, readPlainText, removeGutter
+from conftest import (
+    copyDocument,
+    listShownFields,
+    readPlainText,
+    removeGutter,
+    runSetCommand,
+)
 from pybers.cli._app import app
 from pybers.cli._common import (
     composeUsageChoiceRejection,
@@ -30,11 +36,6 @@ runner: CliRunner = CliRunner()
 def working(tmp_path: Path) -> Path:
     """Return a copy of the document, so a write never touches the fixture."""
     return copyDocument("20-formula-shapes", tmp_path)
-
-
-def runSetCommand(*arguments: str) -> Result:
-    """Return what `pybers set` does with these arguments."""
-    return runner.invoke(app, ["set", *arguments])
 
 
 def readCell(path: Path, reference: str) -> pybers.Cell:
@@ -95,6 +96,20 @@ def testAChangeThatAltersNothingWritesNothingAndSaysSo(working: Path) -> None:
     assert result.exit_code == 0
     assert "Nothing written: already set" in result.stderr
     assert working.read_bytes() == before
+
+
+def testAWriteMatchingNothingSaysSo(working: Path) -> None:
+    result = runSetCommand(str(working), "::Table 2::B2[kind=duration]", "42")
+    assert result.exit_code == 0
+    assert "Nothing written: nothing matched" in result.stderr
+
+
+def testARemovalWhoseEveryMatchIsSkippedSaysSo(working: Path) -> None:
+    result = runner.invoke(app, [
+        "remove", str(working), "@paragraph-style::Body",
+        "--cell-style-property", "background",
+    ])
+    assert "Nothing written: every match skipped" in result.stderr
 
 
 def testAPreviewAndANewFileTogetherAreRejected(working: Path) -> None:

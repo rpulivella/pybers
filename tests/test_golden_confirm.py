@@ -95,3 +95,27 @@ def testAParagraphStyleTheMenuLacksIsRejected() -> None:
     ]
     with pytest.raises(report.GoldenConfirmError, match="'Ipsum' is not in the menu"):
         report.findStyleMenuRows(steps, [findDocumentPath("00-baseline")])
+
+
+def testATextSliceStepCountsCharacters() -> None:
+    steps = [{"action": "textSelect", "range": "C1", "value": "2:4"}]
+    resolved = report.findTextSlices(steps, [findDocumentPath("36-unicode-text")])
+    assert resolved == [
+        steps[0] | {"textStart": 2, "textLength": 2, "text": "\U00020b9fC"}
+    ]
+
+
+def testATextSliceCountsTheTextTypedBeforeIt() -> None:
+    steps = [
+        {"action": "textType", "range": "C1", "value": "\nLorem"},
+        {"action": "textSelect", "range": "C1", "value": "-5:"},
+    ]
+    resolved = report.findTextSlices(steps, [findDocumentPath("36-unicode-text")])
+    assert resolved[1]["text"] == "Lorem"
+    assert resolved[1]["textStart"] == 6
+
+
+def testATextSliceReachingOutsideTheCellIsRejected() -> None:
+    steps = [{"action": "textSelect", "range": "C1", "value": "4:9"}]
+    with pytest.raises(report.GoldenConfirmError, match="reaches outside"):
+        report.findTextSlices(steps, [findDocumentPath("36-unicode-text")])

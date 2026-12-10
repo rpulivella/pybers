@@ -196,3 +196,33 @@ def testAChangelogKeepsATitleQuotingARetiredWord() -> None:
 
 def testAChangelogTitleIsCheckedForEveryOtherBannedPhrase() -> None:
     assert findChangelogMessages("- [#37] Remove a load-bearing check\n") != []
+
+
+@pytest.mark.parametrize(("text", "word"), [
+    ("The report leaves the dependents out.\n", "omits"),
+    ("A record points at its style.\n", "references"),
+    ("A range stands for each cell.\n", "represents"),
+    ("It reads the escape as well.\n", "also"),
+    ("The table has to be saved.\n", "must"),
+    ("Name what the walk is for.\n", "purpose"),
+    ("A merge lies beneath it.\n", "underlies"),
+    ("It omits part of what the cell holds.\n", "contents"),
+])
+def testAPhraseDoingOneWordsJobWarnsWithThatWord(text: str, word: str) -> None:
+    assert any(word in each for each in findWarnings(text))
+
+
+def testAPhraseWrappedAcrossLinesStillWarns() -> None:
+    assert any("omits" in each for each in findWarnings("It was left\nout.\n"))
+
+
+def testThePreciseWordRaisesNoWarning() -> None:
+    assert findWarnings("The report omits each dependent.\n") == []
+
+
+def testAnImprecisePhraseWarnsRatherThanFails() -> None:
+    assert findMessages("A record points at its style.\n") == []
+
+
+def testACodeSpanBetweenTwoWordsMakesNoPhrase() -> None:
+    assert findWarnings("It restates it at `@31` once the paragraph ends.\n") == []

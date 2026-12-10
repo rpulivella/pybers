@@ -26,6 +26,7 @@ from pybers.formula.nodes import Formula
 from pybers.formula.parse import parseFormula
 from pybers.interchange._leaves import JsonFormError, composeFormRejection
 from pybers.interchange._tree import jsonFormReadOnly
+from pybers.richtext.tree import RichText
 from pybers.style.cells import CellStyle
 from pybers.style.strokes import Stroke
 from pybers.style.typography import ParagraphStyle, ParagraphStyleApplied
@@ -72,6 +73,7 @@ class CellForm:
     paragraphStyleComputed: ParagraphStyle | None = field(
         default=None, metadata={jsonFormReadOnly: True}
     )
+    richText: RichText | None = None
     borders: CellBorders = CellBorders()
     unrecognizedTypeCode: int | None = None
     formula: Formula | WITHHELD | None = WITHHELD
@@ -128,17 +130,17 @@ def buildCellForm(cell: Cell) -> CellForm:
         ),
         paragraphStyle=cell.paragraphStyle,
         paragraphStyleComputed=findModeledParagraphStyle(cell),
+        richText=cell.richText,
         borders=cell.borders,
         unrecognizedTypeCode=cell.unrecognizedTypeCode, formula=formula,
     )
 
 
 def findModeledParagraphStyle(cell: Cell) -> ParagraphStyle | None:
-    """Return the modeled properties a cell's text shows, None outside a document."""
-    table = cell.table
-    if table is None or table.document is None:
+    """Return the modeled properties a cell's text shows, omitting `archiveFields`."""
+    computed = cell.paragraphStyleComputed()
+    if computed is None:
         return None
-    computed = table.cellParagraphStyleComputed(cell.address)
     return replace(
         computed, archiveFields=frozendict(), archiveParagraphFields=frozendict()
     )
@@ -220,6 +222,15 @@ def addCell(table: Table, form: CellForm, path: str) -> None:
             path, "holds an unrecognized type code, and its kind is "
             f"{form.kind}, not unknown",
         ))
+    if (form.richText is not None) is not (form.kind is CellKind.RICH_TEXT):
+        raise JsonFormError(composeRejection(
+            path, f"is a {form.kind} cell and holds "
+            f"{'no ' if form.richText is None else ''}richText",
+        ))
+    if form.richText is not None and form.richText.text != form.value:
+        raise JsonFormError(composeRejection(
+            f"{path}.richText", "does not hold the text its value holds",
+        ))
     try:
         cell = table.cell(form.address)
     except PybersError as exc:
@@ -228,7 +239,7 @@ def addCell(table: Table, form: CellForm, path: str) -> None:
         ) from exc
     cell._stored = CellStorage(
         form.kind, form.presentation, form.unrecognizedTypeCode, form.cellStyle,
-        form.paragraphStyle,
+        form.paragraphStyle, form.richText,
     )
     cell._value = form.value
     cell._storedValue = form.value
@@ -239,6 +250,8 @@ def addCell(table: Table, form: CellForm, path: str) -> None:
         cell._cellStyleAsked = form.cellStyle
     if form.paragraphStyle is not None:
         cell._paragraphStyleAsked = form.paragraphStyle
+    if form.richText is not None:
+        cell._richTextAsked = form.richText
 
 
 def setFormulas(table: Table, form: TableForm, path: str) -> None:

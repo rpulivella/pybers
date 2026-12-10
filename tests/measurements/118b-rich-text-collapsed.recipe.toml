@@ -1,0 +1,130 @@
+# How Numbers makes 118b-rich-text-collapsed: each cell in row 1 of 118-rich-text-collapse-base styled as its label describes, in the order listed.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 118b-rich-text-collapsed`.
+
+base = "118-rich-text-collapse-base"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "textSelect"
+range = "A1"
+value = "0:6"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textSelect"
+range = "A1"
+value = "6:13"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textSelect"
+range = "A1"
+value = "13:19"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textSelect"
+range = "B1"
+value = "0:19"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textSelect"
+range = "C1"
+value = "0:19"
+
+[[step]]
+action = "textControlSet"
+setting = "Character Style"
+value = "Emphasis"
+
+[[step]]
+action = "textSelect"
+range = "D1"
+value = "6:13"
+
+[[step]]
+action = "textControlSet"
+setting = "Character Style"
+value = "Emphasis"
+
+[[step]]
+action = "textSelect"
+range = "D1"
+value = "6:13"
+
+[[step]]
+action = "textControlSet"
+setting = "Character Style"
+value = "None"
+
+[[step]]
+action = "textControlSet"
+range = "E1"
+setting = "Paragraph Style"
+value = "Body"
+
+[[step]]
+action = "textSelect"
+range = "E1"
+value = "14:20"
+
+[[step]]
+action = "textControlSet"
+setting = "Paragraph Style"
+value = "Heading"
+
+[[step]]
+action = "textSelect"
+range = "E1"
+value = "14:20"
+
+[[step]]
+action = "textControlSet"
+setting = "Paragraph Style"
+value = "Body"
+
+[[step]]
+action = "textSelect"
+range = "F1"
+value = "6:13"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textSelect"
+range = "F1"
+value = "6:13"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "textSelect"
+range = "G1"
+value = "0:46"
+
+[[step]]
+action = "menuPress"
+menuItem = "bold"
+
+[[step]]
+action = "select"
+range = "H1"

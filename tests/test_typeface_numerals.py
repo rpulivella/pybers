@@ -12,9 +12,9 @@ import pytest
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
-from test_cli_named_styles import runPybers
 
 import pybers
+from conftest import runCommand
 from pybers import FontVariantValue, ParagraphStyle
 from pybers.typeface._numerals import findDrawnStatements, findUndrawnNumerals
 
@@ -241,7 +241,7 @@ def testAFontPybersDoesNotKnowIsRejectedNothing() -> None:
 def testCommandAddingAStyleAvenirNextCannotDrawIsRejected(tmp_path: Path) -> None:
     path = tmp_path / "created.numbers"
     pybers.create("en_US").save(path)
-    result = runPybers(
+    result = runCommand(
         "add", path, "@paragraph-style::Ledger", "--paragraph-style",
         "font-family: Avenir Next; font-variant-numeric: oldstyle-nums tabular-nums",
         "--source", "pybers-base",

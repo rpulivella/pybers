@@ -29,8 +29,9 @@ from pybers.table.borders import (
     CellBorderStyle,
 )
 from pybers.table.bordersdraw import formatCellBorders
-from pybers.table.cell import Cell, CellChange, CellChanges, CellValue
+from pybers.table.cell import Cell, CellValue
 from pybers.table.cells import Table
+from pybers.table.changes import CellChange, CellChanges
 from pybers.table.fill import CellValueFill
 from pybers.table.headers import TableHeaders
 from pybers.table.inference import formatCellValue, parseCellValue

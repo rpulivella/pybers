@@ -62,6 +62,14 @@ from pybers.format.controls import CellControl
 from pybers.format.formats import CellFormat, CellFormatAutomatic, CellFormatConflict
 from pybers.formula.syntax import formulaQualifierSeparator
 from pybers.geometry import Position
+from pybers.richtext.edits import (
+    SpanStyleBuilder,
+    applyParagraphStyles,
+    applySpanStyles,
+    buildPlainRichText,
+    isTextPlain,
+)
+from pybers.richtext.tree import RichText, RichTextSpan, buildParagraph
 from pybers.status import (
     PartSkip,
     ProgressListener,
@@ -83,6 +91,7 @@ from pybers.style.dependents import (
 from pybers.style.strokes import StrokeError
 from pybers.style.typography import (
     CharacterStyle,
+    CharacterStyleApplied,
     CharacterStyleChange,
     CharacterStyleNamed,
     DocumentStyles,
@@ -99,8 +108,12 @@ from pybers.style.typography import (
     findStyleNamed,
     findTextOverrides,
     isFollowingNamedStyle,
-    removeTextStyleProperty,
+    noStyleName,
+    removeStyleAppliedProperty,
     resolveParagraphStyle,
+    resolveRunStyle,
+    toParagraphStyle,
+    updateStyleApplied,
     updateTextStyle,
     validateExplicitNone,
     validateNumeralsDrawn,
@@ -116,14 +129,9 @@ from pybers.table.bordersdraw import (
     findBlockRing,
     findMergedBlock,
 )
-from pybers.table.cell import (
-    Cell,
-    CellChange,
-    CellChanges,
-    findWrittenValue,
-)
+from pybers.table.cell import Cell, findWrittenValue
 from pybers.table.cells import Table, buildOwnerIdentity
-from pybers.table.kinds import CellKind
+from pybers.table.changes import CellChange, CellChanges
 from pybers.table.tablestyle import (
     TableStyle,
     applyTableReset,
@@ -152,6 +160,46 @@ type ParagraphStyleBuilder = Callable[
 # Sheets and tables both count from one, matching the rest of the model and matching
 # what Numbers shows. The file counts from zero and the two meet only in the reader.
 firstPosition: int = 1
+
+
+
+def buildTextChange(
+    cell: Cell, before: RichText | None, paragraphBefore: ParagraphStyleApplied | None
+) -> CellChange:
+    """Return the change styling a cell's text made: its rich text and paragraph style.
+
+    Every text style call reports a cell's change through this function, so all
+    report it alike.
+    """
+    shown = cell.presentation
+    return CellChange(
+        cell.reference, cell.value, cell.value, cell.kind, cell.kind, shown.format,
+        shown.format, shown.control, shown.control,
+        paragraphStyleBefore=paragraphBefore, paragraphStyleAfter=cell.paragraphStyle,
+        richTextBefore=before, richTextAfter=cell.richText,
+    )
+
+
+def validateStyleStated(
+    properties: object, styleClass: type[ParagraphStyle] | type[CharacterStyle],
+    kind: str,
+) -> None:
+    """Reject anything an update of a paragraph or character style cannot apply.
+
+    It must be a style of the kind given, state a property, and set no property to
+    none.
+    """
+    if not isinstance(properties, styleClass):
+        raise WriteError(composeRejection(
+            f"A {type(properties).__name__}", f"is not a {kind} style",
+            f"Give a `{styleClass.__name__}`", nothingWritten,
+        ))
+    if properties == styleClass():
+        raise WriteError(composeRejection(
+            f"The {kind} style given", "states no property, so it changes nothing",
+            "State at least one property", nothingWritten,
+        ))
+    validateExplicitNone(properties)
 
 
 class SelectionError(PybersError, LookupError):
@@ -236,6 +284,12 @@ def validateStyleName(name: object, held: Sequence[str], kind: str) -> None:
             f"The {kind} style name {name!r}", "is taken by another style",
             "Choose another name", nothingWritten,
         ))
+
+
+def iterateTableCells(table: Table) -> Iterator[Cell]:
+    """Yield a table's cells row by row, so a walk lists a style's users in order."""
+    for _, cell in sorted(table.cells.items(), key=lambda each: each[0].asRowColumn()):
+        yield cell
 
 
 def countAddedProperties(before: TextStyleBase, after: TextStyleBase) -> int:
@@ -609,7 +663,9 @@ class Document:
 
         targets, skipped = (
             ([findExtendTarget(self, selector)], []) if extend
-            else findCellTargets(self, selector)
+            else findCellTargets(
+                self, selector, slicesSkipped=paragraphStyleBuilder is UNCHANGED
+            )
         )
         writing: list[tuple[Table, CellAddress, CellFormat | UNCHANGED]] = []
         for table, address in targets:
@@ -652,14 +708,6 @@ class Document:
                         str(where), f"holds {part}, and writing it is not supported",
                         "Set its whole style instead", nothingWritten,
                     ))
-            if paragraphStyleBuilder is not UNCHANGED and cell is not None and (
-                cell.kind is CellKind.RICH_TEXT
-            ):
-                raise WriteError(composeRejection(
-                    str(where), "holds rich text, whose paragraphs are styled "
-                    "through its rich text rather than through the cell",
-                    notDone=nothingWritten,
-                ))
             if paragraphStyleBuilder is not UNCHANGED:
                 applied = paragraphStyleBuilder(
                     None if cell is None else cell.paragraphStyle,
@@ -695,21 +743,54 @@ class Document:
                 cell._formatRequest(asked)
             if cellStyleBuilder is not UNCHANGED:
                 cell._cellStyleRequest(cellStyleBuilder(cell.cellStyle))
+            richBefore = cell.richText
             if paragraphStyleBuilder is not UNCHANGED:
                 section = table._paragraphStyleInheritedFind(address)
                 own = cell.paragraphStyle
-                cell._paragraphStyleRequest(self._paragraphStyleReduce(
-                    paragraphStyleBuilder(own, section), own, section
-                ))
+                if richBefore is not None:
+                    self._richTextApply(
+                        cell, section, None, paragraphStyleBuilder, None
+                    )
+                else:
+                    cell._paragraphStyleRequest(self._paragraphStyleReduce(
+                        paragraphStyleBuilder(own, section), own, section
+                    ))
             changes.append(replace(
                 change, formatAfter=cell.presentation.format,
                 controlAfter=cell.presentation.control,
                 cellStyleBefore=styleBefore, cellStyleAfter=cell.cellStyle,
                 paragraphStyleBefore=paragraphBefore,
                 paragraphStyleAfter=cell.paragraphStyle,
+                richTextBefore=richBefore, richTextAfter=cell.richText,
                 rowsAdded=rowsAdded, colsAdded=colsAdded,
             ))
+        if paragraphStyleBuilder is not UNCHANGED and not extend:
+            sliced = self._paragraphSlicesWrite(selector, paragraphStyleBuilder)
+            changes += sliced
         return CellChanges(tuple(changes), tuple(skipped))
+
+    def _paragraphSlicesWrite(
+        self, selector: SelectorLike, build: ParagraphStyleBuilder
+    ) -> list[CellChange]:
+        """Give each paragraph that a selected slice overlaps the style `build` returns.
+
+        Plain text becomes rich text where its paragraphs then differ, as `117c` J
+        shows (findings-04-text.md).
+        """
+        from pybers.selection.matching import findTextTargets
+
+        changes: list[CellChange] = []
+        for table, address, textSlice in findTextTargets(self, selector)[0]:
+            cell = table.cells.get(address)
+            if textSlice is None or cell is None or cell.formula is not None or (
+                not isinstance(cell.value, str)
+            ):
+                continue
+            section = table._paragraphStyleInheritedFind(address)
+            before, paragraphBefore = cell.richText, cell.paragraphStyle
+            self._richTextApply(cell, section, textSlice, build, None)
+            changes.append(buildTextChange(cell, before, paragraphBefore))
+        return changes
 
     def cellStyleUpdate(
         self, selector: SelectorLike, cellStyle: CellStyle, *, extend: bool = False
@@ -761,7 +842,9 @@ class Document:
             conflict=CellFormatConflict.REJECT, extend=extend,
         )
 
-    def _variationFontResolve(self, variation: ParagraphStyle) -> ParagraphStyle:
+    def _variationFontResolve[StyleT: (ParagraphStyle, CharacterStyle)](
+        self, variation: StyleT
+    ) -> StyleT:
         """Return a caller's variation stating both flags of any font it names.
 
         An inherited flag would overrule the font otherwise (findings-04-text.md), so
@@ -814,30 +897,14 @@ class Document:
         Each becomes an override of the named style the cell follows, its own or its
         section's, and every other property still follows that style.
         """
-        if not isinstance(properties, ParagraphStyle):
-            raise WriteError(composeRejection(
-                f"A {type(properties).__name__}", "is not a paragraph style",
-                "Give a `ParagraphStyle`", nothingWritten,
-            ))
-        if properties == ParagraphStyle():
-            raise WriteError(composeRejection(
-                "The paragraph style given", "states no property, so it changes "
-                "nothing", "State at least one property", nothingWritten,
-            ))
-        validateExplicitNone(properties)
+        validateStyleStated(properties, ParagraphStyle, "paragraph")
         stated = self._variationFontResolve(properties)
-
-        def buildUpdatedStyle(
-            own: ParagraphStyleApplied | None, section: ParagraphStyleApplied
-        ) -> ParagraphStyleApplied:
-            base = own or section
-            return replace(base, variation=updateTextStyle(
-                base.variation or ParagraphStyle(), stated
-            ))
-
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
-            cellStyleBuilder=UNCHANGED, paragraphStyleBuilder=buildUpdatedStyle,
+            cellStyleBuilder=UNCHANGED,
+            paragraphStyleBuilder=lambda own, section: updateStyleApplied(
+                own or section, stated
+            ),
             conflict=CellFormatConflict.REJECT, extend=extend,
         )
 
@@ -854,21 +921,189 @@ class Document:
                 WriteError, styleProperty, "a paragraph style property",
                 [each.value for each in ParagraphStyleProperty], nothingWritten,
             )
-
-        def buildClearedStyle(
-            own: ParagraphStyleApplied | None, section: ParagraphStyleApplied
-        ) -> ParagraphStyleApplied | None:
-            if own is None or own.variation is None:
-                return own
-            return replace(
-                own, variation=removeTextStyleProperty(own.variation, styleProperty)
-            )
-
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
-            cellStyleBuilder=UNCHANGED, paragraphStyleBuilder=buildClearedStyle,
+            cellStyleBuilder=UNCHANGED,
+            paragraphStyleBuilder=lambda own, section: removeStyleAppliedProperty(
+                own, styleProperty
+            ),
             conflict=CellFormatConflict.REJECT, extend=extend,
         )
+
+    def cellCharacterStyleSet(
+        self, selector: SelectorLike,
+        characterStyle: str | CharacterStyle | CharacterStyleApplied | None,
+    ) -> CellChanges:
+        """Give the text a selector reaches a character style, replacing its old one.
+
+        A name applies that named style with no variation. A `CharacterStyle` is applied
+        as a variation of the style `None`. None returns the text to its paragraph's
+        style.
+        """
+        match characterStyle:
+            case None:
+                applied = None
+            case str():
+                applied = CharacterStyleApplied(characterStyle)
+            case CharacterStyle():
+                validateExplicitNone(characterStyle)
+                applied = CharacterStyleApplied(
+                    noStyleName, self._variationFontResolve(characterStyle)
+                )
+            case CharacterStyleApplied():
+                validateExplicitNone(characterStyle.variation)
+                applied = characterStyle
+                if characterStyle.variation is not None:
+                    applied = replace(applied, variation=self._variationFontResolve(
+                        characterStyle.variation
+                    ))
+            case _:
+                raise WriteError(composeRejection(
+                    f"A {type(characterStyle).__name__}", "is not a character style",
+                    "Give a style's name, a `CharacterStyle`, a "
+                    "`CharacterStyleApplied`, or None to remove one", nothingWritten,
+                ))
+        if applied is not None:
+            findStyleNamed(self.styles.characterStyles, applied.name, "character")
+        return self._textWrite(selector, lambda paragraph, style: applied)
+
+    def cellCharacterStyleUpdate(
+        self, selector: SelectorLike, properties: CharacterStyle
+    ) -> CellChanges:
+        """Change each property given on the text a selector reaches, and no other.
+
+        Set over a cell's whole text, a property changes its paragraphs' variation,
+        as Numbers stores it (findings-04-text.md).
+        """
+        validateStyleStated(properties, CharacterStyle, "character")
+        stated = self._variationFontResolve(properties)
+        return self._textWrite(
+            selector,
+            lambda paragraph, style: updateStyleApplied(
+                style or CharacterStyleApplied(noStyleName), stated
+            ),
+            lambda own, section: updateStyleApplied(
+                own or section, toParagraphStyle(stated)
+            ),
+        )
+
+    def cellCharacterStylePropertyRemove(
+        self, selector: SelectorLike, styleProperty: ParagraphStyleProperty
+    ) -> CellChanges:
+        """Clear one character property from the text a selector reaches.
+
+        The text then shows its named styles' value for that property.
+        """
+        if not isinstance(styleProperty, ParagraphStyleProperty) or (
+            not styleProperty.isCharacterProperty
+        ):
+            raise composeChoiceRejection(
+                WriteError, styleProperty, "a character style property",
+                [each.value for each in ParagraphStyleProperty
+                 if each.isCharacterProperty], nothingWritten,
+            )
+        return self._textWrite(
+            selector,
+            lambda paragraph, style: removeStyleAppliedProperty(style, styleProperty),
+            lambda own, section: removeStyleAppliedProperty(own, styleProperty),
+        )
+
+    def _textWrite(
+        self, selector: SelectorLike, buildSpan: SpanStyleBuilder,
+        buildParagraphStyle: ParagraphStyleBuilder | None = None,
+    ) -> CellChanges:
+        """Style the text each target holds, and return each cell's change.
+
+        Every character style call writes through here. A property changed over a
+        cell's whole text changes its paragraphs, and text left uniform is plain again.
+        """
+        from pybers.selection.matching import findTextTargets
+
+        targets, skipped = findTextTargets(self, selector)
+        changes: list[CellChange] = []
+        for table, address, textSlice in targets:
+            cell = table.cells.get(address)
+            where = CellReference(address.row, address.col, table=table.reference)
+            if cell is not None and cell.formula is not None:
+                skipped.append(PartSkip(str(where), "holds a formula"))
+                continue
+            if cell is None or not isinstance(cell.value, str) or not cell.value:
+                skipped.append(PartSkip(str(where), "holds no text"))
+                continue
+            text = cell.value
+            start, end = (0, len(text)) if textSlice is None else (
+                textSlice.start, textSlice.stop
+            )
+            section = table._paragraphStyleInheritedFind(address)
+            before, paragraphBefore = cell.richText, cell.paragraphStyle
+            whole = (start, end) == (0, len(text))
+            self._richTextApply(
+                cell, section, slice(start, end),
+                buildParagraphStyle if whole else None, buildSpan,
+            )
+            changes.append(buildTextChange(cell, before, paragraphBefore))
+        return CellChanges(tuple(changes), tuple(skipped))
+
+    def _richTextApply(
+        self, cell: Cell, section: ParagraphStyleApplied, within: slice | None,
+        buildParagraphStyle: ParagraphStyleBuilder | None,
+        buildSpan: SpanStyleBuilder | None,
+    ) -> None:
+        """Restyle the paragraphs and spans of a cell's text that a slice reaches.
+
+        Every text styling call ends here. Each span keeps only the overrides that
+        change its appearance. Text left with no styled span and one paragraph style is
+        plain again, as Numbers stores it (findings-04-text.md). No slice means the
+        whole text.
+        """
+        text = cell.value if isinstance(cell.value, str) else ""
+        richText = cell.richText or buildPlainRichText(
+            text, cell.paragraphStyle or section
+        )
+        span = within or slice(0, len(text))
+        if buildParagraphStyle is not None:
+            build = buildParagraphStyle
+            richText = applyParagraphStyles(
+                richText, span, lambda style: self._paragraphStyleReduce(
+                    build(style, section), None, section
+                ) or section,
+            )
+        if buildSpan is not None:
+            richText = applySpanStyles(richText, span, buildSpan)
+        styled = self._spansReduce(richText)
+        if isTextPlain(styled):
+            cell._richTextRequest(None, self._paragraphStyleReduce(
+                styled.paragraphs[0].paragraphStyle, cell.paragraphStyle, section
+            ))
+        else:
+            cell._richTextRequest(styled, None)
+
+    def _spansReduce(self, richText: RichText) -> RichText:
+        """Return rich text in which each span keeps only the overrides that change it.
+
+        This is the one place an override equal to what underlies it is dropped.
+        Setting a style the text already displays therefore changes nothing.
+        """
+
+        def reduceStyle(
+            paragraph: ParagraphStyleApplied, style: CharacterStyleApplied | None
+        ) -> CharacterStyleApplied | None:
+            if style is None:
+                return None
+            named = findStyleNamed(
+                self.styles.characterStyles, style.name, "character"
+            )[1]
+            shown = resolveParagraphStyle(
+                findAppliedNamed(self.styles, paragraph).properties,
+                paragraph.variation,
+            )
+            beneath = resolveRunStyle(shown, named.properties, None)
+            variation = findTextOverrides(style.variation, beneath)
+            if variation is None and style.name == noStyleName:
+                return None
+            return CharacterStyleApplied(style.name, variation, named._identifier)
+
+        return applySpanStyles(richText, slice(0, len(richText.text)), reduceStyle)
 
     def cellBordersSet(
         self,
@@ -1024,7 +1259,7 @@ class Document:
     ) -> CharacterStyleChange:
         """Change the properties `properties` states on a named character style.
 
-        A property it leaves None is kept, and every run of text using the style
+        A property it leaves None is kept, and every span of text using the style
         shows the change.
         """
         if not isinstance(properties, CharacterStyle):
@@ -1057,7 +1292,7 @@ class Document:
         self.styles = replace(
             self.styles, paragraphStyles=(*held[:position], after, *held[position + 1:])
         )
-        self._paragraphStyleUsersSet(before, after)
+        self._textStyleUsersSet(before, after)
         return ParagraphStyleChange(before, after)
 
     def characterStyleRename(self, name: str, newName: str) -> CharacterStyleChange:
@@ -1071,6 +1306,7 @@ class Document:
         self.styles = replace(
             self.styles, characterStyles=(*held[:position], after, *held[position + 1:])
         )
+        self._textStyleUsersSet(before, after)
         return CharacterStyleChange(before, after)
 
     def paragraphStyleRemove(
@@ -1092,7 +1328,7 @@ class Document:
             _, taking = findStyleNamed(
                 self.styles.paragraphStyles, replacement, "paragraph"
             )
-            self._paragraphStyleUsersSet(removed, taking)
+            self._textStyleUsersSet(removed, taking)
         if removed._identifier is not None:
             self._styleRemovals.append((removed._identifier, replacement))
         return removed
@@ -1103,8 +1339,8 @@ class Document:
         """Remove a named character style and return it.
 
         A style in use needs `replacement`, another character style that each
-        run of text using the removed one then takes, as Numbers requires.
-        Without one, the call is rejected and names each run.
+        span of text using the removed one then takes, as Numbers requires.
+        Without one, the call is rejected and lists each span of text using it.
         """
         held = self.styles.characterStyles
         position, removed = findStyleNamed(held, name, "character")
@@ -1112,6 +1348,11 @@ class Document:
         self.styles = replace(
             self.styles, characterStyles=(*held[:position], *held[position + 1:])
         )
+        if replacement is not None:
+            _, taking = findStyleNamed(
+                self.styles.characterStyles, replacement, "character"
+            )
+            self._textStyleUsersSet(removed, taking)
         if removed._identifier is not None:
             self._styleRemovals.append((removed._identifier, replacement))
         return removed
@@ -1250,70 +1491,117 @@ class Document:
                     index is not None
                 ):
                     found += listStyleDependents(index, each._identifier, references)
-                if isinstance(each, ParagraphStyleNamed):
-                    found += self._paragraphStyleUsersFind(each)
+                found += self._textStyleUsersFind(each)
         return tuple(dict.fromkeys(found))
 
     def _paragraphStylesIterate(
         self,
     ) -> Iterator[tuple[Table, str | Cell, ParagraphStyleApplied]]:
-        """Yield each section's and each cell's paragraph style, and where it is set.
+        """Yield each section's, cell's and paragraph's paragraph style, and its place.
 
-        A section by its `TableStyle` field, a cell by itself, this session's edits
-        included. The one walk over every part a paragraph style can reach.
+        A section's place is its `TableStyle` field, and a cell's or a rich paragraph's
+        place is the cell. The walk includes edits not yet saved. A style's dependents
+        and the save's check for styles not yet stored both read it.
         """
         for sheet in self.sheets:
             for table in sheet.tables:
                 for name in (each.paragraphStyle for each in sectionFields.values()):
                     yield table, name, getattr(table.tableStyle, name)
-                for _, cell in sorted(
-                    table.cells.items(), key=lambda each: each[0].asRowColumn()
-                ):
+                for cell in iterateTableCells(table):
                     if cell.paragraphStyle is not None:
                         yield table, cell, cell.paragraphStyle
+                    for paragraph in cell.richText.paragraphs if cell.richText else ():
+                        yield table, cell, paragraph.paragraphStyle
 
-    def _paragraphStyleUsersFind(
-        self, named: ParagraphStyleNamed
+    def _characterStylesIterate(
+        self,
+    ) -> Iterator[tuple[Table, Cell, CharacterStyleApplied]]:
+        """Yield each span's character style and the cell holding it.
+
+        The walk includes edits not yet saved. A style's dependents and the save's
+        check for styles not yet stored both read it.
+        """
+        for sheet in self.sheets:
+            for table in sheet.tables:
+                for cell in iterateTableCells(table):
+                    for paragraph in cell.richText.paragraphs if cell.richText else ():
+                        for each in paragraph.spans:
+                            if each.characterStyle is not None:
+                                yield table, cell, each.characterStyle
+
+    def _textStyleUsersFind(
+        self, named: ParagraphStyleNamed | CharacterStyleNamed
     ) -> list[PartDependent]:
-        """Return each table and cell this model sets in a named paragraph style."""
+        """Return each table, cell and span of text this model sets in a named style."""
+        users: Iterator[tuple[
+            Table, str | Cell, ParagraphStyleApplied | CharacterStyleApplied
+        ]] = (
+            self._paragraphStylesIterate() if isinstance(named, ParagraphStyleNamed)
+            else self._characterStylesIterate()
+        )
         found: list[PartDependent] = []
-        for table, place, applied in self._paragraphStylesIterate():
+        for table, place, applied in users:
             if not isFollowingNamedStyle(applied, named):
                 continue
-            found.append(
-                PartDependent(PartDependentKind.CELL, place.reference)
-                if isinstance(place, Cell)
-                else PartDependent(PartDependentKind.TABLE, table.reference)
-            )
+            if isinstance(place, str):
+                found.append(PartDependent(PartDependentKind.TABLE, table.reference))
+            else:
+                found.append(PartDependent(
+                    PartDependentKind.CELL if place.richText is None
+                    else PartDependentKind.TEXT_SPAN, place.reference,
+                ))
         return list(dict.fromkeys(found))
 
-    def _paragraphStyleUsersSet(
-        self, named: ParagraphStyleNamed, taking: ParagraphStyleNamed
+    def _textStyleUsersSet(
+        self, named: ParagraphStyleNamed | CharacterStyleNamed,
+        taking: ParagraphStyleNamed | CharacterStyleNamed,
     ) -> None:
-        """Point every table section and cell following `named` at `taking`.
+        """Point every section, cell, paragraph and span following `named` at `taking`.
 
-        A renamed style takes itself under its new name, and a removed one its
-        replacement, each user keeping its variation, as Numbers does (105i). A cell's
-        stored and asked styles both move, so neither names a style no longer held.
+        After a rename, each user follows the style under its new name. After a removal,
+        each follows the replacement. Every user keeps its variation, as Numbers does
+        (`105i`). A cell's stored and requested styles both move, so neither refers to
+        a style the document no longer holds.
         """
 
-        def setStyle(applied: ParagraphStyleApplied) -> ParagraphStyleApplied:
+        def setStyle[Applied: (ParagraphStyleApplied, CharacterStyleApplied)](
+            applied: Applied,
+        ) -> Applied:
+            if not isFollowingNamedStyle(applied, named):
+                return applied
             return replace(applied, name=taking.name, _identifier=taking._identifier)
 
-        for table, place, applied in list(self._paragraphStylesIterate()):
-            if isinstance(place, str):
-                if isFollowingNamedStyle(applied, named):
-                    repointed: dict[str, Any] = {place: setStyle(applied)}
+        def setRichText(richText: RichText) -> RichText:
+            # A replacement can give neighboring spans one style, so they merge.
+            return RichText(tuple(
+                buildParagraph(setStyle(paragraph.paragraphStyle), (
+                    RichTextSpan(each.text, None if each.characterStyle is None
+                                 else setStyle(each.characterStyle))
+                    for each in paragraph.spans
+                ))
+                for paragraph in richText.paragraphs
+            ))
+
+        for sheet in self.sheets:
+            for table in sheet.tables:
+                for name in (each.paragraphStyle for each in sectionFields.values()):
+                    repointed: dict[str, Any] = {
+                        name: setStyle(getattr(table.tableStyle, name))
+                    }
                     table._tableStyle = replace(table._tableStyle, **repointed)
-                continue
-            stored = place._stored.paragraphStyle
-            if stored is not None and isFollowingNamedStyle(stored, named):
-                place._stored = replace(place._stored, paragraphStyle=setStyle(stored))
-            asked = place._paragraphStyleAsked
-            if isinstance(asked, ParagraphStyleApplied) and (
-                isFollowingNamedStyle(asked, named)
-            ):
-                place._paragraphStyleAsked = setStyle(asked)
+                for cell in table.cells.values():
+                    stored = cell._stored
+                    cell._stored = replace(
+                        stored,
+                        paragraphStyle=None if stored.paragraphStyle is None
+                        else setStyle(stored.paragraphStyle),
+                        richText=None if stored.richText is None
+                        else setRichText(stored.richText),
+                    )
+                    if isinstance(cell._paragraphStyleAsked, ParagraphStyleApplied):
+                        cell._paragraphStyleAsked = setStyle(cell._paragraphStyleAsked)
+                    if isinstance(cell._richTextAsked, RichText):
+                        cell._richTextAsked = setRichText(cell._richTextAsked)
 
     def tableFind(self, identity: str) -> Table:
         """Return the table a formula reaches by identity, or raise saying which.

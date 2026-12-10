@@ -6,6 +6,7 @@ Maintained by `/changelog-add`, one verbatim ticket-title bullet per line under 
 
 ## Unreleased
 
+- [PYB-270] Style the paragraphs and stretches of text inside a cell
 - [PYB-334] Check every function and method name against the vocabulary
 - [PYB-332] Introduce prose, all-caps and small-caps styles
 - [PYB-120] Name OpenType features as CSS font-variant does

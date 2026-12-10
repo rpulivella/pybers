@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+import pybers
 from conftest import (
     allDocuments,
     findDocumentPath,
@@ -48,17 +49,27 @@ def buildTileInfo(identifier: int, references: list[int]) -> tspArchive.ArchiveI
     return info
 
 
-@pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
-def testEveryStrongExternalReferenceIsWhatTheArchivesReference(path: Path) -> None:
-    found = PackageRegistry(ArchiveIndex(readSharedPackage(path)))
+def listUndeclaredReferences(path: Path) -> list[str]:
+    """Return each component declaring references other than those its contents make.
 
-    for identifier, component in found.components.items():
-        stored = {
+    Numbers rejects a document as damaged when a component reaches an object it does
+    not declare.
+    """
+    found = PackageRegistry(ArchiveIndex(readSharedPackage(path)))
+    return [
+        component.locator or component.preferred_locator
+        for identifier, component in found.components.items()
+        if found.strongReferencesList(identifier) != {
             (reference.component_identifier, reference.object_identifier)
             for reference in component.external_references
             if not reference.is_weak
         }
-        assert found.strongReferencesList(identifier) == stored, component.locator
+    ]
+
+
+@pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
+def testEveryStrongExternalReferenceIsWhatTheArchivesReference(path: Path) -> None:
+    assert listUndeclaredReferences(path) == []
 
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
@@ -204,3 +215,53 @@ def testAMemberNameAlreadyTakenIsRejected() -> None:
 def testAnArchiveGivenTheWrongNumberOfBodiesIsRejected() -> None:
     with pytest.raises(IWAError, match="declares 1 messages"):
         createArchive(buildTileInfo(1, []), [b"", b""])
+
+
+bold: pybers.ParagraphStyle = pybers.ParagraphStyle(
+    fontWeight=pybers.TypefaceWeight.BOLD
+)
+
+
+def applyReopenedEdit(document: pybers.Document, edit: str) -> None:
+    """Apply one edit that writes new references to a reopened created document."""
+    table = document.table("T")
+    match edit:
+        case "cell paragraph style":
+            document.cellSet("::T::A1", paragraphStyle=pybers.ParagraphStyleApplied(
+                "pybers-base", bold
+            ))
+        case "named paragraph style":
+            document.paragraphStyleAdd("Heading Caps", bold, source="pybers-base")
+            document.cellSet("::T::A1", paragraphStyle="Heading Caps")
+        case "section paragraph style":
+            table.tableStyleSet(bodyParagraphStyle=pybers.ParagraphStyleApplied(
+                "pybers-base", bold
+            ))
+        case "cell style":
+            document.cellStyleUpdate("::T::A1", pybers.CellStyle(
+                background=pybers.Color.parse("#ffd60aff")
+            ))
+        case "borders":
+            document.cellBordersSet("::T::A1", pybers.CellBorderPosition.ALL)
+        case _:
+            document.cellCharacterStyleUpdate(
+                "::T::A1:slice(0:5)", pybers.CharacterStyle(
+                    fontWeight=pybers.TypefaceWeight.BOLD
+                )
+            )
+
+
+@pytest.mark.parametrize("edit", [
+    "cell paragraph style", "named paragraph style", "section paragraph style",
+    "cell style", "borders", "rich text",
+])
+def testASecondSaveDeclaresEveryReferenceItAdds(edit: str, tmp_path: Path) -> None:
+    document = pybers.create("en_US")
+    document.sheet().tableAdd("T", rows=1, cols=1)
+    document.cellSet("::T::A1", "Lorem ipsum")
+    path = tmp_path / "saved-twice.numbers"
+    document.save(path)
+    reopened = pybers.open(path)
+    applyReopenedEdit(reopened, edit)
+    reopened.save(path)
+    assert listUndeclaredReferences(path) == []

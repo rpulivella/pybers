@@ -7,10 +7,10 @@ The text styles a created document offers beside `pybers-base`, each in Seravek.
 from pathlib import Path
 
 import pytest
-from test_cli_named_styles import runPybers
 from test_named_styles_add import readPresetNames
 
 import pybers
+from conftest import runCommand
 from pybers import FontVariantValue, ParagraphStyle, TextTransform
 from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence import readPackage
@@ -143,10 +143,10 @@ def testEachStyleUpdatesRenamesAndRemovesByCommand(
         ("show", path, f"{kind}::Lorem"),
         ("remove", path, f"{kind}::Lorem"),
     ]
-    results = [runPybers(*step) for step in steps]
+    results = [runCommand(*step) for step in steps]
     assert [each.exit_code for each in results] == [0, 0, 0, 0], results[-1].output
     assert "font-size: 14pt" in results[2].stdout
-    assert runPybers("show", path, f"{kind}::Lorem").exit_code != 0
+    assert runCommand("show", path, f"{kind}::Lorem").exit_code != 0
 
 
 def testScriptGivesACellProseAndItsTextShowsIt(tmp_path: Path) -> None:
@@ -165,9 +165,9 @@ def testScriptGivesACellProseAndItsTextShowsIt(tmp_path: Path) -> None:
 
 def testCommandGivesACellProseAndShowPrintsIt(tmp_path: Path) -> None:
     path = createSaved(tmp_path)
-    written = runPybers(
+    written = runCommand(
         "set", path, "Sheet 1::T::A1", prose, "--paragraph-style", "pybers-prose"
     )
     assert written.exit_code == 0, written.output
-    shown = runPybers("show", path, "Sheet 1::T::A1").stdout
+    shown = runCommand("show", path, "Sheet 1::T::A1").stdout
     assert "pybers-prose" in shown

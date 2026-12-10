@@ -111,6 +111,9 @@ make. Report what you find, and do not rewrite unasked.
    verified and dishonest when it softens a claim nobody checked. Say which.
 9. **A date in the wrong form.** Prose writes 24 September 2026, and a technical
    context, a filename included, writes 2026-09-24, most significant first.
+10. **A phrase doing a single word's job.** "What the walk is for" is its purpose,
+    "left out" is omits, and "points at" is references. The script warns on the
+    phrases it lists, and reading catches the rest. Each becomes the precise word.
 
 **The rubric is the authority, and it is short on purpose.** If a check becomes
 mechanical, move it into the script and delete it from here. This list should only

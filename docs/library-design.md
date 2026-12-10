@@ -88,13 +88,15 @@ A selector has three positions, sheet, table and cells, joined by `::`, and an e
 | `Budget::*, Notes::Table 1` | Several selectors at once |
 | `@paragraph-style::Body`, `@character-style::*[listed=no]`, `@paragraph-style` | A named style, every unlisted character style, every paragraph style |
 | `@font`, `@font::AvenirNext-DemiBold`, `@font::Avenir*` | Every font the document's styles state, one font by its PostScript name, a pattern of them |
+| `Budget::Q3::B4:text("ipsum")`, `Budget::Q3::B4:slice(6:13)` | Every occurrence of the text in a cell, ignoring case when `i` follows it, or the characters between two positions as a Python slice gives them |
 
 - **`document.select`, `sheet.select` and `table.select` read a selector relative to their owner**, so a selector given to a table selects its cells alone. Each returns a tuple of `SelectionMatch`: a sheet as a `SheetReference`, a table as a `TableReference`, a range as a `CellRange` specifying its sheet and table, and a cell, or each cell a condition keeps, as a `CellReference`. Nothing is created or changed.
 - **The typed lookups are one-group selections through the same resolver.** `document.sheet(reference)`, `document.table(reference)`, `sheet.table(reference)` and `table.cell(address)` take a reference, as a `SheetReference`, a `TableReference` or its text, so `document.table("Q3")` and `document.table("Budget::Q3")` both read, and given no name, `document.sheet()`, `document.table()` and `sheet.table()` return the only one there is, rejecting several by listing them. `document.sheet` and `sheet.table` also take a position, counted from one in the file's own list.
 - **A condition selects by what pybers models, never by what a cell holds.** `[kind=duration]`, `[format=currency]`, `[control=slider]` and `[conditional]` each read one field, named once in one table in `pybers.selection.conditions`, and a bare `[kind]` matches any value. `:empty`, `:formula`, `:merged`, `:header` and `:footer` read a cell's state, and `:nth-row(an+b)` and `:nth-column(an+b)` its place, counted from one.
 - **A named style is selected outside the three positions**, after `@paragraph-style` or `@character-style`, as CSS names its own named definitions with an at-rule such as `@counter-style`. `::` then separates the name as it separates every position, since a style's name may hold spaces, and `[listed=no]` is a condition on whether Numbers' menu lists it. A match is a `NamedStyleReference`, its kind and its name, and a sheet whose name starts with `@` is escaped as `\@`. A style's name matches with its case, as a sheet's does, since Numbers holds `Body` and `body` as two styles (findings-06-styles.md).
+- **Part of a cell's text is selected by adding `:text("…")` or `:slice(START:END)` after the cells.** Each match is a `TextSliceReference`: the cell's reference plus a start and an end in characters. It always prints as `:slice(START:END)`, whichever form selected it. A slice reaching past the end of a cell's text is rejected rather than shortened.
 - **A font is selected as `@font::NAME`**, matching the PostScript names the document's styles state exactly, and a match is a `FontReference`.
-- **`document.dependentsFind(reference)` returns every part relying on a named style or a font**, each a frozen `PartDependent`: its `PartDependentKind`, such as a cell, a run of text, a named style or a table, the reference of the part where one exists, and a text box's opening text. A font's dependents are the named styles stating it and the dependents of each variation stating it. The rejection of a style in use, `pybers check`'s fonts and `pybers show` all read this one call.
+- **`document.dependentsFind(reference)` returns every part relying on a named style or a font**, each a frozen `PartDependent`: its `PartDependentKind`, such as a cell, a span of text, a named style or a table, the reference of the part where one exists, and a text box's opening text. A font's dependents are the named styles stating it and the dependents of each variation stating it. The rejection of a style in use, `pybers check`'s fonts and `pybers show` all read this one call.
 - **A selector is how text reaches a part.** A script holding the model reads its typed fields instead, `document.styles` for the named styles, and passes a name to the call that changes one, so no script parses a selector to filter what it already holds.
 - **A wildcard matches names in the shell's style**, with `*` and `?`, a table's name without regard to case and a sheet's with it. A backslash takes the next character literally, and `pybers.escapeSelectorName` writes any name so.
 - **A reference prints as text every lookup reads back.** Each name is escaped as a selector writes it, so a sheet named `Budget, draft*` prints `Budget\, draft\*` and a table named `a::b` prints `a\:\:b`, and a plain name prints unchanged. Every printed reference is therefore an exact selector for what it selects, and a rejection quotes it verbatim so it pastes back. A reference to a part whose name holds an unescaped special character is rejected, giving the escaped form.
@@ -148,9 +150,55 @@ A style's `fontVariant` is a tuple rather than a set, because Numbers stores fea
 
 ## Lines
 
-A cell's borders are `cell.borders`, and `document.cellBordersSet(selector, position, style=..., width=..., color=...)` draws them on one block of cells. The position is a `CellBorderPosition` specifying the part of the block drawn: `ALL`, `OUTER`, `OUTER_TOP`, `OUTER_RIGHT`, `OUTER_BOTTOM`, `OUTER_LEFT`, `BETWEEN`, `BETWEEN_ROWS` or `BETWEEN_COLUMNS`. The style is a `CellBorderStyle`, `SOLID`, `DASHED`, `DOTTED` or `HIDDEN`, and `None` removes the borders, so the table's own lines show. A style given alone draws 0.35pt black, as Numbers does. Both facing sides of every edge are written, so a border reads the same from either cell. A merged cell's sides run along the whole merge, a side reading `MIXED` where the positions along it store different strokes, and a block drawn on widens to cover each merge it touches.
+### A cell's borders
 
-A table's lines are `table.tableStyle`, set by `table.tableStyleSet(...)`, one `TableLine` per section: `bodyHorizontalGridlines`, `bodyVerticalGridlines`, `headerRowsHorizontalGridlines`, `headerRowsVerticalGridlines`, `headerColumnsHorizontalGridlines`, `headerColumnsVerticalGridlines`, `footerRowsHorizontalGridlines`, `footerRowsVerticalGridlines`, `headerRowsSeparator`, `headerColumnsSeparator`, `footerRowsSeparator` and `tableOutline`, with `tableTitle` and `tableOutlineTitle` beside them, and `bandedRows`, a `TableBand` of whether the table bands its rows and the color it bands with, which a hidden band keeps. A band colors every second body row from the first and never a header or footer row, and a band of any fill but a color is rejected, since Numbers offers none. `table.cellFillComputed(address)` returns the fill a cell displays: its own, else the band on its row, else its section's, a merged cell showing what its anchor shows across every row it spans. A band's gridlines are the lines inside it, and where two bands meet, the row band's prevail. `table.cellBorderComputed(address, side)` returns the line an edge displays: the border stored there, the later of two that disagree, or else the table's line for that edge. Beside its lines, `table.tableStyle` holds the box each section's cells inherit, `bodyCellStyle`, `headerRowsCellStyle`, `headerColumnsCellStyle` and `footerRowsCellStyle`, as Numbers keeps one in each table; `tableStyleSet` writes a changed one for that table alone. `table.cellStyleComputed(address)` returns the box a cell displays: its own `cellStyle` over its section's, with the band's fill on a banded row. The table style holds the paragraph style each section's text follows as well, `bodyParagraphStyle` among them, each a `ParagraphStyleApplied`, and `table.cellParagraphStyleComputed(address)` returns every property a cell's text shows.
+`cell.borders` holds a cell's borders, and `document.cellBordersSet(selector, position, style=..., width=..., color=...)` draws them on one block of cells.
+
+- **The position** is a `CellBorderPosition`, the part of the block drawn: `ALL`, `OUTER`, `OUTER_TOP`, `OUTER_RIGHT`, `OUTER_BOTTOM`, `OUTER_LEFT`, `BETWEEN`, `BETWEEN_ROWS` or `BETWEEN_COLUMNS`.
+- **The style** is a `CellBorderStyle`: `SOLID`, `DASHED`, `DOTTED` or `HIDDEN`. `None` removes the borders, so the table's own lines show. A style given alone draws 0.35pt black, as Numbers does.
+- **Both facing sides of every edge are written**, so a border reads the same from either cell.
+- **A merged cell's sides run along the whole merge.** A side reads `MIXED` where positions along it store different strokes, and a block drawn on widens to cover each merge it touches.
+- **`table.cellBorderComputed(address, side)`** returns the line an edge displays: the border stored there, the later of two that disagree, or else the table's line for that edge.
+
+### A table's lines and bands
+
+`table.tableStyle` holds a table's lines, and `table.tableStyleSet(...)` sets them, one `TableLine` each:
+
+| Part | Lines |
+| ---- | ----- |
+| Body | `bodyHorizontalGridlines`, `bodyVerticalGridlines` |
+| Header rows | `headerRowsHorizontalGridlines`, `headerRowsVerticalGridlines`, `headerRowsSeparator` |
+| Header columns | `headerColumnsHorizontalGridlines`, `headerColumnsVerticalGridlines`, `headerColumnsSeparator` |
+| Footer rows | `footerRowsHorizontalGridlines`, `footerRowsVerticalGridlines`, `footerRowsSeparator` |
+| The whole table | `tableOutline`, with `tableTitle` and `tableOutlineTitle` beside it |
+
+- **`bandedRows`** is a `TableBand`: whether the table bands its rows, and the band's color, which a hidden band keeps.
+- **A band colors every second body row**, from the first, and never a header or footer row. A band of any fill but a color is rejected, since Numbers offers none.
+- **A band's gridlines are the lines inside it.** Where two bands meet, the row band's lines prevail.
+- **`table.cellFillComputed(address)`** returns the fill a cell displays: its own, else its row's band, else its section's. A merged cell displays its anchor's fill across every row it spans.
+
+### A section's box and paragraph style
+
+`table.tableStyle` also holds the style each section's cells inherit, since Numbers keeps one in each table, and `tableStyleSet` writes a changed one for that table alone.
+
+- **The box** is `bodyCellStyle`, `headerRowsCellStyle`, `headerColumnsCellStyle` or `footerRowsCellStyle`. `table.cellStyleComputed(address)` returns the box a cell displays: its own `cellStyle` over its section's, with the band's fill on a banded row.
+- **The paragraph style** is `bodyParagraphStyle` or its counterpart for each other section, each a `ParagraphStyleApplied`. `table.cellParagraphStyleComputed(reference)` returns every property a cell's text displays, including those it inherits from its section.
+
+## Rich text
+
+`cell.richText` holds a rich cell's text as a tree, and None where the cell is plain:
+
+```
+RichText
+└ RichTextParagraph   its ParagraphStyleApplied
+  └ RichTextSpan      its text, and a CharacterStyleApplied or None
+```
+
+- **The nodes own the text.** `pybers.findParagraphSlices(richText)` and `pybers.findSpanSlices(paragraph, start)` return each node with its position, and a tree that disagrees with its text cannot be built.
+- **A rich cell's paragraph styles live in its tree alone**, so its `paragraphStyle` and `paragraphStyleComputed()` are None. A plain cell's `cell.paragraphStyleComputed()` returns every property its text displays.
+- **Given a `TextSliceReference`**, `table.cellParagraphStyleComputed` returns the style of the slice's paragraph, and `table.cellCharacterStyleComputed` returns the style of its characters.
+- **A span resolves each property** through its variation, its named character style, its paragraph's variation, then that paragraph's named style.
+- **A cell reference reports its first character.** A slice reaching parts with different styles is rejected.
 
 ## What is stored
 

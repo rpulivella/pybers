@@ -39,12 +39,12 @@ A command is a verb, and an option of `set` is the part it sets. A verb with no 
 
 | Verb | Command line | Example |
 | ---- | ------------ | ------- |
-| Set | `pybers set`, one option for each part it replaces: `--cell-format`, `--cell-control`, `--cell-style`, `--paragraph-style` and `--border` | `pybers set budget.numbers Summary::Costs::B4 --cell-format number` |
+| Set | `pybers set`, one option for each part it replaces: `--cell-format`, `--cell-control`, `--cell-style`, `--paragraph-style`, `--character-style` and `--border` | `pybers set budget.numbers Summary::Costs::B4 --cell-format number` |
 | Set, for a locale | `pybers set` given `--locale` and no `SELECTOR` | `pybers set budget.numbers --locale de_DE` |
 | Update | `pybers update`, one option for each part it changes: `--cell-style`, `--table-style`, `--paragraph-style` and `--character-style` | `pybers update budget.numbers Summary::Costs::B4 --cell-style 'padding: 12pt'` |
 | Add | `pybers add` | `pybers add report.numbers '@paragraph-style::Heading Fira' --paragraph-style 'font-weight: 600' --source pybers-base` |
 | Rename | `pybers rename` | `pybers rename report.numbers '@character-style::Book Title' 'Title Italic'` |
-| Remove | `pybers remove`, or one property of each part with `--cell-style-property` or `--paragraph-style-property` | `pybers remove budget.numbers Summary::Costs::B4 --cell-style-property background` |
+| Remove | `pybers remove`, or one property of each part with `--cell-style-property`, `--paragraph-style-property` or `--character-style-property` | `pybers remove budget.numbers Summary::Costs::B4 --cell-style-property background` |
 | select | The `SELECTOR` argument of every command taking one | `pybers show budget.numbers Summary::Costs::B2:B9` |
 | show, for typefaces | `pybers show` given `typefaces` or a font file as its `FILE` | `pybers show typefaces 'Avenir Next::*Demi*'` |
 | parse | The text every option and `VALUE` argument reads | `--cell-style 'background: #ff0000ff'` |
@@ -101,6 +101,8 @@ Each noun below keeps one meaning across the library, the command line and the d
 | address | A cell's row and column, counted from one, with no table | A1 notation |
 | reference | An address with `$` on each axis and, where needed, its table | Numbers' cell reference |
 | range | A rectangle of cells | Numbers' cell range |
+| slice | Part of a cell's text a caller chooses, either by the text itself, `:text("…")`, or by a start and an end counted in Python characters, `:slice(START:END)` | Python `slice` |
+| span | A stretch of one paragraph's text carrying one character style, each span ending where the next begins | HTML and CSS `<span>` |
 | selector | Text choosing parts of a document, written as CSS writes one | CSS selector |
 | dependent | A part relying on another, such as a cell set in a named style or a style stating a font. A dependent falls back rather than breaks when what it relies on goes, as a removed style's dependents take its replacement | CSS Variables' dependency, Excel's Trace Dependents |
 | locale | The language and region whose conventions govern how a document writes its values | Numbers' Language & Region |

@@ -1254,9 +1254,11 @@ def updateCreatedNamedStyles(document: pybers.Document) -> None:
     document.characterStyleRename("Book Title", "Title Italic")
 
 
-# A character style a golden creates: its name, its properties, the text stating them,
-# and what Numbers should draw with it.
-type CharacterStyleCase = tuple[str, pybers.CharacterStyle, str, str]
+# A character style case: name, properties, label, expected drawing and base style.
+type CharacterStyleCase = tuple[str, pybers.CharacterStyle, str, str, str]
+
+# The text a character style case is applied over, unless the case states another.
+plainBeneath: str = "pybers-base"
 
 # Its archive's text for one color in each field Numbers stores a text color in.
 fontColorRed: str = (
@@ -1270,53 +1272,58 @@ fillBlue: str = (
 
 namedStyleFlags: tuple[CharacterStyleCase, ...] = (
     ("Strong", pybers.parseCharacterStyle("font-weight: bold"), "font-weight: bold",
-     "the typeface's own Bold, Seravek Bold on this table's text"),
+     "the typeface's own Bold, Seravek Bold on this table's text", plainBeneath),
     ("No Shadow", pybers.CharacterStyle(
         archiveFields=frozendict({"shadow_null": "shadow_null: true"})
     ), "shadow_null: true", "no shadow, canceling any shadow the text beneath "
-     "carries"),
+     "carries", plainBeneath),
 )
 colorFieldStyles: tuple[CharacterStyleCase, ...] = (
     ("Font Color Only", pybers.CharacterStyle(
         archiveFields=frozendict({"font_color": fontColorRed})
     ), "font_color red alone", "the text in whichever color Numbers reads, red "
-     "if font_color"),
+     "if font_color", plainBeneath),
     ("Fill Only", pybers.CharacterStyle(
         archiveFields=frozendict({"tsd_fill": fillBlue})
     ), "tsd_fill blue alone", "the text in whichever color Numbers reads, blue "
-     "if tsd_fill"),
+     "if tsd_fill", plainBeneath),
 )
 missingFontStyles: tuple[CharacterStyleCase, ...] = (
     ("Missing Font", pybers.CharacterStyle(font="PybersMissing-Regular"),
      "font: PybersMissing-Regular, a font no Mac carries",
-     "whatever Numbers does with a font it cannot find"),
+     "whatever Numbers does with a font it cannot find", plainBeneath),
 )
 postScriptAloneStyles: tuple[CharacterStyleCase, ...] = (
     ("Demi Alone", pybers.CharacterStyle(font="AvenirNext-DemiBold"),
      "font: AvenirNext-DemiBold, pybers stating bold beside it",
-     "Avenir Next Demi Bold"),
+     "Avenir Next Demi Bold", plainBeneath),
     ("Regular Alone", pybers.CharacterStyle(font="AvenirNext-Regular"),
-     "font: AvenirNext-Regular, pybers stating bold false, applied over bold text",
-     "Avenir Next Regular"),
+     "font: AvenirNext-Regular, pybers stating bold false",
+     "Avenir Next Regular", "pybers-base; font-weight: bold"),
 )
 
 
 def addLabeledCharacterStyles(
     document: pybers.Document, tableName: str, cases: tuple[CharacterStyleCase, ...]
 ) -> None:
-    """Create each character style, its name in row 1 and its label beneath.
+    """Create each character style and apply it to its own name in row 1.
 
-    Applying a style to a run of text is PYB-270, so the maintainer applies each by
-    hand in Numbers to confirm what it draws.
+    Each name is written over the case's paragraph style, and a label beneath states
+    the style created, the paragraph style beneath it, and Numbers' expected drawing.
     """
     columns = len(cases) + 1
     table = document.sheet().tableAdd(tableName, rows=2, cols=columns)
-    for column, (name, style, stated, drawn) in enumerate(cases, start=1):
+    for column, (name, style, stated, drawn, beneath) in enumerate(cases, start=1):
         document.characterStyleAdd(name, style)
-        table.cell(pybers.CellAddress(1, column)).value = name
+        reference = f"::{tableName}::{pybers.CellAddress(1, column)}"
+        document.cellSet(
+            reference, name, paragraphStyle=pybers.parseParagraphStyleApplied(beneath)
+        )
+        document.cellCharacterStyleSet(reference, name)
         writeLabel(
             document, f"::{tableName}::{pybers.CellAddress(2, column)}",
-            f"character style {name} created by pybers as {stated}, drawing {drawn}",
+            f"character style {name} created by pybers as {stated}, applied by "
+            f"pybers over {beneath}, drawing {drawn}",
         )
     table.cell(pybers.CellAddress(1, columns)).value = "empty"
 
@@ -1594,6 +1601,83 @@ def setSectionParagraphStyles(document: pybers.Document) -> None:
     buildTableCases(document, sectionParagraphCases)
 
 
+# Holds an emoji, a paragraph break and a line break, which every case must handle.
+richText: str = "Lorem \U0001F600 ipsum\ndolor sit\u2028amet"
+
+
+def buildRichTextCase(*steps: tuple[str, str, str]) -> GoldenCase:
+    """Return a case writing `richText`, then taking each step on part of it.
+
+    A step is a selector suffix, a verb and its argument: declarations for
+    `updated with`, a style name for `set to`, a property for `removed`, or a
+    paragraph style for `paragraph style set to`.
+    """
+
+    def applyRichText(document: pybers.Document, reference: str) -> None:
+        document.cellSet(reference, richText)
+        for suffix, verb, given in steps:
+            target = f"{reference}{suffix}"
+            match verb:
+                case "updated with":
+                    document.cellCharacterStyleUpdate(
+                        target, pybers.parseCharacterStyle(given)
+                    )
+                case "set to":
+                    document.cellCharacterStyleSet(target, given)
+                case "removed":
+                    document.cellCharacterStylePropertyRemove(
+                        target, pybers.ParagraphStyleProperty(given)
+                    )
+                case _:
+                    document.cellSet(target, paragraphStyle=given)
+
+    described = ", then ".join(
+        f"{suffix or 'the cell'} {verb} {given}" for suffix, verb, given in steps
+    )
+    return GoldenCase(
+        f"set by pybers to {pybers.formatSliceText(richText)}, then {described}",
+        applyRichText,
+    )
+
+
+# Each way to style part of a cell's text, one per column.
+richTextCases: tuple[GoldenCase, ...] = (
+    buildRichTextCase((":slice(6:13)", "updated with", "font-weight: bold")),
+    buildRichTextCase((':text("ipsum")', "set to", "pybers-small-caps")),
+    buildRichTextCase(
+        (':text("dolor")', "updated with", "font-weight: bold; text-color: #ff3b30ff")
+    ),
+    buildRichTextCase(
+        (":slice(6:13)", "updated with", "font-weight: bold"),
+        ("", "updated with", "font-slant: italic"),
+    ),
+    buildRichTextCase(
+        (":slice(6:13)", "updated with", "font-weight: bold"),
+        (":slice(6:13)", "updated with", "font-weight: normal"),
+    ),
+    buildRichTextCase(
+        (":slice(6:13)", "updated with", "font-weight: bold"),
+        (":slice(6:13)", "removed", "font-weight"),
+    ),
+    buildRichTextCase((':text("dolor")', "paragraph style set to", "Lorem")),
+    buildRichTextCase(
+        (":slice(6:13)", "updated with", "font-weight: bold"),
+        ("", "paragraph style set to", "Lorem"),
+    ),
+)
+
+
+def setCellRichText(document: pybers.Document) -> None:
+    """Style part of one cell's text per case, and label its steps beneath."""
+    addLoremStyle(document)
+    buildCaseTable(document, "Rich Text", richTextCases)
+    # The text wraps, so its paragraphs and lines show in a narrow column.
+    document.cellStyleUpdate(
+        f"::Rich Text::A1:{pybers.toColumnLetter(len(richTextCases))}1",
+        pybers.CellStyle(textWrap=pybers.CellStyleTextWrap.WRAP),
+    )
+
+
 createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-blank-by-pybers", None, writeNothing),
     GoldenBuilder("00-created-sheets-added-by-pybers", None, addSheets),
@@ -1647,6 +1731,8 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   updateCellParagraphStyles, labeled=True),
     GoldenBuilder("00-created-section-paragraph-styles-set-by-pybers", None,
                   setSectionParagraphStyles),
+    GoldenBuilder("00-created-cell-rich-text-styled-by-pybers", None, setCellRichText,
+                  labeled=True),
 )
 
 # No golden joins this tuple, since one added from a measurement states its own reason.

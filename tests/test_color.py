@@ -358,7 +358,7 @@ def testAJsonFormHoldingAnImpossibleColorIsRejected() -> None:
     form = json.loads(pybers.formatJsonForm(Color.parse("#ff8000ff")))
     form["color"]["colorSpace"] = "device-cmyk"
 
-    with pytest.raises(ColorError):
+    with pytest.raises(pybers.JsonFormError, match=r"`\$\.color` does not read: 3"):
         pybers.parseJsonForm(json.dumps(form))
 
 

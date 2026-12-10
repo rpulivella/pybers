@@ -18,6 +18,7 @@ from pybers.absence import UNDETERMINED
 from pybers.currency import CurrencyAmount
 from pybers.format.controls import CellControl
 from pybers.format.formats import CellFormat, CellFormatFamily
+from pybers.richtext.tree import RichText
 from pybers.style.cells import CellStyle
 from pybers.style.typography import ParagraphStyleApplied
 
@@ -55,10 +56,11 @@ class CellPresentation:
 
 @dataclass(frozen=True, slots=True)
 class CellStorage:
-    """What a cell's record stores beside its value, as read, copied or saved.
+    """A cell record's stored data beyond its value, as read, copied or saved.
 
     A failed formula is the `ERROR` kind, and an `UNKNOWN` kind keeps the record's
-    own type in `unrecognizedTypeCode`.
+    own type in `unrecognizedTypeCode`. A rich text cell keeps its paragraphs and
+    spans in `richText` and no `paragraphStyle`.
     """
 
     kind: CellKind
@@ -66,6 +68,7 @@ class CellStorage:
     unrecognizedTypeCode: int | None = None
     cellStyle: CellStyle | None = None
     paragraphStyle: ParagraphStyleApplied | None = None
+    richText: RichText | None = None
 
 
 emptyStorage: CellStorage = CellStorage(CellKind.EMPTY, CellPresentation(None))
@@ -137,12 +140,22 @@ kindFormatFamilies: frozendict[CellKind, frozenset[CellFormatFamily]] = frozendi
 })
 
 
+def isSameValue(before: CellValue, after: CellValue) -> bool:
+    """Report whether two values are one stored value, a Decimal down to its digits."""
+    if type(before) is not type(after):
+        return False
+    if isinstance(before, Decimal) and isinstance(after, Decimal):
+        return before.as_tuple() == after.as_tuple()
+    return before == after
+
+
 __all__ = [
     "CellKind",
     "CellPresentation",
     "CellStorage",
     "emptyStorage",
     "findCellKind",
+    "isSameValue",
     "kindFormatFamilies",
     "kindValueTypes",
 ]

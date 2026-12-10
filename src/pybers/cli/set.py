@@ -36,7 +36,12 @@ from pybers.cli._formats import (
 )
 from pybers.cli._help import ChoiceOfValues, PybersArgument, PybersCommand
 from pybers.cli._named import openParsingTypefaces, typefacesOption
-from pybers.cli._report import composeOutcome, formatLine, formatSkip
+from pybers.cli._report import (
+    composeOutcome,
+    findUnchangedReason,
+    formatLine,
+    formatSkip,
+)
 from pybers.cli.show import ShownPart, formatShownParts
 
 # Spelled out rather than read from the enums, so `--help` never loads the model;
@@ -150,6 +155,16 @@ def formatLocale(locale: DocumentLocale) -> Text:
         "alone over the section's style; or none to remove it."
     ),
 )
+@click.option(
+    "--character-style", "characterStyle",
+    metavar="STYLE",
+    help=(
+        "The character style each matched text takes, replacing its own, such as "
+        "`Emphasis` or `Emphasis; font-weight: bold`; declarations alone, such as "
+        "`font-weight: bold`; or none to return it to its paragraph's style. Give "
+        "part of a cell's text as SELECTOR with :slice(6:13) or :text(\"ipsum\")."
+    ),
+)
 @typefacesOption
 # Text rather than the enum, so `--help` never loads the model.
 @click.option(
@@ -219,6 +234,7 @@ def runSet(
     cellControl: str | None,
     cellStyle: str | None,
     paragraphStyle: str | None,
+    characterStyle: str | None,
     typefacesPath: Path | None,
     border: str | None,
     borderStyle: str | None,
@@ -233,7 +249,7 @@ def runSet(
 ) -> None:
     """Set what SELECTOR matches, or with --locale the document's locale."""
     cellParts = (value, cellFormat, cellControl, cellStyle, paragraphStyle)
-    everyPart = (*cellParts, border)
+    everyPart = (*cellParts, characterStyle, border)
     if locale is not None:
         if selector is not None or any(part is not None for part in everyPart):
             raise composeUsageRejection(
@@ -258,8 +274,8 @@ def runSet(
     if all(part is None for part in everyPart):
         raise composeUsageRejection(
             "SELECTOR", "is given with nothing to set", "Give a VALUE, a "
-            "--cell-format, a --cell-control, a --cell-style, a --paragraph-style "
-            "or a --border",
+            "--cell-format, a --cell-control, a --cell-style, a --paragraph-style, "
+            "a --character-style or a --border",
             pybers.nothingWritten,
         )
     if border is not None and border not in borderPositions:
@@ -304,6 +320,12 @@ def runSet(
                 conflict=conflict,
                 extend=extend,
             )
+        if characterStyle is not None:
+            changes += document.cellCharacterStyleSet(
+                selector, pybers.parseCharacterStyleApplied(
+                    characterStyle, openParsingTypefaces(typefacesPath)
+                ),
+            )
         if border is not None:
             drawn = document.cellBordersSet(
                 selector, pybers.CellBorderPosition(border),
@@ -322,7 +344,9 @@ def runSet(
         if target is not None and changes.changed:
             document.save(target, onProgress=onProgress)
     showCellChanges(document, changes, [], outputFormat)
-    showStatus(composeOutcome(changes.changed, target, "already set"))
+    showStatus(composeOutcome(changes.changed, target, findUnchangedReason(
+        (), changes, changes.skipped, "already set"
+    )))
 
 
 def setLocale(

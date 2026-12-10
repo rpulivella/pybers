@@ -118,7 +118,7 @@ quotedTitlePaths: tuple[str, ...] = ("CHANGELOG.md",)
 
 # The only checks from which a rule doc is exempt. Everything else applies in full,
 # because quoting a banned word is no reason to stop counting em dashes.
-ruleDocExemptChecks: tuple[str, ...] = ("banned", "british", "weakLet")
+ruleDocExemptChecks: tuple[str, ...] = ("banned", "british", "imprecise", "weakLet")
 
 # ─────────────────────────────────────────────────────────────────────────────
 # PROSE RULES
@@ -208,6 +208,38 @@ bannedPhrases: tuple[tuple[re.Pattern[str], str], ...] = (
      "use reference materials, context files or archive"),
     (re.compile(r"\bhand[-\s]+cod(?:e|ed|es|ing)\b|\bbuilt\s+by\s+hand\b", re.I),
      "misrepresents how the code is made"),
+)
+
+# A phrase doing a single word's job, each beside the precise word. A warning rather
+# than a failure, since a phrase can be the defined name of something, as `pastes back`
+# is in docs/cli-design.md. Every separator is `\s+`, as in the banned list above.
+imprecisePhrases: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\b(?:left|leaves?|leaving)\s+(?:\w+\s+){0,3}out\b", re.I),
+     "omits"),
+    (re.compile(r"\bpoint(?:s|ed|ing)?\s+at\b", re.I), "references or identifies"),
+    (re.compile(r"\bstand(?:s|ing)?\s+for\b", re.I), "represents"),
+    (re.compile(r"\bas\s+well\b", re.I), "also"),
+    (re.compile(r"\b(?:has|have|had)\s+to\b", re.I), "must"),
+    (re.compile(r"\bneeds?\s+to\b", re.I), "must"),
+    (re.compile(r"\bin\s+order\s+to\b", re.I), "to"),
+    (re.compile(r"\bat\s+the\s+same\s+time\b", re.I), "simultaneously"),
+    # One space or a line break, since a blanked code span leaves a run of spaces.
+    (re.compile(r"\bat(?: |\n\s*)once\b", re.I), "simultaneously or immediately"),
+    (re.compile(r"\bwhat\s+(?:\w+\s+){1,3}(?:is|are)\s+for\b", re.I),
+     "purpose, goal or outcome"),
+    (re.compile(r"\blies?\s+beneath\b", re.I), "underlies"),
+    (re.compile(r"\bholds?\s+together\b", re.I), "composes"),
+    (re.compile(r"\bone\s+after\s+another\b", re.I), "consecutively"),
+    (re.compile(r"\bdoes\s+not\s+have\b", re.I), "lacks"),
+    (re.compile(r"\bmake\s+sure\b", re.I), "ensure"),
+    (re.compile(r"\bfind(?:s)?\s+out\b", re.I), "determines or learns"),
+    (re.compile(r"\ba\s+number\s+of\b", re.I), "several or many"),
+    (re.compile(r"\bdue\s+to\s+the\s+fact\s+that\b", re.I), "because"),
+    (re.compile(r"\bin\s+spite\s+of\b", re.I), "despite"),
+    (re.compile(r"\bturn(?:s|ed|ing)?\s+into\b", re.I), "becomes"),
+    (re.compile(r"\bwhat\s+(?:\S+\s+){1,3}(?:holds?|stores?|contains?|shows?|states?"
+                r"|displays?)\b", re.I),
+     "the noun it means, such as contents, data or style"),
 )
 
 # Words retired after older changelog titles quoted them, checked everywhere else.
@@ -514,6 +546,17 @@ def checkBannedPhrases(path: Path, prose: str, findings: list[Finding]) -> None:
                          f"'{match.group(0)}', state the claim directly"))
 
 
+def checkImprecisePhrases(path: Path, prose: str, findings: list[Finding]) -> None:
+    """A phrase where one precise word says the same, `left out` for `omits`."""
+    if isRuleDoc(path, "imprecise"):
+        return
+    for pattern, word in imprecisePhrases:
+        for match in pattern.finditer(prose):
+            phrase = " ".join(match.group(0).split())
+            findings.append(("WARN", path, findLineNumber(prose, match.start()),
+                             f"'{phrase}', prefer {word}"))
+
+
 def checkSentenceOpener(path: Path, prose: str, findings: list[Finding]) -> None:
     """A sentence opens on its subject, never on a conjunction or a preamble."""
     if isRuleDoc(path, "banned"):
@@ -663,9 +706,9 @@ def checkFile(path: Path, findings: list[Finding], text: str | None = None) -> N
     checkCoAuthored(path, body, local)
     checkHardBreak(path, body, local)
     for check in (checkContractions, checkBritish, checkEmDash, checkBannedPhrases,
-                  checkSentenceOpener, checkWeakLet, checkSplitVerb,
-                  checkStrandedPreposition, checkYearHyphen, checkEllipsis,
-                  checkSemicolons):
+                  checkImprecisePhrases, checkSentenceOpener, checkWeakLet,
+                  checkSplitVerb, checkStrandedPreposition, checkYearHyphen,
+                  checkEllipsis, checkSemicolons):
         check(path, prose, local)
 
     # A file-level finding reports line 0 and cannot be suppressed this way, by

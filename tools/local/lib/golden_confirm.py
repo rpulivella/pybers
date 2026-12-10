@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import tempfile
 import tomllib
+import unicodedata
 import zipfile
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
@@ -51,6 +52,7 @@ from pybers.formula.syntax import (
     parseTokens,
     percentSymbol,
 )
+from pybers.richtext import resolveTextSlice
 from tools.local.lib.golden_expected import (
     ExpectedCell,
     ExpectedTable,
@@ -136,6 +138,10 @@ recipeStepKeys: frozenset[str] = frozenset({
     "action", "document", "sheet", "table", "range", "menuItem", "format", "drawable",
     "value", "setting",
 })
+
+
+# The Text tab settings that choose a style from a menu Numbers draws without text.
+styleMenuSettings: frozenset[str] = frozenset({"Paragraph Style", "Character Style"})
 
 
 reportRoot: Path = repositoryRoot / "workarea" / "golden-confirm"
@@ -467,33 +473,88 @@ def readMeasurementRecipe(name: str) -> MeasurementRecipe:
 def findStyleMenuRows(
     steps: list[dict[str, Any]], documents: list[Path]
 ) -> list[dict[str, Any]]:
-    """Return the steps with each paragraph style named by its row in Numbers' menu.
+    """Return the steps with each paragraph or character style given as its menu row.
 
     Numbers draws each style's name in the style itself and exposes no text for it, so
-    the helper picks the row. The menu lists a document's listed paragraph styles in
+    the helper picks the row. The menu lists a document's listed styles of its kind in
     their order (findings-06-styles.md), which pybers reads, so a named style that
     the menu lacks is rejected here rather than mispicked.
     """
     resolved = []
     for step in steps:
-        if step.get("action") != "textControlSet" or step.get("setting") != (
-            "Paragraph Style"
-        ):
+        setting = step.get("setting")
+        if step.get("action") != "textControlSet" or setting not in styleMenuSettings:
             resolved.append(step)
             continue
-        listed = [
-            each.name for each in
-            pybers.open(documents[step.get("document", 0)]).styles.paragraphStyles
-            if each.listed
-        ]
+        styles = pybers.open(documents[step.get("document", 0)]).styles
+        held = (
+            styles.paragraphStyles if setting == "Paragraph Style"
+            else styles.characterStyles
+        )
+        listed = [each.name for each in held if each.listed]
         if step.get("value") not in listed:
             raise GoldenConfirmError(
-                f"the paragraph style {step.get('value')!r} is not in the menu, which "
-                f"lists {', '.join(listed)}"
+                f"the {setting.lower()} {step.get('value')!r} is not in the menu, "
+                f"which lists {', '.join(listed)}"
             )
         resolved.append(
             step | {"row": listed.index(step["value"]) + 1, "rows": len(listed)}
         )
+    return resolved
+
+
+def findTextSlices(
+    steps: list[dict[str, Any]], documents: list[Path]
+) -> list[dict[str, Any]]:
+    """Return the steps with each text slice checked against its cell's text.
+
+    A recipe gives `value = "3:7"` as `:slice(3:7)` does. The cell's text is what the
+    document holds, or what an earlier `valueSet` typed, plus anything `textType`
+    added. The helper selects with one Right Arrow press per character, so text
+    containing a combining mark, a variation selector or a joiner is rejected, since
+    one press moves past it together with its neighbor.
+    """
+    typed: dict[tuple[Any, ...], str] = {}
+    resolved = []
+    for step in steps:
+        action = step.get("action")
+        where = tuple(step.get(key) for key in recipeDefaultKeys) + (step.get("range"),)
+        if action == "valueSet":
+            typed[where] = str(step.get("value"))
+        if action not in ("textSelect", "textType"):
+            resolved.append(step)
+            continue
+        if where not in typed:
+            table = pybers.open(documents[step.get("document", 0)]).sheet(
+                step.get("sheet")
+            ).table(step.get("table"))
+            reference = pybers.toCellReference(str(step.get("range")))
+            held = table.cell(reference).value if table.isAddressable(reference) else ""
+            typed[where] = held if isinstance(held, str) else ""
+        if action == "textType":
+            typed[where] += str(step.get("value"))
+            resolved.append(step | {"text": typed[where]})
+            continue
+        text = typed[where]
+        joined = [
+            each for each in text
+            if unicodedata.category(each) in ("Mn", "Me", "Cf", "Sk")
+            or 0xFE00 <= ord(each) <= 0xFE0F
+        ]
+        if joined:
+            raise GoldenConfirmError(
+                f"{step.get('range')} holds {joined[0]!r}, which a Right Arrow press "
+                "passes together with its neighbor"
+            )
+        try:
+            start, end = resolveTextSlice(
+                pybers.parseTextSlice(str(step.get("value"))), text
+            )
+        except pybers.RichTextError as exc:
+            raise GoldenConfirmError(f"{step.get('range')}: {exc}") from exc
+        resolved.append(step | {
+            "textStart": start, "textLength": end - start, "text": text[start:end],
+        })
     return resolved
 
 

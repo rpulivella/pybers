@@ -66,8 +66,7 @@ from ..format._write import (
     formatSlots,
 )
 from ..format.formats import CellFormat, CellFormatAutomatic, findFormatShown
-from ._read import currencyTypeByte, storedKinds
-from ._refcounts import stringTypeByte
+from ._read import currencyTypeByte, richTextTypeByte, storedKinds, stringTypeByte
 from .cell import Cell, CellValue, raiseValueOverFormula
 from .kinds import CellKind
 
@@ -102,7 +101,6 @@ dateTypeByte: int = 5
 booleanTypeByte: int = 6
 durationTypeByte: int = 7
 emptyTypeByte: int = 0
-richTextTypeByte: int = 9
 
 # Every record type whose value a write can replace. Empty and rich text are never
 # written, only written over, so they name no format of their own to keep.
@@ -139,16 +137,20 @@ currencyCellBit: int = 0x08
 
 
 def validateCellCreatable(cell: Cell) -> None:
-    """Reject a cell whose record pybers would build without part of what it holds.
+    """Reject a cell whose new record would omit part of the cell's contents.
 
-    The one place a new record's presentation is decided: a format is kept only when
-    `findFormatEntry` has an entry for it, so a family the writer learns to write is
-    accepted without this changing.
+    This is the one place a new record's presentation is decided. A format is kept
+    only when `findFormatEntry` has an entry for it, so a format family the writer
+    learns to write is accepted without this changing.
     """
+    if cell.kind is CellKind.ERROR and cell.formula is None:
+        raise WriteError(composeRejection(
+            str(cell.reference), "holds an error result with no formula to produce "
+            "it, so pybers cannot write it", "Give the cell its formula, or clear it",
+            nothingWritten,
+        ))
     presentation, part = cell.presentation, None
-    if cell.kind is CellKind.RICH_TEXT:
-        part = "rich text"
-    elif presentation.control is not None:
+    if presentation.control is not None:
         part = f"a {presentation.control.controlType} control"
     elif presentation.format is not None and presentation.format is not UNDETERMINED:
         asked = findFormatShown(presentation.format)
@@ -161,10 +163,20 @@ def validateCellCreatable(cell: Cell) -> None:
         ))
 
 
-def applyRichTextKey(raw: bytes, key: int) -> bytes:
-    """Return a rich-text record referring to a different rich-text entry."""
-    encoded = key.to_bytes(recordShapes[richTextTypeByte].width, "little")
-    return raw[:valueOffset] + encoded + raw[valueOffset + len(encoded):]
+def applyTextRecordType(raw: bytes, typeByte: int, key: int) -> bytes:
+    """Return a text cell's record retyped as plain or rich text and holding `key`.
+
+    Numbers changes only the type, the value's kind and the key, and keeps every
+    other byte, as `117b` A1 against `117` A1 shows.
+    """
+    shape = recordShapes[typeByte]
+    header = bytearray(raw[:valueOffset])
+    header[typeByteOffset] = typeByte
+    header[valueKindOffset] = (
+        header[valueKindOffset] & ~valueBitsMask & 0xFF
+    ) | shape.valueBits
+    encoded = key.to_bytes(shape.width, "little")
+    return bytes(header) + encoded + raw[valueOffset + len(encoded):]
 
 
 def validateFormulaKept(cell: Cell, record: CellRecord) -> None:
@@ -567,7 +579,7 @@ __all__ = [
     "findTemplateRecord",
     "findWrittenTypeByte",
     "numberTypeByte",
-    "applyRichTextKey",
+    "applyTextRecordType",
     "plainNumberRecord",
     "recordShapes",
     "applyAutomaticFormat",

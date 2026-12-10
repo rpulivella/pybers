@@ -12,10 +12,9 @@ from dataclasses import dataclass
 from typing import assert_never
 
 import pytest
-from test_cli_show import runShowCommand
 
 import pybers
-from conftest import findDocumentPath, listShownFields
+from conftest import findDocumentPath, listShownFields, runShowCommand
 from pybers import (
     CellFormat,
     CellFormatAutomatic,

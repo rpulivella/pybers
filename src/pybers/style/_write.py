@@ -75,6 +75,7 @@ from pybers.style.strokes import (
 from pybers.style.typography import (
     INITIAL,
     CharacterStyle,
+    CharacterStyleApplied,
     CharacterStyleNamed,
     DocumentStyles,
     FontVariantValue,
@@ -87,6 +88,7 @@ from pybers.style.typography import (
     countStatedProperties,
     findFontFlags,
     ligaturesMenuGroups,
+    noStyleName,
 )
 from pybers.typeface.fonts import TypefaceSlant
 
@@ -295,8 +297,8 @@ def readStylePool(
     def writeEntry(entry: tst.TableDataList.ListEntry, key: StyleKey) -> None:
         """Point an entry at the style `key` specifies, a new variation if needed."""
         if isinstance(key, ParagraphStyleKey):
-            entry.reference.identifier = buildParagraphVariation(
-                index, registry, key, findIdentifier
+            entry.reference.identifier = buildStyleVariation(
+                index, registry, key.parent, key.variation, findIdentifier
             )
             return
         parent, serialized = key
@@ -314,54 +316,79 @@ def readStylePool(
     return EntryPool(dataList=dataList, noun="style", write=writeEntry, stored=stored)
 
 
-def buildParagraphVariation(
-    index: ArchiveIndex, registry: PackageRegistry, key: ParagraphStyleKey,
+def buildStyleVariation(
+    index: ArchiveIndex, registry: PackageRegistry, parent: int,
+    variation: ParagraphStyle | CharacterStyle | None,
     findIdentifier: StyleIdentifierFinder,
 ) -> int:
-    """Return the style a paragraph key specifies, creating its variation if it has one.
+    """Return the id of a new variation of a named style, or the style's own id.
 
-    A variation states only its overrides and counts them, as `32-named-styles` holds
-    one, and is never an edit of a variation other cells name. It is built as the
-    model holds it, so one Numbers wrote is written back with the flags it stated.
+    A variation states only its overrides and counts them, as in `32-named-styles`.
+    A new variation never edits one that other parts use. It is built from the model,
+    so a variation Numbers wrote is written back with the flags it stated.
     """
-    if key.variation is None:
-        return key.parent
-    parent = index.identifierResolve(key.parent, tswp.ParagraphStyleArchive)
-    stylesheetId = int(parent.super.stylesheet.identifier)
-    variation = key.variation
-    style = tswp.ParagraphStyleArchive(
-        override_count=countStatedProperties(variation)
-    )
-    applyStyleHeader(style.super, stylesheetId, key.parent)
+    if variation is None:
+        return parent
+    named: tswp.ParagraphStyleArchive | tswp.CharacterStyleArchive
+    style: tswp.ParagraphStyleArchive | tswp.CharacterStyleArchive
+    if isinstance(variation, ParagraphStyle):
+        named = index.identifierResolve(parent, tswp.ParagraphStyleArchive)
+        style = tswp.ParagraphStyleArchive()
+    else:
+        named = index.identifierResolve(parent, tswp.CharacterStyleArchive)
+        style = tswp.CharacterStyleArchive()
+    stylesheetId = int(named.super.stylesheet.identifier)
+    style.override_count = countStatedProperties(variation)
+    applyStyleHeader(style.super, stylesheetId, parent)
     applyTextStyle(
-        variation, style.char_properties, findIdentifier, parent.char_properties
+        variation, style.char_properties, findIdentifier, named.char_properties
     )
-    applyParagraphStyle(variation, style.para_properties, findIdentifier)
+    if isinstance(style, tswp.ParagraphStyleArchive):
+        assert isinstance(variation, ParagraphStyle)
+        applyParagraphStyle(variation, style.para_properties, findIdentifier)
     identifier = registry.identifierBuild()
     addStyles(index, registry, stylesheetId, [(identifier, style)],
-              [(key.parent, identifier)])
+              [(parent, identifier)])
     return identifier
 
 
-def findParagraphStyleIdentifier(
-    index: ArchiveIndex, applied: ParagraphStyleApplied
-) -> int:
-    """Return the archive of the named style a cell or section follows.
+def isStoredVariation(
+    index: ArchiveIndex, identifier: int,
+    styleClass: type[tswp.ParagraphStyleArchive] | type[tswp.CharacterStyleArchive],
+) -> bool:
+    """Report whether a stored paragraph or character style is a variation."""
+    stored = (
+        index.identifierResolve(identifier, tswp.ParagraphStyleArchive)
+        if styleClass is tswp.ParagraphStyleArchive
+        else index.identifierResolve(identifier, tswp.CharacterStyleArchive)
+    )
+    return bool(stored.super.is_variation)
 
-    The archive it was read from decides, since a rename changes only the name and
-    two styles may share one, and the name decides for a style created since.
+
+def findNamedStyleIdentifier(
+    index: ArchiveIndex, applied: ParagraphStyleApplied | CharacterStyleApplied
+) -> int:
+    """Return the id of the named style a part follows, a paragraph's or a span's.
+
+    The id the style was read with is used while the document still has it, since a
+    rename keeps the id. Otherwise the style is found by its name.
     """
+    styleClass = (
+        tswp.ParagraphStyleArchive if isinstance(applied, ParagraphStyleApplied)
+        else tswp.CharacterStyleArchive
+    )
     known = applied._identifier
     if known is not None and known in index.byIdentifier and readArchiveTypeId(
         index.byIdentifier[known]
-    ) == findArchiveTypeId(tswp.ParagraphStyleArchive):
-        archive = index.identifierResolve(known, tswp.ParagraphStyleArchive)
-        if not archive.super.is_variation:
-            return known
-    found = buildStyleIdentifierFinder(index)(tswp.ParagraphStyleArchive, applied.name)
+    ) == findArchiveTypeId(styleClass) and not isStoredVariation(
+        index, known, styleClass
+    ):
+        return known
+    found = buildStyleIdentifierFinder(index)(styleClass, applied.name)
     if found is None:
+        kind = "paragraph" if styleClass is tswp.ParagraphStyleArchive else "character"
         raise WriteError(composeRejection(
-            f"The paragraph style {applied.name!r}", "is not a named style this "
+            f"The {kind} style {applied.name!r}", "is not a named style this "
             "document holds", notDone=nothingWritten,
         ))
     return found
@@ -373,7 +400,7 @@ def applyCellParagraphStyle(
 ) -> bytes:
     """Return a record specifying the paragraph style asked, or none."""
     return applyPooledStyle(pool, raw, paragraphStyleSlot, None if asked is None else (
-        ParagraphStyleKey(findParagraphStyleIdentifier(index, asked), asked.variation)
+        ParagraphStyleKey(findNamedStyleIdentifier(index, asked), asked.variation)
     ))
 
 
@@ -386,9 +413,7 @@ def writeStylePool(
     Numbers loads no style its list leaves undeclared, so it drew none of the fills
     pybers wrote until the list declared them, as `99` showed.
     """
-    identifier = store.styleTable.identifier
-    declared = registry.referencesUpdate(identifier, pool.dataList)
-    index.archiveWrite(identifier, pool.dataList, declared)
+    registry.archiveReferencesSet(store.styleTable.identifier, pool.dataList)
 
 
 def applyCellStyle(
@@ -717,7 +742,7 @@ def buildNumbersCharacterStyles(
     They match 106b-created-character-style-added: `None` states nothing, and `Link`
     states only an underline.
     """
-    none = buildCharacterStyleArchive("None", 0, stylesheetId, noneCharacterKey)
+    none = buildCharacterStyleArchive(noStyleName, 0, stylesheetId, noneCharacterKey)
     link = buildCharacterStyleArchive("Link", 1, stylesheetId, linkCharacterKey)
     link.char_properties.underline = (
         tswp.CharacterStylePropertiesArchive.kSingleUnderline
@@ -769,9 +794,7 @@ def updateNamedStyles(
             style.override_count = named._overrideCount
         else:
             style.ClearField("override_count")
-        registry.archiveSet(
-            identifier, style, registry.referencesUpdate(identifier, style),
-        )
+        registry.archiveReferencesSet(identifier, style)
         updated = True
     return updated
 
@@ -914,7 +937,7 @@ __all__ = [
     "applyStyleHeader",
     "applyCellParagraphStyle",
     "applyCellStyle",
-    "findParagraphStyleIdentifier",
+    "buildStyleVariation", "findNamedStyleIdentifier",
     "resolveStyleFont",
     "buildCellProperties",
     "buildCellStyleArchive",

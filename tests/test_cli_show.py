@@ -15,15 +15,17 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from click.testing import CliRunner, Result
+from click.testing import CliRunner
 
 import pybers
 from conftest import (
     copyDocument,
     findDocumentPath,
+    findLines,
     listShownFields,
     removeGutter,
     renderPlain,
+    runShowCommand,
 )
 from pybers.cli._app import app
 from pybers.cli.show import (
@@ -38,17 +40,6 @@ runner: CliRunner = CliRunner()
 
 shapesPath: Path = findDocumentPath("20-formula-shapes")
 controlsPath: Path = findDocumentPath("81-control-formats")
-
-
-def runShowCommand(*arguments: str | Path) -> Result:
-    """Return what `pybers show` does with these arguments."""
-    return runner.invoke(app, ["show", *(str(each) for each in arguments)])
-
-
-def findLines(result: Result, label: str) -> list[str]:
-    """Return every field of a result under a label, as `Label: value`."""
-    return [f"{each}: {value}" for each, value in listShownFields(result.stdout)
-            if each == label]
 
 
 def readFingerprint(path: Path) -> tuple[tuple[str, str, int], ...]:
@@ -89,6 +80,7 @@ def testACellFoldsItsFieldsOntoLinesUnderIt() -> None:
     result = runShowCommand(shapesPath, "Sheet 1::Table 1::A11")
     assert result.exit_code == 0
     assert removeGutter(result.stdout).splitlines() == [
+        "▌Cells",
         "Cell: Sheet 1::Table 1::A11",
         "  Value: 55   Kind: number   Formula text: =SUM(A1:A10)   Value cached: yes",
         "  Format: number (automatic)   Control: none",
@@ -100,6 +92,7 @@ def testACellFoldsItsFieldsOntoLinesUnderIt() -> None:
         "font-slant: normal; font-size: 10pt; text-color: #000000ff; "
         "text-transform: none; font-variant: normal; text-align: auto; "
         "indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt",
+        "  Rich text: none",
         "  Borders: none",
         "  Unrecognized type code: none",
     ]
@@ -183,7 +176,9 @@ def testEveryControlShowsAsATextFormItReadsBack() -> None:
 
 def testATableShowsItsSizeAndCellCountOnOneLineThenEachCell() -> None:
     lines = removeGutter(runShowCommand(shapesPath, "*::Table 2").stdout).splitlines()
-    assert lines[0] == "Table: Sheet 1::Table 2  10 rows × 5 columns  1 cell"
+    assert lines[:2] == [
+        "▌Tables", "Table: Sheet 1::Table 2  10 rows × 5 columns  1 cell"
+    ]
     assert lines[lines.index("") + 1] == "  Cell: Sheet 1::Table 2::A1"
 
 
@@ -210,10 +205,10 @@ def testATableShowsItsLinesUnderItsOwnLineEachPastingBack() -> None:
 
 def testATableListsEachOfItsMerges() -> None:
     result = runShowCommand(findDocumentPath("22-merge-2x2"), "*::Table 1")
-    assert removeGutter(result.stdout).splitlines()[0] == (
-        "Table: Sheet 1::Table 1  2 rows × 13 columns  "
+    assert removeGutter(result.stdout).splitlines()[:2] == [
+        "▌Tables", "Table: Sheet 1::Table 1  2 rows × 13 columns  "
         "merges A1:B1, C1:D1, E1:F1, G1:H1, I1:J1  18 cells"
-    )
+    ]
 
 
 def testASheetHoldingNoTablesShowsItsNameAlone() -> None:
@@ -232,8 +227,8 @@ def testAFormatASaveHasNotChosenReadsUnknown() -> None:
 def testASheetShowsEachOfItsTablesIndentedUnderIt() -> None:
     result = runShowCommand(shapesPath, "Sheet 1")
     lines = removeGutter(result.stdout).splitlines()
-    assert lines[:3] == [
-        "Sheet: Sheet 1  2 tables", "",
+    assert lines[:4] == [
+        "▌Sheets", "Sheet: Sheet 1  2 tables", "",
         "  Table: Sheet 1::Table 1  12 rows × 8 columns  26 cells",
     ]
     assert [line.split("  ")[1] for line in lines
@@ -244,9 +239,9 @@ def testASheetShowsEachOfItsTablesIndentedUnderIt() -> None:
 
 def testARangeShowsOnlyTheCellsWithinIt() -> None:
     result = runShowCommand(shapesPath, "Sheet 1::Table 1::A1:C3")
-    assert removeGutter(result.stdout).splitlines()[0] == (
-        "Range: Sheet 1::Table 1::A1:C3  3 cells"
-    )
+    assert removeGutter(result.stdout).splitlines()[:2] == [
+        "▌Ranges", "Range: Sheet 1::Table 1::A1:C3  3 cells"
+    ]
     assert findLines(result, "Cell") == [
         "Cell: Sheet 1::Table 1::A1",
         "Cell: Sheet 1::Table 1::A2",
@@ -257,7 +252,7 @@ def testARangeShowsOnlyTheCellsWithinIt() -> None:
 def testARangeHoldingNothingShowsItsNameAlone() -> None:
     result = runShowCommand(shapesPath, "::Table 2::B2:C4")
     assert removeGutter(result.stdout).splitlines() == [
-        "Range: Sheet 1::Table 2::B2:C4"
+        "▌Ranges", "Range: Sheet 1::Table 2::B2:C4"
     ]
 
 

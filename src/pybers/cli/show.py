@@ -33,7 +33,6 @@ from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._report import (
     BadgeLevel,
     childIndent,
-    fieldGap,
     formatBadge,
     formatCount,
     formatCountShown,
@@ -42,7 +41,7 @@ from pybers.cli._report import (
     formatLine,
     formatListed,
     formatParts,
-    formatSection,
+    formatSections,
     formatSegments,
     formatSkip,
     formatYesNo,
@@ -77,16 +76,92 @@ def formatParagraphStyle(applied: pybers.ParagraphStyleApplied | None) -> str:
     )
 
 
+def formatRichText(
+    cell: pybers.Cell, indent: int, within: slice | None = None
+) -> Group:
+    """Return a cell's rich text: its counts, then each paragraph over its spans.
+
+    Each line opens with its node's label and text, then the slice it covers, which
+    pastes back as a selector. Given `within`, only the paragraphs and spans
+    overlapping that slice are listed.
+    """
+    richText = cell.richText
+    if richText is None:
+        return Group(formatFields(indent, ("Rich text", "none")))
+    span = within or slice(0, len(richText.text))
+    inner = indent + childIndent
+    lines = []
+    paragraphCount = spanCount = 0
+    for paragraph, place in pybers.findParagraphSlices(richText):
+        if not pybers.isPartReached(place, span):
+            continue
+        paragraphCount += 1
+        lines.append(formatFields(
+            inner, ("Paragraph", pybers.formatSliceText(paragraph.text)),
+            ("Slice", str(pybers.TextSliceReference(
+                cell.reference, place.start, place.stop
+            ))),
+            ("Paragraph style", formatParagraphStyle(paragraph.paragraphStyle)),
+        ))
+        # A paragraph's one unstyled span would repeat the paragraph's line.
+        repeated = [each.characterStyle for each in paragraph.spans] == [None]
+        for each, where in pybers.findSpanSlices(paragraph, place.start):
+            if not pybers.isPartReached(where, span):
+                continue
+            spanCount += 1
+            if repeated:
+                continue
+            lines.append(formatFields(
+                inner + childIndent, ("Span", pybers.formatSliceText(each.text)),
+                ("Slice", str(pybers.TextSliceReference(
+                    cell.reference, where.start, where.stop
+                ))),
+                ("Character style", "none" if each.characterStyle is None
+                 else pybers.formatCharacterStyleApplied(each.characterStyle)),
+            ))
+    return Group(
+        formatFields(indent, ("Rich text", ", ".join((
+            formatCount(paragraphCount, "paragraph"),
+            formatCount(spanCount, "span"),
+        )))),
+        *lines,
+    )
+
+
+def findSliceCell(
+    document: pybers.Document, reference: pybers.TextSliceReference
+) -> pybers.Cell:
+    """Return the cell holding a slice a selector matched."""
+    table = reference.cell.table
+    assert table is not None
+    return document.table(table).cell(reference.cell)
+
+
+def formatShownSlice(
+    document: pybers.Document, reference: pybers.TextSliceReference
+) -> Group:
+    """Return a slice's text and reference, then each paragraph and span it overlaps."""
+    cell = findSliceCell(document, reference)
+    text = cell.value if isinstance(cell.value, str) else ""
+    within = reference.textSlice
+    return Group(
+        formatFields(
+            0, ("Text", pybers.formatSliceText(text[within])),
+            ("Slice", str(reference)),
+        ),
+        formatRichText(cell, childIndent, within),
+    )
+
+
 def formatComputedText(cell: pybers.Cell) -> str:
     """Return the properties a cell's text shows, its font by PostScript name.
 
     By name, since every named style states a font and reading the typefaces to
     print a family would slow every cell shown.
     """
-    table = cell.table
-    if table is None or table.document is None:
+    computed = cell.paragraphStyleComputed()
+    if computed is None:
         return "none"
-    computed = table.cellParagraphStyleComputed(cell.address)
     return "; ".join(pybers.formatTextStyle(computed)) or "none"
 
 
@@ -106,7 +181,7 @@ def formatCell(cell: pybers.Cell, indent: int = 0) -> Group:
         formatSegments(indent, "Cell", str(cell.reference)),
         formatFields(
             inner,
-            ("Value", pybers.formatCellValue(cell.value)),
+            ("Value", pybers.formatTextField(pybers.formatCellValue(cell.value))),
             ("Kind", cell.kind.value),
             ("Formula text", "none" if text is None else text),
             ("Value cached", formatYesNo(cell.valueCached)),
@@ -122,6 +197,7 @@ def formatCell(cell: pybers.Cell, indent: int = 0) -> Group:
             inner, ("Paragraph style", formatParagraphStyle(cell.paragraphStyle))
         ),
         formatFields(inner, ("Paragraph style computed", formatComputedText(cell))),
+        formatRichText(cell, inner),
         formatFields(inner, ("Borders", pybers.formatCellBorders(cell) or "none")),
         formatFields(
             inner,
@@ -233,6 +309,17 @@ def formatNamedStyle(
 
     `dependents` are the ones it had, for a style just removed, which has none now.
     """
+    return Group(
+        formatNamedStyleProperties(named, document),
+        formatDependents(
+            findDependentsShown(document, findStyleReference(named))
+            if dependents is None else dependents
+        ),
+    )
+
+
+def formatNamedStyleProperties(named: NamedStyle, document: pybers.Document) -> Group:
+    """Return a named style's line, then each property it states."""
     declarations = pybers.formatTextStyle(named.properties, readShownTypefaces())
     badge = None if named.listed else formatBadge("unlisted", BadgeLevel.INFO)
     label = (
@@ -253,15 +340,11 @@ def formatNamedStyle(
         ),
         formatListed("Properties", declarations, childIndent) if declarations
         else formatFields(childIndent, ("Properties", "none")),
-        formatDependents(
-            findDependentsShown(document, findStyleReference(named))
-            if dependents is None else dependents
-        ),
     )
 
 
 def formatFontDependents(shown: pybers.FontDependents) -> Group:
-    """Return a font's line, its fields as `show typefaces` prints them, dependents."""
+    """Return a font's line, which shows its typeface, and the parts relying on it."""
     font = readShownTypefaces().font(postScriptName=shown.font)
     reference = str(pybers.FontReference(shown.font))
     if font is None:
@@ -269,13 +352,22 @@ def formatFontDependents(shown: pybers.FontDependents) -> Group:
             0, "Font", reference, badge=formatBadge("unknown", BadgeLevel.WARNING)
         )
     else:
-        line = formatSegments(0, "Font", reference).append(fieldGap).append_text(
-            formatFields(
-                0, ("Typeface", font.typeface), ("Weight", str(font.weight)),
-                ("Slant", font.slant.value), ("Source", font.source.value),
-            )
-        )
+        line = formatSegments(0, "Font", reference, fields=(
+            ("Typeface", font.typeface), *listFontFields(font)
+        ))
     return Group(line, formatDependents(shown.dependents))
+
+
+def listFontFields(font: pybers.TypefaceFont) -> list[tuple[str, str]]:
+    """Return a font's weight, slant and source, which every font line shows."""
+    return [
+        ("Weight", str(font.weight)), ("Slant", font.slant.value),
+        ("Source", font.source.value),
+    ]
+
+
+# The section closing a document's report, and any report whose cells follow a style.
+namedStylesTitle: str = "Named styles"
 
 
 def formatDocument(document: pybers.Document) -> Group:
@@ -289,13 +381,12 @@ def formatDocument(document: pybers.Document) -> Group:
     ordered = sorted(named, key=lambda each: not each.listed)
     sections = [
         ("Sheets", [formatSheet(each) for each in document.sheets]),
-        ("Named styles", [formatNamedStyle(each, document) for each in ordered]),
+        (namedStylesTitle, [formatNamedStyle(each, document) for each in ordered]),
     ]
     locale = document.localeIdentifier
-    return Group(formatLine("Locale", locale or "none"), *listChildren([
-        Group(formatSection(title), formatParts(parts))
-        for title, parts in sections if parts
-    ]))
+    return Group(
+        formatLine("Locale", locale or "none"), *listChildren(formatSections(sections))
+    )
 
 
 def formatPart(part: DocumentPart) -> RenderableType:
@@ -312,13 +403,16 @@ def formatPart(part: DocumentPart) -> RenderableType:
 
 
 type ShownPart = (
-    DocumentPart | NamedStyle | pybers.FontDependents
+    DocumentPart | NamedStyle | pybers.FontDependents | pybers.TextSliceReference
     | tuple[pybers.Table, pybers.CellRange]
 )
 
 
 def findPart(document: pybers.Document, match: pybers.SelectionMatch) -> ShownPart:
-    """Return the part a match points at, a range as its table and that range."""
+    """Return the part a match identifies, a range as its table and that range.
+
+    A slice of a cell's text stays its reference, since its cell is found when printed.
+    """
     match match:
         case pybers.SheetReference():
             return document.sheet(match.name)
@@ -337,6 +431,8 @@ def findPart(document: pybers.Document, match: pybers.SelectionMatch) -> ShownPa
             return next(each for each in styles if each.name == name)
         case pybers.FontReference(postScriptName=font):
             return pybers.FontDependents(font, findDependentsShown(document, match))
+        case pybers.TextSliceReference():
+            return match
         case _:
             pass
     raise AssertionError(f"The match {match!r} belongs to no table.")
@@ -355,28 +451,108 @@ def formatShownPart(
         )
     if isinstance(part, pybers.FontDependents):
         return formatFontDependents(part)
+    if isinstance(part, pybers.TextSliceReference):
+        return formatShownSlice(document, part)
     return formatPart(part)
+
+
+def listShownCells(part: ShownPart, document: pybers.Document) -> list[pybers.Cell]:
+    """Return the cells a part prints, whose named styles close the report."""
+    match part:
+        case pybers.Cell():
+            return [part]
+        case pybers.Table():
+            return listCells(part)
+        case pybers.Sheet():
+            return [cell for table in part.tables for cell in listCells(table)]
+        case (pybers.Table() as table, pybers.CellRange() as extent):
+            return listCells(table, extent)
+        case pybers.TextSliceReference():
+            return [findSliceCell(document, part)]
+        case _:
+            return []
+
+
+def listFollowedStyles(
+    document: pybers.Document, cells: Sequence[pybers.Cell]
+) -> list[NamedStyle]:
+    """Return each named style the cells' text follows, in the document's order."""
+    paragraphs: set[str] = set()
+    characters: set[str] = set()
+    for cell in cells:
+        if cell.paragraphStyle is not None:
+            paragraphs.add(cell.paragraphStyle.name)
+        for paragraph in cell.richText.paragraphs if cell.richText else ():
+            paragraphs.add(paragraph.paragraphStyle.name)
+            characters.update(
+                each.characterStyle.name for each in paragraph.spans
+                if each.characterStyle is not None
+            )
+    styles = document.styles
+    return [
+        *(each for each in styles.paragraphStyles if each.name in paragraphs),
+        *(each for each in styles.characterStyles if each.name in characters),
+    ]
+
+
+def findPartSectionTitle(part: ShownPart) -> str:
+    """Return the title of the section a part prints under: its kind, in the plural."""
+    match part:
+        case pybers.Sheet():
+            return "Sheets"
+        case pybers.Table():
+            return "Tables"
+        case (pybers.Table(), pybers.CellRange()):
+            return "Ranges"
+        case pybers.Cell():
+            return "Cells"
+        case pybers.TextSliceReference():
+            return "Slices"
+        case pybers.ParagraphStyleNamed() | pybers.CharacterStyleNamed():
+            return namedStylesTitle
+        case pybers.FontDependents():
+            return "Fonts"
+        case _:
+            pass
+    raise AssertionError(f"The part {part!r} prints under no section.")
 
 
 def formatShownParts(
     parts: list[ShownPart], document: pybers.Document,
     removed: Mapping[str, Sequence[pybers.PartDependent]] | None = None,
 ) -> Group:
-    """Return each part as it prints alone, a blank line between each.
+    """Return each part as it prints alone, under a section for its kind.
 
-    `removed` holds, by reference, the dependents each style a call removed had.
+    Each kind gets one section, in the order the kinds first match. The named styles
+    the shown cells follow close the report, beside any named style matched itself.
+    `removed` maps each style a call removed, by reference, to the dependents it had.
     """
-    return formatParts([
-        formatShownPart(part, document, removed or {}) for part in parts
-    ])
+    sections: dict[str, list[RenderableType]] = {}
+    for part in parts:
+        sections.setdefault(findPartSectionTitle(part), []).append(
+            formatShownPart(part, document, removed or {})
+        )
+    matched = {id(part) for part in parts}
+    followed = [
+        formatNamedStyleProperties(each, document)
+        for each in listFollowedStyles(document, [
+            cell for part in parts for cell in listShownCells(part, document)
+        ])
+        if id(each) not in matched
+    ]
+    if followed:
+        # Each part prints the styles it follows; this section prints their properties.
+        sections.setdefault(namedStylesTitle, []).extend(followed)
+    return formatParts(formatSections(sections.items()))
 
 
 def formatFont(font: pybers.TypefaceFont) -> Text:
-    """Return a font as a part's line, its PostScript name and then its fields."""
-    shown = formatSegments(childIndent, "Font", font.postScriptName)
-    return shown.append(fieldGap).append_text(formatFields(
-        0, ("Name", font.name), ("Weight", str(font.weight)),
-        ("Slant", font.slant.value), ("Source", font.source.value),
+    """Return a font's line in `show typefaces`, which shows its name, not its typeface.
+
+    The typeface already heads the group of fonts containing the line.
+    """
+    return formatSegments(childIndent, "Font", font.postScriptName, fields=(
+        ("Name", font.name), *listFontFields(font)
     ))
 
 
@@ -447,6 +623,13 @@ def runShow(
             showResult(document, outputFormat, formatPart)
             return
         parts = [findPart(document, each) for each in document.select(selector)]
+    if outputFormat is OutputFormat.JSON:
+        # A slice is written as its whole cell, whose rich text includes its spans.
+        parts = [
+            findSliceCell(document, each)
+            if isinstance(each, pybers.TextSliceReference) else each
+            for each in parts
+        ]
     showResult(parts, outputFormat, lambda shown: formatShownParts(shown, document))
 
 __all__ = ["runShow"]

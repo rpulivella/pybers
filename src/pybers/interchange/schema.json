@@ -291,7 +291,14 @@
           ]
         },
         "valueCached": {
-          "type": "boolean",
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "readOnly": true
         },
         "presentation": {
@@ -308,7 +315,14 @@
           ]
         },
         "cellStyleComputed": {
-          "$ref": "#/$defs/CellStyle",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CellStyle"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "readOnly": true
         },
         "paragraphStyle": {
@@ -322,8 +336,25 @@
           ]
         },
         "paragraphStyleComputed": {
-          "$ref": "#/$defs/ParagraphStyle",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ParagraphStyle"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "readOnly": true
+        },
+        "richText": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RichText"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "borders": {
           "$ref": "#/$defs/CellBorders"
@@ -835,7 +866,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "sheetName": {
           "anyOf": [
@@ -1054,7 +1085,7 @@
     },
     "CharacterStyle": {
       "type": "object",
-      "description": "The properties a character style states for a run of text, never inherited ones.",
+      "description": "The properties a character style states for a span of text, none inherited.",
       "properties": {
         "font": {
           "anyOf": [
@@ -1158,13 +1189,36 @@
       "required": [],
       "additionalProperties": false
     },
+    "CharacterStyleApplied": {
+      "type": "object",
+      "description": "The named character style a span follows, and the variation applied to it alone.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "variation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CharacterStyle"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
     "CharacterStyleJsonForm": {
       "type": "object",
       "description": "One named character style, as a selector of named styles matches one.",
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1230,7 +1284,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1320,7 +1374,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1417,7 +1471,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -2007,7 +2061,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -2074,6 +2128,9 @@
               "$ref": "#/$defs/FontReference"
             },
             {
+              "$ref": "#/$defs/TextSliceReference"
+            },
+            {
               "type": "null"
             }
           ]
@@ -2098,7 +2155,7 @@
       "enum": [
         "named-style",
         "cell",
-        "text-run",
+        "text-span",
         "table",
         "table-preset",
         "theme",
@@ -2129,7 +2186,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "sheetName": {
           "anyOf": [
@@ -2166,6 +2223,64 @@
       ],
       "additionalProperties": false
     },
+    "RichText": {
+      "type": "object",
+      "description": "A cell's paragraphs in order, which compose its whole text.",
+      "properties": {
+        "paragraphs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RichTextParagraph"
+          }
+        }
+      },
+      "required": [
+        "paragraphs"
+      ],
+      "additionalProperties": false
+    },
+    "RichTextParagraph": {
+      "type": "object",
+      "description": "One paragraph: its style, then its spans, then finally ending in the break.",
+      "properties": {
+        "paragraphStyle": {
+          "$ref": "#/$defs/ParagraphStyleApplied"
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RichTextSpan"
+          }
+        }
+      },
+      "required": [
+        "paragraphStyle"
+      ],
+      "additionalProperties": false
+    },
+    "RichTextSpan": {
+      "type": "object",
+      "description": "Part of one paragraph's text in one character style.",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "characterStyle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CharacterStyleApplied"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
     "SheetForm": {
       "type": "object",
       "description": "One sheet as the JSON form holds it, its tables in the order Numbers keeps.",
@@ -2192,7 +2307,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -2548,7 +2663,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "sheetName": {
           "anyOf": [
@@ -2760,6 +2875,30 @@
         "between"
       ]
     },
+    "TextSliceReference": {
+      "type": "object",
+      "description": "A slice of one cell's text, written `Q3::B4:slice(6:13)`.",
+      "properties": {
+        "cell": {
+          "type": "string",
+          "examples": [
+            "Sheet 1::Table 1::$B$3"
+          ]
+        },
+        "start": {
+          "type": "integer"
+        },
+        "end": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cell",
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
     "TextTransform": {
       "enum": [
         "none",
@@ -2863,7 +3002,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 17
+          "const": 18
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

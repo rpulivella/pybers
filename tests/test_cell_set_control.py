@@ -13,11 +13,10 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from test_cli_set import runSetCommand
 from test_writer import listArchiveDifferences
 
 import pybers
-from conftest import copyDocument, readPlainText
+from conftest import copyDocument, readPlainText, runSetCommand
 from pybers import (
     UNCHANGED,
     CellControl,

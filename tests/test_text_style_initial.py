@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 from google.protobuf.message import Message
-from test_cli_named_styles import runPybers
 
 import pybers
+from conftest import runCommand
 from pybers import INITIAL, CharacterStyle, ParagraphStyle, formatTextStyle
 from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers.style._read import readLineHeight, readTextStyle
@@ -97,7 +97,7 @@ def testCommandStatingNoneWritesNothing(tmp_path: Path) -> None:
     path = tmp_path / "cleared.numbers"
     document.save(path)
     before = path.read_bytes()
-    result = runPybers(
+    result = runCommand(
         "update", path, "Sheet 1::T::A1", "--paragraph-style", "text-color: initial"
     )
     assert result.exit_code == 1 and "text-color initial" in result.stderr

@@ -188,6 +188,15 @@ class PackageRegistry:
         self.gained.add(componentId)
         self.changed = True
 
+    def archiveReferencesSet(self, identifier: int, body: Message) -> None:
+        """Replace an `Archive`'s body and declare everything it now references.
+
+        This is the one way a write changes what an `Archive` references. On `save`,
+        its component declares each object it reaches in another component, since
+        Numbers reports a document as damaged when one is undeclared.
+        """
+        self.archiveSet(identifier, body, self.referencesUpdate(identifier, body))
+
     def strongReferencesRead(self, identifier: int) -> list[int]:
         """Return the strong references an existing archive declares."""
         self.component(identifier)

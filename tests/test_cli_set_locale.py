@@ -14,7 +14,7 @@ import pytest
 from click.testing import CliRunner, Result
 
 import pybers
-from conftest import copyDocument, readPlainText
+from conftest import copyDocument, readPlainText, runSetCommand
 from pybers.cli._app import app
 
 runner: CliRunner = CliRunner()
@@ -28,12 +28,7 @@ def working(tmp_path: Path) -> Path:
 
 def runLocaleCommand(document: Path, identifier: str, *arguments: str | Path) -> Result:
     """Return what `pybers set --locale` does with these arguments."""
-    return runner.invoke(
-        app, [
-            "set", str(document), "--locale", identifier,
-            *(str(each) for each in arguments),
-        ],
-    )
+    return runSetCommand(document, "--locale", identifier, *arguments)
 
 
 def testACommandChangesTheDocumentItNames(working: Path) -> None:

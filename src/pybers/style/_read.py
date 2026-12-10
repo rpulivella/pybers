@@ -58,6 +58,7 @@ from pybers.style.strokes import (
 from pybers.style.typography import (
     INITIAL,
     CharacterStyle,
+    CharacterStyleApplied,
     CharacterStyleNamed,
     DocumentStyles,
     FontVariantAat,
@@ -73,7 +74,7 @@ from pybers.style.typography import (
     TypefaceWeight,
     findFontVariantConflict,
     ligaturesMenuGroups,
-    resolveParagraphStyle,
+    updateTextStyle,
 )
 from pybers.typeface.fonts import TypefaceSlant
 
@@ -206,7 +207,8 @@ type StyleArchive = (
 
 
 def readStyleChain[ArchiveT: (
-    tst.CellStyleArchive, tst.TableStyleArchive, tswp.ParagraphStyleArchive
+    tst.CellStyleArchive, tst.TableStyleArchive, tswp.ParagraphStyleArchive,
+    tswp.CharacterStyleArchive,
 )](
     index: ArchiveIndex, identifier: int, archiveClass: type[ArchiveT]
 ) -> list[tuple[int, ArchiveT]]:
@@ -225,11 +227,14 @@ def readStyleChain[ArchiveT: (
 
 
 def readVariationChain[ArchiveT: (
-    tst.CellStyleArchive, tst.TableStyleArchive, tswp.ParagraphStyleArchive
+    tst.CellStyleArchive, tst.TableStyleArchive, tswp.ParagraphStyleArchive,
+    tswp.CharacterStyleArchive,
 )](
     index: ArchiveIndex, identifier: int, archiveClass: type[ArchiveT]
 ) -> tuple[list[ArchiveT], int, ArchiveT]:
-    """Return a style's variations, nearest first, then the first style none of them is.
+    """Return a style's chain of variations, nearest first, and the style they vary.
+
+    The varied style is the first in the chain that is not itself a variation.
     """
     chain = readStyleChain(index, identifier, archiveClass)
     position = next(
@@ -647,33 +652,62 @@ def buildStyleNameFinder(index: ArchiveIndex) -> StyleNameFinder:
     return findName
 
 
+def readVariationStated[
+    ArchiveT: (tswp.ParagraphStyleArchive, tswp.CharacterStyleArchive),
+    StyleT: (ParagraphStyle, CharacterStyle),
+](
+    index: ArchiveIndex, identifier: int, archiveClass: type[ArchiveT],
+    readStyle: Callable[[ArchiveT, StyleNameFinder], StyleT], styleClass: type[StyleT],
+) -> tuple[str, StyleT | None, int]:
+    """Return the named style a stored text style follows, its variation, and its id.
+
+    A variation of a variation, which no document Numbers made contains, states the
+    nearer variation's properties over the farther's.
+    """
+    findName = buildStyleNameFinder(index)
+    variations, rootId, root = readVariationChain(index, identifier, archiveClass)
+    variation: StyleT | None = None
+    for each in reversed(variations):
+        variation = updateTextStyle(
+            variation or styleClass(), readStyle(each, findName), flagsInherited=True
+        )
+    if variation is not None and (
+        variation.fontVariant == readStyle(root, findName).fontVariant
+    ):
+        # A variation restates its named style's features to add case forms.
+        variation = replace(variation, fontVariant=None)
+    return root.super.name, variation, rootId
+
+
 def readAppliedParagraphStyle(
     index: ArchiveIndex, identifier: int, read: dict[int, ParagraphStyleApplied]
 ) -> ParagraphStyleApplied:
-    """Return the named style a paragraph style archive follows and its variation.
+    """Return the named style a stored paragraph style follows, and its variation.
 
-    `read` holds each archive already read, so every part specifying one archive
-    receives one frozen object. A variation of a variation, which no document Numbers
-    made holds, states the nearer variation's properties over the farther's.
+    `read` caches each stored style already read, so every part referencing one gets
+    the same frozen object.
     """
-    if identifier in read:
-        return read[identifier]
-    findName = buildStyleNameFinder(index)
-    variations, rootId, root = readVariationChain(
-        index, identifier, tswp.ParagraphStyleArchive
-    )
-    variation = None
-    for each in reversed(variations):
-        variation = resolveParagraphStyle(
-            variation or ParagraphStyle(), readParagraphStyle(each, findName)
-        )
-    named = readParagraphStyle(root, findName)
-    if variation is not None and variation.fontVariant == named.fontVariant:
-        # A variation restates its named style's features to add case forms.
-        variation = replace(variation, fontVariant=None)
-    applied = ParagraphStyleApplied(root.super.name, variation, rootId)
-    read[identifier] = applied
-    return applied
+    if identifier not in read:
+        read[identifier] = ParagraphStyleApplied(*readVariationStated(
+            index, identifier, tswp.ParagraphStyleArchive, readParagraphStyle,
+            ParagraphStyle,
+        ))
+    return read[identifier]
+
+
+def readAppliedCharacterStyle(
+    index: ArchiveIndex, identifier: int, read: dict[int, CharacterStyleApplied]
+) -> CharacterStyleApplied:
+    """Return the named style a stored character style follows, and its variation.
+
+    `read` caches each stored style already read, as for a paragraph style.
+    """
+    if identifier not in read:
+        read[identifier] = CharacterStyleApplied(*readVariationStated(
+            index, identifier, tswp.CharacterStyleArchive, readCharacterStyle,
+            CharacterStyle,
+        ))
+    return read[identifier]
 
 
 def readCellParagraphStyles(
@@ -736,7 +770,8 @@ def readDocumentStyles(index: ArchiveIndex) -> DocumentStyles:
 
 
 __all__ = [
-    "buildStyleNameFinder", "readAppliedParagraphStyle", "readCellParagraphStyles",
+    "buildStyleNameFinder", "readAppliedCharacterStyle", "readAppliedParagraphStyle",
+    "readCellParagraphStyles",
     "listStyleEntries", "readStyleChain", "readVariationChain",
     "readCharacterStyle", "readDocumentStyles", "readParagraphStyle",
     "readCellStyle", "readCellStyles", "readFill", "readInheritedCellStyle",
