@@ -1255,8 +1255,11 @@ def updateCreatedNamedStyles(document: pybers.Document) -> None:
 
 
 # A character style a golden creates: its name, its properties, the text stating them,
-# and what Numbers should draw with it.
-type CharacterStyleCase = tuple[str, pybers.CharacterStyle, str, str]
+# what Numbers should draw with it, and the paragraph style of the text it styles.
+type CharacterStyleCase = tuple[str, pybers.CharacterStyle, str, str, str]
+
+# The text a character style case is applied over, unless the case states another.
+plainBeneath: str = "pybers-base"
 
 # Its archive's text for one color in each field Numbers stores a text color in.
 fontColorRed: str = (
@@ -1270,53 +1273,58 @@ fillBlue: str = (
 
 namedStyleFlags: tuple[CharacterStyleCase, ...] = (
     ("Strong", pybers.parseCharacterStyle("font-weight: bold"), "font-weight: bold",
-     "the typeface's own Bold, Seravek Bold on this table's text"),
+     "the typeface's own Bold, Seravek Bold on this table's text", plainBeneath),
     ("No Shadow", pybers.CharacterStyle(
         archiveFields=frozendict({"shadow_null": "shadow_null: true"})
     ), "shadow_null: true", "no shadow, canceling any shadow the text beneath "
-     "carries"),
+     "carries", plainBeneath),
 )
 colorFieldStyles: tuple[CharacterStyleCase, ...] = (
     ("Font Color Only", pybers.CharacterStyle(
         archiveFields=frozendict({"font_color": fontColorRed})
     ), "font_color red alone", "the text in whichever color Numbers reads, red "
-     "if font_color"),
+     "if font_color", plainBeneath),
     ("Fill Only", pybers.CharacterStyle(
         archiveFields=frozendict({"tsd_fill": fillBlue})
     ), "tsd_fill blue alone", "the text in whichever color Numbers reads, blue "
-     "if tsd_fill"),
+     "if tsd_fill", plainBeneath),
 )
 missingFontStyles: tuple[CharacterStyleCase, ...] = (
     ("Missing Font", pybers.CharacterStyle(font="PybersMissing-Regular"),
      "font: PybersMissing-Regular, a font no Mac carries",
-     "whatever Numbers does with a font it cannot find"),
+     "whatever Numbers does with a font it cannot find", plainBeneath),
 )
 postScriptAloneStyles: tuple[CharacterStyleCase, ...] = (
     ("Demi Alone", pybers.CharacterStyle(font="AvenirNext-DemiBold"),
      "font: AvenirNext-DemiBold, pybers stating bold beside it",
-     "Avenir Next Demi Bold"),
+     "Avenir Next Demi Bold", plainBeneath),
     ("Regular Alone", pybers.CharacterStyle(font="AvenirNext-Regular"),
-     "font: AvenirNext-Regular, pybers stating bold false, applied over bold text",
-     "Avenir Next Regular"),
+     "font: AvenirNext-Regular, pybers stating bold false",
+     "Avenir Next Regular", "pybers-base; font-weight: bold"),
 )
 
 
 def addLabeledCharacterStyles(
     document: pybers.Document, tableName: str, cases: tuple[CharacterStyleCase, ...]
 ) -> None:
-    """Create each character style, its name in row 1 and its label beneath.
+    """Create each character style and apply it to its own name in row 1.
 
-    Applying a style to a run of text is PYB-270, so the maintainer applies each by
-    hand in Numbers to confirm what it draws.
+    Each name is written over the case's paragraph style, and a label beneath states
+    what was created, what it was applied over, and what Numbers should draw.
     """
     columns = len(cases) + 1
     table = document.sheet().tableAdd(tableName, rows=2, cols=columns)
-    for column, (name, style, stated, drawn) in enumerate(cases, start=1):
+    for column, (name, style, stated, drawn, beneath) in enumerate(cases, start=1):
         document.characterStyleAdd(name, style)
-        table.cell(pybers.CellAddress(1, column)).value = name
+        reference = f"::{tableName}::{pybers.CellAddress(1, column)}"
+        document.cellSet(
+            reference, name, paragraphStyle=pybers.parseParagraphStyleApplied(beneath)
+        )
+        document.cellCharacterStyleSet(reference, name)
         writeLabel(
             document, f"::{tableName}::{pybers.CellAddress(2, column)}",
-            f"character style {name} created by pybers as {stated}, drawing {drawn}",
+            f"character style {name} created by pybers as {stated}, applied by "
+            f"pybers over {beneath}, drawing {drawn}",
         )
     table.cell(pybers.CellAddress(1, columns)).value = "empty"
 
