@@ -369,6 +369,10 @@ def formatFontDependents(shown: pybers.FontDependents) -> Group:
     return Group(line, formatDependents(shown.dependents))
 
 
+# The section closing a document's report, and any report whose cells follow a style.
+namedStylesTitle: str = "Named styles"
+
+
 def formatDocument(document: pybers.Document) -> Group:
     """Return a document's locale, then its sheets and its named styles as sections.
 
@@ -380,7 +384,7 @@ def formatDocument(document: pybers.Document) -> Group:
     ordered = sorted(named, key=lambda each: not each.listed)
     sections = [
         ("Sheets", [formatSheet(each) for each in document.sheets]),
-        ("Named styles", [formatNamedStyle(each, document) for each in ordered]),
+        (namedStylesTitle, [formatNamedStyle(each, document) for each in ordered]),
     ]
     locale = document.localeIdentifier
     return Group(formatLine("Locale", locale or "none"), *listChildren([
@@ -495,27 +499,57 @@ def listFollowedStyles(
     ]
 
 
+def findPartSectionTitle(part: ShownPart) -> str:
+    """Return the title of the section a part prints under, its kind's noun."""
+    match part:
+        case pybers.Sheet():
+            return "Sheets"
+        case pybers.Table():
+            return "Tables"
+        case (pybers.Table(), pybers.CellRange()):
+            return "Ranges"
+        case pybers.Cell():
+            return "Cells"
+        case pybers.TextSliceReference():
+            return "Slices"
+        case pybers.ParagraphStyleNamed() | pybers.CharacterStyleNamed():
+            return namedStylesTitle
+        case pybers.FontDependents():
+            return "Fonts"
+        case _:
+            return "Documents"
+
+
 def formatShownParts(
     parts: list[ShownPart], document: pybers.Document,
     removed: Mapping[str, Sequence[pybers.PartDependent]] | None = None,
 ) -> Group:
-    """Return each part as it prints alone, a blank line between each.
+    """Return each part as it prints alone, under a section for its kind.
 
+    A section per kind follows the order the kinds first match, and the named styles
+    the shown cells follow close the report, beside any named style matched itself.
     `removed` holds, by reference, the dependents each style a call removed had.
     """
-    followed = listFollowedStyles(document, [
-        cell for part in parts for cell in listShownCells(part, document)
-    ])
-    shown = formatParts([
-        formatShownPart(part, document, removed or {}) for part in parts
-    ])
-    if not followed:
-        return shown
-    # A part names its styles and their variations, and this section what each states.
-    return Group(shown, *listChildren([Group(
-        formatSection("Named styles"),
-        formatParts([formatNamedStyleProperties(each, document) for each in followed]),
-    )]))
+    sections: dict[str, list[RenderableType]] = {}
+    for part in parts:
+        sections.setdefault(findPartSectionTitle(part), []).append(
+            formatShownPart(part, document, removed or {})
+        )
+    matched = {id(part) for part in parts}
+    followed = [
+        formatNamedStyleProperties(each, document)
+        for each in listFollowedStyles(document, [
+            cell for part in parts for cell in listShownCells(part, document)
+        ])
+        if id(each) not in matched
+    ]
+    if followed:
+        # A part names its styles and variations, and this section what each states.
+        sections.setdefault(namedStylesTitle, []).extend(followed)
+    return Group(*listChildren([
+        Group(formatSection(title), formatParts(shown))
+        for title, shown in sections.items()
+    ])[1:])
 
 
 def formatFont(font: pybers.TypefaceFont) -> Text:

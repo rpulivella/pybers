@@ -128,7 +128,7 @@ def testShowPrintsAFontWithItsFieldsAndDependents(working: Path) -> None:
         runCommand("show", working, "@font::HelveticaNeue-Bold").stdout
     )
     assert shown.startswith(
-        "Font: @font::HelveticaNeue-Bold   Typeface: Helvetica Neue"
+        "▌Fonts\nFont: @font::HelveticaNeue-Bold   Typeface: Helvetica Neue"
     )
     assert "    @paragraph-style::Fixture Para" in shown
 
@@ -150,7 +150,7 @@ def testRemovePrintsTheDependentsTheStyleHad(working: Path) -> None:
 
 def testShowSaysHowManyStylesCarryASharedName(working: Path) -> None:
     shown = runCommand("show", working, "@paragraph-style::Table Title 1").stdout
-    assert "carried by 6 styles" in shown.splitlines()[0]
+    assert "carried by 6 styles" in shown.splitlines()[1]
 
 
 def testADependentAReferenceReachesPastesBackAndTheRestReadInWords(
@@ -163,7 +163,7 @@ def testADependentAReferenceReachesPastesBackAndTheRestReadInWords(
         "    the theme's table preset", "    Sheet 1::Table 1",
     ]
     pasted = runCommand("show", working, lines[start + 2].strip())
-    assert removeGutter(pasted.stdout).startswith("Table: Sheet 1::Table 1")
+    assert removeGutter(pasted.stdout).startswith("▌Tables\nTable: Sheet 1::Table 1")
 
 
 def testADependentPrintsAsAReferenceOrANote() -> None:
