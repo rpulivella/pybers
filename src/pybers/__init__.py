@@ -260,10 +260,13 @@ lazy from pybers.table import (
 lazy from pybers.timezone import MachineTimeZone, TimeZoneError, TimeZoneLike
 lazy from pybers.typeface import (
     TypefaceError,
+    TypefaceFeatures,
     TypefaceFont,
     Typefaces,
     TypefaceSlant,
     TypefaceSource,
+    TypefaceStyleset,
+    findTypefaceFeatures,
     fontSuffixes,
     openTypefaces,
 )
@@ -372,9 +375,11 @@ __all__ = [
     "FillNone",
     "FillType",
     "TypefaceError",
+    "TypefaceFeatures",
     "TypefaceFont",
     "TypefaceSlant",
     "TypefaceSource",
+    "TypefaceStyleset",
     "Typefaces",
     "Stroke",
     "StrokeBrush",
@@ -477,6 +482,7 @@ __all__ = [
     "create",
     "open",
     "openTypefaces",
+    "findTypefaceFeatures",
     "fontSuffixes",
     "toCellRanges",
     "toCellReference",
