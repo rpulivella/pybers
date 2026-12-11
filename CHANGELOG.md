@@ -6,6 +6,7 @@ Maintained by `/changelog-add`, one verbatim ticket-title bullet per line under 
 
 ## Unreleased
 
+- [PYB-130] Confirm numeral style on a range of number cells in Numbers
 - [PYB-129] Apply OpenType features to text, checked against its font
 - [PYB-270] Style the paragraphs and stretches of text inside a cell
 - [PYB-334] Check every function and method name against the vocabulary

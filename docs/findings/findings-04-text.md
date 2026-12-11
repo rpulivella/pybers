@@ -380,6 +380,16 @@ which pybers wrote and Numbers 15.4 drew on this Mac, as the maintainer observed
 Saving the probe unedited, as `116b-seravek-probe-saved` holds, kept every style naming
 Seravek and every feature it stated. Numbers on iPadOS was not measured.
 
+### Numbers draws a paragraph style's numerals on every kind of cell
+
+`00-created-numerals-set-on-a-range-by-pybers` gives one range of a number, a currency,
+a date, a duration, a text and a formula cell `oldstyle-nums proportional-nums` over
+`pybers-base`, beside the same cells left in its lining tabular numerals. Numbers 15.4
+drew every cell as stated, as the maintainer confirmed on 11 December 2026: a value
+Numbers formats from a number draws through the cell's paragraph style exactly as text
+does. Quick Look drew the same for every cell but the formulas, whose value pybers does
+not store, so a formula's numerals are confirmed in Numbers alone.
+
 ---
 
 ## Character spacing is `tracking`, and it is a FRACTION

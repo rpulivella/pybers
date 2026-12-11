@@ -107,7 +107,8 @@ def writeLabel(document: pybers.Document, reference: str, text: str) -> None:
 
 
 def buildCaseTable(
-    document: pybers.Document, tableName: str, cases: tuple[GoldenCase, ...]
+    document: pybers.Document, tableName: str, cases: tuple[GoldenCase, ...],
+    position: pybers.Position | None = None,
 ) -> None:
     """Lay out one case per column, its label beneath, then a column left empty.
 
@@ -115,7 +116,9 @@ def buildCaseTable(
     out, so a change here reaches each such golden when it is regenerated.
     """
     columns = len(cases) + 1
-    document.sheet().tableAdd(tableName, rows=labelRow, cols=columns)
+    document.sheet().tableAdd(
+        tableName, rows=labelRow, cols=columns, position=position
+    )
     labels = [*(case.label for case in cases), "empty"]
     for column, case in enumerate(cases, start=1):
         measured = pybers.CellAddress(measuredRow, column)
@@ -1588,6 +1591,54 @@ def setCreatedStyles(document: pybers.Document) -> None:
         pybers.CellStyle(textWrap=pybers.CellStyleTextWrap.WRAP),
     )
 
+# Ones beside oldstyle descenders, so both the figures' widths and their forms show.
+numeralWrites: tuple[tuple[str, pybers.CellValue], ...] = (
+    ("number", Decimal("1111.37")),
+    ("currency", CurrencyAmount(Decimal("1111.37"), "USD")),
+    ("date", datetime.datetime(2019, 11, 11)),
+    ("duration", datetime.timedelta(hours=11, minutes=37)),
+    ("text", "1111.37"),
+)
+# A formula reading the number cell, so Numbers draws a value it calculated.
+numeralFormula: str = "=A1*3"
+numeralStyle: str = "pybers-base; font-variant-numeric: oldstyle-nums proportional-nums"
+
+
+def buildNumeralCases(styled: str) -> tuple[GoldenCase, ...]:
+    """Return one case per kind of cell, each labeled with its kind and its numerals."""
+
+    def writeValue(value: pybers.CellValue) -> Callable[[pybers.Document, str], None]:
+        def applyValue(document: pybers.Document, reference: str) -> None:
+            document.cellSet(reference, value)
+
+        return applyValue
+
+    def writeFormula(document: pybers.Document, reference: str) -> None:
+        (cell,) = document.select(reference)
+        assert isinstance(cell, pybers.CellReference) and cell.table is not None
+        document.sheet().table(cell.table.name).cell(cell.address).formulaText = (
+            numeralFormula
+        )
+
+    return (
+        *(GoldenCase(f"{kind} {pybers.formatCellValue(value)} in {styled}",
+                     writeValue(value)) for kind, value in numeralWrites),
+        GoldenCase(f"formula {numeralFormula} in {styled}", writeFormula),
+    )
+
+
+def setNumeralRanges(document: pybers.Document) -> None:
+    """Set oldstyle numerals on a range of every kind of cell in one call."""
+    buildCaseTable(document, "Oldstyle", buildNumeralCases(numeralStyle))
+    buildCaseTable(document, "Base", buildNumeralCases("pybers-base"),
+                   position=pybers.Position(0.0, tableCasePitch))
+    last = pybers.toColumnLetter(len(numeralWrites) + 1)
+    document.cellSet(
+        f"::Oldstyle::A{measuredRow}:{last}{measuredRow}",
+        paragraphStyle=pybers.parseParagraphStyleApplied(numeralStyle),
+    )
+
+
 def setCellParagraphStyles(document: pybers.Document) -> None:
     """Give one cell per case its paragraph style, its text form labeled beneath."""
     addLoremStyle(document)
@@ -1818,6 +1869,8 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   addMissingFontFeatureStyle, labeled=True),
     GoldenBuilder("00-created-text-styles-set-by-pybers", None, setCreatedStyles,
                   labeled=True),
+    GoldenBuilder("00-created-numerals-set-on-a-range-by-pybers", None,
+                  setNumeralRanges, labeled=True),
     GoldenBuilder("00-created-cell-paragraph-styles-updated-by-pybers", None,
                   updateCellParagraphStyles, labeled=True),
     GoldenBuilder("00-created-section-paragraph-styles-set-by-pybers", None,
