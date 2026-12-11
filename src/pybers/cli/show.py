@@ -160,15 +160,16 @@ def formatShownSlice(
 
 
 def formatComputedText(cell: pybers.Cell) -> str | None:
-    """Return the properties a cell's text shows, None where its named style shows all.
+    """Return the properties a cell's text shows, None where another line shows them.
 
     A cell following its own or its section's named style with no variation shows that
-    style exactly, which the closing `Named styles` section prints. The font prints by
-    PostScript name, since reading the typefaces would slow every cell shown.
+    style exactly, which the closing `Named styles` section prints, and rich text
+    prints each paragraph's style beneath it. The font prints by PostScript name, since
+    reading the typefaces would slow every cell shown.
     """
     computed = cell.paragraphStyleComputed()
-    if computed is None or cell.table is None:
-        return "none"
+    if computed is None:
+        return None
     applied = cell.paragraphStyle or cell.paragraphStyleInheritedFind()
     if applied is None or applied.variation is None:
         return None

@@ -381,3 +381,14 @@ def testShowNeverWritesTheDocument(tmp_path: Path, selector: str) -> None:
 def testTheHelpShowsAConditionInItsExampleSelector() -> None:
     result = runner.invoke(app, ["show", "--help"], terminal_width=200)
     assert "[kind=number]" in result.stdout
+
+
+def testARichTextCellPrintsNoComputedTextStyle(tmp_path: Path) -> None:
+    path = createOverriddenCell(tmp_path)
+    document = pybers.open(path)
+    document.cellCharacterStyleUpdate(
+        'Sheet 1::T::A1:text("Lor")', pybers.parseCharacterStyle("font-weight: bold")
+    )
+    document.save()
+    result = runShowCommand(path, "Sheet 1::T::A1")
+    assert findLines(result, "Paragraph style computed") == []
