@@ -129,7 +129,7 @@ pybers remove FILE '@paragraph-style::Old Body' [--replacement Body]
      a span of text in Sheet 1::Table 1::C2
 ```
 
-- **A font prints as a part**, its reference first and then the fields `show typefaces` prints, or an `UNKNOWN` badge where no typeface pybers knows has it.
+- **A font prints as a part**, its reference first and then the fields `show typefaces` prints, or an `UNKNOWN` badge where no typeface pybers knows has it. Beneath it print the `Numerals:`, `Features:` and `Stylesets:` lines `show typefaces` prints, where pybers knows the font, so a style states a stylistic set by number and the font gives its name.
 - **Its dependents follow**, as a style's do.
 - **`--output-format json`** prints each font's `FontDependents` form, its PostScript name and its dependents, which `parseJsonForm` reads back.
 

@@ -14,6 +14,7 @@ import pytest
 import pybers
 from conftest import (
     buildNumeralFont,
+    findDocumentPath,
     findFiraSansBook,
     findLines,
     firaSansDirectory,
@@ -252,3 +253,23 @@ def testCommandShowsAFontsFeaturesInItsJsonForm() -> None:
     shown = pybers.parseJsonForm(result.stdout)
     assert isinstance(shown, pybers.Typefaces)
     assert shown.fonts[0].features == pybers.findTypefaceFeatures(findFiraSansBook())
+
+
+avenirNext: Path = Path("/System/Library/Fonts/Avenir Next.ttc")
+
+
+@pytest.mark.skipif(not avenirNext.exists(), reason="Avenir Next is a Mac's font")
+def testCommandShowsWhatADocumentsFontIncludesAboveItsDependents() -> None:
+    result = runCommand(
+        "show", findDocumentPath("119-feature-font-lacks-probe"),
+        "@font::AvenirNext-Regular",
+    )
+    assert result.exit_code == 0
+    lines = [line.strip() for line in result.stdout.splitlines()]
+    assert lines.index("Dependents:") > next(
+        position for position, line in enumerate(lines)
+        if line.startswith("Features: ")
+    )
+    assert findLines(result, "Capital forms") == [
+        "Capital forms: leaves punctuation in place"
+    ]

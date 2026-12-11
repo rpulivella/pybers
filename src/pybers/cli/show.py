@@ -367,18 +367,24 @@ def formatNamedStyleProperties(named: NamedStyle, document: pybers.Document) -> 
 
 
 def formatFontDependents(shown: pybers.FontDependents) -> Group:
-    """Return a font's line, which shows its typeface, and the parts relying on it."""
+    """Return a font's line and what it includes, then the parts relying on it.
+
+    The line shows its typeface, and what the font includes prints as `show typefaces`
+    prints it, where pybers knows the font.
+    """
     font = readShownTypefaces().font(postScriptName=shown.font)
     reference = str(pybers.FontReference(shown.font))
     if font is None:
-        line = formatSegments(
+        return Group(formatSegments(
             0, "Font", reference, badge=formatBadge("unknown", BadgeLevel.WARNING)
-        )
-    else:
-        line = formatSegments(0, "Font", reference, fields=(
+        ), formatDependents(shown.dependents))
+    return Group(
+        formatSegments(0, "Font", reference, fields=(
             ("Typeface", font.typeface), *listFontFields(font)
-        ))
-    return Group(line, formatDependents(shown.dependents))
+        )),
+        *formatFontFeatures(pybers.findTypefaceFeatures(font), childIndent),
+        formatDependents(shown.dependents),
+    )
 
 
 def listFontFields(font: pybers.TypefaceFont) -> list[tuple[str, str]]:
