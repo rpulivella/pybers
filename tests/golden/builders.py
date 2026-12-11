@@ -1614,8 +1614,11 @@ def buildNumeralCases(styled: str) -> tuple[GoldenCase, ...]:
         return applyValue
 
     def writeFormula(document: pybers.Document, reference: str) -> None:
-        _, tableName, address = reference.split("::")
-        document.sheet().table(tableName).cell(address).formulaText = numeralFormula
+        (cell,) = document.select(reference)
+        assert isinstance(cell, pybers.CellReference) and cell.table is not None
+        document.sheet().table(cell.table.name).cell(cell.address).formulaText = (
+            numeralFormula
+        )
 
     return (
         *(GoldenCase(f"{kind} {pybers.formatCellValue(value)} in {styled}",
