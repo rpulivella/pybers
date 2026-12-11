@@ -1288,6 +1288,16 @@ colorFieldStyles: tuple[CharacterStyleCase, ...] = (
     ), "tsd_fill blue alone", "the text in whichever color Numbers reads, blue "
      "if tsd_fill", plainBeneath),
 )
+# A style naming a font no Mac carries and a feature, which pybers cannot validate.
+missingFontFeatureStyles: tuple[CharacterStyleCase, ...] = (
+    ("Missing Small Caps", pybers.CharacterStyle(
+        font="PybersMissing-Regular",
+        fontVariant=[pybers.FontVariantValue.SMALL_CAPS],
+    ), "font: PybersMissing-Regular; font-variant-caps: small-caps, a font pybers "
+     "cannot find, its feature kept unvalidated",
+     "whatever Numbers does with a font it cannot find, small-caps still stated",
+     plainBeneath),
+)
 missingFontStyles: tuple[CharacterStyleCase, ...] = (
     ("Missing Font", pybers.CharacterStyle(font="PybersMissing-Regular"),
      "font: PybersMissing-Regular, a font no Mac carries",
@@ -1341,6 +1351,13 @@ def addColorFieldStyles(document: pybers.Document) -> None:
 def addMissingFontStyle(document: pybers.Document) -> None:
     """Create a character style naming a font no Mac carries."""
     addLabeledCharacterStyles(document, "Missing Font", missingFontStyles)
+
+
+def addMissingFontFeatureStyle(document: pybers.Document) -> None:
+    """Create a character style naming a font no Mac carries, and small capitals."""
+    addLabeledCharacterStyles(
+        document, "Missing Font Features", missingFontFeatureStyles
+    )
 
 
 def addPostScriptAloneStyle(document: pybers.Document) -> None:
@@ -1478,6 +1495,76 @@ def setFontVariants(document: pybers.Document) -> None:
     # The case text wraps, so each feature shows across a narrow column.
     document.cellStyleUpdate(
         f"::Features::A1:{pybers.toColumnLetter(len(featureCases))}1",
+        pybers.CellStyle(textWrap=pybers.CellStyleTextWrap.WRAP),
+    )
+
+
+# The named styles the feature check golden's cells follow: Fira Sans Regular stating
+# its single-story a and g, and a copy in Fira Sans Italic, which carries neither set.
+alternatesStyleName: str = "Fira Alternates"
+italicStyleName: str = "Fira Italic"
+
+
+def buildSpanFeatureCase(word: str, declarations: str) -> GoldenCase:
+    """Return a case writing the feature text in Fira Alternates, one word styled."""
+    def applySpanFeature(document: pybers.Document, reference: str) -> None:
+        document.cellSet(reference, featureText, paragraphStyle=alternatesStyleName)
+        document.cellCharacterStyleUpdate(
+            f'{reference}:text("{word}")', pybers.parseCharacterStyle(declarations)
+        )
+    return GoldenCase(
+        f"set by pybers to {alternatesStyleName}, then {word} alone to {declarations}",
+        applySpanFeature,
+    )
+
+
+def buildItalicVariationCase(italic: pybers.TypefaceFont) -> GoldenCase:
+    """Return a case moving a cell over Fira Alternates to Fira Sans Italic."""
+    def applyItalicVariation(document: pybers.Document, reference: str) -> None:
+        document.cellSet(reference, featureText, paragraphStyle=(
+            pybers.ParagraphStyleApplied(
+                alternatesStyleName, pybers.ParagraphStyle(font=italic)
+            )
+        ))
+    return GoldenCase(
+        f"set by pybers to {alternatesStyleName}; font-family: Fira Sans; "
+        "font-slant: italic, which lacks styleset(4) and styleset(5), so the cell "
+        "states only lining-nums tabular-nums",
+        applyItalicVariation,
+    )
+
+
+def checkFontFeatures(document: pybers.Document) -> None:
+    """Give one cell per case features checked against the Fira Sans font drawing it."""
+    typefaces = pybers.openTypefaces(firaSansDirectory)
+    italic = typefaces.font("Fira Sans", weight=400, slant=pybers.TypefaceSlant.ITALIC)
+    document.paragraphStyleAdd(alternatesStyleName, pybers.ParagraphStyle(
+        font=typefaces.font("Fira Sans", weight=400),
+        fontVariant=[
+            pybers.FontVariantValue.STYLESET_4, pybers.FontVariantValue.STYLESET_5,
+        ],
+    ), source="pybers-base")
+    document.paragraphStyleAdd(
+        italicStyleName, pybers.ParagraphStyle(font=italic), source=alternatesStyleName
+    )
+    cases = (
+        buildParagraphCase(
+            f"{alternatesStyleName}, styleset(4) styleset(5) drawing a and g "
+            "single-story", pybers.ParagraphStyleApplied(alternatesStyleName),
+            featureText,
+        ),
+        buildParagraphCase(
+            f"{italicStyleName}, copied from {alternatesStyleName} in Fira Sans "
+            "Italic, which lacks both sets, so they were dropped",
+            pybers.ParagraphStyleApplied(italicStyleName), featureText,
+        ),
+        buildItalicVariationCase(italic),
+        buildSpanFeatureCase("tale", "font-variant-caps: small-caps"),
+        buildSpanFeatureCase("0123", "font-variant-numeric: oldstyle-nums"),
+    )
+    buildCaseTable(document, "Checked", cases)
+    document.cellStyleUpdate(
+        f"::Checked::A1:{pybers.toColumnLetter(len(cases))}1",
         pybers.CellStyle(textWrap=pybers.CellStyleTextWrap.WRAP),
     )
 
@@ -1725,6 +1812,10 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   setCellParagraphStyles, labeled=True),
     GoldenBuilder("00-created-font-variants-set-by-pybers", None, setFontVariants,
                   labeled=True),
+    GoldenBuilder("00-created-font-features-checked-by-pybers", None,
+                  checkFontFeatures, labeled=True),
+    GoldenBuilder("00-created-missing-font-features-by-pybers", None,
+                  addMissingFontFeatureStyle, labeled=True),
     GoldenBuilder("00-created-text-styles-set-by-pybers", None, setCreatedStyles,
                   labeled=True),
     GoldenBuilder("00-created-cell-paragraph-styles-updated-by-pybers", None,
