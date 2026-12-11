@@ -37,12 +37,14 @@ A document is a tree of mutable owners, and everything a caller holds as a value
 | `TableStyleChange` | What setting a table's lines did: the lines it drew before and after | Frozen |
 | `DocumentStyles` | A document's named paragraph and character styles, `document.styles` | Frozen |
 | `ParagraphStyleNamed`, `CharacterStyleNamed` | A named style: its name, the properties it states, and whether Numbers lists it in its style menu | Frozen |
+| `ParagraphStyleChange`, `CharacterStyleChange` | What adding, updating or renaming a named style did: the style before, `None` where the call created it, the style after, and each part a check skipped | Frozen |
 | `ParagraphStyleApplied` | The named paragraph style a cell or a table section follows and the variation set on it alone, `cell.paragraphStyle` | Frozen |
 | `ParagraphStyle`, `CharacterStyle` | The properties a paragraph or character style states, None where the text beneath decides and `INITIAL` where it is set explicitly to none. A paragraph style also holds every character property, and a property pybers does not model is kept by its archive field name | Frozen |
 | `FontVariantValue`, `FontVariantAat` | One OpenType feature in a style's `fontVariant`: a `FontVariantValue` by its CSS keyword, or a `FontVariantAat` by its type and selector where CSS has no keyword | Value, frozen |
 | `TextTransform` | A style's letter case, named by CSS's `text-transform`, with `title-case` added for Numbers' Title Case | Value |
 | `Typefaces` | The fonts pybers knows, or the fonts of a font file or folder, selected as a document's parts are, with each font file it skipped | Frozen |
-| `TypefaceFont` | One font: its typeface, its name, its PostScript name, its weight, its `TypefaceSlant` and its `TypefaceSource`, the catalog, this machine or a font file | Frozen |
+| `TypefaceFont` | One font: its typeface, its name, its PostScript name, its weight, its `TypefaceSlant`, its `TypefaceSource`, the catalog, this machine or a font file, and its `features`, `WITHHELD` until read | Frozen |
+| `TypefaceFeatures`, `TypefaceStyleset` | What a font includes: the numerals it draws, whether its `case` raises punctuation, every `font-variant` value it can draw, and each stylistic set by its number and the name the font gives it | Frozen |
 | `Formula` | A formula's tree of nodes, turned into text only on request | Frozen |
 | `CellAddress` | Where a cell is in any table: a row and a column, counted from one, with no table and no `$` | Frozen |
 | `CellOffset` | A signed distance between two addresses, in rows and columns | Frozen |
@@ -142,7 +144,7 @@ A `Color` specifies its space and always includes an alpha (opacity). pybers doe
 
 ## Typefaces
 
-A style stores its font as a PostScript name, and a script finds that name before it writes the style. `pybers.openTypefaces()` returns the typefaces pybers knows, the catalog it ships and the fonts installed on the machine running it. `pybers.openTypefaces(path)` returns the fonts of one font file, or of every font file in a folder. `typefaces.select(selector)` returns every `TypefaceFont` a selector matches, as `document.select` does, through the typefaces selector that [the command-line design](cli-design.md#typefaces) defines. `typefaces.font("Avenir Next", weight=600)` returns the one font a typeface, a weight and a slant specify. It rejects a weight or slant the typeface lacks and lists the fonts it has, because Numbers would silently draw a different font, such as an upright one for a missing italic. `typefaces.font(postScriptName="BrandSans-Semibold")` returns the font pybers knows by that name, or `None` when neither the catalog nor this machine knows it, since a style holds only the name and needs no font to write it.
+A style stores its font as a PostScript name, and a script finds that name before it writes the style. `pybers.openTypefaces()` returns the typefaces pybers knows, the catalog it ships and the fonts installed on the machine running it. `pybers.openTypefaces(path)` returns the fonts of one font file, or of every font file in a folder. `typefaces.select(selector)` returns every `TypefaceFont` a selector matches, as `document.select` does, through the typefaces selector that [the command-line design](cli-design.md#typefaces) defines. `typefaces.font("Avenir Next", weight=600)` returns the one font a typeface, a weight and a slant specify. It rejects a weight or slant the typeface lacks and lists the fonts it has, because Numbers would silently draw a different font, such as an upright one for a missing italic. `typefaces.font(postScriptName="BrandSans-Semibold")` returns the font pybers knows by that name, or `None` when neither the catalog nor this machine knows it, since a style holds only the name and needs no font to write it. `typefaces.featuresFind()` returns the same fonts with the features each includes read from its file into `font.features`, which is otherwise `WITHHELD`, since reading every font takes seconds, and `pybers.findTypefaceFeatures(font)` reads one font's.
 
 ## OpenType features and casing
 
@@ -182,7 +184,7 @@ A style's `fontVariant` is a tuple rather than a set, because Numbers stores fea
 `table.tableStyle` also holds the style each section's cells inherit, since Numbers keeps one in each table, and `tableStyleSet` writes a changed one for that table alone.
 
 - **The box** is `bodyCellStyle`, `headerRowsCellStyle`, `headerColumnsCellStyle` or `footerRowsCellStyle`. `table.cellStyleComputed(address)` returns the box a cell displays: its own `cellStyle` over its section's, with the band's fill on a banded row.
-- **The paragraph style** is `bodyParagraphStyle` or its counterpart for each other section, each a `ParagraphStyleApplied`. `table.cellParagraphStyleComputed(reference)` returns every property a cell's text displays, including those it inherits from its section.
+- **The paragraph style** is `bodyParagraphStyle` or its counterpart for each other section, each a `ParagraphStyleApplied`. `table.cellParagraphStyleComputed(reference)` returns every property a cell's text displays, including those it inherits from its section, and `table.cellParagraphStyleInheritedFind(reference)` the paragraph style a cell follows from its section. `cell.paragraphStyleInheritedFind()` returns that style only where a plain cell states none of its own, as its JSON form's `paragraphStyleInherited` carries it.
 
 ## Rich text
 

@@ -162,6 +162,7 @@ def runUpdate(
                         document, match, styleTexts[kind] or "",
                         openParsingTypefaces(typefacesPath),
                     )
+                    skipped += change.skipped
                     if change.changed:
                         shown.append(change.after)
                 case pybers.CellReference() | pybers.CellRange() if (

@@ -47,7 +47,6 @@ from pybers.color.colors import Color
 from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.style._read import (
     caseFeatures,
-    fontVariantPairs,
     lineHeightModes,
     listStyleEntries,
     readAppliedParagraphStyle,
@@ -87,6 +86,8 @@ from pybers.style.typography import (
     TypefaceWeight,
     countStatedProperties,
     findFontFlags,
+    findStyleFont,
+    fontVariantPairs,
     ligaturesMenuGroups,
     noStyleName,
 )
@@ -520,9 +521,7 @@ def resolveStyleFont[StyleT: (CharacterStyle, ParagraphStyle)](style: StyleT) ->
     ):
         return style
     # Imported here, as the typefaces load the selection engine.
-    from pybers.typeface.typefaces import readKnownTypefaces
-
-    known = readKnownTypefaces().font(postScriptName=style.font)
+    known = findStyleFont(style)
     if known is None:
         return style
     _, fontWeight, fontSlant = findFontFlags(known, style.fontWeight, style.fontSlant)

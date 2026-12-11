@@ -14,7 +14,6 @@ from pathlib import Path
 
 import click
 from rich.console import Group, RenderableType
-from rich.text import Text
 
 import pybers
 from pybers.cli._common import findCommandSettings, showPybersErrors
@@ -63,7 +62,7 @@ def formatTypeCounts(
     return found, BadgeLevel.WARNING
 
 
-def formatReadable(failure: pybers.CheckFailure | None) -> list[Text]:
+def formatReadable(failure: pybers.CheckFailure | None) -> list[RenderableType]:
     """Return the lines saying whether pybers read the document, and if not, why."""
     if failure is None:
         return [formatLine("Readable", "yes", BadgeLevel.SUCCESS)]

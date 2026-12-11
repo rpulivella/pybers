@@ -436,6 +436,6 @@ def testTheShowCommandReadsACreatedDocument(tmp_path: Path) -> None:
         "Character style: @character-style::None", "",
         "Character style: @character-style::pybers-all-caps", "",
         "Character style: @character-style::pybers-small-caps", "",
-        "Paragraph style: @paragraph-style::Default  UNLISTED ", "",
-        "Character style: @character-style::Link  UNLISTED ",
+        "Paragraph style: @paragraph-style::Default ‹UNLISTED›", "",
+        "Character style: @character-style::Link ‹UNLISTED›",
     ]

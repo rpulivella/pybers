@@ -1,0 +1,7 @@
+# How Numbers made 119b-feature-font-lacks-saved: the probe `119-feature-font-lacks-probe`
+# opened and saved with no edit, so the file shows whether Numbers keeps a feature its
+# font lacks, and the PDF what it draws. Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 119b-feature-font-lacks-saved`.
+
+base = "119-feature-font-lacks-probe"
+pdf = true

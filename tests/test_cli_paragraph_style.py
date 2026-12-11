@@ -62,7 +62,9 @@ def testSetGivenNoneRemovesTheCellsOwnStyle(tmp_path: Path) -> None:
     path = createDocument(tmp_path)
     runCommand("set", path, cells, "--paragraph-style", "Lorem")
     runCommand("set", path, cells, "--paragraph-style", "none")
-    assert readShownStyles(path) == ["Paragraph style: none"] * 2
+    assert readShownStyles(path) == [
+        "Paragraph style: none   Inherits: pybers-base"
+    ] * 2
 
 
 def testSetNamingNoStyleTheDocumentHoldsWritesNothing(tmp_path: Path) -> None:

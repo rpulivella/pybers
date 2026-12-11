@@ -40,6 +40,10 @@ runner: CliRunner = CliRunner()
 
 shapesPath: Path = findDocumentPath("20-formula-shapes")
 controlsPath: Path = findDocumentPath("81-control-formats")
+# The closing section of the named styles the parts shown follow, printed once.
+namedStylesMarker: str = "▌Named styles"
+# A field printing under a short label beside the field it qualifies, only when set.
+shortLabels: dict[str, str] = {"paragraphStyleInherited": "Inherits"}
 
 
 def readFingerprint(path: Path) -> tuple[tuple[str, str, int], ...]:
@@ -79,7 +83,7 @@ def testADocumentShowsItsLocaleThenEachSheetInFullThenItsNamedStyles() -> None:
 def testACellFoldsItsFieldsOntoLinesUnderIt() -> None:
     result = runShowCommand(shapesPath, "Sheet 1::Table 1::A11")
     assert result.exit_code == 0
-    assert removeGutter(result.stdout).splitlines() == [
+    assert removeGutter(result.stdout).split("\n\n")[0].splitlines() == [
         "▌Cells",
         "Cell: Sheet 1::Table 1::A11",
         "  Value: 55   Kind: number   Formula text: =SUM(A1:A10)   Value cached: yes",
@@ -87,15 +91,36 @@ def testACellFoldsItsFieldsOntoLinesUnderIt() -> None:
         "  Cell style: none",
         "  Cell style computed: background: none; padding: 4pt; vertical-align: top; "
         "text-wrap: wrap",
-        "  Paragraph style: none",
-        "  Paragraph style computed: font: HelveticaNeue; font-weight: normal; "
-        "font-slant: normal; font-size: 10pt; text-color: #000000ff; "
-        "text-transform: none; font-variant: normal; text-align: auto; "
-        "indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt",
+        "  Paragraph style: none   Inherits: Table Style 2",
         "  Rich text: none",
         "  Borders: none",
         "  Unrecognized type code: none",
     ]
+
+
+def testACellFollowingItsNamedStyleExactlyPrintsNoComputedTextStyle() -> None:
+    result = runShowCommand(shapesPath, "Sheet 1::Table 1::A11")
+    assert findLines(result, "Paragraph style computed") == []
+    assert "Paragraph style: @paragraph-style::Table Style 2" in result.stdout
+
+
+def testACellOverridingItsNamedStylePrintsItsComputedTextStyle(
+    tmp_path: Path,
+) -> None:
+    path = createOverriddenCell(tmp_path)
+    result = runShowCommand(path, "Sheet 1::T::A1")
+    assert "font-size: 14pt" in findLines(result, "Paragraph style computed")[0]
+
+
+def createOverriddenCell(tmp_path: Path) -> Path:
+    """Return a saved created document whose `T::A1` overrides its font size."""
+    document = pybers.create("en_US")
+    document.sheets[0].tableAdd("T", rows=2, cols=2)
+    document.cellSet(
+        "Sheet 1::T::A1", "Lorem", paragraphStyle=pybers.ParagraphStyle(fontSize=14)
+    )
+    document.save(tmp_path / "overridden.numbers")
+    return tmp_path / "overridden.numbers"
 
 
 def testACellPrintsItsCellStyleAsItsTextForm() -> None:
@@ -105,16 +130,20 @@ def testACellPrintsItsCellStyleAsItsTextForm() -> None:
     assert "  Cell style: background: #ffd60aff" in lines
 
 
-def testACellsFieldsFollowTheNamesAndOrderOfItsJsonForm() -> None:
+def testACellsFieldsFollowTheNamesAndOrderOfItsJsonForm(tmp_path: Path) -> None:
+    path = createOverriddenCell(tmp_path)
     form = json.loads(pybers.formatJsonForm(
-        pybers.open(shapesPath).sheet("Sheet 1").table("Table 1").cell("A11")
+        pybers.open(path).sheet("Sheet 1").table("T").cell("A1")
     ))["table"]["cells"][0]
     keys = [key for key in form if key not in ("address", "formula")]
     index = keys.index("presentation")
     keys[index:index + 1] = list(form["presentation"])
-    expected = [re.sub(r"(?<!^)(?=[A-Z])", " ", key).capitalize() for key in keys]
-    fields = listShownFields(runShowCommand(shapesPath, "Sheet 1::Table 1::A11").stdout)
-    assert [label for label, _ in fields[1:]] == expected
+    expected = [
+        shortLabels.get(key) or re.sub(r"(?<!^)(?=[A-Z])", " ", key).capitalize()
+        for key in keys if key not in shortLabels or form[key] is not None
+    ]
+    shown = runShowCommand(path, "Sheet 1::T::A1").stdout.split("\n\n")[0]
+    assert [label for label, _ in listShownFields(shown)[1:]] == expected
 
 
 @pytest.mark.parametrize(("address", "control"), [
@@ -288,9 +317,12 @@ def testJsonOfSeveralPartsReadsBackAsEachPart() -> None:
 
 def testSeveralMatchesEachPrintAsTheyPrintAlone() -> None:
     together = runShowCommand(shapesPath, "*::Table 2, ::A11").stdout
-    alone = [runShowCommand(shapesPath, each).stdout
-             for each in ("*::Table 2", "::A11")]
-    assert together == "\n".join(alone)
+    alone = [
+        runShowCommand(shapesPath, each).stdout.split(namedStylesMarker)[0].rstrip()
+        for each in ("*::Table 2", "::A11")
+    ]
+    assert together.split(namedStylesMarker)[0].rstrip() == "\n\n".join(alone)
+    assert together.count(namedStylesMarker) == 1
 
 
 def testAPatternMatchingNothingPrintsNothing() -> None:
@@ -349,3 +381,14 @@ def testShowNeverWritesTheDocument(tmp_path: Path, selector: str) -> None:
 def testTheHelpShowsAConditionInItsExampleSelector() -> None:
     result = runner.invoke(app, ["show", "--help"], terminal_width=200)
     assert "[kind=number]" in result.stdout
+
+
+def testARichTextCellPrintsNoComputedTextStyle(tmp_path: Path) -> None:
+    path = createOverriddenCell(tmp_path)
+    document = pybers.open(path)
+    document.cellCharacterStyleUpdate(
+        'Sheet 1::T::A1:text("Lor")', pybers.parseCharacterStyle("font-weight: bold")
+    )
+    document.save()
+    result = runShowCommand(path, "Sheet 1::T::A1")
+    assert findLines(result, "Paragraph style computed") == []

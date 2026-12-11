@@ -453,7 +453,7 @@ def applyTableEdits(
                 countFormats(patched, finished, reference)
                 replacements[record.column] = richWrite.recordApply(
                     applyRecordStyles(finished, cell), cell,
-                    table._paragraphStyleInheritedFind(cell.address),
+                    table.cellParagraphStyleInheritedFind(cell.address),
                 )
             present = frozenset(record.column for record in walked.records)
             # A cell the model gave a formula to but the file has no record for.
@@ -504,7 +504,7 @@ def applyTableEdits(
                     claimStyles(stylePool, replacements[column], str(reference))
                     replacements[column] = richWrite.recordApply(
                         applyRecordStyles(replacements[column], cell), cell,
-                        table._paragraphStyleInheritedFind(cell.address),
+                        table.cellParagraphStyleInheritedFind(cell.address),
                     )
             dropped = removals & present
             if not replacements and not dropped:

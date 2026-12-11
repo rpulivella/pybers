@@ -25,7 +25,7 @@ from pybers.table._form import TableForm
 from pybers.typeface.typefaces import Typefaces
 
 # Any change to the form's shape is a new version, recorded in `docs/decisions.md`.
-jsonFormVersion: Final[int] = 18
+jsonFormVersion: Final[int] = 20
 
 
 @dataclass(frozen=True, slots=True)

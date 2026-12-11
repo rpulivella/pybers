@@ -172,11 +172,12 @@ class Table:
         style: CellStyle = getattr(self._tableStyle, sectionFields[section].cellStyle)
         return style
 
-    def _paragraphStyleInheritedFind(
-        self, address: CellAddress
+    def cellParagraphStyleInheritedFind(
+        self, address: CellReferenceLike
     ) -> ParagraphStyleApplied:
-        """Return the paragraph style a cell at `address` follows from its section."""
-        section = self._headers.sectionFind(address, self.rowCount)
+        """Return the paragraph style a cell follows from its table section."""
+        where = self._addressResolve(address)
+        section = self._headers.sectionFind(where, self.rowCount)
         applied: ParagraphStyleApplied = getattr(
             self._tableStyle, sectionFields[section].paragraphStyle
         )

@@ -139,7 +139,7 @@ def testShowClosesWithTheNamedStylesItsCellsFollowAndNoDependents(
     lines = listRichTextLines(runShowCommand(working, cell))
     section = lines[lines.index("▌Named styles"):]
     assert [
-        each.split("  ")[0] for each in section if "style: @" in each
+        each.split(" ‹")[0] for each in section if "style: @" in each
     ] == [
         "Paragraph style: @paragraph-style::Table Style 2",
         "Character style: @character-style::Emphasis",

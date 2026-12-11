@@ -9,14 +9,22 @@ Only a section of a document takes the gutter's column, marked by `sectionMarker
 import click
 import pytest
 from click.testing import CliRunner
+from rich.console import Console
 from rich.style import Style
 from rich.text import Text
 
 from conftest import findDocumentPath
 from pybers.cli._app import app
-from pybers.cli._console import themeStyles
+from pybers.cli._console import theme, themeStyles
 from pybers.cli._help import formatHelp
-from pybers.cli._report import sectionMarker
+from pybers.cli._report import (
+    BadgeLevel,
+    Gutter,
+    formatBadge,
+    formatFields,
+    formatSegments,
+    sectionMarker,
+)
 
 runner: CliRunner = CliRunner()
 namesPath: str = str(findDocumentPath("105-named-styles-base"))
@@ -92,3 +100,67 @@ def testAPlaceholderAndALiteralDifferWithoutColor(style: str) -> None:
 def testANoteStaysReadableAndAHeadingIsNeverUnderlined() -> None:
     assert not Style.parse(themeStyles["note"]).dim
     assert not Style.parse(themeStyles["heading"]).underline
+
+
+longValue: str = (
+    "Default; font-family: Avenir Next; font-weight: 400; font-variant: small-caps"
+)
+
+
+def renderFields(softWrap: bool) -> list[str]:
+    """Return the lines a long indented field renders onto, 40 columns wide."""
+    console = Console(width=40, force_terminal=True, color_system=None)
+    console.soft_wrap = softWrap
+    with console.capture() as captured:
+        console.print(formatFields(4, ("Paragraph style", longValue)))
+    return captured.get().splitlines()
+
+
+def testAWrappedLineKeepsItsIndentOnEveryLine() -> None:
+    lines = renderFields(softWrap=False)
+    assert len(lines) > 1
+    assert all(line.startswith("    ") and line[4] != " " for line in lines)
+
+
+def testAWrappedLineEndsInNoSpace() -> None:
+    assert [line for line in renderFields(softWrap=False) if line.endswith(" ")] == []
+
+
+def testPipedOutputKeepsAnIndentedLineWhole() -> None:
+    assert renderFields(softWrap=True) == [f"    Paragraph style: {longValue}"]
+
+
+@pytest.mark.parametrize(
+    "arguments", [["--help"], ["set", "--help"], ["show", "--help"]]
+)
+def testAHelpLineEndsInNoSpace(arguments: list[str]) -> None:
+    result = runner.invoke(app, arguments, color=True)
+    assert result.exit_code == 0
+    plain = Text.from_ansi(result.stdout).plain
+    assert [line for line in plain.splitlines() if line.endswith(" ")] == []
+
+
+def renderBadgedLine(colored: bool) -> str:
+    """Return a line ending in a badge, rendered in color or without it."""
+    console = Console(
+        width=80, force_terminal=colored, color_system="standard" if colored else None,
+        theme=theme,
+    )
+    with console.capture() as captured:
+        console.print(Gutter(formatSegments(
+            0, "Paragraph style", "@paragraph-style::Default",
+            badge=formatBadge("unlisted", BadgeLevel.WARNING),
+        )))
+    return captured.get()
+
+
+def testABadgeWithoutColorIsSetInMarks() -> None:
+    assert renderBadgedLine(colored=False) == (
+        " Paragraph style: @paragraph-style::Default ‹UNLISTED›\n"
+    )
+
+
+def testABadgeInColorKeepsItsPadding() -> None:
+    assert Text.from_ansi(renderBadgedLine(colored=True)).plain == (
+        " Paragraph style: @paragraph-style::Default  UNLISTED \n"
+    )

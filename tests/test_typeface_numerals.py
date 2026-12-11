@@ -9,12 +9,15 @@ Each font here is built by the test itself, so no font's data is committed.
 from pathlib import Path
 
 import pytest
-from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
-from fontTools.fontBuilder import FontBuilder
-from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 import pybers
-from conftest import runCommand
+from conftest import (
+    buildNumeralFont,
+    digitNames,
+    proportionalWidths,
+    runCommand,
+    tabularWidth,
+)
 from pybers import FontVariantValue, ParagraphStyle
 from pybers.typeface._numerals import findDrawnStatements, findUndrawnNumerals
 
@@ -22,47 +25,10 @@ lining, oldstyle = FontVariantValue.LINING_NUMS, FontVariantValue.OLDSTYLE_NUMS
 proportional, tabular = (
     FontVariantValue.PROPORTIONAL_NUMS, FontVariantValue.TABULAR_NUMS
 )
-digitNames: tuple[str, ...] = (
-    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
-)
-tabularWidth: int = 600
-proportionalWidths: tuple[int, ...] = (600, 400, 550, 560, 580, 570, 590, 520, 600, 590)
 avenirNext: Path = Path("/System/Library/Fonts/Avenir Next.ttc")
 onMacWithAvenirNext = pytest.mark.skipif(
     not avenirNext.exists(), reason="Avenir Next is a Mac's font"
 )
-
-
-def buildNumeralFont(
-    path: Path, sets: dict[str, tuple[int, ...]], features: str,
-    defaultWidths: tuple[int, ...] = (tabularWidth,) * 10,
-) -> Path:
-    """Write a font holding the ten digits, a glyph set per suffix, and the features."""
-    order = [".notdef", *digitNames]
-    widths = dict(zip(digitNames, defaultWidths, strict=True))
-    for suffix, setWidths in sets.items():
-        names = [f"{name}.{suffix}" for name in digitNames]
-        order += names
-        widths |= dict(zip(names, setWidths, strict=True))
-    builder = FontBuilder(1000, isTTF=True)
-    builder.setupGlyphOrder(order)
-    builder.setupCharacterMap(
-        {ord(str(digit)): name for digit, name in enumerate(digitNames)}
-    )
-    empty = TTGlyphPen(None).glyph()
-    builder.setupGlyf({name: empty for name in order})
-    builder.setupHorizontalMetrics(
-        {name: (widths.get(name, 500), 0) for name in order}
-    )
-    builder.setupHorizontalHeader(ascent=800, descent=-200)
-    builder.setupNameTable({"familyName": "Probe", "styleName": "Regular",
-                            "psName": "Probe-Regular"})
-    builder.setupOS2()
-    builder.setupPost()
-    if features:
-        addOpenTypeFeaturesFromString(builder.font, features)
-    builder.save(path)
-    return path
 
 
 def buildSubstitution(tag: str, source: str, target: str) -> str:
@@ -189,7 +155,7 @@ def testScriptAddingAStyleAvenirNextDrawsIsKept() -> None:
     added = document.paragraphStyleAdd("Prose", ParagraphStyle(
         font="AvenirNext-Regular", fontVariant=[oldstyle, proportional],
     ), source="pybers-base")
-    assert added.properties.fontVariant == (oldstyle, proportional)
+    assert added.after.properties.fontVariant == (oldstyle, proportional)
 
 
 @onMacWithAvenirNext
@@ -234,7 +200,7 @@ def testAFontPybersDoesNotKnowIsRejectedNothing() -> None:
     added = document.paragraphStyleAdd("Unknown", ParagraphStyle(
         font="PybersMissing-Regular", fontVariant=[oldstyle, tabular],
     ), source="pybers-base")
-    assert added.properties.font == "PybersMissing-Regular"
+    assert added.after.properties.font == "PybersMissing-Regular"
 
 
 @onMacWithAvenirNext

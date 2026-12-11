@@ -961,6 +961,37 @@ the output carries the tree.
 
 ---
 
+## A feature is checked against the font that draws it, decided 10 December 2026
+
+PYB-129 checks each OpenType feature against its font, since Numbers draws text as if a
+feature the font lacks were never stated, and keeps the pair through a save
+(findings-04-text.md). A feature asked for should be a feature shown.
+
+**A feature a call states that its font lacks is rejected**, naming the font and the
+value, and nothing is written. That is the one case where the caller asked for something
+the document cannot show.
+
+**A font change drops the features the new font lacks, and reports them.** Numbers
+enables a person to change a font at any time without friction, and the features the new
+font lacks simply stop drawing. Rejecting the change until the caller restated every
+feature was rejected as too rigid, so pybers writes the font, removes what the new font
+cannot draw, numerals it cannot draw together included, and reports each style or cell
+that loses a feature as a skipped part.
+
+**An off value with nothing to turn off follows the same rule**: `no-common-ligatures` on
+a font without common ligatures is dropped and reported rather than rejected, since it
+asks for nothing the text would otherwise show.
+
+**A font pybers cannot find is written as given, and reported.** Its features go
+unvalidated rather than assumed, and a font a caller gave from a file is found through that
+file, so the check reaches it too.
+
+**Only the font and features a call states are checked.** A document Numbers saved may
+already hold a feature its font lacks, and changing anything else on that cell or style
+leaves it alone.
+
+---
+
 ## Deliberately not here
 
 **The protobuf-extraction and named-styles rationale was deleted, not moved**, on

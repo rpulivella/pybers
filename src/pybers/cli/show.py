@@ -6,7 +6,8 @@
 The command opens the document, makes at most one `select` call, and never saves.
 Each match prints in full, one after another with a blank line between: a range as its
 table narrowed to it, as `formatJsonForm` writes one, and a cell the fields of its JSON
-form, in that form's order and under its names, folded onto three lines. A selector's
+form, in that form's order and under its names, folded onto three lines, its computed
+paragraph style only where it differs from its named style. A selector's
 JSON is always an array of those forms, which `parseJsonForm` reads back.
 `tests/test_cli_show.py` fails when the form gains a field this command does not print.
 """
@@ -18,7 +19,6 @@ from pathlib import Path
 
 import click
 from rich.console import Group, RenderableType
-from rich.text import Text
 
 import pybers
 from pybers.cli._common import listSelectorCompletions, showPybersErrors
@@ -50,6 +50,12 @@ from pybers.cli._report import (
 
 type DocumentPart = pybers.Document | pybers.Sheet | pybers.Table | pybers.Cell
 
+# The choices a font's `Numerals:` line reports, which `Features:` therefore omits.
+numeralGroups: frozenset[str] = frozenset({"numeral-case", "numeral-spacing"})
+# What a font's `case` does with punctuation, as `show typefaces` words it.
+capitalForms: dict[bool, str] = {
+    True: "raises punctuation", False: "leaves punctuation in place",
+}
 # The FILE showing the typefaces pybers knows, so a file of that name is `./typefaces`.
 typefacesFile: str = "typefaces"
 
@@ -153,16 +159,33 @@ def formatShownSlice(
     )
 
 
-def formatComputedText(cell: pybers.Cell) -> str:
-    """Return the properties a cell's text shows, its font by PostScript name.
+def formatComputedText(cell: pybers.Cell) -> str | None:
+    """Return the properties a cell's text shows, None where another line shows them.
 
-    By name, since every named style states a font and reading the typefaces to
-    print a family would slow every cell shown.
+    A cell following its own or its section's named style with no variation shows that
+    style exactly, which the closing `Named styles` section prints, and rich text
+    prints each paragraph's style beneath it. The font prints by PostScript name, since
+    reading the typefaces would slow every cell shown.
     """
     computed = cell.paragraphStyleComputed()
     if computed is None:
-        return "none"
+        return None
+    applied = cell.paragraphStyle or cell.paragraphStyleInheritedFind()
+    if applied is None or applied.variation is None:
+        return None
     return "; ".join(pybers.formatTextStyle(computed)) or "none"
+
+
+def formatParagraphStyleFields(cell: pybers.Cell) -> list[tuple[str, str]]:
+    """Return a cell's paragraph style, and the section's it inherits where it has none.
+
+    `Inherits:` is a field of its own, so the cell's own value still pastes back.
+    """
+    fields = [("Paragraph style", formatParagraphStyle(cell.paragraphStyle))]
+    inherited = cell.paragraphStyleInheritedFind()
+    if inherited is not None:
+        fields.append(("Inherits", formatParagraphStyle(inherited)))
+    return fields
 
 
 def formatFormat(cellFormat: pybers.CellFormat | pybers.UNDETERMINED | None) -> str:
@@ -176,6 +199,7 @@ def formatCell(cell: pybers.Cell, indent: int = 0) -> Group:
     text, typeCode = cell.formulaText, cell.unrecognizedTypeCode
     table = cell.table
     computed = None if table is None else table.cellStyleComputed(cell.address)
+    computedText = formatComputedText(cell)
     inner = indent + childIndent
     return Group(
         formatSegments(indent, "Cell", str(cell.reference)),
@@ -193,10 +217,10 @@ def formatCell(cell: pybers.Cell, indent: int = 0) -> Group:
         ),
         formatFields(inner, ("Cell style", formatCellStyle(cell.cellStyle))),
         formatFields(inner, ("Cell style computed", formatCellStyle(computed))),
-        formatFields(
-            inner, ("Paragraph style", formatParagraphStyle(cell.paragraphStyle))
-        ),
-        formatFields(inner, ("Paragraph style computed", formatComputedText(cell))),
+        formatFields(inner, *formatParagraphStyleFields(cell)),
+        *(() if computedText is None else (
+            formatFields(inner, ("Paragraph style computed", computedText)),
+        )),
         formatRichText(cell, inner),
         formatFields(inner, ("Borders", pybers.formatCellBorders(cell) or "none")),
         formatFields(
@@ -344,18 +368,24 @@ def formatNamedStyleProperties(named: NamedStyle, document: pybers.Document) -> 
 
 
 def formatFontDependents(shown: pybers.FontDependents) -> Group:
-    """Return a font's line, which shows its typeface, and the parts relying on it."""
+    """Return a font's line and what it includes, then the parts relying on it.
+
+    The line shows its typeface, and what the font includes prints as `show typefaces`
+    prints it, where pybers knows the font.
+    """
     font = readShownTypefaces().font(postScriptName=shown.font)
     reference = str(pybers.FontReference(shown.font))
     if font is None:
-        line = formatSegments(
+        return Group(formatSegments(
             0, "Font", reference, badge=formatBadge("unknown", BadgeLevel.WARNING)
-        )
-    else:
-        line = formatSegments(0, "Font", reference, fields=(
+        ), formatDependents(shown.dependents))
+    return Group(
+        formatSegments(0, "Font", reference, fields=(
             ("Typeface", font.typeface), *listFontFields(font)
-        ))
-    return Group(line, formatDependents(shown.dependents))
+        )),
+        *formatFontFeatures(pybers.findTypefaceFeatures(font), childIndent),
+        formatDependents(shown.dependents),
+    )
 
 
 def listFontFields(font: pybers.TypefaceFont) -> list[tuple[str, str]]:
@@ -476,12 +506,17 @@ def listShownCells(part: ShownPart, document: pybers.Document) -> list[pybers.Ce
 def listFollowedStyles(
     document: pybers.Document, cells: Sequence[pybers.Cell]
 ) -> list[NamedStyle]:
-    """Return each named style the cells' text follows, in the document's order."""
+    """Return each named style the cells' text follows, in the document's order.
+
+    A cell with no paragraph style of its own follows its table section's.
+    """
     paragraphs: set[str] = set()
     characters: set[str] = set()
     for cell in cells:
         if cell.paragraphStyle is not None:
             paragraphs.add(cell.paragraphStyle.name)
+        elif (inherited := cell.paragraphStyleInheritedFind()) is not None:
+            paragraphs.add(inherited.name)
         for paragraph in cell.richText.paragraphs if cell.richText else ():
             paragraphs.add(paragraph.paragraphStyle.name)
             characters.update(
@@ -546,14 +581,62 @@ def formatShownParts(
     return formatParts(formatSections(sections.items()))
 
 
-def formatFont(font: pybers.TypefaceFont) -> Text:
+def formatFont(font: pybers.TypefaceFont) -> Group:
     """Return a font's line in `show typefaces`, which shows its name, not its typeface.
 
-    The typeface already heads the group of fonts containing the line.
+    The typeface already heads the group of fonts containing the line, and the
+    features the font includes follow it, where they were read.
     """
-    return formatSegments(childIndent, "Font", font.postScriptName, fields=(
-        ("Name", font.name), *listFontFields(font)
-    ))
+    return Group(
+        formatSegments(childIndent, "Font", font.postScriptName, fields=(
+            ("Name", font.name), *listFontFields(font)
+        )),
+        *formatFontFeatures(font.features, childIndent * 2),
+    )
+
+
+def formatFontFeatures(
+    features: pybers.TypefaceFeatures | pybers.UNDETERMINED | pybers.WITHHELD,
+    indent: int,
+) -> list[RenderableType]:
+    """Return the lines listing what a font includes, none where they were not read.
+
+    Numerals print first and stylistic sets last, by name, so `Features:` between them
+    omits both, and an off value, which its on value implies.
+    """
+    if features is pybers.WITHHELD:
+        return []
+    if features is pybers.UNDETERMINED:
+        return [formatFields(indent, ("Features", "undetermined"))]
+    sets = {
+        pybers.FontVariantValue(f"styleset({each.number})")
+        for each in features.stylesets
+    }
+    listed = [
+        str(each) for each in features.fontVariant
+        if each not in sets and each not in pybers.fontVariantOffValues and not (
+            isinstance(each, pybers.FontVariantValue) and each.group in numeralGroups
+        )
+    ]
+    numerals = "undetermined" if features.numerals is pybers.UNDETERMINED else (
+        ", ".join(" ".join(str(each) for each in drawn) for drawn in features.numerals)
+    )
+    fields = [("Numerals", numerals or "none")]
+    raised = features.casePunctuationRaised
+    if raised is not None:
+        fields.append(("Capital forms", "undetermined" if raised is pybers.UNDETERMINED
+                       else capitalForms[raised]))
+    lines = [
+        formatFields(indent, *fields),
+        formatFields(indent, ("Features", " ".join(listed) or "none")),
+    ]
+    if features.stylesets:
+        lines.append(formatFields(indent, ("Stylesets", "; ".join(
+            str(each.number) if each.name is None
+            else f"{each.number} '{each.name}'"
+            for each in features.stylesets
+        ))))
+    return lines
 
 
 def formatFonts(fonts: Sequence[pybers.TypefaceFont]) -> Group:
@@ -586,8 +669,11 @@ def showTypefaces(file: str, selector: str | None, outputFormat: OutputFormat) -
         typefaces = pybers.openTypefaces(
             None if file == typefacesFile else file, onProgress=onProgress
         )
-    if selector is not None:
-        typefaces = pybers.Typefaces(typefaces.select(selector), typefaces.skipped)
+        if selector is not None:
+            typefaces = pybers.Typefaces(
+                typefaces.select(selector), typefaces.skipped
+            )
+        typefaces = typefaces.featuresFind(onProgress=onProgress)
     for skip in typefaces.skipped:
         showStatus(formatSkip(skip))
     showResult(typefaces, outputFormat, lambda shown: formatFonts(shown.fonts))

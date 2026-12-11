@@ -60,6 +60,7 @@ def testUpdateRewritesTheArchiveEveryUserAlreadySpecifies(tmp_path: Path) -> Non
 def testUpdateStatingANewPropertyCountsOneMore(tmp_path: Path) -> None:
     document, working = openBase(tmp_path)
     change = document.characterStyleUpdate("Italic", CharacterStyle(fontSize=20))
+    assert change.before is not None
     assert (change.before._overrideCount, change.after._overrideCount) == (1, 2)
     document.save()
     italic = next(each for each in pybers.open(working).styles.characterStyles

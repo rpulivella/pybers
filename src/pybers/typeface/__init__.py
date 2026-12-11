@@ -11,12 +11,14 @@ from pybers.typeface.fonts import (
     TypefaceSource,
     fontSuffixes,
 )
+lazy from pybers.typeface._features import findTypefaceFeatures
+lazy from pybers.typeface.features import TypefaceFeatures, TypefaceStyleset
 
 # Lazy, so a style importing `TypefaceSlant` does not import the selection engine.
 lazy from pybers.typeface.typefaces import Typefaces, openTypefaces
 
 __all__ = [
-    "TypefaceError", "TypefaceFont", "TypefaceSlant", "TypefaceSource", "Typefaces",
-    "fontSuffixes",
-    "openTypefaces",
+    "TypefaceError", "TypefaceFeatures", "TypefaceFont", "TypefaceSlant",
+    "TypefaceSource", "TypefaceStyleset", "Typefaces", "fontSuffixes",
+    "openTypefaces", "findTypefaceFeatures",
 ]

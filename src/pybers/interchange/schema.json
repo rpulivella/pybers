@@ -335,6 +335,17 @@
             }
           ]
         },
+        "paragraphStyleInherited": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ParagraphStyleApplied"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
         "paragraphStyleComputed": {
           "anyOf": [
             {
@@ -866,7 +877,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 20
         },
         "sheetName": {
           "anyOf": [
@@ -1218,7 +1229,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 20
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1284,7 +1295,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 20
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1374,7 +1385,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 20
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1471,7 +1482,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 20
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -2061,7 +2072,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 20
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -2186,7 +2197,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 20
         },
         "sheetName": {
           "anyOf": [
@@ -2307,7 +2318,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 20
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -2663,7 +2674,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 20
         },
         "sheetName": {
           "anyOf": [
@@ -2907,6 +2918,70 @@
         "title-case"
       ]
     },
+    "TypefaceFeatures": {
+      "type": "object",
+      "description": "The features a font can draw, as Numbers' Typography panel offers them.",
+      "properties": {
+        "numerals": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/FontVariantValue"
+                }
+              }
+            },
+            {
+              "const": "UNDETERMINED"
+            }
+          ]
+        },
+        "casePunctuationRaised": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fontVariant": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/FontVariantValue"
+              },
+              {
+                "type": "string",
+                "examples": [
+                  "aat(99 0)"
+                ]
+              }
+            ]
+          }
+        },
+        "stylesets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TypefaceStyleset"
+          }
+        }
+      },
+      "required": [
+        "numerals",
+        "casePunctuationRaised",
+        "fontVariant",
+        "stylesets"
+      ],
+      "additionalProperties": false
+    },
     "TypefaceFont": {
       "type": "object",
       "description": "One font: its typeface, its name in it, its PostScript name and its design.",
@@ -2941,6 +3016,19 @@
               "type": "null"
             }
           ]
+        },
+        "features": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TypefaceFeatures"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "const": "WITHHELD"
+            }
+          ]
         }
       },
       "required": [
@@ -2967,6 +3055,30 @@
         "machine",
         "file"
       ]
+    },
+    "TypefaceStyleset": {
+      "type": "object",
+      "description": "One stylistic set a font carries, by its number and the name the font gives it.",
+      "properties": {
+        "number": {
+          "type": "integer"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "number",
+        "name"
+      ],
+      "additionalProperties": false
     },
     "TypefaceWeight": {
       "enum": [
@@ -3002,7 +3114,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 18
+          "const": 20
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

@@ -96,6 +96,17 @@ pybers update report.numbers "Summary::Costs::A1" --paragraph-style "text-transf
 pybers remove report.numbers "Summary::Costs::B2:B9" --paragraph-style-property font-variant-caps
 ```
 
+pybers checks each feature against the font that draws it, because Numbers draws text as if a feature the font lacks were never stated. A feature a style states that its font lacks is rejected, naming the font and the value. Changing a style's font to one that lacks some of its features writes the font, drops those features and reports each style that loses them. An off value, such as `no-common-ligatures`, with nothing to turn off is dropped and reported the same way. A font pybers cannot find on the machine running it is written as given, and its features are reported as not validated:
+
+```console
+$ pybers set prices.numbers "::Prices::A1" --paragraph-style "font-family: Fira Sans; font-weight: 350; font-variant-numeric: oldstyle-nums" --typefaces fonts/
+$ pybers set prices.numbers '::Prices::A1:text("Lorem")' --character-style "font-variant-caps: small-caps"
+$ pybers set prices.numbers "::Prices::A1" --paragraph-style "font-family: Georgia; font-variant-caps: small-caps"
+pybers set: 'small-caps' is not a feature the font Georgia includes. The choices are proportional-nums. Nothing was written.
+$ pybers update prices.numbers "@paragraph-style::pybers-base" --paragraph-style "font-family: Georgia"
+Skipped: @paragraph-style::pybers-base  states lining-nums and tabular-nums, which Georgia lacks, so they were dropped
+```
+
 `--border` draws borders on one block of cells, at a position named for the part of the block it draws: `all`, `outer`, `outer-top`, `outer-right`, `outer-bottom`, `outer-left`, `between`, `between-rows` or `between-columns`. `--border-style` is `solid`, `dashed` or `dotted`, `--border-width` a length such as `1pt` and `--border-color` a color, and a style given alone draws 0.35pt black, as Numbers does. `hidden` draws nothing and hides the table's line there, as Numbers' No Border does, and `none` removes the borders so the table's own lines show. A merged cell is bordered whole:
 
 ```bash
@@ -450,13 +461,17 @@ $ pybers show shapes.numbers "*::Table 2" --output-format json
 
 </details>
 
-`pybers show typefaces` prints every font pybers knows: the fonts this machine offers, and a catalog of the fonts macOS installs. pybers ships that catalog, read from each macOS release, so a document built on any machine names fonts every Mac on that release carries. `pybers show FONTFILE` prints a font file's own fonts, installed or not, and a folder prints the fonts of every font file in it. A [selector](#selectors) narrows either list. Its two positions are a typeface and a font, a name is compared ignoring case, spaces and hyphens, and a quoted value ending in `s` is compared exactly. Each typeface prints as a part with one line per font beneath it, which shows the PostScript name a style needs before the style is written:
+`pybers show typefaces` prints every font pybers knows: the fonts this machine offers, and a catalog of the fonts macOS installs. pybers ships that catalog, read from each macOS release, so a document built on any machine names fonts every Mac on that release carries. `pybers show FONTFILE` prints a font file's own fonts, installed or not, and a folder prints the fonts of every font file in it. A [selector](#selectors) narrows either list. Its two positions are a typeface and a font, a name is compared ignoring case, spaces and hyphens, and a quoted value ending in `s` is compared exactly. Each typeface prints as a part with one line per font beneath it, which shows the PostScript name a style needs before the style is written. Beneath each font, `Numerals:` lists each numeral case and spacing it draws, `Capital forms:` whether its `case` raises punctuation, `Features:` every other `font-variant` value it can draw and `Stylesets:` each stylistic set by number and name, so a person sees what a font offers without opening Numbers' Typography panel:
 
 ```console
 $ pybers show typefaces 'avenirnext::*demi*'
 Typeface: Avenir Next  2 fonts
   Font: AvenirNext-DemiBold   Name: Demi Bold   Weight: 600   Slant: normal   Source: catalog
+    Numerals: lining-nums tabular-nums, oldstyle-nums proportional-nums   Capital forms: leaves punctuation in place
+    Features: diagonal-fractions ordinal small-caps all-small-caps super common-ligatures discretionary-ligatures aat(17 1) aat(17 2) aat(17 3) aat(17 4) aat(33 0)
   Font: AvenirNext-DemiBoldItalic   Name: Demi Bold Italic   Weight: 600   Slant: italic   Source: catalog
+    Numerals: lining-nums tabular-nums, oldstyle-nums proportional-nums   Capital forms: leaves punctuation in place
+    Features: diagonal-fractions ordinal small-caps all-small-caps super common-ligatures discretionary-ligatures aat(17 1) aat(17 2) aat(17 3) aat(17 4) aat(33 0)
 $ pybers show typefaces '*[weight>=800][slant=italic]'
 $ pybers show BrandSans.otf
 $ pybers show typefaces '*[postscript="AvenirNext-DemiBold" s]' --output-format json
@@ -721,6 +736,17 @@ print(document.table("Costs").cellParagraphStyleComputed("B2").fontVariant)
 document.save()
 ```
 
+Each feature a call states is checked against the font that draws it, as at the command line. A feature the font lacks raises a `WriteError` and writes nothing. A feature a font change leaves behind, an off value with nothing to turn off, and a font pybers cannot find are each reported in the call's `skipped`, a `PartSkip` per style or cell. `pybers.findTypefaceFeatures(font)` returns what one font includes, and `typefaces.featuresFind()` reads it into each font's `features`:
+
+```python
+fira = pybers.openTypefaces("fonts/").font("Fira Sans", 350)
+pybers.findTypefaceFeatures(fira).stylesets[2]      # TypefaceStyleset(number=3, name='Stylistic variant ampersand')
+document.cellSet("::Prices::A1", paragraphStyle=ParagraphStyle(font=fira, fontVariant=[FontVariantValue.OLDSTYLE_NUMS]))
+document.cellCharacterStyleUpdate('::Prices::A1:text("Lorem")', pybers.CharacterStyle(fontVariant=[FontVariantValue.SMALL_CAPS]))
+change = document.paragraphStyleUpdate("pybers-base", ParagraphStyle(font="Georgia"))
+print(change.skipped)   # the features Georgia lacks, dropped
+```
+
 Cells formatted alike share one stored variation, as in Numbers, and a variation several cells share is never edited in place. A cell follows a named style by its archive, so renaming the style keeps the cell on it, and removing it with a replacement moves the cell to the replacement, its overrides kept. `table.tableStyle` holds the paragraph style each section's cells follow, `bodyParagraphStyle` among them, and `tableStyleSet` changes it.
 
 ### Colors
@@ -812,7 +838,7 @@ A cell takes a value of any kind, whatever it held, and reads it back as the sam
 - Reading, creating, updating, renaming and removing named paragraph and character styles, through `import pybers` or at the command line
 - Applying a named paragraph style to a cell or a table section, and overriding, updating and clearing its properties there, through `import pybers` or at the command line
 - Reading and styling the paragraphs and spans of a cell's text, reached by the text itself or by position, through `import pybers` or at the command line
-- Reading and setting a font's OpenType features and its letter case, named as CSS's `font-variant` and `text-transform` name them, through `import pybers` or at the command line
+- Reading and setting a font's OpenType features and its letter case, named as CSS's `font-variant` and `text-transform` name them, through `import pybers` or at the command line, each feature checked against the font that draws it, and listing what each font includes
 - Finding a typeface's font by weight and slant, in the catalog of fonts macOS installs, among this machine's fonts or in a font file, and listing the fonts a document uses
 
 ### Planned

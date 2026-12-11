@@ -33,8 +33,12 @@ def testFontFileShowsItsTypefaceAndEachFaceOnOneLine(brandPath: Path) -> None:
         "Typeface: Brand Sans  2 fonts",
         "  Font: BrandSans-Regular   Name: Regular   Weight: 400   Slant: normal   "
         "Source: file",
+        "    Numerals: undetermined",
+        "    Features: none",
         "  Font: BrandSans-ExtraBoldItalicDisplay   Name: Extra Bold Italic   "
         "Weight: 800   Slant: italic   Source: file",
+        "    Numerals: undetermined",
+        "    Features: none",
     ]
 
 
@@ -63,7 +67,9 @@ def testSelectorNarrowsAFontFile(brandPath: Path) -> None:
 
 def testJsonReadsBackAsTheFacesShown(brandPath: Path) -> None:
     result = runShowCommand(brandPath, "--output-format", "json")
-    assert pybers.parseJsonForm(result.stdout) == pybers.openTypefaces(brandPath)
+    assert pybers.parseJsonForm(result.stdout) == (
+        pybers.openTypefaces(brandPath).featuresFind()
+    )
 
 
 def testTypefacesShowsTheCatalogOnAnySystem() -> None:

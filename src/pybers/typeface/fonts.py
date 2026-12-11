@@ -12,6 +12,11 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import PurePath
 
+from pybers.absence import UNDETERMINED, WITHHELD
+
+# Lazy, since the features name a style's values and a style imports this module.
+lazy from pybers.typeface.features import TypefaceFeatures
+
 # The suffixes a font file carries, each a font or a collection of them.
 fontSuffixes: frozenset[str] = frozenset({".otf", ".ttf", ".ttc", ".otc"})
 
@@ -39,7 +44,8 @@ class TypefaceFont:
     `weight` is 1 to 1000, as CSS `font-weight`. `bold` is whether macOS calls it
     bold, which Numbers stores beside its name and draws by, recorded for the catalog's
     fonts and None for a font file's, since no data in a file gives macOS's verdict
-    (findings-04-text.md).
+    (findings-04-text.md). `features` is `WITHHELD` until `Typefaces.featuresFind`
+    reads it, and `UNDETERMINED` where the font's file cannot be read.
     """
 
     typeface: str
@@ -50,6 +56,9 @@ class TypefaceFont:
     source: TypefaceSource
     file: PurePath
     bold: bool | None = None
+    features: TypefaceFeatures | UNDETERMINED | WITHHELD = WITHHELD
 
 
-__all__ = ["TypefaceFont", "TypefaceSlant", "TypefaceSource", "fontSuffixes"]
+__all__ = [
+    "TypefaceFont", "TypefaceSlant", "TypefaceSource", "fontSuffixes",
+]

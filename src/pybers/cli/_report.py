@@ -14,6 +14,7 @@ from pathlib import Path
 
 from rich.console import Console, ConsoleOptions, Group, RenderableType
 from rich.segment import Segment
+from rich.style import Style
 from rich.text import Text
 
 import pybers
@@ -35,18 +36,71 @@ def formatLine(label: str, value: str, level: BadgeLevel | None = None) -> Text:
     return Text.assemble((f"{label}: ", "label"), (value, style))
 
 
+# Marks a badge's text, and the marks its edges take where no color draws its padding.
+badgeMeta: str = "badge"
+badgeMarks: tuple[str, str] = ("‹", "›")
+
+
 def formatBadge(word: str, level: BadgeLevel) -> Text:
     """Return a word set apart as a badge, `UNRECOGNIZED`, styled by its level.
 
-    The word is upper case and padded, so it stands out in a pasted report too.
+    The word is upper case and padded in its color, and where no color is drawn
+    `Gutter` sets it in marks instead, `‹UNRECOGNIZED›`, so no line ends in a space.
     """
-    return Text(f" {word.upper()} ", f"badge.{level}")
+    shown = Text(f" {word.upper()} ", f"badge.{level}")
+    shown.stylize(Style(meta={badgeMeta: True}))
+    return shown
+
+
+def applyBadgeMarks(segment: Segment) -> Segment:
+    """Return a badge's segment with its padding replaced by marks, any other as is."""
+    style = segment.style
+    if style is None or not style.meta.get(badgeMeta):
+        return segment
+    return Segment(f"{badgeMarks[0]}{segment.text.strip()}{badgeMarks[1]}", style)
 
 
 # How far a part's children sit under it, and what separates what one line holds.
 childIndent: int = 2
 segmentGap: str = "  "
 fieldGap: str = "   "
+
+class IndentedLine:
+    """A renderable set in from the left, every line it wraps onto at the same edge.
+
+    Leading spaces would indent only the first line, so a wrapped value would return
+    to the left margin, and `Padding` fills each line with spaces to the width. Text
+    that is not wrapped, piped output, keeps leading spaces, and no line ends in a
+    space, so nothing pasted carries one.
+    """
+
+    def __init__(self, shown: RenderableType, indent: int) -> None:
+        self.shown = shown
+        self.indent = indent
+
+    def __rich_console__(
+        self, console: Console, options: ConsoleOptions
+    ) -> Iterator[RenderableType | Segment]:
+        if console.soft_wrap and isinstance(self.shown, Text):
+            yield Text(" " * self.indent).append_text(self.shown)
+            return
+        inner = options.update_width(max(options.max_width - self.indent, 1))
+        for line in console.render_lines(self.shown, inner, pad=False):
+            # Wrapping at a space, or a table's column padding, leaves one at the end.
+            while line and not line[-1].text.rstrip():
+                line = line[:-1]
+            if line:
+                last = line[-1]
+                line = [*line[:-1], Segment(last.text.rstrip(), last.style)]
+            yield Segment(" " * self.indent)
+            yield from line
+            yield Segment.line()
+
+
+def applyIndent(shown: RenderableType, indent: int) -> RenderableType:
+    """Return a renderable set `indent` columns in, the one place one is indented."""
+    return shown if not indent else IndentedLine(shown, indent)
+
 
 def formatYesNo(flag: bool) -> str:
     """Return a flag as `yes` or `no`."""
@@ -56,30 +110,35 @@ def formatYesNo(flag: bool) -> str:
 def formatSegments(
     indent: int, label: str, name: str, *segments: str, badge: Text | None = None,
     fields: Sequence[tuple[str, str]] = (),
-) -> Text:
+) -> RenderableType:
     """Return a part's line: its label and name, then a badge, segments and fields.
 
     An empty segment is omitted, so a zero count or an empty list prints nothing.
     """
-    shown = Text.assemble(" " * indent, (f"{label}: ", "heading"), (name, "reference"))
+    shown = Text.assemble((f"{label}: ", "heading"), (name, "reference"))
     if badge is not None:
         shown.append(" ").append_text(badge)
     for segment in segments:
         if segment:
             shown.append(segmentGap).append(segment, "value")
     if fields:
-        shown.append(fieldGap).append_text(formatFields(0, *fields))
-    return shown
+        shown.append(fieldGap).append_text(buildFieldsText(fields))
+    return applyIndent(shown, indent)
 
 
-def formatFields(indent: int, *fields: tuple[str, str]) -> Text:
-    """Return several labeled fields folded onto one line."""
-    shown = Text(" " * indent)
+def buildFieldsText(fields: Sequence[tuple[str, str]]) -> Text:
+    """Return several labeled fields folded onto one line, unindented."""
+    shown = Text()
     for index, (label, value) in enumerate(fields):
         if index:
             shown.append(fieldGap)
         shown.append_text(formatLine(label, value))
     return shown
+
+
+def formatFields(indent: int, *fields: tuple[str, str]) -> RenderableType:
+    """Return several labeled fields folded onto one line, set `indent` columns in."""
+    return applyIndent(buildFieldsText(fields), indent)
 
 
 def formatCountShown(count: int, noun: str) -> str:
@@ -107,14 +166,14 @@ def formatSections(
     ]
 
 
-def formatNote(text: str, indent: int = 0) -> Text:
+def formatNote(text: str, indent: int = 0) -> RenderableType:
     """Return a secondary line, a traceback frame or what a write did not do."""
-    return Text(" " * indent + text, "note")
+    return applyIndent(Text(text, "note"), indent)
 
 
-def formatHeading(label: str, indent: int = 0) -> Text:
+def formatHeading(label: str, indent: int = 0) -> RenderableType:
     """Return `Label:` over the lines that follow it."""
-    return Text(f"{' ' * indent}{label}:", "label")
+    return applyIndent(Text(f"{label}:", "label"), indent)
 
 
 # A block element, which terminals draw in one cell, where a font can draw `■` wide.
@@ -154,11 +213,14 @@ class Gutter:
         self, console: Console, options: ConsoleOptions
     ) -> Iterator[Segment]:
         inner = options.update_width(max(options.max_width - 1, 1))
+        colorless = console.color_system is None or console.no_color
         for leaf in self.leavesList(self.renderable):
             if isinstance(leaf, SectionHeading):
                 yield from console.render(leaf, options)
                 continue
             for line in Segment.split_lines(console.render(leaf, inner)):
+                if colorless:
+                    line = [applyBadgeMarks(segment) for segment in line]
                 # A blank line stays empty, so nothing pasted ends in a space.
                 if any(segment.text for segment in line):
                     yield Segment(" ")
@@ -171,9 +233,9 @@ def formatDependentsListed(
 ) -> Group:
     """Return `Dependents:` over each dependent, styled as a reference or as a note."""
     return Group(formatHeading("Dependents", indent), *(
-        Text(
-            " " * (indent + childIndent) + each.text,
-            "reference" if each.pastesBack else "note",
+        applyIndent(
+            Text(each.text, "reference" if each.pastesBack else "note"),
+            indent + childIndent,
         )
         for each in dependents
     ))
@@ -183,7 +245,7 @@ def formatListed(label: str, items: Iterable[str], indent: int = 0) -> Group:
     """Return a heading, then each item a value on its own line beneath it."""
     return Group(
         formatHeading(label, indent),
-        *(Text(" " * (indent + childIndent) + item, "value") for item in items),
+        *(applyIndent(Text(item, "value"), indent + childIndent) for item in items),
     )
 
 
@@ -217,9 +279,9 @@ def formatRejection(command: str, reason: str) -> Text:
 def composeOutcome(changed: bool, target: Path | None, unchanged: str) -> Text:
     """Return whether a write wrote, and where, or the phrase saying why it did not."""
     if not changed:
-        return formatNote(f"Nothing written: {unchanged}")
+        return Text(f"Nothing written: {unchanged}", "note")
     if target is None:
-        return formatNote("Nothing written: previewing only")
+        return Text("Nothing written: previewing only", "note")
     return formatLine("Written", str(target))
 
 

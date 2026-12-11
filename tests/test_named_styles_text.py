@@ -89,8 +89,8 @@ def testShowPrintsEachNamedStyleAfterTheSheetsTheUnlistedBadgedLast() -> None:
     lines = removeGutter(result.stdout).splitlines()
     italic = lines.index("Character style: @character-style::Italic")
     assert lines[italic + 1:italic + 3] == ["  Properties:", "    font-slant: italic"]
-    parts = [line for line in lines if line.endswith("::Default  UNLISTED ")]
-    assert parts == ["Paragraph style: @paragraph-style::Default  UNLISTED "]
+    parts = [line for line in lines if line.endswith("::Default ‹UNLISTED›")]
+    assert parts == ["Paragraph style: @paragraph-style::Default ‹UNLISTED›"]
     assert lines.index(parts[0]) > italic > lines.index("Sheet: Sheet 1  1 table")
 
 
@@ -153,7 +153,7 @@ def testGuessedBoldFlagTakesTheOneTheDocumentStates() -> None:
     added = measured.characterStyleAdd(
         "Condensed", pybers.CharacterStyle(font=condensedMedium)
     )
-    assert added.properties.fontWeight is TypefaceWeight.BOLD
+    assert added.after.properties.fontWeight is TypefaceWeight.BOLD
 
 
 def testGuessedBoldFlagStandsWhereTheDocumentHasNoEvidence() -> None:
@@ -161,7 +161,7 @@ def testGuessedBoldFlagStandsWhereTheDocumentHasNoEvidence() -> None:
     added = created.characterStyleAdd(
         "Condensed", pybers.CharacterStyle(font=condensedMedium)
     )
-    assert added.properties.fontWeight is TypefaceWeight.NORMAL
+    assert added.after.properties.fontWeight is TypefaceWeight.NORMAL
 
 
 def testStatedBoldFlagIsNeverReplacedByTheDocument() -> None:
@@ -170,7 +170,7 @@ def testStatedBoldFlagIsNeverReplacedByTheDocument() -> None:
         font=condensedMedium, fontWeight=TypefaceWeight.NORMAL
     )
     added = measured.characterStyleAdd("Condensed", stated)
-    assert added.properties.fontWeight is TypefaceWeight.NORMAL
+    assert added.after.properties.fontWeight is TypefaceWeight.NORMAL
 
 
 def testTextNamingNoFontReadsNoTypefaces() -> None:
