@@ -115,7 +115,7 @@ Two names for one act led to two implementations of it. `patchSlotValue` wrote a
 | `src/pybers/table/cell.py` | 365 | `_valueChange` | `_valueSet` |
 | `src/pybers/table/cell.py` | 402 | `_controlKept` | `_isControlKept` |
 | `src/pybers/table/cells.py` | 166 | `_cellStyleInherited` | `_cellStyleInheritedFind` |
-| `src/pybers/table/cells.py` | 172 | `_paragraphStyleInherited` | `_paragraphStyleInheritedFind` |
+| `src/pybers/table/cells.py` | 172 | `_paragraphStyleInherited` | `cellParagraphStyleInheritedFind` |
 | `src/pybers/table/cells.py` | 481 | `_rangeSingle` | `_boundedRangeResolve` |
 | `tools/local/lib/machoreader.py` | 135 | `_readSegment` | `_segmentRead` |
 | `tools/local/lib/machoreader.py` | 156 | `_readSymbols` | `_symbolsRead` |

@@ -37,12 +37,14 @@ A document is a tree of mutable owners, and everything a caller holds as a value
 | `TableStyleChange` | What setting a table's lines did: the lines it drew before and after | Frozen |
 | `DocumentStyles` | A document's named paragraph and character styles, `document.styles` | Frozen |
 | `ParagraphStyleNamed`, `CharacterStyleNamed` | A named style: its name, the properties it states, and whether Numbers lists it in its style menu | Frozen |
+| `ParagraphStyleChange`, `CharacterStyleChange` | What adding, updating or renaming a named style did: the style before, `None` where the call created it, the style after, and each part a check skipped | Frozen |
 | `ParagraphStyleApplied` | The named paragraph style a cell or a table section follows and the variation set on it alone, `cell.paragraphStyle` | Frozen |
 | `ParagraphStyle`, `CharacterStyle` | The properties a paragraph or character style states, None where the text beneath decides and `INITIAL` where it is set explicitly to none. A paragraph style also holds every character property, and a property pybers does not model is kept by its archive field name | Frozen |
 | `FontVariantValue`, `FontVariantAat` | One OpenType feature in a style's `fontVariant`: a `FontVariantValue` by its CSS keyword, or a `FontVariantAat` by its type and selector where CSS has no keyword | Value, frozen |
 | `TextTransform` | A style's letter case, named by CSS's `text-transform`, with `title-case` added for Numbers' Title Case | Value |
 | `Typefaces` | The fonts pybers knows, or the fonts of a font file or folder, selected as a document's parts are, with each font file it skipped | Frozen |
-| `TypefaceFont` | One font: its typeface, its name, its PostScript name, its weight, its `TypefaceSlant` and its `TypefaceSource`, the catalog, this machine or a font file | Frozen |
+| `TypefaceFont` | One font: its typeface, its name, its PostScript name, its weight, its `TypefaceSlant`, its `TypefaceSource`, the catalog, this machine or a font file, and its `features`, `WITHHELD` until read | Frozen |
+| `TypefaceFeatures`, `TypefaceStyleset` | What a font includes: the numerals it draws, whether its `case` raises punctuation, every `font-variant` value it can draw, and each stylistic set by its number and the name the font gives it | Frozen |
 | `Formula` | A formula's tree of nodes, turned into text only on request | Frozen |
 | `CellAddress` | Where a cell is in any table: a row and a column, counted from one, with no table and no `$` | Frozen |
 | `CellOffset` | A signed distance between two addresses, in rows and columns | Frozen |
