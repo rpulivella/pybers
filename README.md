@@ -96,6 +96,12 @@ pybers update report.numbers "Summary::Costs::A1" --paragraph-style "text-transf
 pybers remove report.numbers "Summary::Costs::B2:B9" --paragraph-style-property font-variant-caps
 ```
 
+Numbers draws a paragraph style's numerals on every kind of cell, so numbers, currencies, dates, durations and formula results take them as text does. `pybers-prose` draws oldstyle proportional numerals, which do not align, so a column of amounts in it is aligned by giving its whole range lining tabular numerals in one call:
+
+```bash
+pybers set report.numbers "Summary::Costs::B2:B9" --paragraph-style "pybers-prose; font-variant-numeric: lining-nums tabular-nums"
+```
+
 pybers checks each feature against the font that draws it, because Numbers draws text as if a feature the font lacks were never stated. A feature a style states that its font lacks is rejected, naming the font and the value. Changing a style's font to one that lacks some of its features writes the font, drops those features and reports each style that loses them. An off value, such as `no-common-ligatures`, with nothing to turn off is dropped and reported the same way. A font pybers cannot find on the machine running it is written as given, and its features are reported as not validated:
 
 ```console
@@ -734,6 +740,13 @@ document.cellParagraphStyleUpdate("Summary::Costs::A1", ParagraphStyle(textTrans
 document.cellParagraphStylePropertyRemove("Summary::Costs::B2:B9", ParagraphStyleProperty.FONT_VARIANT_CAPS)
 print(document.table("Costs").cellParagraphStyleComputed("B2").fontVariant)
 document.save()
+```
+
+`pybers.parseParagraphStyleApplied` reads the text the command line takes, so a column of amounts in `pybers-prose` is aligned in one call:
+
+```python
+aligned = pybers.parseParagraphStyleApplied("pybers-prose; font-variant-numeric: lining-nums tabular-nums")
+document.cellSet("Summary::Costs::B2:B9", paragraphStyle=aligned)
 ```
 
 Each feature a call states is checked against the font that draws it, as at the command line. A feature the font lacks raises a `WriteError` and writes nothing. A feature a font change leaves behind, an off value with nothing to turn off, and a font pybers cannot find are each reported in the call's `skipped`, a `PartSkip` per style or cell. `pybers.findTypefaceFeatures(font)` returns what one font includes, and `typefaces.featuresFind()` reads it into each font's `features`:
