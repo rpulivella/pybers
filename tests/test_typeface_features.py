@@ -140,7 +140,7 @@ def testAFontPybersCannotFindIsReportedAndItsFeaturesKept() -> None:
     ))
     assert added.after.properties.fontVariant == (smallCaps,)
     assert [each.reason for each in added.skipped] == [
-        "names PybersMissing-Regular, which pybers cannot find here, so its "
+        "specifies PybersMissing-Regular, which pybers cannot find here, so its "
         "features were not validated",
     ]
 
@@ -273,3 +273,58 @@ def testCommandShowsWhatADocumentsFontIncludesAboveItsDependents() -> None:
     assert findLines(result, "Capital forms") == [
         "Capital forms: leaves punctuation in place"
     ]
+
+
+def testARejectionOverSlicesInTwoFontsLeavesEveryCellUnwritten(
+    tmp_path: Path,
+) -> None:
+    document = createTable()
+    document.cellSet("Sheet 1::T::A1", "Lorem\nipsum", paragraphStyle=ParagraphStyle(
+        font=findFiraSansBook(),
+    ))
+    document.cellSet("Sheet 1::T::B1", "Dolor\nsit", paragraphStyle=ParagraphStyle(
+        font=buildBareFont(tmp_path / "bare.ttf"),
+    ))
+    with pytest.raises(pybers.WriteError, match="'small-caps' is not a feature"):
+        document.cellParagraphStyleUpdate(
+            "Sheet 1::T::A1:slice(0:3), Sheet 1::T::B1:slice(0:3)",
+            ParagraphStyle(fontVariant=[smallCaps]),
+        )
+    assert document.sheets[0].table("T").cell("A1").richText is None
+
+
+def testAFeatureDroppedFromASliceIsReportedAtTheSlice(tmp_path: Path) -> None:
+    document = createTable()
+    document.cellSet("Sheet 1::T::A1", "Lorem\nipsum")
+    written = document.cellSet("Sheet 1::T::A1:slice(0:3)", paragraphStyle=(
+        ParagraphStyle(
+            font=buildBareFont(tmp_path / "bare.ttf"),
+            fontVariant=[FontVariantValue.NO_COMMON_LIGATURES],
+        )
+    ))
+    assert [(each.place, each.reason) for each in written.skipped] == [(
+        "Sheet 1::T::A1:slice(0:3)",
+        "states no-common-ligatures, which Probe-Regular lacks, so it was dropped",
+    )]
+
+
+def testTwoFilesSharingAPostScriptNameEachCheckTheirOwnStyles(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "with").mkdir()
+    (tmp_path / "without").mkdir()
+    buildNumeralFont(
+        tmp_path / "with" / "probe.ttf", {"sc": (600,) * 10},
+        "feature smcp { sub zero by zero.sc; } smcp;",
+    )
+    withSmallCaps = ParagraphStyle(
+        font=pybers.openTypefaces(tmp_path / "with").font("Probe"),
+        fontVariant=[smallCaps],
+    )
+    withoutSmallCaps = ParagraphStyle(
+        font=buildBareFont(tmp_path / "without" / "probe.ttf"), fontVariant=[smallCaps]
+    )
+    document = createTable()
+    document.cellSet("Sheet 1::T::A1", "Lorem", paragraphStyle=withSmallCaps)
+    with pytest.raises(pybers.WriteError, match="'small-caps' is not a feature"):
+        document.cellSet("Sheet 1::T::B1", "Lorem", paragraphStyle=withoutSmallCaps)

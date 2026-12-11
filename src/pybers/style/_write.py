@@ -86,6 +86,7 @@ from pybers.style.typography import (
     TypefaceWeight,
     countStatedProperties,
     findFontFlags,
+    findStyleFont,
     fontVariantPairs,
     ligaturesMenuGroups,
     noStyleName,
@@ -520,9 +521,7 @@ def resolveStyleFont[StyleT: (CharacterStyle, ParagraphStyle)](style: StyleT) ->
     ):
         return style
     # Imported here, as the typefaces load the selection engine.
-    from pybers.typeface.typefaces import findFontKnown
-
-    known = findFontKnown(style.font)
+    known = findStyleFont(style)
     if known is None:
         return style
     _, fontWeight, fontSlant = findFontFlags(known, style.fontWeight, style.fontSlant)

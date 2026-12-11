@@ -33,7 +33,7 @@ from pybers.errors import (
 )
 from pybers.format.text import parseSettingName
 from pybers.status import PartSkip
-from pybers.typeface.fonts import TypefaceFont, TypefaceSlant, holdFontGiven
+from pybers.typeface.fonts import TypefaceFont, TypefaceSlant
 
 
 class TypefaceWeight(StrEnum):
@@ -355,13 +355,20 @@ numeralTags: frozendict[FontVariantValue, str] = frozendict({
 
 
 def findStyleFont(style: TextStyleBase) -> TypefaceFont | None:
-    """Return the font a style names, where a caller gave it or pybers knows it."""
+    """Return the font a style specifies, or None where pybers knows none by its name.
+
+    The one lookup of a style's font: the font a caller gave it, while the style still
+    states that font's name, else the typefaces pybers knows.
+    """
     if not isinstance(style.font, str):
         return None
+    given = style._fontGiven
+    if given is not None and given.postScriptName == style.font:
+        return given
     # Imported here, as reading the typefaces loads the selection engine.
-    from pybers.typeface.typefaces import findFontKnown
+    from pybers.typeface.typefaces import readKnownTypefaces
 
-    return findFontKnown(style.font)
+    return readKnownTypefaces().font(postScriptName=style.font)
 
 
 def validateNumeralsDrawn(style: TextStyleBase, stated: TextStyleBase) -> None:
@@ -435,7 +442,7 @@ def resolveFeaturesIncluded(
     features = UNDETERMINED if known is None else findTypefaceFeatures(known)
     if features is UNDETERMINED:
         return FontVariantIncluded(kept, PartSkip(
-            place, f"names {style.font}, which pybers cannot find here, so its "
+            place, f"specifies {style.font}, which pybers cannot find here, so its "
             "features were not validated",
         ))
     given = stated.fontVariant if isinstance(stated.fontVariant, tuple) else ()
@@ -534,6 +541,7 @@ class TextStyleBase:
     stored field, by its archive field name.
     `_boldGuessed` is true where `fontWeight` came from the font's weight, since
     macOS's verdict on it is unrecorded, so a document's own evidence may replace it.
+    `_fontGiven` is the `TypefaceFont` a caller gave, so its file is found again.
     """
 
     font: str | INITIAL | None = None
@@ -545,6 +553,7 @@ class TextStyleBase:
     fontVariant: tuple[FontVariantEntry, ...] | INITIAL | None = None
     archiveFields: frozendict[str, str] = field(default_factory=frozendict)
     _boldGuessed: bool = field(default=False, init=False, repr=False, compare=False)
+    _fontGiven: TypefaceFont | None = field(default=None, repr=False, compare=False)
 
     def _characterSet(
         self, font: TextStyleFont | INITIAL | None,
@@ -553,7 +562,7 @@ class TextStyleBase:
         textColor: Color | INITIAL | None,
         textTransform: TextTransform | None,
         fontVariant: Sequence[FontVariantEntry] | INITIAL | None,
-        archiveFields: frozendict[str, str],
+        archiveFields: frozendict[str, str], fontGiven: TypefaceFont | None,
     ) -> None:
         """Set the character properties, holding a font by name and an int as Decimal.
 
@@ -587,7 +596,7 @@ class TextStyleBase:
             })
             textTransform = textTransform or TextTransform.NONE
         if isinstance(font, TypefaceFont):
-            holdFontGiven(font)
+            fontGiven = font
         name, weight, slant = findFontFlags(font, fontWeight, fontSlant)
         if isinstance(fontSize, int) and not isinstance(fontSize, bool):
             fontSize = Decimal(fontSize)
@@ -599,6 +608,7 @@ class TextStyleBase:
             ("fontSize", fontSize), ("textColor", textColor),
             ("textTransform", textTransform), ("fontVariant", fontVariant),
             ("archiveFields", archiveFields), ("_boldGuessed", guessed),
+            ("_fontGiven", fontGiven),
         ):
             object.__setattr__(self, each, value)
 
@@ -616,11 +626,12 @@ class CharacterStyle(TextStyleBase):
         textTransform: TextTransform | None = None,
         fontVariant: Sequence[FontVariantEntry] | INITIAL | None = None,
         archiveFields: frozendict[str, str] = frozendict(),
+        _fontGiven: TypefaceFont | None = None,
     ) -> None:
         """Set a run's character properties; None leaves a property unstated."""
         self._characterSet(
             font, fontWeight, fontSlant, fontSize, textColor, textTransform,
-            fontVariant, archiveFields,
+            fontVariant, archiveFields, _fontGiven,
         )
 
 
@@ -654,11 +665,12 @@ class ParagraphStyle(TextStyleBase):
         indentLeft: Decimal | int | None = None,
         indentRight: Decimal | int | None = None,
         archiveParagraphFields: frozendict[str, str] = frozendict(),
+        _fontGiven: TypefaceFont | None = None,
     ) -> None:
         """Set a paragraph's properties; None leaves a property unstated."""
         self._characterSet(
             font, fontWeight, fontSlant, fontSize, textColor, textTransform,
-            fontVariant, archiveFields,
+            fontVariant, archiveFields, _fontGiven,
         )
         object.__setattr__(self, "textAlign", textAlign)
         object.__setattr__(self, "lineHeight", lineHeight)
@@ -856,7 +868,7 @@ def listPropertyNames(style: TextStyleBase) -> list[str]:
     """
     return [
         each.name for each in fields(style)
-        if each.init and not each.name.startswith("archive")
+        if each.init and not each.name.startswith(("archive", "_"))
     ]
 
 
@@ -876,6 +888,8 @@ def updateTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
     }
     if isinstance(stated.fontVariant, tuple) and not flagsInherited:
         changes["fontVariant"] = updateFontVariant(base.fontVariant, stated.fontVariant)
+    if isinstance(stated.font, str):
+        changes["_fontGiven"] = stated._fontGiven
     if isinstance(stated.font, str) and not flagsInherited:
         # A new font's flags replace the old font's, which would contradict it.
         changes["fontWeight"] = stated.fontWeight
@@ -902,7 +916,10 @@ def resolveParagraphStyle[StyleT: (CharacterStyle, ParagraphStyle)](
 
 def readCharacterFields(style: TextStyleBase) -> dict[str, Any]:
     """Return a style's character fields by name, as either text style accepts them."""
-    return {name: getattr(style, name) for name in characterFieldNames}
+    return {
+        **{name: getattr(style, name) for name in characterFieldNames},
+        "_fontGiven": style._fontGiven,
+    }
 
 
 def toCharacterStyle(style: TextStyleBase) -> CharacterStyle:

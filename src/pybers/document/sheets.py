@@ -39,6 +39,7 @@ from pybers.addressing.reference import (
     NamedStyleReference,
     SheetReference,
     TableReference,
+    TextSliceReference,
     lastColumn,
     lastRow,
 )
@@ -69,7 +70,13 @@ from pybers.richtext.edits import (
     buildPlainRichText,
     isTextPlain,
 )
-from pybers.richtext.tree import RichText, RichTextSpan, buildParagraph
+from pybers.richtext.tree import (
+    RichText,
+    RichTextSpan,
+    buildParagraph,
+    findParagraphSlices,
+    isPartReached,
+)
 from pybers.status import (
     PartSkip,
     ProgressListener,
@@ -737,6 +744,13 @@ class Document:
                 if skip is not None:
                     skipped.append(skip)
             writing.append((table, address, asked))
+        if (
+            statedBuilder is not UNCHANGED and paragraphStated is not None
+            and not extend
+        ):
+            skipped += self._paragraphSlicesValidate(
+                selector, statedBuilder, paragraphStated
+            )
         changes: list[CellChange] = []
         for table, address, asked in writing:
             rowsAdded = max(0, address.row - table.rowCount)
@@ -871,20 +885,58 @@ class Document:
         Plain text becomes rich text where its paragraphs then differ, as `117c` J
         shows (findings-04-text.md).
         """
+        changes: list[CellChange] = []
+        for cell, section, textSlice in self._paragraphSlicesFind(selector):
+            before, paragraphBefore = cell.richText, cell.paragraphStyle
+            self._richTextApply(cell, section, textSlice, build, None)
+            changes.append(buildTextChange(cell, before, paragraphBefore))
+        return changes
+
+    def _paragraphSlicesFind(
+        self, selector: SelectorLike
+    ) -> Iterator[tuple[Cell, ParagraphStyleApplied, slice]]:
+        """Yield each slice of text a selector selects, with its cell and section style.
+
+        The one choice of the slices a paragraph style reaches, for its validation and
+        its write alike.
+        """
         from pybers.selection.matching import findTextTargets
 
-        changes: list[CellChange] = []
         for table, address, textSlice in findTextTargets(self, selector)[0]:
             cell = table.cells.get(address)
             if textSlice is None or cell is None or cell.formula is not None or (
                 not isinstance(cell.value, str)
             ):
                 continue
-            section = table.cellParagraphStyleInheritedFind(address)
-            before, paragraphBefore = cell.richText, cell.paragraphStyle
-            self._richTextApply(cell, section, textSlice, build, None)
-            changes.append(buildTextChange(cell, before, paragraphBefore))
-        return changes
+            yield cell, table.cellParagraphStyleInheritedFind(address), textSlice
+
+    def _paragraphSlicesValidate(
+        self, selector: SelectorLike, build: ParagraphStyleBuilder,
+        stated: ParagraphStyle,
+    ) -> list[PartSkip]:
+        """Return the skips the features of each selected slice's paragraphs report.
+
+        Run before any slice is written, so a rejection leaves every cell as it was,
+        and each skip names the slice whose paragraph lost a feature.
+        """
+        found: dict[PartSkip, None] = {}
+        for cell, section, textSlice in self._paragraphSlicesFind(selector):
+            text = cell.value if isinstance(cell.value, str) else ""
+            richText = cell.richText or buildPlainRichText(
+                text, cell.paragraphStyle or section
+            )
+            place = str(TextSliceReference(
+                cell.reference, textSlice.start, textSlice.stop
+            ))
+            for paragraph, where in findParagraphSlices(richText):
+                if not isPartReached(where, textSlice):
+                    continue
+                skip = self._paragraphFeaturesReduce(
+                    build(paragraph.paragraphStyle, section), stated, place
+                )[1]
+                if skip is not None:
+                    found[skip] = None
+        return list(found)
 
     def cellStyleUpdate(
         self, selector: SelectorLike, cellStyle: CellStyle, *, extend: bool = False
