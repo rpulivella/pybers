@@ -252,7 +252,7 @@ Named styles in one Rich `Theme`, each named for the role its text plays and nev
 | `logo.caret` | `bold #ee9e10` | The logo's caret, its one brand color | `▌` |
 | `logo.name` | `bold` | The name beside the logo | `pybers` |
 
-**A badge sets one word apart** that the reader must not miss, such as a cell pybers does not recognize. Every command writes one through `formatBadge(word, BadgeLevel.WARNING)` in `pybers.cli._report`, which writes the word upper case and padded, so it stands out in a pasted report too, and styles it by its level: info, success, warning or failure.
+**A badge sets one word apart** that the reader must not miss, such as a cell pybers does not recognize. Every command writes one through `formatBadge(word, BadgeLevel.WARNING)` in `pybers.cli._report`, which writes the word upper case and padded in its color, and styles it by its level: info, success, warning or failure. Where no color is drawn, piped or under `NO_COLOR`, the padding becomes marks, `‹UNRECOGNIZED›`, so the badge still stands out in a pasted report and no line ends in a space.
 
 Bold rather than bright white, which nearly vanishes on a light terminal. A `placeholder` and a `literal` differ without color too, italic beside bold, and a placeholder is upper case, so `FILE` and `typefaces` never look alike. [clap](https://docs.rs/clap/), Rust's argument parser, is the model.
 

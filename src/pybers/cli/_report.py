@@ -14,6 +14,7 @@ from pathlib import Path
 
 from rich.console import Console, ConsoleOptions, Group, RenderableType
 from rich.segment import Segment
+from rich.style import Style
 from rich.text import Text
 
 import pybers
@@ -35,12 +36,28 @@ def formatLine(label: str, value: str, level: BadgeLevel | None = None) -> Text:
     return Text.assemble((f"{label}: ", "label"), (value, style))
 
 
+# Marks a badge's text, and the marks its edges take where no color draws its padding.
+badgeMeta: str = "badge"
+badgeMarks: tuple[str, str] = ("‹", "›")
+
+
 def formatBadge(word: str, level: BadgeLevel) -> Text:
     """Return a word set apart as a badge, `UNRECOGNIZED`, styled by its level.
 
-    The word is upper case and padded, so it stands out in a pasted report too.
+    The word is upper case and padded in its color, and where no color is drawn
+    `Gutter` sets it in marks instead, `‹UNRECOGNIZED›`, so no line ends in a space.
     """
-    return Text(f" {word.upper()} ", f"badge.{level}")
+    shown = Text(f" {word.upper()} ", f"badge.{level}")
+    shown.stylize(Style(meta={badgeMeta: True}))
+    return shown
+
+
+def applyBadgeMarks(segment: Segment) -> Segment:
+    """Return a badge's segment with its padding replaced by marks, any other as is."""
+    style = segment.style
+    if style is None or not style.meta.get(badgeMeta):
+        return segment
+    return Segment(f"{badgeMarks[0]}{segment.text.strip()}{badgeMarks[1]}", style)
 
 
 # How far a part's children sit under it, and what separates what one line holds.
@@ -196,11 +213,14 @@ class Gutter:
         self, console: Console, options: ConsoleOptions
     ) -> Iterator[Segment]:
         inner = options.update_width(max(options.max_width - 1, 1))
+        colorless = console.color_system is None or console.no_color
         for leaf in self.leavesList(self.renderable):
             if isinstance(leaf, SectionHeading):
                 yield from console.render(leaf, options)
                 continue
             for line in Segment.split_lines(console.render(leaf, inner)):
+                if colorless:
+                    line = [applyBadgeMarks(segment) for segment in line]
                 # A blank line stays empty, so nothing pasted ends in a space.
                 if any(segment.text for segment in line):
                     yield Segment(" ")

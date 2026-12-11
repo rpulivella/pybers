@@ -15,9 +15,16 @@ from rich.text import Text
 
 from conftest import findDocumentPath
 from pybers.cli._app import app
-from pybers.cli._console import themeStyles
+from pybers.cli._console import theme, themeStyles
 from pybers.cli._help import formatHelp
-from pybers.cli._report import formatFields, sectionMarker
+from pybers.cli._report import (
+    BadgeLevel,
+    Gutter,
+    formatBadge,
+    formatFields,
+    formatSegments,
+    sectionMarker,
+)
 
 runner: CliRunner = CliRunner()
 namesPath: str = str(findDocumentPath("105-named-styles-base"))
@@ -131,3 +138,29 @@ def testAHelpLineEndsInNoSpace(arguments: list[str]) -> None:
     assert result.exit_code == 0
     plain = Text.from_ansi(result.stdout).plain
     assert [line for line in plain.splitlines() if line.endswith(" ")] == []
+
+
+def renderBadgedLine(colored: bool) -> str:
+    """Return a line ending in a badge, rendered in color or without it."""
+    console = Console(
+        width=80, force_terminal=colored, color_system="standard" if colored else None,
+        theme=theme,
+    )
+    with console.capture() as captured:
+        console.print(Gutter(formatSegments(
+            0, "Paragraph style", "@paragraph-style::Default",
+            badge=formatBadge("unlisted", BadgeLevel.WARNING),
+        )))
+    return captured.get()
+
+
+def testABadgeWithoutColorIsSetInMarks() -> None:
+    assert renderBadgedLine(colored=False) == (
+        " Paragraph style: @paragraph-style::Default ‹UNLISTED›\n"
+    )
+
+
+def testABadgeInColorKeepsItsPadding() -> None:
+    assert Text.from_ansi(renderBadgedLine(colored=True)).plain == (
+        " Paragraph style: @paragraph-style::Default  UNLISTED \n"
+    )

@@ -342,7 +342,7 @@ def testUnrecognizedCellsHangUnderTheirTableBadged() -> None:
     ))
     assert printed.endswith(
         "▌Sheets\n Sheet\n └ Table: 10 rows × 5 columns\n"
-        "   ├ B7  UNRECOGNIZED  cell type 4\n   └ C9  UNRECOGNIZED  cell type 4\n"
+        "   ├ B7 ‹UNRECOGNIZED› cell type 4\n   └ C9 ‹UNRECOGNIZED› cell type 4\n"
         "▌Paragraph styles: none\n▌Character styles: none\n▌Fonts: none\n"
     )
 
@@ -369,7 +369,7 @@ def testNamesListEachStyleUnderItsCountTheUnlistedBadgedLast() -> None:
     start = lines.index("▌Paragraph styles: 27 (8 + 19 unlisted)")
     assert lines[start + 1:start + 10] == [
         " Title", " Subtitle", " Heading", " Heading Red", " Body", " Caption",
-        " Fixture Para", " Unused Para", " Default  UNLISTED ",
+        " Fixture Para", " Unused Para", " Default ‹UNLISTED›",
     ]
 
 
