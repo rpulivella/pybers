@@ -219,3 +219,15 @@ module = [
 disallow_untyped_defs = false
 disallow_any_generics = false
 warn_return_any = false
+
+[tool.pyright]
+# mypy is the type checker, so an editor's Pyright serves navigation and completion only.
+# Pyright 1.1.414 rejects Python 3.15's `frozendict` constructor and comprehension
+# unpacking, so its type checking would report hundreds of errors mypy rightly passes.
+typeCheckingMode = "off"
+pythonVersion = "3.15"
+include = ["src", "tools", "tests"]
+exclude = ["src/pybers/_generated", "src/pybers/protos", "**/__pycache__", ".venv"]
+extraPaths = ["src", "tests"]
+venvPath = "."
+venv = ".venv"
