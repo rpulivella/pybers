@@ -392,34 +392,65 @@ not store, so a formula's numerals are confirmed in Numbers alone.
 
 ---
 
-## Character spacing is `tracking`, and it is a FRACTION
+## Character spacing is `tracking`, a FRACTION of the font size
 
-The Character Spacing control in "More Text Options" writes
+The Character Spacing control under the Font section's Advanced Options writes
 `CharacterStylePropertiesArchive.tracking`, **stored as a fraction rather than points**. A
 setting of +2% is `0.02`, so a reader must not report the stored number as a point value.
 
-Measured across every document under `tests/fixtures/` and `tests/measurements/`, there are exactly two non-zero values:
+**The fraction is of the font size, the em, and not of a glyph's width.** `120-text-tracking`
+sets ten `n` glyphs in Menlo and Helvetica at 12pt and 24pt, and its PDF export draws each
+setting as the PDF character spacing operator `Tc` inside a text matrix scaled to the font
+size, so the space added after each glyph is `tracking × font size`:
+
+```
+Menlo 12pt      0%   Tc 0.0001     10%  Tc 0.1001     added 0.1000 em = 1.2pt
+Menlo 24pt      0%   Tc 0.0001     10%  Tc 0.1001     added 0.1000 em = 2.4pt
+Helvetica 24pt  0%   Tc 0.0002     10%  Tc 0.1002     added 0.1000 em = 2.4pt
+Menlo 12pt    -10%                      Tc -0.0999    removed 0.1000 em
+```
+
+Menlo's `n` and Helvetica's `n` differ in width and add the same space at one size, so the
+glyph does not enter into it. That is exactly CSS's `letter-spacing` percentage, which CSS
+Text Level 4 resolves against the computed font size, so `letter-spacing: 10%` is
+`tracking 0.1` with no conversion, and a length converts as `length / font size`. The
+`0.0001` or `0.0002` at 0% is in the export alone, since nothing is stored for it.
+
+**The control stores whole percents only.** It accepts a decimal and rounds it on entry, and
+the field then shows the whole number:
+
+```
+typed 2.5%    stored 0.02
+typed 0.25%   nothing stored
+typed -10%    stored -0.1      negative spacing is accepted and keeps its sign
+```
+
+The field is a float32, so `10%` is stored as `0.1000000015` on a 24pt style and as
+`0.0999999940` on a 12pt one in the same document. Two writes of one setting are not
+bit-identical, and a comparison of stored tracking must allow for float32 rounding.
+
+Measured across every document under `tests/fixtures/` and `tests/measurements/` before
+`120`, there are exactly two non-zero values:
 
 ```
 tracking = -0.01    in ALL 38 fixtures, including 00-baseline
 tracking =  0.02    in 32-named-styles only, once
 ```
 
-**Only the second one was set by anyone.** The `-0.01` is a built-in template style's
-default and is present in the untouched baseline, which is precisely why a value appearing
-in a fixture is not evidence that the fixture's author put it there. It was briefly reported
-here as a deliberate setting; it is not.
+**Only the second one was set by anyone.** The `-0.01` belongs to the Blank template's
+built-in `Title` paragraph style, at 24pt, and is present in the untouched baseline, which is
+why a value appearing in a fixture is not evidence that the fixture's author put it there.
 
 The `0.02` sits on the custom named paragraph style in `32`, not on any text box, so
 character spacing is a *paragraph-reachable character property* like the rest, with nothing
 text-box-specific about it.
 
-`kerning` is a **separate field** on the same message, zero throughout. Tracking and kerning
-are distinct properties rather than one control under two names, even though the UI exposes
-only one.
+`kerning` is a **separate field** on the same message, zero throughout, `120` included.
+Tracking and kerning are distinct properties rather than one control under two names, even
+though the UI exposes only one, and setting Character Spacing leaves kerning untouched.
 
-`baseline_shift` is likewise on every character style and always `0.0` so far, identified
-but never exercised.
+`baseline_shift` is on every character style too, and the baseline shift section below
+records its measured values.
 
 ## There is ONE place tabs live, and "cell level" writes the TABLE's text style
 
@@ -627,7 +658,30 @@ baseline_shift   a float, SIGNED POINTS                       a manual nudge, no
 ```
 
 `baseline_shift` is plain signed points, `-1.0`, `3.0`, `-3.0`, `5.0`, `10.0` across the
-fixture. It carries no meaning about what the text *is*, unlike a real superscript feature,
+fixture. `120-text-tracking` shows the Baseline control rounds to a whole point as Character
+Spacing rounds to a whole percent: `1.5pt` typed is stored as `2.0`, and `0.25pt` stores
+nothing. Its PDF export draws the shift as a vertical offset in the text matrix, positive
+raising the text, as CSS `baseline-shift` does.
+
+**The shift is always stored and always drawn, and a taller line can hide it.** A PDF
+export of `37` and of `120` shows what each line spacing does with it:
+
+```
+uniform +3pt, multiple 1      line placed 3pt lower, glyphs land on the unshifted baseline
+uniform +2pt, multiple 1      the same in 120, the 1.5pt cell drawing level with its 0pt neighbor
+uniform -1pt, multiple 1      line not moved, glyphs drawn 1pt below the unshifted baseline
+uniform ±3pt, fixed 15pt      line not moved, +3pt and -3pt drawn 6pt apart
+partial +3pt, multiple 1      line placed 3pt lower, shifted run drawn 3pt above its neighbors
+partial -3pt, multiple 1      line not moved, shifted run drawn 3pt below its neighbors
+partial, fixed 15.5pt         shifted run drawn 10pt above the run beside it in the same line
+partial, at least or between  line placed lower to make room, the run still 10pt above its neighbor
+```
+
+A positive shift over a whole line at the multiple `1` is therefore the one case that draws
+level with unshifted text, because Numbers grows the line by the shift. A run shifted inside a
+line always draws apart from its neighbors, at every line spacing `37` and `120` measure. At
+the multiple `1`, a positive partial shift lowers the whole line, so its unshifted text sits
+below where an unshifted line would. It carries no meaning about what the text *is*, unlike a real superscript feature,
 so it must never be used to represent one and must never be mistaken for one on read.
 
 ### Uniform baseline shift puts a CHARACTER property on a PARAGRAPH style

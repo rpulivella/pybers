@@ -1,0 +1,259 @@
+# How Numbers makes 120-text-tracking: ten n glyphs per column, varying one of font size,
+# font, Character Spacing, Baseline or line height, so a PDF export measures which quantity
+# sets the spacing. The recipe writes text, fonts and labels, and the size, spacing, baseline
+# and line height each label names after "by hand" were set in Numbers afterward.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 120-text-tracking`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "tableExtend"
+range = "P2"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "header row count"
+value = "0"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "header column count"
+value = "0"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "footer row count"
+value = "0"
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "A1"
+value = "Menlo-Regular"
+
+[[step]]
+action = "labelSet"
+range = "A2"
+value = "input as nnnnnnnnnn, font Menlo-Regular set through AppleScript, then by hand: Menlo 12pt, Character Spacing 0%"
+
+[[step]]
+action = "valueSet"
+range = "B1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "B1"
+value = "Menlo-Regular"
+
+[[step]]
+action = "labelSet"
+range = "B2"
+value = "input as nnnnnnnnnn, font Menlo-Regular set through AppleScript, then by hand: Menlo 12pt, Character Spacing 10%"
+
+[[step]]
+action = "valueSet"
+range = "C1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "C1"
+value = "Menlo-Regular"
+
+[[step]]
+action = "labelSet"
+range = "C2"
+value = "input as nnnnnnnnnn, font Menlo-Regular set through AppleScript, then by hand: Menlo 24pt, Character Spacing 0%"
+
+[[step]]
+action = "valueSet"
+range = "D1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "D1"
+value = "Menlo-Regular"
+
+[[step]]
+action = "labelSet"
+range = "D2"
+value = "input as nnnnnnnnnn, font Menlo-Regular set through AppleScript, then by hand: Menlo 24pt, Character Spacing 10%"
+
+[[step]]
+action = "valueSet"
+range = "E1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "E1"
+value = "Helvetica"
+
+[[step]]
+action = "labelSet"
+range = "E2"
+value = "input as nnnnnnnnnn, font Helvetica set through AppleScript, then by hand: Helvetica 24pt, Character Spacing 0%"
+
+[[step]]
+action = "valueSet"
+range = "F1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "F1"
+value = "Helvetica"
+
+[[step]]
+action = "labelSet"
+range = "F2"
+value = "input as nnnnnnnnnn, font Helvetica set through AppleScript, then by hand: Helvetica 24pt, Character Spacing 10%"
+
+[[step]]
+action = "valueSet"
+range = "G1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "G1"
+value = "Menlo-Regular"
+
+[[step]]
+action = "labelSet"
+range = "G2"
+value = "input as nnnnnnnnnn, font Menlo-Regular set through AppleScript, then by hand: Menlo 12pt, Character Spacing 2.5%"
+
+[[step]]
+action = "valueSet"
+range = "H1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "H1"
+value = "Menlo-Regular"
+
+[[step]]
+action = "labelSet"
+range = "H2"
+value = "input as nnnnnnnnnn, font Menlo-Regular set through AppleScript, then by hand: Menlo 12pt, Character Spacing 0.25%"
+
+[[step]]
+action = "valueSet"
+range = "I1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "I1"
+value = "Menlo-Regular"
+
+[[step]]
+action = "labelSet"
+range = "I2"
+value = "input as nnnnnnnnnn, font Menlo-Regular set through AppleScript, then by hand: Menlo 12pt, Character Spacing -10%"
+
+[[step]]
+action = "valueSet"
+range = "J1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "J1"
+value = "Menlo-Regular"
+
+[[step]]
+action = "labelSet"
+range = "J2"
+value = "input as nnnnnnnnnn, font Menlo-Regular set through AppleScript, then by hand: Menlo 12pt, Baseline 1.5pt"
+
+[[step]]
+action = "valueSet"
+range = "K1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "K1"
+value = "Menlo-Regular"
+
+[[step]]
+action = "labelSet"
+range = "K2"
+value = "input as nnnnnnnnnn, font Menlo-Regular set through AppleScript, then by hand: Menlo 12pt, Baseline 0.25pt"
+
+[[step]]
+action = "valueSet"
+range = "L1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "L1"
+value = "Menlo-Regular"
+
+[[step]]
+action = "labelSet"
+range = "L2"
+value = "input as nnnnnnnnnn, font Menlo-Regular set through AppleScript, then by hand: Menlo 12pt, Baseline 3pt, line height fixed 15pt"
+
+[[step]]
+action = "valueSet"
+range = "M1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "M1"
+value = "Menlo-Regular"
+
+[[step]]
+action = "labelSet"
+range = "M2"
+value = "input as nnnnnnnnnn, font Menlo-Regular set through AppleScript, then by hand: Menlo 12pt, Baseline -3pt, line height fixed 15pt"
+
+[[step]]
+action = "valueSet"
+range = "N1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "N1"
+value = "Menlo-Regular"
+
+[[step]]
+action = "labelSet"
+range = "N2"
+value = "input as nnnnnnnnnn, font Menlo-Regular set through AppleScript, then by hand: Menlo 12pt, Baseline 3pt on characters 4 to 7, line spacing 1"
+
+[[step]]
+action = "valueSet"
+range = "O1"
+value = "nnnnnnnnnn"
+
+[[step]]
+action = "fontSet"
+range = "O1"
+value = "Menlo-Regular"
+
+[[step]]
+action = "labelSet"
+range = "O2"
+value = "input as nnnnnnnnnn, font Menlo-Regular set through AppleScript, then by hand: Menlo 12pt, Baseline -3pt on characters 4 to 7, line spacing 1"
+
+[[step]]
+action = "valueSet"
+range = "P1"
+value = "empty"
