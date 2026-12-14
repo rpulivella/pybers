@@ -877,7 +877,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 20
+          "const": 21
         },
         "sheetName": {
           "anyOf": [
@@ -1190,6 +1190,26 @@
             }
           ]
         },
+        "letterSpacing": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "baselineShift": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "archiveFields": {
           "type": "object",
           "additionalProperties": {
@@ -1229,7 +1249,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 20
+          "const": 21
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1295,7 +1315,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 20
+          "const": 21
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1385,7 +1405,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 20
+          "const": 21
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1482,7 +1502,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 20
+          "const": 21
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -1974,6 +1994,26 @@
             }
           ]
         },
+        "letterSpacing": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "baselineShift": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "archiveFields": {
           "type": "object",
           "additionalProperties": {
@@ -2072,7 +2112,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 20
+          "const": 21
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -2197,7 +2237,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 20
+          "const": 21
         },
         "sheetName": {
           "anyOf": [
@@ -2318,7 +2358,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 20
+          "const": 21
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -2674,7 +2714,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 20
+          "const": 21
         },
         "sheetName": {
           "anyOf": [
@@ -3114,7 +3154,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 20
+          "const": 21
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

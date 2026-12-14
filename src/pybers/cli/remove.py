@@ -49,14 +49,15 @@ from pybers.cli.show import ShownPart
     "--paragraph-style-property", "paragraphStyleProperty", metavar="PROPERTY",
     help="One property to clear from each cell's own paragraph style, so its text "
     "shows what the named style states: font, font-weight, font-slant, font-size, "
-    "text-color, text-align, line-height, indent-first-line, indent-left or "
-    "indent-right.",
+    "text-color, letter-spacing, baseline-shift, text-align, line-height, "
+    "indent-first-line, indent-left or indent-right.",
 )
 @click.option(
     "--character-style-property", "characterStyleProperty", metavar="PROPERTY",
     help="One property to clear from the text of each cell or :slice() SELECTOR "
     "matches, so it shows what its named styles state: font, font-weight, "
-    "font-slant, font-size, text-color, text-transform or a font-variant.",
+    "font-slant, font-size, text-color, text-transform, letter-spacing, "
+    "baseline-shift or a font-variant.",
 )
 @click.option(
     "--replacement", metavar="NAME",

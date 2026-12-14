@@ -83,11 +83,22 @@ def findNearestFloat32(number: float) -> float:
     return rounded
 
 
-def findShortestDecimal(number: float) -> Decimal:
-    """Return the shortest Decimal reading back to a float32, `0.1` for 0.1f."""
+def findFloat32Step(number: float) -> int:
+    """Return a float32's position among all float32 values, so steps count."""
+    bits: int = struct.unpack("<i", struct.pack("<f", number))[0]
+    return bits if bits >= 0 else -(bits & 0x7FFFFFFF)
+
+
+def findShortestDecimal(number: float, steps: int = 0) -> Decimal:
+    """Return the shortest Decimal within `steps` float32 values of one, `0.1` for 0.1f.
+
+    `steps` is 1 where Numbers stores one setting as either of two neighboring
+    float32 values, as it stores 10% character spacing (findings-04-text.md).
+    """
     for digits in range(1, float32Digits):
         shown = f"{number:.{digits}g}"
-        if findNearestFloat32(float(shown)) == number:
+        nearest = findNearestFloat32(float(shown))
+        if abs(findFloat32Step(nearest) - findFloat32Step(number)) <= steps:
             return Decimal(format(Decimal(shown), "f"))
     return Decimal(format(Decimal(f"{number:.{float32Digits}g}"), "f"))
 

@@ -590,6 +590,10 @@ def applyTextStyle(
         archive.italic = style.fontSlant is not TypefaceSlant.NORMAL
     if style.fontSize is not None:
         archive.font_size = float(style.fontSize)
+    if style.letterSpacing is not None:
+        archive.tracking = float(style.letterSpacing.scaleb(-2))
+    if style.baselineShift is not None:
+        archive.baseline_shift = float(style.baselineShift)
     if style.textColor is INITIAL:
         for field in ("font_color", "tsd_fill"):
             archive.ClearField(field)

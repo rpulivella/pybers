@@ -76,6 +76,7 @@ from pybers.style.typography import (
     findFontVariantConflict,
     fontVariantPairs,
     ligaturesMenuGroups,
+    readFractionPercent,
     updateTextStyle,
 )
 from pybers.typeface.fonts import TypefaceSlant
@@ -296,7 +297,8 @@ textAligns: tuple[TextAlign, ...] = (
 )
 characterFieldsNamed: frozenset[str] = frozenset({
     "font_name", "font_name_null", "bold", "italic", "font_size", "font_color",
-    "font_color_null", "font_features", "font_features_null",
+    "font_color_null", "font_features", "font_features_null", "tracking",
+    "baseline_shift",
 })
 # The archive class of each style kind a reference can point to, by type.
 type TextStyleClass = (
@@ -540,6 +542,13 @@ def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
         textColor=textColor,
         textTransform=textTransform,
         fontVariant=fontVariant,
+        letterSpacing=(
+            readFractionPercent(findShortestDecimal(archive.tracking, 1))
+            if stated("tracking") else None
+        ),
+        baselineShift=readOptionalDecimal(
+            stated("baseline_shift"), archive.baseline_shift
+        ),
         archiveFields=listArchiveFields(archive, named, findName),
     )
 

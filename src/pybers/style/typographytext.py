@@ -44,6 +44,7 @@ from pybers.style.typography import (
     TypefaceWeight,
     boldWeight,
     fontVariantLonghandNames,
+    readFractionPercent,
 )
 from pybers.typeface._files import TypefaceError
 from pybers.typeface.fonts import TypefaceFont, TypefaceSlant
@@ -110,6 +111,26 @@ def formatFontDeclarations(
         f"font-family: {chosen.typeface}", f"font-weight: {chosen.weight}",
         f"font-slant: {chosen.slant}",
     ]
+
+
+# A percent of the font size, or the same fraction in ems, as `letter-spacing` takes.
+letterSpacingPattern: re.Pattern[str] = re.compile(r"(-?\d+(?:\.\d+)?)(%|em)")
+
+
+def parseLetterSpacing(text: str) -> Decimal:
+    """Return the percent of the font size a `letter-spacing` value states, `10%`.
+
+    Numbers stores character spacing as a fraction of the font size (120), so a
+    percent and an em convert exactly, and a length in points would need the size.
+    """
+    found = letterSpacingPattern.fullmatch(text.strip())
+    if found is None:
+        raise TextStyleError(composeRejection(
+            f"The letter-spacing {text!r}", "is not a percentage or an em",
+            "Write it as `10%` or `0.1em`, a fraction of the font size",
+        ))
+    amount = Decimal(found[1])
+    return amount if found[2] == "%" else readFractionPercent(amount)
 
 
 def formatLineHeight(lineHeight: TextLineHeight) -> str:
@@ -243,6 +264,10 @@ def formatTextStyle(
         declarations.append(f"text-transform: {style.textTransform}")
     if style.fontVariant is not None:
         declarations.append(f"font-variant: {formatFontVariant(style.fontVariant)}")
+    if style.letterSpacing is not None:
+        declarations.append(f"letter-spacing: {style.letterSpacing}%")
+    if style.baselineShift is not None:
+        declarations.append(f"baseline-shift: {formatPoints(style.baselineShift)}")
     if isinstance(style, ParagraphStyle):
         if style.textAlign is not None:
             declarations.append(f"text-align: {style.textAlign}")
@@ -262,7 +287,8 @@ def formatTextStyle(
 
 characterProperties: tuple[str, ...] = (
     "font", "font-family", "font-weight", "font-slant", "font-size", "text-color",
-    "text-transform", "font-variant", *fontVariantLonghandNames,
+    "text-transform", "font-variant", *fontVariantLonghandNames, "letter-spacing",
+    "baseline-shift",
 )
 paragraphProperties: tuple[str, ...] = (
     "text-align", "line-height", "indent-first-line", "indent-left", "indent-right",
@@ -405,6 +431,7 @@ def parseCharacterFields(
     """Return the character properties the declarations state, as keyword arguments."""
     size, color = stated.get("font-size"), stated.get("text-color")
     transform = stated.get("text-transform")
+    spacing, shift = stated.get("letter-spacing"), stated.get("baseline-shift")
     return {
         **parseFont(stated, typefaces),
         "fontSize": None if size is None else parseLength(size, "font-size"),
@@ -415,6 +442,12 @@ def parseCharacterFields(
         "textTransform": None if transform is None
         else parseKeyword("text-transform", transform, TextTransform),
         "fontVariant": parseFontVariant(stated),
+        "letterSpacing": None if spacing is None else parseLetterSpacing(spacing),
+        "baselineShift": None if shift is None else parseLength(
+            shift, "baseline-shift", signed=True,
+            fix="Specify a baseline shift as `3pt`, positive to raise the text or "
+            "negative to lower it",
+        ),
     }
 
 
