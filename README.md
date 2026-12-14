@@ -96,7 +96,7 @@ pybers update report.numbers "Summary::Costs::A1" --paragraph-style "text-transf
 pybers remove report.numbers "Summary::Costs::B2:B9" --paragraph-style-property font-variant-caps
 ```
 
-`letter-spacing` sets Numbers' Character Spacing as a percentage of the font size, `10%`, or the same amount in ems, `0.1em`, and pybers prints it back as a percentage. `baseline-shift` moves text up or down by a signed length in points, `3pt` raising it and `-3pt` lowering it. A baseline shift is never a superscript, which is `font-variant-position: super`. Numbers' own controls round each to a whole number, and pybers writes the value given:
+`letter-spacing` sets Numbers' Character Spacing as a percentage of the font size, `10%`, and `normal` or `0` is none. `baseline-shift` moves text up or down by a signed length in points, `3pt` raising it and `-3pt` lowering it. A baseline shift is never a superscript, which is `font-variant-position: super`. Numbers' own fields take whole numbers, and Numbers draws the fraction pybers writes, such as `2.5%` or `1.5pt`:
 
 ```bash
 pybers update report.numbers "Summary::Costs::A1" --paragraph-style "letter-spacing: 5%"
@@ -219,7 +219,7 @@ Cell: Sheet 1::Table 1::A11
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
   Paragraph style: none
-  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; letter-spacing: 0%; baseline-shift: 0pt; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
+  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; letter-spacing: normal; baseline-shift: 0pt; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
   Borders: none
   Unrecognized type code: none
 ```
@@ -234,7 +234,7 @@ Cell: Sheet 1::Table 1::A11
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
   Paragraph style: none
-  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; letter-spacing: 0%; baseline-shift: 0pt; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
+  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; letter-spacing: normal; baseline-shift: 0pt; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
   Borders: none
   Unrecognized type code: none
 
@@ -244,7 +244,7 @@ Cell: Sheet 1::Table 2::A1
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
   Paragraph style: none
-  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; letter-spacing: 0%; baseline-shift: 0pt; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
+  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; letter-spacing: normal; baseline-shift: 0pt; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
   Borders: none
   Unrecognized type code: none
 ```

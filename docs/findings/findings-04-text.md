@@ -411,13 +411,19 @@ Menlo 12pt    -10%                      Tc -0.0999    removed 0.1000 em
 ```
 
 Menlo's `n` and Helvetica's `n` differ in width and add the same space at one size, so the
-glyph does not enter into it. That is exactly CSS's `letter-spacing` percentage, which CSS
-Text Level 4 resolves against the computed font size, so `letter-spacing: 10%` is
-`tracking 0.1` with no conversion, and a length converts as `length / font size`. The
+glyph does not enter into it. That is CSS's `letter-spacing` percentage, which CSS Text
+Level 4 (Working Draft, 14 August 2026) makes "relative to used font-size", so
+`letter-spacing: 10%` is `tracking 0.1` with no conversion. An `em` is not the same value:
+CSS resolves it "as an absolute length" that inherits unchanged, while a percentage
+"inherits intact" and scales with each run's own size, as Numbers' fraction does. The
 `0.0001` or `0.0002` at 0% is in the export alone, since nothing is stored for it.
 
-**The control stores whole percents only.** It accepts a decimal and rounds it on entry, and
-the field then shows the whole number:
+Numbers adds the spacing after every glyph, the last one in a line included, as the PDF
+operator `Tc` does. CSS adds none at either end of a line, so the two differ by one spacing
+at a line's end. No right-aligned line has been measured to show what Numbers does there.
+
+**The control stores whole percents only, and Numbers draws any fraction it is given.** The
+field accepts a decimal and rounds it on entry, then shows the whole number:
 
 ```
 typed 2.5%    stored 0.02
@@ -662,6 +668,12 @@ fixture. `120-text-tracking` shows the Baseline control rounds to a whole point 
 Spacing rounds to a whole percent: `1.5pt` typed is stored as `2.0`, and `0.25pt` stores
 nothing. Its PDF export draws the shift as a vertical offset in the text matrix, positive
 raising the text, as CSS `baseline-shift` does.
+
+**A fraction pybers writes is drawn exactly, for both properties.** A PDF export of
+`00-created-letter-spacing-baseline-shift-set-by-pybers` draws its 10%, -10% and 2.5% cells
+with the same kerning and a `Tc` of 0.095, -0.105 and 0.020, so 2.5% sits exactly 7.5% below
+10%, and raises its 1.5pt cell by exactly 1.5pt. At 11pt half a percent is 0.055pt a glyph, too little
+to see, so only a measurement shows the difference.
 
 **The shift is always stored and always drawn, and a taller line can hide it.** A PDF
 export of `37` and of `120` shows what each line spacing does with it:
