@@ -96,6 +96,14 @@ pybers update report.numbers "Summary::Costs::A1" --paragraph-style "text-transf
 pybers remove report.numbers "Summary::Costs::B2:B9" --paragraph-style-property font-variant-caps
 ```
 
+`letter-spacing` sets Numbers' Character Spacing as a percentage of the font size, `10%`, or the same amount in ems, `0.1em`, and pybers prints it back as a percentage. `baseline-shift` moves text up or down by a signed length in points, `3pt` raising it and `-3pt` lowering it. A baseline shift is never a superscript, which is `font-variant-position: super`. Numbers' own controls round each to a whole number, and pybers writes the value given:
+
+```bash
+pybers update report.numbers "Summary::Costs::A1" --paragraph-style "letter-spacing: 5%"
+pybers update report.numbers 'Summary::Costs::A1:text("2")' --character-style "baseline-shift: 3pt"
+pybers remove report.numbers "Summary::Costs::A1" --paragraph-style-property letter-spacing
+```
+
 Numbers draws a paragraph style's numerals on every kind of cell, so numbers, currencies, dates, durations and formula results take them as text does. `pybers-prose` draws oldstyle proportional numerals, which do not align, so a column of amounts in it is aligned by giving its whole range lining tabular numerals in one call:
 
 ```bash
@@ -211,7 +219,7 @@ Cell: Sheet 1::Table 1::A11
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
   Paragraph style: none
-  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
+  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; letter-spacing: 0%; baseline-shift: 0pt; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
   Borders: none
   Unrecognized type code: none
 ```
@@ -226,7 +234,7 @@ Cell: Sheet 1::Table 1::A11
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
   Paragraph style: none
-  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
+  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; letter-spacing: 0%; baseline-shift: 0pt; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
   Borders: none
   Unrecognized type code: none
 
@@ -236,7 +244,7 @@ Cell: Sheet 1::Table 2::A1
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
   Paragraph style: none
-  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
+  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; letter-spacing: 0%; baseline-shift: 0pt; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
   Borders: none
   Unrecognized type code: none
 ```
@@ -724,7 +732,7 @@ document.save()
 
 ### OpenType features and casing
 
-A style's `fontVariant` is a tuple of its OpenType features, in the order Numbers stores them. Each is a `FontVariantValue`, named by its CSS keyword, or a `FontVariantAat` for a feature with no CSS keyword. `pybers.INITIAL` requests no features, so the font draws its defaults, and two mutually exclusive values, such as `OLDSTYLE_NUMS` and `LINING_NUMS`, are rejected. `textTransform` takes a `TextTransform`, and `UPPERCASE` also turns on the font's capital forms and capital spacing.
+A style's `fontVariant` is a tuple of its OpenType features, in the order Numbers stores them. Each is a `FontVariantValue`, named by its CSS keyword, or a `FontVariantAat` for a feature with no CSS keyword. `pybers.INITIAL` requests no features, so the font draws its defaults, and two mutually exclusive values, such as `OLDSTYLE_NUMS` and `LINING_NUMS`, are rejected. `textTransform` takes a `TextTransform`, and `UPPERCASE` also turns on the font's capital forms and capital spacing. `letterSpacing` is a percentage of the font size and `baselineShift` signed points, each a `Decimal` or an `int`:
 
 Numbers can also store a font, text color or line height set explicitly to none. pybers reads each as `INITIAL` and keeps it through a save, but declines to write one: Numbers draws such a font in its own default font, and rewrites the color and line height when it saves:
 
@@ -737,6 +745,8 @@ document.cellParagraphStyleUpdate(
     "Summary::Costs::B2:B9", ParagraphStyle(fontVariant=[FontVariantValue.ALL_SMALL_CAPS])
 )  # keeps the numerals, since an update changes only the choices it states
 document.cellParagraphStyleUpdate("Summary::Costs::A1", ParagraphStyle(textTransform=TextTransform.UPPERCASE))
+document.cellParagraphStyleUpdate("Summary::Costs::A1", ParagraphStyle(letterSpacing=5))  # 5% of the font size
+document.cellCharacterStyleUpdate('Summary::Costs::A1:text("2")', pybers.CharacterStyle(baselineShift=3))  # 3pt up
 document.cellParagraphStylePropertyRemove("Summary::Costs::B2:B9", ParagraphStyleProperty.FONT_VARIANT_CAPS)
 print(document.table("Costs").cellParagraphStyleComputed("B2").fontVariant)
 document.save()
@@ -851,7 +861,7 @@ A cell takes a value of any kind, whatever it held, and reads it back as the sam
 - Reading, creating, updating, renaming and removing named paragraph and character styles, through `import pybers` or at the command line
 - Applying a named paragraph style to a cell or a table section, and overriding, updating and clearing its properties there, through `import pybers` or at the command line
 - Reading and styling the paragraphs and spans of a cell's text, reached by the text itself or by position, through `import pybers` or at the command line
-- Reading and setting a font's OpenType features and its letter case, named as CSS's `font-variant` and `text-transform` name them, through `import pybers` or at the command line, each feature checked against the font that draws it, and listing what each font includes
+- Reading and setting a font's OpenType features, its letter case, its letter spacing and its baseline shift, named as CSS's `font-variant`, `text-transform`, `letter-spacing` and `baseline-shift` name them, through `import pybers` or at the command line, each feature checked against the font that draws it, and listing what each font includes
 - Finding a typeface's font by weight and slant, in the catalog of fonts macOS installs, among this machine's fonts or in a font file, and listing the fonts a document uses
 
 ### Planned
@@ -860,7 +870,6 @@ A cell takes a value of any kind, whatever it held, and reads it back as the sam
 - A terminal interface for browsing a document read-only ([PYB-171](https://github.com/rpulivella/pybers/issues/171))
 - Setting every family the Data Format menu offers, with each of its settings, and giving a cell a control ([PYB-231](https://github.com/rpulivella/pybers/issues/231) to [PYB-247](https://github.com/rpulivella/pybers/issues/247))
 - Named cell styles ([PYB-128](https://github.com/rpulivella/pybers/issues/128))
-- OpenType features applied to part of a text and checked against its font, tracking and leading ([PYB-129](https://github.com/rpulivella/pybers/issues/129), [PYB-131](https://github.com/rpulivella/pybers/issues/131))
 - Text boxes and the other objects floating on a sheet ([PYB-271](https://github.com/rpulivella/pybers/issues/271))
 - Placing anything on a sheet by a named anchor, at the sizes Numbers draws ([PYB-87](https://github.com/rpulivella/pybers/issues/87))
 - Calculating formula values, so a document read without opening Numbers shows what Numbers would ([PYB-196](https://github.com/rpulivella/pybers/issues/196), [PYB-197](https://github.com/rpulivella/pybers/issues/197), [PYB-198](https://github.com/rpulivella/pybers/issues/198))
