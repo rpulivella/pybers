@@ -76,7 +76,6 @@ from pybers.style.typography import (
     findFontVariantConflict,
     fontVariantPairs,
     ligaturesMenuGroups,
-    readFractionPercent,
     updateTextStyle,
 )
 from pybers.typeface.fonts import TypefaceSlant
@@ -543,8 +542,9 @@ def readTextStyle[StyleT: (CharacterStyle, ParagraphStyle)](
         textTransform=textTransform,
         fontVariant=fontVariant,
         letterSpacing=(
-            readFractionPercent(findShortestDecimal(archive.tracking, 1))
-            if stated("tracking") else None
+            Decimal(format(
+                findShortestDecimal(archive.tracking, 1).scaleb(2).normalize(), "f"
+            )) if stated("tracking") else None
         ),
         baselineShift=readOptionalDecimal(
             stated("baseline_shift"), archive.baseline_shift

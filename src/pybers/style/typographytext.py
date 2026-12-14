@@ -44,7 +44,6 @@ from pybers.style.typography import (
     TypefaceWeight,
     boldWeight,
     fontVariantLonghandNames,
-    readFractionPercent,
 )
 from pybers.typeface._files import TypefaceError
 from pybers.typeface.fonts import TypefaceFont, TypefaceSlant
@@ -113,24 +112,28 @@ def formatFontDeclarations(
     ]
 
 
-# A percent of the font size, or the same fraction in ems, as `letter-spacing` takes.
-letterSpacingPattern: re.Pattern[str] = re.compile(r"(-?\d+(?:\.\d+)?)(%|em)")
+# A percent of the font size, as `letter-spacing` takes one.
+letterSpacingPattern: re.Pattern[str] = re.compile(r"(-?\d+(?:\.\d+)?)%")
+# CSS's keyword for a property's ordinary state: no features, or no added spacing.
+normalKeyword: str = "normal"
 
 
 def parseLetterSpacing(text: str) -> Decimal:
     """Return the percent of the font size a `letter-spacing` value states, `10%`.
 
-    Numbers stores character spacing as a fraction of the font size (120), so a
-    percent and an em convert exactly, and a length in points would need the size.
+    Numbers stores a fraction of the font size (120), as a CSS percentage is. An em
+    inherits as a fixed length in CSS, so it is not one, and `normal` and `0` are zero.
     """
-    found = letterSpacingPattern.fullmatch(text.strip())
+    stated = text.strip()
+    if stated in (normalKeyword, "0"):
+        return Decimal(0)
+    found = letterSpacingPattern.fullmatch(stated)
     if found is None:
         raise TextStyleError(composeRejection(
-            f"The letter-spacing {text!r}", "is not a percentage or an em",
-            "Write it as `10%` or `0.1em`, a fraction of the font size",
+            f"The letter-spacing {text!r}", "is not a percentage",
+            "Write it as `10%`, a fraction of the font size",
         ))
-    amount = Decimal(found[1])
-    return amount if found[2] == "%" else readFractionPercent(amount)
+    return Decimal(found[1])
 
 
 def formatLineHeight(lineHeight: TextLineHeight) -> str:
@@ -180,7 +183,7 @@ def parseLineHeight(text: str) -> TextLineHeight:
 def formatFontVariant(fontVariant: tuple[FontVariantEntry, ...] | INITIAL) -> str:
     """Return features as the `font-variant` shorthand, `normal` for none stated."""
     if fontVariant is INITIAL:
-        return "normal"
+        return normalKeyword
     return " ".join(str(each) for each in fontVariant)
 
 
@@ -193,13 +196,13 @@ def parseFontVariantWords(
 ) -> tuple[FontVariantEntry, ...] | INITIAL:
     """Return the values one `font-variant` declaration states, `normal` as none."""
     words = fontVariantWord.findall(text)
-    if words == ["normal"] and name != "font-variant":
+    if words == [normalKeyword] and name != "font-variant":
         raise TextStyleError(composeRejection(
             f"The {name} normal", "clears a longhand, which is a removal rather "
             "than a value", f"Remove the property {name} instead, or state "
             "font-variant: normal for no features at all",
         ))
-    if words == ["normal"]:
+    if words == [normalKeyword]:
         return INITIAL
     entries: list[FontVariantEntry] = []
     for word in words:
@@ -265,7 +268,10 @@ def formatTextStyle(
     if style.fontVariant is not None:
         declarations.append(f"font-variant: {formatFontVariant(style.fontVariant)}")
     if style.letterSpacing is not None:
-        declarations.append(f"letter-spacing: {style.letterSpacing}%")
+        spacing = style.letterSpacing
+        # CSS reads a zero letter spacing back as `normal`.
+        shown = normalKeyword if spacing.is_zero() else f"{spacing}%"
+        declarations.append(f"letter-spacing: {shown}")
     if style.baselineShift is not None:
         declarations.append(f"baseline-shift: {formatPoints(style.baselineShift)}")
     if isinstance(style, ParagraphStyle):

@@ -532,11 +532,6 @@ def findFontFlags(
     return font.postScriptName, weight, slant
 
 
-def readFractionPercent(fraction: Decimal) -> Decimal:
-    """Return a fraction as the percent a person types, `10` for `0.1` or `0.1em`."""
-    return Decimal(format(fraction.scaleb(2).normalize(), "f"))
-
-
 @dataclass(frozen=True, slots=True, init=False)
 class TextStyleBase:
     """The character properties paragraph and character styles share.

@@ -37,7 +37,9 @@ def readMeasuredStyle(reference: str) -> ParagraphStyle:
 
 @pytest.mark.parametrize(("text", "shown"), [
     ("letter-spacing: 10%", "letter-spacing: 10%"),
-    ("letter-spacing: 0.1em", "letter-spacing: 10%"),
+    ("letter-spacing: normal", "letter-spacing: normal"),
+    ("letter-spacing: 0", "letter-spacing: normal"),
+    ("letter-spacing: 0%", "letter-spacing: normal"),
     ("letter-spacing: -2.5%", "letter-spacing: -2.5%"),
     ("baseline-shift: 3pt", "baseline-shift: 3pt"),
     ("baseline-shift: -1.5pt", "baseline-shift: -1.5pt"),
@@ -46,13 +48,18 @@ def testDeclarationPrintsAsCssStatesIt(text: str, shown: str) -> None:
     assert formatTextStyle(parseCharacterStyle(text)) == [shown]
 
 
-def testLetterSpacingInPointsIsRejectedNamingPercentAndEm() -> None:
+@pytest.mark.parametrize("value", ["1.2pt", "0.1em", "wide"])
+def testLetterSpacingOtherThanAPercentIsRejected(value: str) -> None:
     with pytest.raises(PybersError) as raised:
-        parseCharacterStyle("letter-spacing: 1.2pt")
+        parseCharacterStyle(f"letter-spacing: {value}")
     assert str(raised.value) == (
-        "The letter-spacing '1.2pt' is not a percentage or an em. Write it as `10%` "
-        "or `0.1em`, a fraction of the font size."
+        f"The letter-spacing {value!r} is not a percentage. Write it as `10%`, a "
+        "fraction of the font size."
     )
+
+
+def testNormalLetterSpacingIsZero() -> None:
+    assert parseCharacterStyle("letter-spacing: normal").letterSpacing == 0
 
 
 @pytest.mark.parametrize("value", ["super", "sub", "20%", "3"])
@@ -170,7 +177,7 @@ def testCommandSetsLetterSpacingAndBaselineShift(tmp_path: Path) -> None:
     path = createLoremCells(tmp_path)
     result = runCommand(
         "set", path, cells, "--paragraph-style",
-        "pybers-base; letter-spacing: 0.1em; baseline-shift: -1.5pt",
+        "pybers-base; letter-spacing: 10%; baseline-shift: -1.5pt",
     )
     assert result.exit_code == 0, result.output
     assert readCellVariation(path, "A1") == ParagraphStyle(
@@ -192,7 +199,7 @@ def testCommandRejectsLetterSpacingInPointsWritingNothing(tmp_path: Path) -> Non
         "update", path, cells, "--paragraph-style", "letter-spacing: 1.2pt"
     )
     assert result.exit_code != 0
-    assert "not a percentage or an em" in result.output
+    assert "is not a percentage" in result.output
     assert path.stat().st_mtime_ns == before
 
 
