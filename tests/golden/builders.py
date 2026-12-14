@@ -1639,6 +1639,42 @@ def setNumeralRanges(document: pybers.Document) -> None:
     )
 
 
+# Lorem ipsum in letter spacing and baseline shift, each as `pybers show` prints it.
+spacingText: str = "Lorem ipsum"
+spacingStyleName: str = "Spaced"
+
+
+def buildSpanSpacingCase(declarations: str) -> GoldenCase:
+    """Return a case writing Lorem ipsum in pybers-base, ipsum alone styled."""
+    def applySpanSpacing(document: pybers.Document, reference: str) -> None:
+        document.cellSet(reference, spacingText, paragraphStyle="pybers-base")
+        document.cellCharacterStyleUpdate(
+            f'{reference}:text("ipsum")', pybers.parseCharacterStyle(declarations)
+        )
+    return GoldenCase(
+        f"set by pybers to pybers-base, then ipsum alone to {declarations}",
+        applySpanSpacing,
+    )
+
+
+def setSpacingShifts(document: pybers.Document) -> None:
+    """Set letter spacing and baseline shift on cells, a named style and a span."""
+    document.paragraphStyleAdd(
+        spacingStyleName, pybers.ParagraphStyle(letterSpacing=10), source="pybers-base"
+    )
+    buildCaseTable(document, "Spacing", (
+        *(buildParagraphCase(shown, text=spacingText) for shown in (
+            "pybers-base", "pybers-base; letter-spacing: 10%",
+            "pybers-base; letter-spacing: -10%", "pybers-base; letter-spacing: 2.5%",
+            "pybers-base; font-size: 22pt; letter-spacing: 10%", spacingStyleName,
+            "pybers-base; baseline-shift: 3pt", "pybers-base; baseline-shift: -3pt",
+            "pybers-base; baseline-shift: 1.5pt",
+        )),
+        buildSpanSpacingCase("baseline-shift: 3pt"),
+        buildSpanSpacingCase("letter-spacing: 20%"),
+    ))
+
+
 def setCellParagraphStyles(document: pybers.Document) -> None:
     """Give one cell per case its paragraph style, its text form labeled beneath."""
     addLoremStyle(document)
@@ -1871,6 +1907,8 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   labeled=True),
     GoldenBuilder("00-created-numerals-set-on-a-range-by-pybers", None,
                   setNumeralRanges, labeled=True),
+    GoldenBuilder("00-created-letter-spacing-baseline-shift-set-by-pybers", None,
+                  setSpacingShifts, labeled=True),
     GoldenBuilder("00-created-cell-paragraph-styles-updated-by-pybers", None,
                   updateCellParagraphStyles, labeled=True),
     GoldenBuilder("00-created-section-paragraph-styles-set-by-pybers", None,

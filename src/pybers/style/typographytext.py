@@ -112,6 +112,30 @@ def formatFontDeclarations(
     ]
 
 
+# A percent of the font size, as `letter-spacing` takes one.
+letterSpacingPattern: re.Pattern[str] = re.compile(r"(-?\d+(?:\.\d+)?)%")
+# CSS's keyword for a property's ordinary state: no features, or no added spacing.
+normalKeyword: str = "normal"
+
+
+def parseLetterSpacing(text: str) -> Decimal:
+    """Return the percent of the font size a `letter-spacing` value states, `10%`.
+
+    Numbers stores a fraction of the font size (120), as a CSS percentage is. An em
+    inherits as a fixed length in CSS, so it is not one, and `normal` and `0` are zero.
+    """
+    stated = text.strip()
+    if stated in (normalKeyword, "0"):
+        return Decimal(0)
+    found = letterSpacingPattern.fullmatch(stated)
+    if found is None:
+        raise TextStyleError(composeRejection(
+            f"The letter-spacing {text!r}", "is not a percentage",
+            "Write it as `10%`, a fraction of the font size",
+        ))
+    return Decimal(found[1])
+
+
 def formatLineHeight(lineHeight: TextLineHeight) -> str:
     """Return a line height as CSS text, such as `1.2`, `15.5pt` or `at-least 15.5pt`.
 
@@ -159,7 +183,7 @@ def parseLineHeight(text: str) -> TextLineHeight:
 def formatFontVariant(fontVariant: tuple[FontVariantEntry, ...] | INITIAL) -> str:
     """Return features as the `font-variant` shorthand, `normal` for none stated."""
     if fontVariant is INITIAL:
-        return "normal"
+        return normalKeyword
     return " ".join(str(each) for each in fontVariant)
 
 
@@ -172,13 +196,13 @@ def parseFontVariantWords(
 ) -> tuple[FontVariantEntry, ...] | INITIAL:
     """Return the values one `font-variant` declaration states, `normal` as none."""
     words = fontVariantWord.findall(text)
-    if words == ["normal"] and name != "font-variant":
+    if words == [normalKeyword] and name != "font-variant":
         raise TextStyleError(composeRejection(
             f"The {name} normal", "clears a longhand, which is a removal rather "
             "than a value", f"Remove the property {name} instead, or state "
             "font-variant: normal for no features at all",
         ))
-    if words == ["normal"]:
+    if words == [normalKeyword]:
         return INITIAL
     entries: list[FontVariantEntry] = []
     for word in words:
@@ -243,6 +267,13 @@ def formatTextStyle(
         declarations.append(f"text-transform: {style.textTransform}")
     if style.fontVariant is not None:
         declarations.append(f"font-variant: {formatFontVariant(style.fontVariant)}")
+    if style.letterSpacing is not None:
+        spacing = style.letterSpacing
+        # CSS reads a zero letter spacing back as `normal`.
+        shown = normalKeyword if spacing.is_zero() else f"{spacing}%"
+        declarations.append(f"letter-spacing: {shown}")
+    if style.baselineShift is not None:
+        declarations.append(f"baseline-shift: {formatPoints(style.baselineShift)}")
     if isinstance(style, ParagraphStyle):
         if style.textAlign is not None:
             declarations.append(f"text-align: {style.textAlign}")
@@ -262,7 +293,8 @@ def formatTextStyle(
 
 characterProperties: tuple[str, ...] = (
     "font", "font-family", "font-weight", "font-slant", "font-size", "text-color",
-    "text-transform", "font-variant", *fontVariantLonghandNames,
+    "text-transform", "font-variant", *fontVariantLonghandNames, "letter-spacing",
+    "baseline-shift",
 )
 paragraphProperties: tuple[str, ...] = (
     "text-align", "line-height", "indent-first-line", "indent-left", "indent-right",
@@ -405,6 +437,7 @@ def parseCharacterFields(
     """Return the character properties the declarations state, as keyword arguments."""
     size, color = stated.get("font-size"), stated.get("text-color")
     transform = stated.get("text-transform")
+    spacing, shift = stated.get("letter-spacing"), stated.get("baseline-shift")
     return {
         **parseFont(stated, typefaces),
         "fontSize": None if size is None else parseLength(size, "font-size"),
@@ -415,6 +448,12 @@ def parseCharacterFields(
         "textTransform": None if transform is None
         else parseKeyword("text-transform", transform, TextTransform),
         "fontVariant": parseFontVariant(stated),
+        "letterSpacing": None if spacing is None else parseLetterSpacing(spacing),
+        "baselineShift": None if shift is None else parseLength(
+            shift, "baseline-shift", signed=True,
+            fix="Specify a baseline shift as `3pt`, positive to raise the text or "
+            "negative to lower it",
+        ),
     }
 
 

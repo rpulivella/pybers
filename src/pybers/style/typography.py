@@ -538,7 +538,8 @@ class TextStyleBase:
 
     `font` holds a PostScript name, given directly or as a `TypefaceFont`. A
     property set explicitly to none is `INITIAL`, and `archiveFields` holds every other
-    stored field, by its archive field name.
+    stored field, by its archive field name. `letterSpacing` is a percent of the font
+    size, and `baselineShift` is signed points, positive raising the text.
     `_boldGuessed` is true where `fontWeight` came from the font's weight, since
     macOS's verdict on it is unrecorded, so a document's own evidence may replace it.
     `_fontGiven` is the `TypefaceFont` a caller gave, so its file is found again.
@@ -551,6 +552,8 @@ class TextStyleBase:
     textColor: Color | INITIAL | None = None
     textTransform: TextTransform | None = None
     fontVariant: tuple[FontVariantEntry, ...] | INITIAL | None = None
+    letterSpacing: Decimal | None = None
+    baselineShift: Decimal | None = None
     archiveFields: frozendict[str, str] = field(default_factory=frozendict)
     _boldGuessed: bool = field(default=False, init=False, repr=False, compare=False)
     _fontGiven: TypefaceFont | None = field(default=None, repr=False, compare=False)
@@ -562,6 +565,7 @@ class TextStyleBase:
         textColor: Color | INITIAL | None,
         textTransform: TextTransform | None,
         fontVariant: Sequence[FontVariantEntry] | INITIAL | None,
+        letterSpacing: Decimal | int | None, baselineShift: Decimal | int | None,
         archiveFields: frozendict[str, str], fontGiven: TypefaceFont | None,
     ) -> None:
         """Set the character properties, holding a font by name and an int as Decimal.
@@ -598,8 +602,10 @@ class TextStyleBase:
         if isinstance(font, TypefaceFont):
             fontGiven = font
         name, weight, slant = findFontFlags(font, fontWeight, fontSlant)
-        if isinstance(fontSize, int) and not isinstance(fontSize, bool):
-            fontSize = Decimal(fontSize)
+        fontSize, letterSpacing, baselineShift = (
+            Decimal(each) if isinstance(each, int) and not isinstance(each, bool)
+            else each for each in (fontSize, letterSpacing, baselineShift)
+        )
         guessed = isinstance(font, TypefaceFont) and font.bold is None and (
             fontWeight is None
         )
@@ -607,6 +613,7 @@ class TextStyleBase:
             ("font", name), ("fontWeight", weight), ("fontSlant", slant),
             ("fontSize", fontSize), ("textColor", textColor),
             ("textTransform", textTransform), ("fontVariant", fontVariant),
+            ("letterSpacing", letterSpacing), ("baselineShift", baselineShift),
             ("archiveFields", archiveFields), ("_boldGuessed", guessed),
             ("_fontGiven", fontGiven),
         ):
@@ -625,13 +632,15 @@ class CharacterStyle(TextStyleBase):
         textColor: Color | INITIAL | None = None,
         textTransform: TextTransform | None = None,
         fontVariant: Sequence[FontVariantEntry] | INITIAL | None = None,
+        letterSpacing: Decimal | int | None = None,
+        baselineShift: Decimal | int | None = None,
         archiveFields: frozendict[str, str] = frozendict(),
         _fontGiven: TypefaceFont | None = None,
     ) -> None:
         """Set a run's character properties; None leaves a property unstated."""
         self._characterSet(
             font, fontWeight, fontSlant, fontSize, textColor, textTransform,
-            fontVariant, archiveFields, _fontGiven,
+            fontVariant, letterSpacing, baselineShift, archiveFields, _fontGiven,
         )
 
 
@@ -658,6 +667,8 @@ class ParagraphStyle(TextStyleBase):
         textColor: Color | INITIAL | None = None,
         textTransform: TextTransform | None = None,
         fontVariant: Sequence[FontVariantEntry] | INITIAL | None = None,
+        letterSpacing: Decimal | int | None = None,
+        baselineShift: Decimal | int | None = None,
         archiveFields: frozendict[str, str] = frozendict(),
         textAlign: TextAlign | None = None,
         lineHeight: TextLineHeight | INITIAL | None = None,
@@ -670,7 +681,7 @@ class ParagraphStyle(TextStyleBase):
         """Set a paragraph's properties; None leaves a property unstated."""
         self._characterSet(
             font, fontWeight, fontSlant, fontSize, textColor, textTransform,
-            fontVariant, archiveFields, _fontGiven,
+            fontVariant, letterSpacing, baselineShift, archiveFields, _fontGiven,
         )
         object.__setattr__(self, "textAlign", textAlign)
         object.__setattr__(self, "lineHeight", lineHeight)
@@ -734,6 +745,8 @@ class ParagraphStyleProperty(StrEnum):
     INDENT_LEFT = "indent-left"
     INDENT_RIGHT = "indent-right"
     TEXT_TRANSFORM = "text-transform"
+    LETTER_SPACING = "letter-spacing"
+    BASELINE_SHIFT = "baseline-shift"
     FONT_VARIANT = "font-variant"
     FONT_VARIANT_NUMERIC = "font-variant-numeric"
     FONT_VARIANT_CAPS = "font-variant-caps"

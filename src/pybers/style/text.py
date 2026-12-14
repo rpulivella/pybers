@@ -24,6 +24,7 @@ from pybers.style.cells import (
 from pybers.style.fills import Fill, FillGradient, FillImage, FillNone
 
 lengthPattern: re.Pattern[str] = re.compile(r"(\d+(?:\.\d+)?)pt|0")
+signedLengthPattern: re.Pattern[str] = re.compile(r"(-?\d+(?:\.\d+)?)pt|0")
 properties: tuple[str, ...] = tuple(each.value for each in CellStyleProperty)
 otherFills: frozendict[str, Fill] = frozendict({
     "none": FillNone(), "gradient": FillGradient(), "image": FillImage(),
@@ -69,12 +70,14 @@ def parseFill(text: str, name: str = "background") -> Fill:
         raise CellStyleError(str(exc)) from exc
 
 
-def parseLength(text: str, name: str) -> Decimal:
+def parseLength(
+    text: str, name: str, *, signed: bool = False, fix: str = "Write it as `6pt`"
+) -> Decimal:
     """Return a length in points from `6pt`, or `0`, rejecting anything else."""
-    found = lengthPattern.fullmatch(text.strip())
+    found = (signedLengthPattern if signed else lengthPattern).fullmatch(text.strip())
     if found is None:
         raise CellStyleError(composeRejection(
-            f"The {name} {text!r}", "is not a length in points", "Write it as `6pt`"
+            f"The {name} {text!r}", "is not a length in points", fix
         ))
     return Decimal(found[1] or 0)
 
