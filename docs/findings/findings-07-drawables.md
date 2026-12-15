@@ -303,6 +303,30 @@ shows as `7.1 x 0.56` inches. Dragging also moves A, B, C and D, which sat to th
 right, 98.88 points right each, and leaves E and F. A table offers no rotation and no
 proportion constraint.
 
+## What Numbers' inspector offers each type
+
+Selecting one table, group, image, line and shape by hand, in copies of `121f`, `123`
+and `124`, and reading the Format inspector's tabs for each, gives the properties a
+person can change. A shape's Text tab holds its vertical alignment, and its Layout
+section its Text Inset, the `padding` pybers writes. The text box row comes from the
+archives of `33`, since a text box is a shape with a flag and its inspector was not read.
+
+```
+type       frame               rotate, flip   proportions   lock   opacity   box    border
+table      position and size   disabled       disabled      yes    no        no     its outline
+group      position and size   yes            yes           yes    no        no     no
+image      position and size   yes            yes           yes    yes       no     yes
+line       start and end       yes            no            yes    yes       no     its stroke
+shape      position and size   yes            yes           yes    yes       yes    yes
+text box   position and size   yes            yes           yes    yes       yes    yes
+```
+
+**A group has no Style tab at all**, so a group offers no opacity, and a person fades a
+group by fading each member. **A line offers no size**, only its start and end points,
+and no proportion lock. A table's Arrange tab shows its rotation and flip disabled. An
+image's border is one of No Border, Line or Picture Frame, and its Image tab adds its
+file name, adjustments and its description.
+
 ## Opacity is quantized to whole percent
 
 `34`'s shape labeled `'z brought to front, 72.1% opacity'` stores:
