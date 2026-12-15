@@ -45,6 +45,7 @@ from pybers.addressing.reference import (
 )
 from pybers.addressing.text import formatQuotedReferenceText
 from pybers.color.colors import Color
+from pybers.drawable.drawables import DrawableOther
 from pybers.errors import (
     PybersError,
     WriteError,
@@ -312,10 +313,15 @@ def countAddedProperties(before: TextStyleBase, after: TextStyleBase) -> int:
 
 @dataclass(slots=True)
 class Sheet:
-    """One sheet (tab) in a document, and its tables."""
+    """One sheet (tab) in a document, its tables, and its other drawables.
+
+    `drawables` holds every drawable but the tables, back to front, each one's
+    `zIndex` its place in the sheet's whole order.
+    """
 
     name: str
     tables: list[Table] = field(default_factory=list)
+    drawables: tuple[DrawableOther, ...] = ()
     # The archive this sheet was read from or saved as, and None until it has one.
     # Excluded from equality and `repr` for the reason `Document._package` is.
     _identifier: int | None = field(default=None, repr=False, compare=False)

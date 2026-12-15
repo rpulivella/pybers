@@ -40,6 +40,7 @@ from .._generated import TSTArchives_pb2 as tst
 from .._persistence import NumbersPackage, readPackage
 from .._persistence.index import ArchiveIndex, findRoot
 from .._persistence.types import findArchiveTypeId
+from ..drawable._read import readDrawables
 from ..errors import ReadError
 from ..status import ProgressListener, composeProgressCount, removeProgress
 from ..style._read import readDocumentStyles
@@ -76,7 +77,11 @@ def readSheet(
     paragraphStylesRead: dict[int, ParagraphStyleApplied],
 ) -> Sheet:
     """Build one `Sheet`, taking its tables in the sheet's own drawable order."""
-    sheet = Sheet(name=sheetArchive.name, _identifier=identifier)
+    sheet = Sheet(
+        name=sheetArchive.name,
+        drawables=readDrawables(index, sheetArchive.drawable_infos),
+        _identifier=identifier,
+    )
     for reference in listTableReferences(index, sheetArchive):
         table = readTable(
             index,

@@ -1,0 +1,148 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
+"""\
+The drawable model: a table, or a frozen value of each other type a sheet places.
+
+A drawable's frame is its frame before rotation, turned about its center, as CSS states
+a box before its `rotate` and as Numbers stores it. Its `zIndex` counts the sheet's or
+the group's whole order from one at the back, tables included
+(findings-07-drawables.md).
+"""
+
+from abc import ABC
+from dataclasses import dataclass, field
+from decimal import Decimal
+from enum import StrEnum
+from typing import TYPE_CHECKING, ClassVar, final
+
+from pybers._family import FamilyMember, validateFamily
+
+if TYPE_CHECKING:
+    from pybers.table.cells import Table
+
+# Unannotated, because mypy accepts a sentinel as a type only in this exact form.
+# A width or height a text box takes from its text, as CSS `auto` sizes a box.
+AUTO = sentinel("AUTO")
+
+
+class DrawableType(StrEnum):
+    """The type of a drawable, as Numbers' Insert menu names it."""
+
+    TABLE = "table"
+    TEXT_BOX = "text-box"
+    SHAPE = "shape"
+    IMAGE = "image"
+    LINE = "line"
+    GROUP = "group"
+    CHART = "chart"
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True, slots=True)
+class DrawableStyle:
+    """A drawable's frame, rotation, flip, order and locks, None where left unstated.
+
+    A length is in points and an angle in degrees. `scale` is `(-1, 1)` for a
+    horizontal flip, and a vertical flip reads as that turned 180 degrees further.
+    """
+
+    left: Decimal | None = None
+    top: Decimal | None = None
+    width: Decimal | AUTO | None = None
+    height: Decimal | AUTO | None = None
+    rotate: Decimal | None = None
+    scale: tuple[Decimal, Decimal] | None = None
+    zIndex: int | None = None
+    lock: bool | None = None
+    aspectRatioLock: bool | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class DrawableBase(FamilyMember, ABC):
+    """A drawable other than a table, its type stated by `drawableType`.
+
+    `_identifier` is its archive, which a save edits in place.
+    """
+
+    drawableType: ClassVar[DrawableType]
+    drawableStyle: DrawableStyle
+    _identifier: int | None = field(
+        default=None, repr=False, compare=False, kw_only=True
+    )
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class DrawableTextBox(DrawableBase):
+    """A shape holding only text, sized to its text unless given a width."""
+
+    drawableType: ClassVar[DrawableType] = DrawableType.TEXT_BOX
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class DrawableShape(DrawableBase):
+    """A shape with an outline, which may hold text."""
+
+    drawableType: ClassVar[DrawableType] = DrawableType.SHAPE
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class DrawableImage(DrawableBase):
+    """An image, its data and thumbnail kept in the package as Numbers stored them."""
+
+    drawableType: ClassVar[DrawableType] = DrawableType.IMAGE
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class DrawableLine(DrawableBase):
+    """A line on a sheet, a connection line included."""
+
+    drawableType: ClassVar[DrawableType] = DrawableType.LINE
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class DrawableGroup(DrawableBase):
+    """Drawables joined to move, turn and lock as one, its members in their own order.
+
+    Each member's frame is relative to the group's.
+    """
+
+    drawableType: ClassVar[DrawableType] = DrawableType.GROUP
+    members: tuple[DrawableOther, ...] = ()
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class DrawableChart(DrawableBase):
+    """A chart, read for its frame and its place in the order."""
+
+    drawableType: ClassVar[DrawableType] = DrawableType.CHART
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class DrawableUnknown(DrawableBase):
+    """A drawable of an archive type pybers does not interpret, kept in its place."""
+
+    drawableType: ClassVar[DrawableType] = DrawableType.UNKNOWN
+    archiveType: int = 0
+
+
+type DrawableOther = (
+    DrawableTextBox | DrawableShape | DrawableImage | DrawableLine | DrawableGroup
+    | DrawableChart | DrawableUnknown
+)
+type Drawable = Table | DrawableOther
+
+validateFamily(DrawableBase, DrawableOther, "drawableType")
+
+__all__ = [
+    "AUTO", "Drawable", "DrawableBase", "DrawableChart",
+    "DrawableGroup", "DrawableImage", "DrawableLine", "DrawableOther",
+    "DrawableShape", "DrawableStyle", "DrawableTextBox", "DrawableType",
+    "DrawableUnknown",
+]

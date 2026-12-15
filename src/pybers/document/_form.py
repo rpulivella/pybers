@@ -17,6 +17,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from pybers.document.sheets import Document, Sheet, firstPosition
+from pybers.drawable.drawables import DrawableOther
 from pybers.style.typography import DocumentStyles
 from pybers.table._form import TableForm, buildTable, buildTableForm, setFormulas
 from pybers.table.cells import Table
@@ -27,10 +28,14 @@ type BuiltSheet = tuple[Sheet, list[tuple[Table, TableForm, str]]]
 
 @dataclass(frozen=True, slots=True)
 class SheetForm:
-    """One sheet as the JSON form holds it, its tables in the order Numbers keeps."""
+    """One sheet as the JSON form holds it, its tables in the order Numbers keeps.
+
+    `drawables` holds its other drawables, each one's `zIndex` placing it among them.
+    """
 
     name: str
     tables: tuple[TableForm, ...]
+    drawables: tuple[DrawableOther, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,7 +74,8 @@ def buildDocumentForm(document: Document) -> DocumentForm:
 def buildSheetForm(sheet: Sheet) -> SheetForm:
     """Return a sheet's form."""
     return SheetForm(
-        name=sheet.name, tables=tuple(buildTableForm(table) for table in sheet.tables)
+        name=sheet.name, tables=tuple(buildTableForm(table) for table in sheet.tables),
+        drawables=sheet.drawables,
     )
 
 
@@ -120,7 +126,7 @@ def buildPart(
 
 def buildSheetTables(form: SheetForm, path: str) -> BuiltSheet:
     """Return a new sheet and the tables a sheet's form describes, not yet on it."""
-    return Sheet(name=form.name), [
+    return Sheet(name=form.name, drawables=form.drawables), [
         (buildTable(table, f"{path}.tables[{index}]"), table, f"{path}.tables[{index}]")
         for index, table in enumerate(form.tables)
     ]

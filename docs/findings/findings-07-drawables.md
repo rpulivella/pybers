@@ -354,6 +354,12 @@ identifies each one, and the fixture is deliberately varied:
 [18]      connector              ConnectionLineArchive, 3 elements (an elbow)
 ```
 
+**A line is a `ShapeInfoArchive` whose bezier path never closes**, a `moveTo` and one
+`lineTo` with a natural height of 0, as each of the thirteen lines in `34` stores it, or a
+`TSD.ConnectionLineArchive`, so pybers reads the fourteen in `34` as lines. A shape a person
+draws open with the pen is an editable bezier path instead, `[20]` above, and reads as a
+shape.
+
 Element point counts confirm the convention: `lineTo` and `moveTo` carry one point,
 `curveTo` carries **three** (two control points then the endpoint) and `closeSubpath`
 carries none. Every closed path also closes with a trailing `moveTo` back to the start.

@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
+"""\
+A sheet's drawables read into the model, asserted against measurements labeling them.
+
+Each shape in the `121` measurements holds text stating where it was input, and each
+derived measurement records the one change a person made, so every expectation here
+is what the label or the change states rather than what the reader produced.
+"""
+
+from collections import Counter
+from decimal import Decimal
+
+import pytest
+
+import pybers
+from conftest import findDocumentPath
+
+
+def readDrawables(stem: str) -> tuple[pybers.DrawableOther, ...]:
+    document = pybers.open(findDocumentPath(stem))
+    return tuple(each for sheet in document.sheets for each in sheet.drawables)
+
+
+def testASheetReadsItsDrawablesBackToFrontCountingItsTable() -> None:
+    drawables = readDrawables("121-drawables-base")
+    assert [each.drawableStyle.zIndex for each in drawables] == [2, 3, 4, 5, 6, 7]
+    assert [
+        (each.drawableStyle.left, each.drawableStyle.top) for each in drawables
+    ] == [
+        (Decimal(540), Decimal(40)), (Decimal(580), Decimal(70)),
+        (Decimal(620), Decimal(100)), (Decimal(820), Decimal(40)),
+        (Decimal(820), Decimal(200)), (Decimal(440), Decimal(180)),
+    ]
+
+
+def testEachDrawableReadsItsSizeInPoints() -> None:
+    style = readDrawables("121-drawables-base")[0].drawableStyle
+    assert (style.width, style.height) == (Decimal(120), Decimal(80))
+
+
+@pytest.mark.parametrize(("stem", "counts"), [
+    ("33-textbox", {pybers.DrawableTextBox: 15}),
+    ("34-shape", {pybers.DrawableShape: 19, pybers.DrawableLine: 14}),
+    ("35-image", {pybers.DrawableImage: 13}),
+    ("70-retirement-template-15-4", {
+        pybers.DrawableTextBox: 3, pybers.DrawableShape: 2, pybers.DrawableChart: 1,
+    }),
+])
+def testEachDrawableReadsAsItsType(stem: str, counts: dict[type, int]) -> None:
+    assert Counter(type(each) for each in readDrawables(stem)) == counts
+
+
+def testALineIsAShapeWhosePathNeverClosesOrAConnectionLine() -> None:
+    lines = [
+        each for each in readDrawables("34-shape")
+        if isinstance(each, pybers.DrawableLine)
+    ]
+    assert len(lines) == 14
+
+
+def testATextBoxSizedToItsTextReadsItsWidthAndHeightAsAuto() -> None:
+    styles = [each.drawableStyle for each in readDrawables("33-textbox")]
+    assert (styles[0].width, styles[0].height) == (pybers.AUTO, pybers.AUTO)
+    assert styles[3].width == Decimal("89.47969")
+    assert styles[3].height is pybers.AUTO
+
+
+def testAGroupHoldsItsMembersInOrderEachRelativeToTheGroup() -> None:
+    group = readDrawables("121f-drawables-grouped")[1]
+    assert isinstance(group, pybers.DrawableGroup)
+    assert (group.drawableStyle.left, group.drawableStyle.top) == (
+        Decimal(580), Decimal(40)
+    )
+    assert [
+        (each.drawableStyle.left, each.drawableStyle.top, each.drawableStyle.zIndex)
+        for each in group.members
+    ] == [
+        (Decimal(0), Decimal(30), 1), (Decimal(40), Decimal(60), 2),
+        (Decimal(240), Decimal(0), 3),
+    ]
+
+
+def testAGroupTakesItsFrontmostMembersPlace() -> None:
+    drawables = readDrawables("121p-drawables-grouped-apart")
+    assert [type(each) for each in drawables].index(pybers.DrawableGroup) == 3
+    assert drawables[3].drawableStyle.zIndex == 5
+
+
+def testARotationTurnsTheFrameAndKeepsItsPosition() -> None:
+    style = readDrawables("121l-drawables-rotated")[3].drawableStyle
+    assert (style.left, style.top, style.rotate) == (
+        Decimal(820), Decimal(40), Decimal(30)
+    )
+
+
+def testAHorizontalFlipReadsAsAScaleOfMinusOne() -> None:
+    group = readDrawables("121i-drawables-group-flipped")[1]
+    assert group.drawableStyle.scale == (Decimal(-1), Decimal(1))
+    assert readDrawables("121-drawables-base")[0].drawableStyle.scale == (
+        Decimal(1), Decimal(1)
+    )
+
+
+def testALockReadsOnTheDrawableItLocks() -> None:
+    locks = [each.drawableStyle.lock for each in readDrawables("121m-drawables-locked")]
+    assert locks == [False, False, False, False, True, False]
+
+
+def testALockedGroupLeavesItsMembersUnlocked() -> None:
+    group = readDrawables("121k-drawables-group-locked")[1]
+    assert isinstance(group, pybers.DrawableGroup)
+    assert group.drawableStyle.lock is True
+    assert {each.drawableStyle.lock for each in group.members} == {False}
+
+
+def testAnArchiveTypePybersDoesNotReadKeepsItsPlaceThroughTheJsonForm() -> None:
+    document = pybers.create("en_US")
+    document.sheet().drawables = (
+        pybers.DrawableUnknown(pybers.DrawableStyle(zIndex=4), archiveType=3007),
+    )
+    readBack = pybers.parseJsonForm(pybers.formatJsonForm(document))
+    assert isinstance(readBack, pybers.Document)
+    assert readBack.sheet().drawables == document.sheet().drawables

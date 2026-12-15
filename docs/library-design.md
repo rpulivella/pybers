@@ -17,7 +17,7 @@ A document is a tree of mutable owners, and everything a caller holds as a value
 | ---- | ---------- | ---- |
 | `Document` | The handle: its sheets, and the one place a save starts | Owner |
 | `Sheet` | A tab, holding its tables in the order Numbers shows them and its drawables in z-order | Owner |
-| `Drawable` | Something floating on a sheet, one class per `DrawableType`: `Table`, `DrawableTextBox`, `DrawableShape`, `DrawableImage`, `DrawableLine`, `DrawableGroup`, `DrawableChart`, `DrawableMovie`, `DrawableAudio` and `DrawableUnknown`, each with its `drawableStyle` | Owner |
+| `Drawable` | Something placed on a sheet: a `Table`, or one of the frozen `DrawableOther` family, one class per `DrawableType` under `DrawableBase`, `DrawableTextBox`, `DrawableShape`, `DrawableImage`, `DrawableLine`, `DrawableGroup`, `DrawableChart`, `DrawableMovie`, `DrawableAudio` and `DrawableUnknown`, each with its `drawableStyle` | Alias |
 | `DrawableStyle` | The properties a drawable shows, by their CSS names: its frame, rotation, flip, opacity, locks, place in the z-order, box and border, None where a call leaves one unstated | Frozen |
 | `DrawableBounds` | The edges of a drawable or a range as drawn on its sheet, the result of its frame's rotation and flip, as a `DOMRect` states them | Frozen |
 | `DrawableReference` | A drawable by its sheet and the type and position of each level down to it, `Sheet 1::@group:nth-of-type(1)::@shape:nth-of-type(2)` | Frozen |
@@ -217,7 +217,7 @@ RichText
 
 ## Drawables
 
-`sheet.drawables` holds a sheet's drawables in z-order, back to front, and a group's `members` hold its own. A table is a drawable too, one type among the others, so `sheet.drawables` holds each of the sheet's tables in its place, while `sheet.tables` keeps holding the tables alone. Every drawable is an owner, as a table is, of one type of the closed `Drawable` family, `drawable.drawableType` saying which, and changes through the document. Its `drawableStyle` is a frozen `DrawableStyle`. A text box or a shape also holds its `text`, a `str` as a cell's value is, and its `richText`, the tree a rich cell holds. A drawable stores its text as rich text whatever its styles, so `richText` is never None. `sheet.drawable(reference)` returns one drawable, as `sheet.table` returns one table.
+`sheet.drawables` holds a sheet's drawables other than its tables, back to front, and `sheet.tables` its tables. A `Drawable` is either: a `Table`, which stays the owner it is and gains `drawableStyle`, or a frozen value of the closed `DrawableOther` family, `drawable.drawableType` saying which, as `ParagraphStyleNamed` is a frozen value the document changes through its calls. Each one's `drawableStyle.zIndex` gives its position in the sheet's whole order, tables counted, so tables and other drawables interleave by it, and a group's `members` hold its own order. A text box or a shape also holds its `text`, a `str` as a cell's value is, and its `richText`, the tree a rich cell holds. A drawable stores its text as rich text whatever its styles, so `richText` is never None. `sheet.drawable(reference)` returns one drawable, as `sheet.table` returns one table.
 
 ```python
 document = pybers.create("en_US")

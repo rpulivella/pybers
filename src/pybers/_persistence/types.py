@@ -54,7 +54,11 @@ archiveTypes: frozendict[int, type[Message]] = frozendict({
     2021: tswp.CharacterStyleArchive,  # a named character style
     2022: tswp.ParagraphStyleArchive,  # a named text style, or a variation of one
     2023: tswp.ListStyleArchive,   # a list's bullets and numbering
+    2011: tswp.ShapeInfoArchive,   # a shape, a line or a text box on a sheet
     2025: tswp.ShapeStyleArchive,  # a shape's, line's or text box's style
+    3005: tsd.ImageArchive,         # an image on a sheet
+    3008: tsd.GroupArchive,         # a group and its members
+    3009: tsd.ConnectionLineArchive,  # a connection line between two drawables
     3016: tsd.MediaStyleArchive,    # an image's or movie's style
     3047: tsd.GuideStorageArchive,  # a sheet's user-defined alignment guides
     3097: tsd.StandinCaptionArchive,  # the empty title or caption slot of a drawable
@@ -65,6 +69,7 @@ archiveTypes: frozendict[int, type[Message]] = frozendict({
     4010: tsce.RangePrecedentsTileArchive,  # the ranges those cells read
     4011: tsce.ReferencesToDirtyArchive,     # cells to recalculate on next open
     5020: tsch.ChartStylePreset,    # one chart style in the theme
+    5021: tsch.ChartDrawableArchive,  # a chart on a sheet
     5022: tschStyles.ChartStyleArchive,
     5024: tschStyles.LegendStyleArchive,
     5026: tschStyles.ChartAxisStyleArchive,
