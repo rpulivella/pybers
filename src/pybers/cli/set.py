@@ -42,7 +42,7 @@ from pybers.cli._report import (
     formatLine,
     formatSkip,
 )
-from pybers.cli.show import ShownPart, formatShownParts
+from pybers.cli.show import ShownPart, showParts
 
 # Spelled out rather than read from the enums, so `--help` never loads the model;
 # `test_cli_set_borders` holds each equal to its enum.
@@ -64,8 +64,7 @@ def showCellChanges(
         for reference in dict.fromkeys(each.reference for each in changes.changes)
         if reference.table is not None
     ]
-    showResult([*shown, *parts], outputFormat,
-                lambda each: formatShownParts(each, document, removed))
+    showParts([*shown, *parts], document, outputFormat, removed)
     for skip in changes.skipped:
         showStatus(formatSkip(skip))
 

@@ -39,6 +39,7 @@ from pybers.table.cells import Table
 
 if TYPE_CHECKING:
     from pybers.document.sheets import Document
+    from pybers.selection.matching import PartMatch
 
 # Each property by its field name and its CSS name, in the order `show` prints them.
 cssNames: dict[str, str] = {parseSettingName(each): each for each in drawableProperties}
@@ -177,9 +178,11 @@ def findUpdate(
         if getattr(stated, field) is not None
     }
     lacking = [cssNames[field] for field in given if field not in offeredFields[kind]]
+    # An equal value keeps the stored one, as `border: hidden` prints without a width.
     applied = {
         field: value for field, value in given.items()
         if field in offeredFields[kind]
+        and not isSameProperty(field, getattr(before, field), value)
     }
     after = applyFlip(replace(before, **applied))
     changed = [
@@ -207,6 +210,13 @@ def findUpdate(
     return after, lacking
 
 
+def isDrawableMatch(part: PartMatch) -> bool:
+    """Report whether a match is a whole drawable or table, not its cells or text."""
+    return part.textSlice is None and (
+        part.drawable is not None or part.table is not None and part.cells is None
+    )
+
+
 def updateDrawableStyles(
     document: Document, selector: SelectorLike, drawableStyle: DrawableStyle
 ) -> DrawableChanges:
@@ -217,14 +227,12 @@ def updateDrawableStyles(
     from pybers.selection.matching import selectParts
 
     validateDrawableStyle(drawableStyle)
-    parts = selectParts(document, selector)
-    if not parts or any(
-        each.drawable is None and (each.table is None or each.cells is not None)
-        or each.textSlice is not None for each in parts
-    ):
+    matched = selectParts(document, selector)
+    parts = [each for each in matched if isDrawableMatch(each)]
+    if matched and not parts:
         raise SelectionError(composeRejection(
-            f"`{selector}`", "selects parts other than drawables, and a drawable style "
-            "applies to drawables alone",
+            f"`{selector}`", "selects no drawable, and a drawable style applies to "
+            "drawables alone",
             "Select drawables, such as `Sheet 1::@shape` or `Sheet 1::@table`",
             nothingWritten,
         ))
@@ -234,7 +242,11 @@ def updateDrawableStyles(
     }
     planned: list[tuple[Sheet, Drawable, DrawableStyle]] = []
     changes: list[DrawableChange] = []
-    skipped: list[PartSkip] = []
+    skipped = [
+        PartSkip(str(each.reference), "is not a drawable")
+        for each in matched if not isDrawableMatch(each)
+    ]
+    lackingParts = 0
     for part in parts:
         assert part.sheet is not None
         drawable: Drawable | None = part.drawable or part.table
@@ -244,6 +256,7 @@ def updateDrawableStyles(
             reference, drawable, drawableStyle, lockedGroups.get(id(drawable), False)
         )
         if lacking:
+            lackingParts += 1
             skipped.append(
                 PartSkip(reference, f"offers no {formatChoiceList(lacking)}")
             )
@@ -251,7 +264,9 @@ def updateDrawableStyles(
         changes.append(DrawableChange(
             part.reference, drawable.drawableStyle, after  # type: ignore[arg-type]
         ))
-    if not any(each.changed for each in changes) and len(skipped) == len(changes):
+    if parts and lackingParts == len(parts) and not any(
+        each.changed for each in changes
+    ):
         raise WriteError(composeRejection(
             f"`{selector}`", "selects drawables offering none of the properties given",
             notDone=nothingWritten,

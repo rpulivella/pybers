@@ -274,6 +274,10 @@ def formatTable(table: pybers.Table, indent: int = 0) -> Group:
             f"merges {merges}" if merges else "",
             formatCountShown(len(cells), "cell"),
         ),
+        formatFields(
+            indent + childIndent,
+            ("Drawable style", pybers.formatDrawableStyle(table.drawableStyle)),
+        ),
         formatTableStyleLines(table.tableStyle, indent + childIndent),
         *listChildren([formatCell(cell, indent + childIndent) for cell in cells]),
     )
@@ -668,6 +672,21 @@ def formatShownParts(
     return formatParts(formatSections(sections.items()))
 
 
+def showParts(
+    parts: list[ShownPart], document: pybers.Document, outputFormat: OutputFormat,
+    removed: Mapping[str, Sequence[pybers.PartDependent]] | None = None,
+) -> None:
+    """Print parts as text or as JSON, which writes a slice as its whole part."""
+    written: Sequence[object] = parts if outputFormat is not OutputFormat.JSON else [
+        findSlicePart(document, each) if isinstance(each, pybers.TextSliceReference)
+        else each.drawable if isinstance(each, ShownDrawable) else each
+        for each in parts
+    ]
+    showResult(
+        written, outputFormat, lambda _: formatShownParts(parts, document, removed)
+    )
+
+
 def formatFont(font: pybers.TypefaceFont) -> Group:
     """Return a font's line in `show typefaces`, which shows its name, not its typeface.
 
@@ -796,12 +815,6 @@ def runShow(
             showResult(document, outputFormat, formatPart)
             return
         parts = [findPart(document, each) for each in document.select(selector)]
-    # JSON writes a slice as its whole part, whose rich text includes its spans.
-    written: Sequence[object] = parts if outputFormat is not OutputFormat.JSON else [
-        findSlicePart(document, each) if isinstance(each, pybers.TextSliceReference)
-        else each.drawable if isinstance(each, ShownDrawable) else each
-        for each in parts
-    ]
-    showResult(written, outputFormat, lambda _: formatShownParts(parts, document))
+    showParts(parts, document, outputFormat)
 
 __all__ = ["runShow"]

@@ -245,3 +245,21 @@ def testAnImageTakesAnOpacityAndReportsTheBoxItLacks(tmp_path: Path) -> None:
     assert [each.reason for each in changes.skipped] == ["offers no padding"]
     images = saveAndReopen(document, tmp_path).drawables
     assert [each.drawableStyle.opacity for each in images] == [Decimal("0.4"), 1]
+
+
+def testASelectorMatchingNothingChangesNothing() -> None:
+    changes = openGrouped().drawableStyleUpdate(
+        "Sheet 1::@shape[opacity=1%]", pybers.DrawableStyle(left=Decimal(0))
+    )
+    assert (changes.changes, changes.skipped) == ((), ())
+
+
+def testACellAmongDrawablesIsReportedAsSkipped() -> None:
+    changes = openGrouped().drawableStyleUpdate(
+        f"Sheet 1::Table 1::A1, Sheet 1::{shapeA}",
+        pybers.DrawableStyle(left=Decimal(0)),
+    )
+    assert [(each.place, each.reason) for each in changes.skipped] == [
+        ("Sheet 1::Table 1::A1", "is not a drawable")
+    ]
+    assert changes.changed

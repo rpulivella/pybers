@@ -4,7 +4,7 @@
 `pybers update`: change the properties given on every part a selector matches.
 
 An update keeps every property it does not state, where `pybers set` replaces a part
-whole. Each cell and table changed prints as `pybers show` prints it, each part
+whole. Each part changed prints as `pybers show` prints it, each part
 skipped prints why on stderr, and the document is saved only when something changed
 and the call was not a preview.
 """
@@ -28,6 +28,7 @@ from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import (
     composeMatchSkip,
     findAmbiguousSkip,
+    isDrawablePart,
     isTextPart,
     openParsingTypefaces,
     typefacesOption,
@@ -35,7 +36,7 @@ from pybers.cli._named import (
 )
 from pybers.cli._report import composeOutcome, findUnchangedReason
 from pybers.cli.set import showCellChanges
-from pybers.cli.show import ShownPart
+from pybers.cli.show import ShownPart, findPart
 
 
 @click.command("update", cls=PybersCommand)
@@ -45,8 +46,9 @@ from pybers.cli.show import ShownPart
 )
 @click.argument(
     "selector", cls=PybersArgument, shell_complete=listSelectorCompletions,
-    help="The cells, tables or named styles to update, such as "
-    "`Budget::Q3::B2:B9`, `Budget::Q3` or `@paragraph-style::Body`.",
+    help="The cells, tables, drawables or named styles to update, such as "
+    "`Budget::Q3::B2:B9`, `Budget::Q3`, `Budget::@shape` or "
+    "`@paragraph-style::Body`.",
 )
 @click.option(
     "--cell-style", "cellStyle", metavar="STYLE",
@@ -85,6 +87,12 @@ from pybers.cli.show import ShownPart
     "matches, or on the text of each cell or :slice() it matches, such as "
     "`font-weight: bold`, every property not given kept.",
 )
+@click.option(
+    "--drawable-style", "drawableStyle", metavar="STYLE",
+    help="The declarations to change on each drawable or table SELECTOR matches, as "
+    "`pybers show` prints them, such as `left: 72pt; rotate: 15deg; opacity: 72%`, "
+    "every property not given kept. An angle turns counterclockwise.",
+)
 @typefacesOption
 @outputOption
 @previewOption
@@ -97,18 +105,21 @@ from pybers.cli.show import ShownPart
 def runUpdate(
     context: click.Context, file: Path, selector: str, cellStyle: str | None,
     tableStyle: str | None, paragraphStyle: str | None, characterStyle: str | None,
-    typefacesPath: Path | None, output: Path | None, preview: bool, extend: bool,
-    outputFormat: OutputFormat,
+    drawableStyle: str | None, typefacesPath: Path | None, output: Path | None,
+    preview: bool, extend: bool, outputFormat: OutputFormat,
 ) -> None:
     """Change each property given on what SELECTOR matches, keeping every other."""
     styleTexts = {
         pybers.NamedStyleKind.PARAGRAPH: paragraphStyle,
         pybers.NamedStyleKind.CHARACTER: characterStyle,
     }
-    if cellStyle is None and tableStyle is None and not any(styleTexts.values()):
+    if cellStyle is None and tableStyle is None and drawableStyle is None and (
+        not any(styleTexts.values())
+    ):
         raise composeUsageRejection(
             "SELECTOR", "is given with nothing to update", "Give a --cell-style, a "
-            "--table-style, a --paragraph-style or a --character-style",
+            "--table-style, a --drawable-style, a --paragraph-style or a "
+            "--character-style",
             pybers.nothingWritten,
         )
     target = findSaveTarget(file, output, preview)
@@ -142,17 +153,31 @@ def runUpdate(
             )
         shown: list[ShownPart] = []
         skipped: list[pybers.PartSkip] = []
+        placed: set[str] = set()
+        drawables = {str(each) for each in matches if isDrawablePart(each)}
+        if drawableStyle is not None and drawables:
+            found = document.drawableStyleUpdate(
+                selector, pybers.parseDrawableStyle(drawableStyle)
+            )
+            placed = {str(each.reference) for each in found.changes if each.changed}
+            skipped += [each for each in found.skipped if each.place in drawables]
         for match in matches:
             match match:
-                case pybers.TableReference() if tableStyle is not None:
+                case pybers.TableReference() if (
+                    tableStyle is not None or drawableStyle is not None
+                ):
                     table = document.table(match)
-                    if table.tableStyleSet(
+                    restyled = tableStyle is not None and table.tableStyleSet(
                         pybers.parseTableStyle(
                             tableStyle, table.tableStyle,
                             openParsingTypefaces(typefacesPath),
                         )
-                    ).changed:
+                    ).changed
+                    if restyled or str(match) in placed:
                         shown.append(table)
+                case pybers.DrawableReference() if drawableStyle is not None:
+                    if str(match) in placed:
+                        shown.append(findPart(document, match))
                 case pybers.NamedStyleReference(kind=kind) if styleTexts[kind]:
                     ambiguous = findAmbiguousSkip(document, match)
                     if ambiguous is not None:

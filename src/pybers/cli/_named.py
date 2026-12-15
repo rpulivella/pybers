@@ -33,6 +33,11 @@ def isTextPart(match: pybers.SelectionMatch) -> bool:
     )
 
 
+def isDrawablePart(match: pybers.SelectionMatch) -> bool:
+    """Report whether a match is a drawable, a table included."""
+    return isinstance(match, pybers.DrawableReference | pybers.TableReference)
+
+
 def findMatchKind(match: pybers.SelectionMatch) -> str:
     """Return the kind of part a match is, as a skip words it."""
     match match:
