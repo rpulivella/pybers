@@ -641,6 +641,32 @@ def findTable(owner: Document | Sheet, name: str | TableReference | None) -> Tab
     ))
 
 
+def findDrawable(sheet: Sheet, reference: str | DrawableReference) -> DrawableOther:
+    """Return the one drawable but a table that a reference selects on a sheet."""
+    if isinstance(reference, DrawableReference):
+        if reference.sheetName != sheet.name:
+            raise SelectionError(composeRejection(
+                formatQuotedReferenceText(str(reference)),
+                f"is on another sheet than "
+                f"{formatQuotedReferenceText(str(SheetReference(sheet.name)))}",
+                "Look it up on its own sheet",
+            ))
+        written = f"{idMarker}{reference.identifier}"
+    else:
+        written = reference
+    found = selectParts(sheet, written)
+    if len(found) == 1 and found[0].drawable is not None and (
+        found[0].textSlice is None
+    ):
+        return found[0].drawable
+    raise SelectionError(composeRejection(
+        formatQuotedReferenceText(str(reference)),
+        f"selects {formatMatches([each.reference for each in found])}, and a lookup "
+        "returns one drawable",
+        "Select one drawable, such as `#907404`",
+    ))
+
+
 def findCellTargets(
     document: Document, selector: SelectorLike, slicesSkipped: bool = True
 ) -> tuple[list[tuple[Table, CellAddress]], list[PartSkip]]:
@@ -775,6 +801,7 @@ def findExtendTarget(
 
 __all__ = [
     "PartMatch",
+    "findDrawable",
     "SelectionMatch",
     "SelectionOwner",
     "formatMatches",

@@ -5,8 +5,9 @@ What a drawable selector matches on one sheet: its drawables and its groups' mem
 
 A component selects a drawable by its type, `@shape`, its identifier, `#907404`, or a
 table's name, and `**` reaches every group's members at any depth, as a path glob
-does. Each component but the last selects the groups whose members the next one reads,
-and the group's conditions apply to what the last one selects.
+does. An identifier is unique on its sheet, so it reaches a member at any depth too.
+Each component but the last selects the groups whose members the next one reads, and
+the group's conditions apply to what the last one selects.
 """
 
 from collections.abc import Sequence
@@ -125,6 +126,10 @@ def matchSheetDrawables(
     containers = [listSheetDrawables(sheet)]
     selected: list[tuple[Drawable, list[Drawable]]] = []
     for component in components:
+        if component.pattern.startswith(idMarker):
+            containers = [
+                depth for container in containers for depth in listDepths(container)
+            ]
         if component.pattern == anyDepth:
             containers = [
                 depth for container in containers for depth in listDepths(container)

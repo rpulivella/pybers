@@ -144,3 +144,22 @@ def testATableHoldsNoDrawable() -> None:
     table = pybers.open(findDocumentPath("121f-drawables-grouped")).table()
     with pytest.raises(pybers.SelectionError, match="a table holds none"):
         table.select("@shape")
+
+
+def testAnIdentifierReachesAMemberFromTheSheet() -> None:
+    assert selectWritten("121f-drawables-grouped", "Sheet 1::#907817") == [
+        "Sheet 1::#907817"
+    ]
+
+
+def testASheetLooksUpOneDrawableByItsReference() -> None:
+    sheet = pybers.open(findDocumentPath("121f-drawables-grouped")).sheet()
+    member = sheet.drawable(pybers.DrawableReference("Sheet 1", 907817))
+    assert isinstance(member, pybers.DrawableShape)
+    assert member.text.startswith("C,")
+
+
+def testALookupMatchingSeveralDrawablesIsRejected() -> None:
+    sheet = pybers.open(findDocumentPath("121f-drawables-grouped")).sheet()
+    with pytest.raises(pybers.SelectionError, match="a lookup returns one drawable"):
+        sheet.drawable("@shape")

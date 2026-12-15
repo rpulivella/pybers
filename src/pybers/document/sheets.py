@@ -352,6 +352,15 @@ class Sheet:
 
         return findTable(self, nameOrPosition)
 
+    def drawable(self, reference: str | DrawableReference) -> DrawableOther:
+        """Return one drawable `#907404` or `@group::@shape:nth-of-type(2)`.
+
+        A selector matching anything but one drawable is rejected, listing its matches.
+        """
+        from pybers.selection.matching import findDrawable
+
+        return findDrawable(self, reference)
+
     def drawablesIterate(self) -> Iterator[tuple[DrawableReference, DrawableOther]]:
         """Yield each drawable but a table with its reference, groups before members."""
         yield from listDrawableReferences(self.name, self.drawables)

@@ -458,3 +458,40 @@ def testADrawablesTextShowsWithASliceUnderItsOwnReference() -> None:
         '      Paragraph: "A, input as shape 1 at 540,40, 120 by 80"   '
         f"Slice: Sheet 1::#{shape}:slice(0:40)   Paragraph style: Label"
     ) in lines
+
+
+def readSelectedLines(stem: str, selector: str) -> list[str]:
+    """Return the lines `show` prints for what a selector matches in a measurement."""
+    result = runShowCommand(findDocumentPath(stem), selector)
+    assert result.exit_code == 0, result.output
+    return removeGutter(result.stdout).splitlines()
+
+
+def testASelectorsDrawablesPrintUnderOneDrawablesSection() -> None:
+    lines = readSelectedLines("121f-drawables-grouped", "Sheet 1::@drawable")
+    assert [each for each in lines if each.startswith("▌")] == [
+        "▌Tables", "▌Drawables", "▌Named styles",
+    ]
+    assert "Group: Sheet 1::#907823  z-index 3  3 members" in lines
+
+
+def testAMembersPrintedReferencePastesBackAsASelector() -> None:
+    lines = readSelectedLines("121f-drawables-grouped", "Sheet 1::#907817")
+    assert lines[1] == "Shape: Sheet 1::#907817  z-index 2  rectangle"
+
+
+def testADrawablesSliceShowsItsTextUnderSlices() -> None:
+    lines = readSelectedLines(
+        "121f-drawables-grouped", 'Sheet 1::#907817:text("shape")'
+    )
+    assert lines[:2] == [
+        "▌Slices", 'Text: "shape"   Slice: Sheet 1::#907817:slice(12:17)',
+    ]
+
+
+def testADrawablesJsonFormIsWrittenWhole() -> None:
+    result = runShowCommand(
+        findDocumentPath("121f-drawables-grouped"), "Sheet 1::#907817:slice(0:1)",
+        "--output-format", "json",
+    )
+    assert json.loads(result.stdout)[0]["identifier"] == 907817
