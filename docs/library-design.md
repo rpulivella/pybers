@@ -234,7 +234,7 @@ document.drawableCharacterStyleSet(f'{note.reference}:text("ipsum")', "pybers-sm
 | -------- | -------------- | --------------- |
 | `left`, `top` | Where the drawable's frame sits before it turns | Every drawable |
 | `width`, `height` | Its frame's size before it turns, or `AUTO` for a text box sized to its text | Every drawable, a table's read from its columns and rows |
-| `rotate`, `scale` | Its rotation in degrees, and `(-1, 1)` for a horizontal flip | Every drawable but a table |
+| `rotate`, `scale` | Its rotation in degrees, counterclockwise, and `(-1, 1)` for a horizontal flip | Every drawable but a table |
 | `opacity` | How opaque it is, in whole hundredths | Every drawable but a table |
 | `zIndex` | Its position in its sheet's or group's order | Every drawable |
 | `lock`, `aspectRatioLock` | Whether Numbers keeps it from being edited, and from being resized out of proportion | Every drawable, `aspectRatioLock` but a table |

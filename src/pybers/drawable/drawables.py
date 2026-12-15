@@ -81,11 +81,11 @@ horizontalFlip: tuple[Decimal, Decimal] = (Decimal(-1), Decimal(1))
 class DrawableStyle:
     """A drawable's frame, rotation, flip, order, locks, box and border, None if unset.
 
-    A length is in points and an angle in degrees. `scale` is `(-1, 1)` for a
-    horizontal flip, and a vertical flip reads as that turned 180 degrees further. The
-    box and the border take the types a cell's take, since each means the same. A
-    line's `markerStart` and `markerEnd` are its line ends, as SVG's markers name
-    them, `simple-arrow` for Numbers' `simple arrow`.
+    A length is in points. An angle is in degrees and turns counterclockwise, as in
+    Numbers and unlike CSS. `scale` is `(-1, 1)` for a horizontal flip, and a vertical
+    flip reads as that turned 180 degrees further. The box and the border take the types
+    a cell's take. A line's `markerStart` and `markerEnd` are its line ends, as SVG's
+    markers name them, `simple-arrow` for Numbers' `simple arrow`.
     """
 
     left: Decimal | None = None

@@ -175,7 +175,7 @@ pybers remove FILE 'Sheet 1::@line:nth-of-type(1)'                           the
   | -------- | ----- |
   | `left`, `top` | A length, the frame's corner before it turns |
   | `width`, `height` | A length, or `auto` for a text box sized to its text |
-  | `rotate` | An angle, such as `30deg` |
+  | `rotate` | An angle, such as `30deg`, turning counterclockwise as Numbers' inspector does, where CSS turns clockwise |
   | `scale` | `-1 1` for a horizontal flip, `1` for none |
   | `opacity` | A percentage in whole percent, such as `72%` |
   | `z-index` | A position in the order, counted from one at the back |
