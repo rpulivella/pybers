@@ -44,8 +44,8 @@ from pybers.addressing.reference import (
     lastRow,
 )
 from pybers.addressing.text import formatQuotedReferenceText
-from pybers.color.colors import Color
-from pybers.drawable.drawables import DrawableOther
+from pybers.color.colors import Color, findShortestDecimal
+from pybers.drawable.drawables import DrawableOther, DrawableStyle
 from pybers.errors import (
     PybersError,
     WriteError,
@@ -142,6 +142,7 @@ from pybers.table.bordersdraw import (
 from pybers.table.cell import Cell, findWrittenValue
 from pybers.table.cells import Table, buildOwnerIdentity
 from pybers.table.changes import CellChange, CellChanges
+from pybers.table.placement import TablePlacement
 from pybers.table.tablestyle import (
     TableStyle,
     applyTableReset,
@@ -405,7 +406,12 @@ class Sheet:
             colCount=cols,
             identifier=buildOwnerIdentity(),
             document=self.document,
-            _origin=position,
+            _placement=TablePlacement(
+                DrawableStyle() if position is None else DrawableStyle(
+                    left=findShortestDecimal(position.x),
+                    top=findShortestDecimal(position.y),
+                )
+            ),
             _tableStyle=applyTableReset(
                 blankTableStyle if self.document is None
                 else self.document._tableStyleTheme

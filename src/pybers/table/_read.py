@@ -20,12 +20,13 @@ to a caller:
 Private. The table feature offers `Table` and `Cell`, not the walk that builds one.
 """
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from decimal import Decimal
 from pathlib import Path
 from typing import cast
 
 from .._generated import TSKArchives_pb2 as tsk
+from .._generated import TSPMessages_pb2 as tsp
 from .._generated import TSTArchives_pb2 as tst
 from .._persistence import CellDecodeError
 from .._persistence.cells import (
@@ -47,7 +48,9 @@ from .._persistence.rows import readStoredTiles
 from ..absence import UNCHANGED
 from ..addressing import CellRange
 from ..addressing.reference import CellAddress, originOffset
+from ..color.colors import findShortestDecimal
 from ..currency import CurrencyAmount
+from ..drawable._read import readDrawableStyle
 from ..errors import ReadError, composeFault, composeReadRejection
 from ..format._controls import readControls
 from ..format._read import currencyFormatType, readRecordControl, readRecordFormat
@@ -67,6 +70,7 @@ from .cells import Table
 from .headers import TableHeaders
 from .kinds import CellKind, CellPresentation, CellStorage, emptyStorage
 from .merges import MergeRange
+from .placement import TablePlacement
 
 # Record type bytes whose value is a four-byte key into a pooled list, not the value.
 stringTypeByte: int = 3
@@ -279,14 +283,30 @@ def readConditionFormulas(
     }
 
 
+def readLineSizes(
+    index: ArchiveIndex, buckets: Iterable[tsp.Reference], identities: list[int]
+) -> dict[int, Decimal]:
+    """Return each sized line's height or width keyed by the line's identity.
+
+    A line storing 0 takes its table's default, so it is omitted.
+    """
+    return {
+        identities[header.index]: findShortestDecimal(header.size)
+        for bucket in buckets
+        for header in index.resolve(bucket, tst.HeaderStorageBucket).headers
+        if header.size > 0 and header.index < len(identities)
+    }
+
+
 def readTable(
     index: ArchiveIndex,
     tableInfo: tst.TableInfoArchive,
     source: Path | None,
-    identifier: str = "",
-    paragraphStylesRead: dict[int, ParagraphStyleApplied] | None = None,
+    identifier: str,
+    paragraphStylesRead: dict[int, ParagraphStyleApplied],
+    zIndex: int,
 ) -> Table:
-    """Build one `Table` from its `TST.TableInfoArchive`.
+    """Build one `Table` from its `TST.TableInfoArchive`, at `zIndex` in the order.
 
     `paragraphStylesRead` is shared across a document's tables, so cells reaching one
     paragraph style archive share one object.
@@ -294,7 +314,7 @@ def readTable(
     model = index.resolve(tableInfo.tableModel, tst.TableModelArchive)
     dataStore = model.base_data_store
     strings = readStringTable(index, dataStore)
-    read = {} if paragraphStylesRead is None else paragraphStylesRead
+    read = paragraphStylesRead
     richText = readRichTextTable(index, dataStore)
     stored = readRichTexts(index, dataStore, read, {})
     formulas = readFormulaTable(index, dataStore)
@@ -319,6 +339,13 @@ def readTable(
         ),
         _borders=readTableBorders(index, model, rowIdentities, columnIdentities),
         _tableStyle=readTableStyle(index, model, read),
+        _placement=TablePlacement(
+            readDrawableStyle(tableInfo.super, zIndex),
+            readLineSizes(index, dataStore.rowHeaders.buckets, rowIdentities),
+            readLineSizes(index, [dataStore.columnHeaders], columnIdentities),
+            findShortestDecimal(model.default_row_height),
+            findShortestDecimal(model.default_column_width),
+        ),
     )
     paragraphStyles = readCellParagraphStyles(index, dataStore, read)
     formatTypes = readFormatTypes(index, dataStore)

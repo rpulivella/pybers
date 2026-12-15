@@ -877,7 +877,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 22
+          "const": 23
         },
         "sheetName": {
           "anyOf": [
@@ -1249,7 +1249,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 22
+          "const": 23
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1315,7 +1315,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 22
+          "const": 23
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1405,7 +1405,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 22
+          "const": 23
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1759,7 +1759,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 22
+          "const": 23
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -2369,7 +2369,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 22
+          "const": 23
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -2494,7 +2494,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 22
+          "const": 23
         },
         "sheetName": {
           "anyOf": [
@@ -2643,7 +2643,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 22
+          "const": 23
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -2962,6 +2962,41 @@
           "items": {
             "$ref": "#/$defs/CellForm"
           }
+        },
+        "rowHeights": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "propertyNames": {
+            "pattern": "^-?[0-9]+$"
+          }
+        },
+        "columnWidths": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "propertyNames": {
+            "pattern": "^-?[0-9]+$"
+          }
+        },
+        "defaultRowHeight": {
+          "type": "number"
+        },
+        "defaultColumnWidth": {
+          "type": "number"
+        },
+        "drawableStyle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DrawableStyle"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
         }
       },
       "required": [
@@ -2999,7 +3034,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 22
+          "const": 23
         },
         "sheetName": {
           "anyOf": [
@@ -3439,7 +3474,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 22
+          "const": 23
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

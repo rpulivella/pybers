@@ -10,6 +10,7 @@ is what the label or the change states rather than what the reader produced.
 
 from collections import Counter
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
@@ -122,3 +123,45 @@ def testAnArchiveTypePybersDoesNotReadKeepsItsPlaceThroughTheJsonForm() -> None:
     readBack = pybers.parseJsonForm(pybers.formatJsonForm(document))
     assert isinstance(readBack, pybers.Document)
     assert readBack.sheet().drawables == document.sheet().drawables
+
+
+@pytest.mark.parametrize(("stem", "width"), [
+    ("121-drawables-base", Decimal(294)),
+    ("121n-drawables-table-resized", Decimal(600)),
+    ("121o-drawables-table-dragged", Decimal("511.403132")),
+])
+def testATableIsAsWideAsItsColumnsNotItsStoredFrame(stem: str, width: Decimal) -> None:
+    style = pybers.open(findDocumentPath(stem)).sheet().table().drawableStyle
+    assert style.width == width
+    assert (style.left, style.top) == (Decimal(0), Decimal(0))
+
+
+def testATableCountsInTheOrderAmongTheOtherDrawables() -> None:
+    sheet = pybers.open(findDocumentPath("121d-drawables-sent-to-back")).sheet()
+    assert sheet.table().drawableStyle.zIndex == 2
+    assert sheet.drawables[0].drawableStyle.zIndex == 1
+
+
+def testACreatedTableTakesTheResetSizeAndStacksBelowTheSavedOnes(
+    tmp_path: Path,
+) -> None:
+    document = pybers.create("en_US")
+    document.sheet().tableAdd("First", 3, 2)
+    document.sheet().tableAdd("Second", 2, 2)
+    document.save(tmp_path / "stacked.numbers")
+    styles = [
+        each.drawableStyle
+        for each in pybers.open(tmp_path / "stacked.numbers").sheet().tables
+    ]
+    assert [(each.top, each.width, each.height, each.zIndex) for each in styles] == [
+        (Decimal(0), Decimal(144), Decimal(72), 1),
+        (Decimal(96), Decimal(144), Decimal(48), 2),
+    ]
+
+
+def testATablesLineSizesReadBackFromItsJsonForm() -> None:
+    document = pybers.open(findDocumentPath("121o-drawables-table-dragged"))
+    readBack = pybers.parseJsonForm(pybers.formatJsonForm(document))
+    assert isinstance(readBack, pybers.Document)
+    table = document.sheet().table()
+    assert readBack.sheet().table().drawableStyle == table.drawableStyle

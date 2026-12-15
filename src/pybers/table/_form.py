@@ -15,11 +15,13 @@ Private. The JSON form's half of the table feature, beside `_read` and `_write`.
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
+from decimal import Decimal
 from typing import ClassVar
 
 from pybers.absence import WITHHELD
 from pybers.addressing.ranges import CellRange
-from pybers.addressing.reference import CellAddress
+from pybers.addressing.reference import CellAddress, firstColumn, firstRow
+from pybers.drawable.drawables import DrawableStyle
 from pybers.errors import PybersError, composeRejection
 from pybers.format.formats import CellFormatBase
 from pybers.formula.nodes import Formula
@@ -46,6 +48,7 @@ from pybers.table.kinds import (
     kindValueTypes,
 )
 from pybers.table.merges import MergeRange
+from pybers.table.placement import TablePlacement, resetColumnWidth, resetRowHeight
 from pybers.table.tablestyle import TableStyle
 
 # Kinds whose cell holds no value, so a value of None needs no formula to explain it.
@@ -101,11 +104,21 @@ class TableForm:
     tableStyle: TableStyle
     mergeRanges: tuple[MergeRange, ...]
     cells: tuple[CellForm, ...]
+    # Each sized line by its number from one, every other line taking its default.
+    rowHeights: frozendict[int, Decimal] = frozendict()
+    columnWidths: frozendict[int, Decimal] = frozendict()
+    defaultRowHeight: Decimal = Decimal(resetRowHeight)
+    defaultColumnWidth: Decimal = Decimal(resetColumnWidth)
+    # Its width and height are its lines' sums, which the form computes on writing.
+    drawableStyle: DrawableStyle | None = field(
+        default=None, metadata={jsonFormReadOnly: True}
+    )
 
 
 def buildTableForm(table: Table, extent: CellRange | None = None) -> TableForm:
     """Return a table's form, holding only the cells within `extent` if one is given."""
     cells = sorted(table.cells.items(), key=lambda each: each[0].asRowColumn())
+    placement = table._placement
     return TableForm(
         name=table.name, identifier=table.identifier, rowCount=table.rowCount,
         colCount=table.colCount, headers=table.headers, tableStyle=table.tableStyle,
@@ -114,7 +127,27 @@ def buildTableForm(table: Table, extent: CellRange | None = None) -> TableForm:
             buildCellForm(cell) for address, cell in cells
             if extent is None or extent.covers(address)
         ),
+        rowHeights=findSizesByNumber(
+            placement.rowHeights, table._rowIdentities, firstRow
+        ),
+        columnWidths=findSizesByNumber(
+            placement.columnWidths, table._columnIdentities, firstColumn
+        ),
+        defaultRowHeight=placement.defaultRowHeight,
+        defaultColumnWidth=placement.defaultColumnWidth,
+        drawableStyle=table.drawableStyle,
     )
+
+
+def findSizesByNumber(
+    sizes: dict[int, Decimal], identities: list[int], first: int
+) -> frozendict[int, Decimal]:
+    """Return each sized line's size keyed by its number, the first line `first`."""
+    return frozendict({
+        number: sizes[identity]
+        for number, identity in enumerate(identities, start=first)
+        if identity in sizes
+    })
 
 
 def buildCellForm(cell: Cell) -> CellForm:
@@ -167,6 +200,15 @@ def buildTable(form: TableForm, path: str) -> Table:
         name=form.name, rowCount=form.rowCount, colCount=form.colCount,
         mergeRanges=list(form.mergeRanges), identifier=form.identifier,
         _headers=form.headers, _tableStyle=form.tableStyle,
+    )
+    table._placement = TablePlacement(
+        DrawableStyle() if form.drawableStyle is None
+        else replace(form.drawableStyle, width=None, height=None),
+        {table._rowIdentities[number - firstRow]: size
+         for number, size in form.rowHeights.items()},
+        {table._columnIdentities[number - firstColumn]: size
+         for number, size in form.columnWidths.items()},
+        form.defaultRowHeight, form.defaultColumnWidth,
     )
     for index, cellForm in enumerate(form.cells):
         addCell(table, cellForm, f"{path}.cells[{index}]")

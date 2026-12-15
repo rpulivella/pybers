@@ -82,13 +82,15 @@ def readSheet(
         drawables=readDrawables(index, sheetArchive.drawable_infos),
         _identifier=identifier,
     )
+    places = {
+        each.identifier: zIndex
+        for zIndex, each in enumerate(sheetArchive.drawable_infos, start=1)
+    }
     for reference in listTableReferences(index, sheetArchive):
+        info = index.resolve(reference, tst.TableInfoArchive)
         table = readTable(
-            index,
-            index.resolve(reference, tst.TableInfoArchive),
-            source,
-            identities.get(reference.identifier, ""),
-            paragraphStylesRead,
+            index, info, source, identities.get(reference.identifier, ""),
+            paragraphStylesRead, places[reference.identifier],
         )
         table._identifier = reference.identifier
         sheet.tables.append(table)

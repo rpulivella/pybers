@@ -13,7 +13,8 @@ Its styles are the reset in docs/decisions.md, created by `_reset`.
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from .._generated import TNArchives_pb2 as tn
@@ -28,6 +29,7 @@ from .._persistence.index import (
 )
 from .._persistence.metadata import PackageRegistry, buildArchive
 from .._persistence.types import bncDataListVersion, findArchiveTypeId
+from ..color.colors import findShortestDecimal
 from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ..geometry import Position
 from ._lines import setUids
@@ -39,14 +41,13 @@ from ._reset import (
     findSlotStyle,
 )
 from .cells import Table, buildOwnerIdentity
+from .placement import resetColumnWidth, resetRowHeight
 
 if TYPE_CHECKING:
     # Guarded because the document feature imports this one to create its tables.
     from ..document.sheets import Document, Sheet
 
 
-resetRowHeight: float = 24.0
-resetColumnWidth: float = 72.0
 tableGap: float = resetRowHeight
 # Numbers' own convention for a created table's stored frame: the content plus 4 pt.
 geometryFrame: float = 4.0
@@ -122,24 +123,6 @@ def findEngineState(index: ArchiveIndex, registry: PackageRegistry) -> EngineSta
     )
 
 
-def measureTableBottom(index: ArchiveIndex, info: tst.TableInfoArchive) -> float:
-    """Return where a table's content ends on its sheet, from its row heights.
-
-    The stored frame size is stale, so the height is the rows' own, taking the
-    default wherever a row's stored size is 0. See findings-03-structure.md.
-    """
-    model = index.resolve(info.tableModel, tst.TableModelArchive)
-    sized: dict[int, float] = {}
-    for bucket in model.base_data_store.rowHeaders.buckets:
-        for header in index.resolve(bucket, tst.HeaderStorageBucket).headers:
-            if header.size > 0:
-                sized[header.index] = header.size
-    height = sum(
-        sized.get(row, model.default_row_height) for row in range(model.number_of_rows)
-    )
-    return float(info.super.geometry.position.y) + height
-
-
 def buildInfo(
     table: Table, sheetId: int, modelId: int, origin: Position
 ) -> tst.TableInfoArchive:
@@ -148,8 +131,10 @@ def buildInfo(
     drawable = info.super
     drawable.geometry.position.x = origin.x
     drawable.geometry.position.y = origin.y
-    drawable.geometry.size.width = table.colCount * resetColumnWidth + geometryFrame
-    drawable.geometry.size.height = table.rowCount * resetRowHeight + geometryFrame
+    style = table.drawableStyle
+    assert isinstance(style.width, Decimal) and isinstance(style.height, Decimal)
+    drawable.geometry.size.width = float(style.width) + geometryFrame
+    drawable.geometry.size.height = float(style.height) + geometryFrame
     drawable.geometry.flags = geometryFlags
     drawable.parent.identifier = sheetId
     wrap = drawable.exterior_text_wrap
@@ -358,30 +343,41 @@ def createTables(document: Document, registry: PackageRegistry) -> None:
     state = findEngineState(index, registry)
     for sheet, sheetArchive, created in pending:
         sheetId = readSheetIdentifier(sheet)
+        # Below every saved table, each as tall as its rows rather than its stale frame.
         top = max(
             (
-                measureTableBottom(
-                    index, index.resolve(reference, tst.TableInfoArchive)
+                float(style.top) + float(style.height) + tableGap
+                for style in (
+                    table.drawableStyle for table in sheet.tables
+                    if not any(table is each for each in created)
                 )
-                + tableGap
-                for reference in sheetArchive.drawable_infos
-                if index.referenceTypeFind(reference)
-                == findArchiveTypeId(tst.TableInfoArchive)
+                if isinstance(style.top, Decimal) and isinstance(style.height, Decimal)
             ),
             default=0.0,
         )
         tableIds: list[int] = []
         for table in created:
-            origin = table._origin
-            if origin is None:
-                origin = Position(0.0, top)
-                top += table.rowCount * resetRowHeight + tableGap
+            placed = table._placement.drawableStyle
+            if placed.left is None or placed.top is None:
+                table._placement.drawableStyle = replace(
+                    placed, left=Decimal(0), top=findShortestDecimal(top)
+                )
+                height = table.drawableStyle.height
+                assert isinstance(height, Decimal)
+                top += float(height) + tableGap
+            style = table._placement.drawableStyle
+            assert style.left is not None and style.top is not None
+            origin = Position(float(style.left), float(style.top))
             identifier = createTable(
                 registry, table, sheetId, origin, styles, reset, state
             )
             table._identifier = identifier
             tableIds.append(identifier)
             sheetArchive.drawable_infos.add(identifier=identifier)
+            table._placement.drawableStyle = replace(
+                table._placement.drawableStyle,
+                zIndex=len(sheetArchive.drawable_infos),
+            )
         references = registry.strongReferencesRead(sheetId)
         references.extend(tableIds)
         registry.archiveSet(sheetId, sheetArchive, references)

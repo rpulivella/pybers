@@ -28,9 +28,9 @@ from pybers.addressing.reference import (
     toCellReferenceNamed,
 )
 from pybers.addressing.text import ReferenceError
+from pybers.drawable.drawables import DrawableStyle
 from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.formula.relocation import FormulaReferenceRelocation
-from pybers.geometry import Position
 from pybers.style.cells import CellStyle
 from pybers.style.fills import Fill
 from pybers.style.strokes import Stroke
@@ -53,6 +53,7 @@ from pybers.table.copy import copyCells
 from pybers.table.fill import CellValueFill, fillCells
 from pybers.table.headers import TableHeaders, validateHeadersFit
 from pybers.table.merges import MergeRange
+from pybers.table.placement import TablePlacement
 from pybers.table.relocation import moveCells
 from pybers.table.rows import TableRows
 from pybers.table.structure import (
@@ -118,11 +119,6 @@ class Table:
     _identifier: int | None = field(
         default=None, repr=False, compare=False, kw_only=True
     )
-    # Where a table added to a sheet puts its top-left corner when it is created. Read
-    # only then, so it is not a table's position and says nothing about one read.
-    _origin: Position | None = field(
-        default=None, repr=False, compare=False, kw_only=True
-    )
     # The document this belongs to, so a formula reaching another table can be written
     # as the text Numbers shows without the caller supplying the names. Excluded from
     # equality and `repr`, the same as `Cell.table`.
@@ -144,6 +140,9 @@ class Table:
         default_factory=TableBorders, repr=False, compare=False, kw_only=True
     )
     _tableStyle: TableStyle = field(default=resetTableStyle, kw_only=True)
+    _placement: TablePlacement = field(
+        default_factory=TablePlacement, repr=False, compare=False, kw_only=True
+    )
 
     def __post_init__(self) -> None:
         """Identify every line of a table that arrived without identities."""
@@ -182,6 +181,13 @@ class Table:
             self._tableStyle, sectionFields[section].paragraphStyle
         )
         return applied
+
+    @property
+    def drawableStyle(self) -> DrawableStyle:
+        """Return where the table sits, its locks and its order, sized by its lines."""
+        return self._placement.drawableStyleComputed(
+            self._rowIdentities, self._columnIdentities
+        )
 
     @property
     def tableStyle(self) -> TableStyle:
