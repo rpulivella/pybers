@@ -125,6 +125,7 @@ enum EditAction: String, Codable {
     case tableDelete
     case drawableAdd
     case drawableSet
+    case menuPathPress
     case sheetAdd
     case customFormatEdit
     case cellFillSet
@@ -1926,13 +1927,18 @@ func listMenuItems(_ element: AXUIElement) -> [AXUIElement] {
 }
 
 func pressMenuItem(_ item: EditMenuItem, pid: pid_t) throws {
+    try pressMenuPath(item.path, pid: pid)
+}
+
+// A menu path a recipe gives, `Insert > Shape > Oval`, each title as Numbers shows it.
+func pressMenuPath(_ path: [String], pid: pid_t) throws {
     guard let bar = readAttribute(AXUIElementCreateApplication(pid), kAXMenuBarAttribute) else {
         throw HelperFailure(problem: HelperProblem(
             kind: "menu", detail: "Numbers' menu bar was not reachable through Accessibility",
             remedy: "bring Numbers forward, then rerun"))
     }
     var element = bar as! AXUIElement
-    for title in item.path {
+    for title in path {
         let items = listMenuItems(element)
         let matches = { (each: AXUIElement) -> Bool in
             let shown = readText(each, kAXTitleAttribute)
@@ -1942,15 +1948,15 @@ func pressMenuItem(_ item: EditMenuItem, pid: pid_t) throws {
             let titles = items.map { readText($0, kAXTitleAttribute) }.filter { !$0.isEmpty }
             throw HelperFailure(problem: HelperProblem(
                 kind: "menu",
-                detail: "no menu item '\(title)' on the way to \(item.path.joined(separator: " > ")), "
+                detail: "no menu item '\(title)' on the way to \(path.joined(separator: " > ")), "
                     + "among: " + titles.joined(separator: ", "),
-                remedy: "correct EditMenuItem.path in the helper, then rebuild it"))
+                remedy: "correct the menu path, then rerun"))
         }
         element = found
     }
     guard readAttribute(element, kAXEnabledAttribute) as? Bool != false else {
         throw HelperFailure(problem: HelperProblem(
-            kind: "menu", detail: "\(item.path.joined(separator: " > ")) is disabled",
+            kind: "menu", detail: "\(path.joined(separator: " > ")) is disabled",
             remedy: "check the selection the step before it makes"))
     }
     AXUIElementPerformAction(element, kAXPressAction as CFString)
@@ -2386,6 +2392,14 @@ func runEditStep(_ step: EditStep, documentId: String, numbers: NSRunningApplica
         }
         let target = "sheet \(quoteAppleScript(sheet)) of document id \(quoteAppleScript(documentId))"
         _ = try runAppleScript("tell \(target) to delete table \(quoteAppleScript(table))")
+    case .menuPathPress:
+        let titles = (step.setting ?? "").components(separatedBy: " > ").filter { !$0.isEmpty }
+        guard titles.count >= 2 else {
+            throw HelperFailure(problem: HelperProblem(
+                kind: "request", detail: "a menuPathPress step needs a menu path as its setting",
+                remedy: "give the path as `Insert > Shape > Oval`"))
+        }
+        try pressMenuPath(titles, pid: numbers.processIdentifier)
     case .menuPress:
         guard let item = step.menuItem else {
             throw HelperFailure(problem: HelperProblem(

@@ -101,6 +101,8 @@ control Numbers did not take stops the run, as does a `fontSet` font Numbers did
 select           select the range
 menuPress        press menuItem: copy, paste, delete, autofillDown, undo, bold
                  or italic
+menuPathPress    press the menu path in setting, such as `Insert > Shape > Oval`,
+                 listing the titles beside any one it cannot find
 formatSet        set the range's format kind through AppleScript
 valueSet         type value into one cell, as a person would
 labelSet         type the label in value into one cell and wrap the cell, so it reads in full
