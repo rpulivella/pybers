@@ -495,7 +495,7 @@ def formatPart(part: DocumentPart) -> RenderableType:
 
 @dataclass(frozen=True, slots=True)
 class ShownDrawable:
-    """A drawable a selector matched, with the sheet its reference names."""
+    """A drawable a selector matched, and the name of its sheet."""
 
     sheetName: str
     drawable: pybers.DrawableOther
@@ -562,7 +562,7 @@ def formatShownPart(
 def listShownTexts(
     part: ShownPart, document: pybers.Document
 ) -> Sequence[pybers.Cell | TextDrawable]:
-    """Return the cells and drawables a part prints, whose named styles close it."""
+    """Return each cell and drawable a part prints, for the closing named styles."""
     match part:
         case pybers.Cell():
             return [part]
@@ -581,7 +581,7 @@ def listShownTexts(
 
 
 def listDrawableTexts(drawable: pybers.DrawableOther) -> list[TextDrawable]:
-    """Return a drawable holding text, or each group member at any depth holding it."""
+    """Return a text box or shape, or each one a group holds at any depth."""
     if isinstance(drawable, pybers.DrawableTextBox | pybers.DrawableShape):
         return [drawable]
     if isinstance(drawable, pybers.DrawableGroup):
@@ -599,12 +599,8 @@ def listFollowedStyles(
     paragraphs: set[str] = set()
     characters: set[str] = set()
     for holder in texts:
-        if not isinstance(holder, pybers.Cell):
-            pass
-        elif holder.paragraphStyle is not None:
-            paragraphs.add(holder.paragraphStyle.name)
-        elif (inherited := holder.paragraphStyleInheritedFind()) is not None:
-            paragraphs.add(inherited.name)
+        if isinstance(holder, pybers.Cell):
+            paragraphs.update(each.name for each in holder.paragraphStylesFind())
         richText = holder.richText
         for paragraph in richText.paragraphs if richText else ():
             paragraphs.add(paragraph.paragraphStyle.name)

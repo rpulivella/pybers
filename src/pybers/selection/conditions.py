@@ -47,7 +47,7 @@ nthPattern: re.Pattern[str] = re.compile(
 )
 pseudoNegation: str = "not"
 positionNames: tuple[str, ...] = ("sheet", "table", "cells")
-# What follows `@` to select drawables, each type and every type.
+# Each drawable type a selector writes after `@`, and `drawable` for every type.
 drawableTypeNames: tuple[str, ...] = (
     *(each.value for each in DrawableType if each is not DrawableType.UNKNOWN),
     "drawable",
@@ -74,6 +74,13 @@ def readControl(cell: Cell | None) -> object:
     return None if control is None else control.controlType.value
 
 
+def readCellParagraphStyles(cell: Cell | None) -> object:
+    names = frozenset() if cell is None else frozenset(
+        each.name for each in cell.paragraphStylesFind()
+    )
+    return names or None
+
+
 def readConditional(cell: Cell | None) -> object:
     return True if cell is not None and cell._conditions else None
 
@@ -91,10 +98,14 @@ selectorAttributes: frozendict[str, SelectorAttributeField[Cell | None]] = froze
         readControl, tuple(each.value for each in CellControlType)
     ),
     conditional=SelectorAttributeField(readConditional),
+    **{"paragraph-style": SelectorAttributeField(
+        readCellParagraphStyles, parse=str, text=True,
+        takes="a paragraph style's name",
+    )},
 )
 
 def readDrawableText(drawable: Drawable) -> str | None:
-    """Return a drawable's text, None for one that holds none."""
+    """Return a drawable's text, or None for a drawable without text."""
     if isinstance(drawable, DrawableTextBox | DrawableShape):
         return drawable.text
     return None
@@ -140,17 +151,17 @@ drawableAttributes: frozendict[str, SelectorAttributeField[Drawable]] = frozendi
     ),
     "file": SelectorAttributeField(
         lambda drawable: drawable.file if isinstance(drawable, DrawableImage) else None,
-        parse=str, text=True, takes="the name an image was inserted under",
+        parse=str, text=True, takes="an image's file name, such as `logo.png`",
     ),
     "description": SelectorAttributeField(
         lambda drawable: (
             drawable.description if isinstance(drawable, DrawableImage) else None
         ),
-        parse=str, text=True, takes="the text VoiceOver reads for an image",
+        parse=str, text=True, takes="an image's description",
     ),
 })
 
-# What a selector selects drawables by, a table's name compared as a table's is.
+# The scheme drawable selectors read, matching a table's name without regard to case.
 drawableScheme: SelectorScheme[Drawable] = SelectorScheme(
     positions=positionNames, attributes=drawableAttributes,
     pseudoClasses=frozendict({"empty": False, "nth-of-type": True, hasPseudo: True}),

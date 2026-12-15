@@ -479,6 +479,17 @@ class Cell:
             return None
         return table.cellParagraphStyleInheritedFind(self.address)
 
+    def paragraphStylesFind(self) -> tuple[ParagraphStyleApplied, ...]:
+        """Return every paragraph style this cell's text follows.
+
+        A rich cell follows each paragraph's style, and a plain cell its own or else its
+        section's.
+        """
+        if self.richText is not None:
+            return tuple(each.paragraphStyle for each in self.richText.paragraphs)
+        followed = self.paragraphStyle or self.paragraphStyleInheritedFind()
+        return () if followed is None else (followed,)
+
     def _paragraphStyleRequest(self, applied: ParagraphStyleApplied | None) -> None:
         """Ask the next save to give this cell a paragraph style, unless it has it."""
         if applied != self.paragraphStyle:
