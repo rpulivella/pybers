@@ -156,9 +156,13 @@ class PackageRegistry:
         self.changed = True
 
     def archiveRemove(self, identifier: int) -> None:
-        """Remove an archive nothing points at any more, from the member holding it."""
+        """Remove an archive nothing references, and the UUID its component records."""
         componentId = self.component(identifier)
         self.index.archiveRemove(identifier)
+        recorded = self.components[componentId].object_uuid_map_entries
+        for position in reversed(range(len(recorded))):
+            if recorded[position].identifier == identifier:
+                del recorded[position]
         self.gained.add(componentId)
         self.changed = True
 
