@@ -23,6 +23,7 @@ from rich.console import Group, RenderableType
 import pybers
 from pybers.cli._common import listSelectorCompletions, showPybersErrors
 from pybers.cli._console import showProgress
+from pybers.cli._drawables import formatDrawableCounts, formatZIndex, listSheetParts
 from pybers.cli._formats import (
     OutputFormat,
     outputFormatOption,
@@ -249,6 +250,7 @@ def formatTable(table: pybers.Table, indent: int = 0) -> Group:
     return Group(
         formatSegments(
             indent, "Table", str(table.reference),
+            formatZIndex(table.drawableStyle),
             f"{formatCount(table.rowCount, 'row')} × "
             f"{formatCount(table.colCount, 'column')}",
             ", ".join(each for each in (
@@ -282,11 +284,18 @@ def formatRange(table: pybers.Table, extent: pybers.CellRange) -> Group:
 
 
 def formatSheet(sheet: pybers.Sheet) -> Group:
-    """Return a sheet's name and table count, then each of its tables."""
-    count = formatCountShown(len(sheet.tables), "table")
+    """Return a sheet's line, then each drawable it places in order, tables included."""
+    parts = [
+        *((table.drawableStyle.zIndex or 0, formatTable(table, childIndent))
+          for table in sheet.tables),
+        *listSheetParts(sheet),
+    ]
     return Group(
-        formatSegments(0, "Sheet", sheet.name, count),
-        *listChildren([formatTable(table, childIndent) for table in sheet.tables]),
+        formatSegments(
+            0, "Sheet", sheet.name, formatCountShown(len(sheet.tables), "table"),
+            *formatDrawableCounts(sheet.drawables),
+        ),
+        *listChildren([shown for _, shown in sorted(parts, key=lambda each: each[0])]),
     )
 
 

@@ -34,6 +34,7 @@ from pybers.absence import UNCHANGED
 from pybers.addressing.reference import (
     CellAddress,
     CellReference,
+    DrawableReference,
     FontReference,
     NamedStyleKind,
     NamedStyleReference,
@@ -45,7 +46,11 @@ from pybers.addressing.reference import (
 )
 from pybers.addressing.text import formatQuotedReferenceText
 from pybers.color.colors import Color, findShortestDecimal
-from pybers.drawable.drawables import DrawableOther, DrawableStyle
+from pybers.drawable.drawables import (
+    DrawableOther,
+    DrawableStyle,
+    listDrawableReferences,
+)
 from pybers.errors import (
     PybersError,
     WriteError,
@@ -346,6 +351,10 @@ class Sheet:
         from pybers.selection.matching import findTable
 
         return findTable(self, nameOrPosition)
+
+    def drawablesIterate(self) -> Iterator[tuple[DrawableReference, DrawableOther]]:
+        """Yield each drawable but a table with its reference, groups before members."""
+        yield from listDrawableReferences(self.name, self.drawables)
 
     def select(self, selector: SelectorLike) -> tuple[SelectionMatch, ...]:
         """Return what a selector matches on this sheet, read from its tables."""

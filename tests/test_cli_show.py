@@ -62,7 +62,7 @@ def testADocumentShowsItsLocaleThenEachSheetInFullThenItsNamedStyles() -> None:
     assert result.exit_code == 0
     assert removeGutter(result.stdout).splitlines()[:6] == [
         "Locale: en_US", "", "▌Sheets", "Sheet: Sheet 1  2 tables", "",
-        "  Table: Sheet 1::Table 1  12 rows × 8 columns  26 cells",
+        "  Table: Sheet 1::Table 1  z-index 1  12 rows × 8 columns  26 cells",
     ]
     assert "▌Named styles" in result.stdout.splitlines()
     named = [
@@ -206,7 +206,7 @@ def testEveryControlShowsAsATextFormItReadsBack() -> None:
 def testATableShowsItsSizeAndCellCountOnOneLineThenEachCell() -> None:
     lines = removeGutter(runShowCommand(shapesPath, "*::Table 2").stdout).splitlines()
     assert lines[:2] == [
-        "▌Tables", "Table: Sheet 1::Table 2  10 rows × 5 columns  1 cell"
+        "▌Tables", "Table: Sheet 1::Table 2  z-index 2  10 rows × 5 columns  1 cell"
     ]
     assert lines[lines.index("") + 1] == "  Cell: Sheet 1::Table 2::A1"
 
@@ -235,7 +235,7 @@ def testATableShowsItsLinesUnderItsOwnLineEachPastingBack() -> None:
 def testATableListsEachOfItsMerges() -> None:
     result = runShowCommand(findDocumentPath("22-merge-2x2"), "*::Table 1")
     assert removeGutter(result.stdout).splitlines()[:2] == [
-        "▌Tables", "Table: Sheet 1::Table 1  2 rows × 13 columns  "
+        "▌Tables", "Table: Sheet 1::Table 1  z-index 1  2 rows × 13 columns  "
         "merges A1:B1, C1:D1, E1:F1, G1:H1, I1:J1  18 cells"
     ]
 
@@ -258,7 +258,7 @@ def testASheetShowsEachOfItsTablesIndentedUnderIt() -> None:
     lines = removeGutter(result.stdout).splitlines()
     assert lines[:4] == [
         "▌Sheets", "Sheet: Sheet 1  2 tables", "",
-        "  Table: Sheet 1::Table 1  12 rows × 8 columns  26 cells",
+        "  Table: Sheet 1::Table 1  z-index 1  12 rows × 8 columns  26 cells",
     ]
     assert [line.split("  ")[1] for line in lines
             if line.startswith("  Table: ")] == [
@@ -392,3 +392,47 @@ def testARichTextCellPrintsNoComputedTextStyle(tmp_path: Path) -> None:
     document.save()
     result = runShowCommand(path, "Sheet 1::T::A1")
     assert findLines(result, "Paragraph style computed") == []
+
+
+def readSheetLines(stem: str) -> list[str]:
+    """Return the lines `show` prints for a measurement's one sheet section."""
+    result = runShowCommand(findDocumentPath(stem))
+    assert result.exit_code == 0
+    lines = removeGutter(result.stdout).splitlines()
+    return lines[lines.index("▌Sheets") + 1:lines.index("▌Named styles")]
+
+
+def testASheetCountsEachTypeOfDrawableItPlaces() -> None:
+    assert readSheetLines("121p-drawables-grouped-apart")[0] == (
+        "Sheet: Sheet 1  1 table  4 shapes  1 group"
+    )
+
+
+def testASheetShowsItsDrawablesBackToFrontAmongItsTables() -> None:
+    parts = [
+        each.strip() for each in readSheetLines("121d-drawables-sent-to-back")
+        if each.strip().startswith(("Table:", "Shape:"))
+    ]
+    assert parts[:3] == [
+        "Shape: Sheet 1::@shape:nth-of-type(1)  z-index 1",
+        "Table: Sheet 1::Table 1  z-index 2  2 rows × 3 columns",
+        "Shape: Sheet 1::@shape:nth-of-type(2)  z-index 3",
+    ]
+
+
+def testAGroupShowsItsMembersBeneathItByTheirOwnReferences() -> None:
+    lines = readSheetLines("121f-drawables-grouped")
+    group = lines.index("  Group: Sheet 1::@group:nth-of-type(1)  z-index 3  3 members")
+    assert lines[group + 3] == (
+        "    Shape: Sheet 1::@group:nth-of-type(1)::@shape:nth-of-type(1)  z-index 1"
+    )
+
+
+def testADrawableShowsItsStyleAsCssDeclarations() -> None:
+    lines = readSheetLines("121l-drawables-rotated")
+    shape = lines.index("  Shape: Sheet 1::@shape:nth-of-type(4)  z-index 5")
+    assert lines[shape + 1] == (
+        "    Drawable style: left: 820pt; top: 40pt; width: 120pt; height: 80pt; "
+        "rotate: 30deg; background: #000000ff; padding: 4pt; vertical-align: middle; "
+        "text-wrap: wrap; border: hidden"
+    )

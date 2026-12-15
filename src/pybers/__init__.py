@@ -22,6 +22,7 @@ lazy from pybers.addressing import (
     CellRangeList,
     CellReference,
     CellReferenceLike,
+    DrawableReference,
     FontReference,
     NamedStyleKind,
     NamedStyleReference,
@@ -80,6 +81,7 @@ lazy from pybers.drawable import (
     DrawableTextBox,
     DrawableType,
     DrawableUnknown,
+    formatDrawableStyle,
 )
 lazy from pybers.errors import (
     PybersError,
@@ -487,6 +489,7 @@ __all__ = [
     "CellValue",
     "CellValueFill",
     "CellRangeLike",
+    "DrawableReference",
     "FontReference",
     "NamedStyleKind",
     "NamedStyleReference",
@@ -535,6 +538,7 @@ __all__ = [
     "DrawableTextBox",
     "DrawableType",
     "DrawableUnknown",
+    "formatDrawableStyle",
     "LocaleChange",
     "LocaleError",
     "locales",

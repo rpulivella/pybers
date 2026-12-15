@@ -10,12 +10,15 @@ the group's whole order from one at the back, tables included
 """
 
 from abc import ABC
+from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING, ClassVar, final
 
 from pybers._family import FamilyMember, validateFamily
+from pybers.addressing.reference import DrawableReference
 from pybers.style.cells import (
     CellStylePaddingSides,
     CellStyleTextWrap,
@@ -154,9 +157,28 @@ type Drawable = Table | DrawableOther
 
 validateFamily(DrawableBase, DrawableOther, "drawableType")
 
+
+def listDrawableReferences(
+    sheetName: str, drawables: Sequence[DrawableOther],
+    levels: tuple[tuple[str, int], ...] = (),
+) -> list[tuple[DrawableReference, DrawableOther]]:
+    """Return each drawable with its reference, back to front, groups before members.
+
+    A drawable's place counts the drawables of its type before it in its sheet or group.
+    """
+    found: list[tuple[DrawableReference, DrawableOther]] = []
+    places: Counter[DrawableType] = Counter()
+    for drawable in drawables:
+        places[drawable.drawableType] += 1
+        here = (*levels, (drawable.drawableType.value, places[drawable.drawableType]))
+        found.append((DrawableReference(sheetName, here), drawable))
+        if isinstance(drawable, DrawableGroup):
+            found.extend(listDrawableReferences(sheetName, drawable.members, here))
+    return found
+
 __all__ = [
     "AUTO", "Drawable", "DrawableBase", "DrawableChart",
     "DrawableGroup", "DrawableImage", "DrawableLine", "DrawableOther",
     "DrawableShape", "DrawableStyle", "DrawableTextBox", "DrawableType",
-    "DrawableUnknown",
+    "DrawableUnknown", "listDrawableReferences",
 ]

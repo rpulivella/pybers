@@ -306,6 +306,26 @@ class NamedStyleReference:
 
 
 @dataclass(frozen=True, slots=True)
+class DrawableReference:
+    """A drawable, by its sheet and each level's type and place among that type.
+
+    `Sheet 1::@group:nth-of-type(1)::@shape:nth-of-type(2)` is the second shape from
+    the back in the sheet's first group, each place counted from one.
+    """
+
+    sheetName: str
+    levels: tuple[tuple[str, int], ...]
+
+    @override
+    def __str__(self) -> str:
+        return formatReferenceText(
+            escapeSelectorName(self.sheetName),
+            *(f"{atMarker}{drawableType}:nth-of-type({place})"
+              for drawableType, place in self.levels),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class FontReference:
     """A font a document's styles state, by PostScript name, `@font::Avenir-Book`."""
 

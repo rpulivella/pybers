@@ -141,9 +141,9 @@ def formatFields(indent: int, *fields: tuple[str, str]) -> RenderableType:
     return applyIndent(buildFieldsText(fields), indent)
 
 
-def formatCountShown(count: int, noun: str) -> str:
+def formatCountShown(count: int, noun: str, plural: str | None = None) -> str:
     """Return a count with its noun, or nothing when the count is zero."""
-    return formatCount(count, noun) if count else ""
+    return formatCount(count, noun, plural) if count else ""
 
 
 def listChildren(children: Sequence[RenderableType]) -> list[RenderableType]:
@@ -309,9 +309,9 @@ def formatSkip(skip: pybers.PartSkip) -> Text:
     return formatLine("Skipped", f"{skip.place}{segmentGap}{skip.reason}")
 
 
-def formatCount(count: int, noun: str) -> str:
-    """Return a count with its noun, `1 row` or `10 rows`."""
-    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+def formatCount(count: int, noun: str, plural: str | None = None) -> str:
+    """Return a count with its noun, `1 row` or `10 rows`, `plural` an irregular one."""
+    return f"{count} {noun}" if count == 1 else f"{count} {plural or noun + 's'}"
 
 
 __all__ = [
