@@ -55,7 +55,9 @@ class DrawableStyle:
 
     A length is in points and an angle in degrees. `scale` is `(-1, 1)` for a
     horizontal flip, and a vertical flip reads as that turned 180 degrees further. The
-    box and the border take the types a cell's take, since each means the same.
+    box and the border take the types a cell's take, since each means the same. A
+    line's `markerStart` and `markerEnd` are its line ends, as SVG's markers name
+    them, `simple-arrow` for Numbers' `simple arrow`.
     """
 
     left: Decimal | None = None
@@ -73,6 +75,8 @@ class DrawableStyle:
     verticalAlign: CellStyleVerticalAlign | None = None
     textWrap: CellStyleTextWrap | None = None
     border: Stroke | None = None
+    markerStart: str | None = None
+    markerEnd: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

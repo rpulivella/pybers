@@ -90,20 +90,54 @@ def readLook(stated: Sequence[LookProperties]) -> DrawableStyle:
     )
 
 
-def readShapeLook(
-    index: ArchiveIndex, reference: tsp.Reference, textWrap: CellStyleTextWrap | None
-) -> DrawableStyle:
-    """Return a shape's opacity, box and border, each the nearest its styles state."""
-    chain = [
+def readShapeChain(
+    index: ArchiveIndex, reference: tsp.Reference
+) -> list[tswp.ShapeStyleArchive]:
+    """Return a shape's or a line's style and each it inherits from, nearest first."""
+    return [
         archive for _, archive in readStyleChain(
             index, int(reference.identifier), tswp.ShapeStyleArchive
         )
     ]
+
+
+def readShapeLook(
+    index: ArchiveIndex, reference: tsp.Reference, textWrap: CellStyleTextWrap
+) -> DrawableStyle:
+    """Return a shape's opacity, box and border, each the nearest its styles state."""
+    chain = readShapeChain(index, reference)
     box = updateCellStyles(*(readShapeBox(each) for each in chain))
     return replace(
         readLook([each.super.shape_properties for each in chain]),
         background=box.background, padding=box.padding,
         verticalAlign=box.verticalAlign, textWrap=textWrap,
+    )
+
+
+def readMarker(end: tsd.LineEndArchive) -> str | None:
+    """Return a line end by its name with hyphens, `simple-arrow`, or None for none.
+
+    A plain line stores a line end with no name.
+    """
+    return end.identifier.replace(" ", "-") if end.identifier else None
+
+
+def readLineLook(index: ArchiveIndex, reference: tsp.Reference) -> DrawableStyle:
+    """Return a line's opacity, border and markers, with no box, which a line lacks.
+
+    Numbers draws the head line end at the path's end (findings-07-drawables.md).
+    """
+    stated = [each.super.shape_properties for each in readShapeChain(index, reference)]
+    head = next(
+        (each.head_line_end for each in stated if each.HasField("head_line_end")), None
+    )
+    tail = next(
+        (each.tail_line_end for each in stated if each.HasField("tail_line_end")), None
+    )
+    return replace(
+        readLook(stated),
+        markerStart=None if tail is None else readMarker(tail),
+        markerEnd=None if head is None else readMarker(head),
     )
 
 
@@ -182,7 +216,7 @@ def readDrawable(
                 _identifier=identifier,
             )
         if isPathOpen(info.super):
-            look = readShapeLook(index, info.super.style, None)
+            look = readLineLook(index, info.super.style)
             return DrawableLine(
                 readDrawableStyle(drawable, zIndex, look), _identifier=identifier
             )
@@ -193,7 +227,7 @@ def readDrawable(
         )
     if typeId == findArchiveTypeId(tsd.ConnectionLineArchive):
         line = index.resolve(reference, tsd.ConnectionLineArchive)
-        look = readShapeLook(index, line.super.style, None)
+        look = readLineLook(index, line.super.style)
         return DrawableLine(
             readDrawableStyle(line.super.super, zIndex, look), _identifier=identifier
         )

@@ -237,3 +237,23 @@ def testASheetsHeadersAndFootersDependOnTheirStyleAsTheSheets(
     shown = [each.text for each in pybers.formatPartDependents(dependents)]
     assert "a header or footer of Sheet 1" in shown
     assert not any("text box" in each for each in shown)
+
+
+def testALineReadsItsArrowheadsAsMarkersAndNoBox() -> None:
+    styles = [each.drawableStyle for each in readDrawables("123-lines-inserted")]
+    assert [(each.markerStart, each.markerEnd) for each in styles[:3]] == [
+        (None, None), ("none", "simple-arrow"), ("simple-arrow", "simple-arrow"),
+    ]
+    assert {(each.background, each.padding, each.textWrap) for each in styles} == {
+        (None, None, None)
+    }
+
+
+@pytest.mark.parametrize(("stem", "counts"), [
+    ("122-shapes-inserted", {pybers.DrawableShape: 12}),
+    ("123-lines-inserted", {pybers.DrawableLine: 6}),
+])
+def testEveryShapeAndLineNumbersInsertsReadsAsItsType(
+    stem: str, counts: dict[type, int]
+) -> None:
+    assert Counter(type(each) for each in readDrawables(stem)) == counts

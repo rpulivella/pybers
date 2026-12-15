@@ -54,6 +54,10 @@ def iterateDeclarations(style: DrawableStyle) -> Iterator[str]:
         yield box
     if style.border is not None:
         yield f"border: {formatStroke(style.border)}"
+    markers = (("marker-start", style.markerStart), ("marker-end", style.markerEnd))
+    for name, marker in markers:
+        if marker is not None:
+            yield f"{name}: {marker}"
 
 
 def formatDrawableStyle(style: DrawableStyle) -> str:
