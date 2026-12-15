@@ -21,6 +21,7 @@ from typing import Any
 
 from google.protobuf.message import Message
 
+from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSDArchives_pb2 as tsd
 from pybers._generated import TSPMessages_pb2 as tsp
 from pybers._generated import TSSArchives_pb2 as tss
@@ -31,7 +32,7 @@ from pybers._persistence.metadata import PackageRegistry
 from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
 from pybers.addressing.reference import DrawableReference, SheetReference
 from pybers.color.colors import findNearestFloat32, findShortestDecimal
-from pybers.document.sheets import Document
+from pybers.document.sheets import Document, Sheet
 from pybers.drawable._read import (
     flipFlag,
     heightStatedFlag,
@@ -41,6 +42,8 @@ from pybers.drawable._read import (
     widthStatedFlag,
 )
 from pybers.drawable.drawables import (
+    Drawable,
+    DrawableGroup,
     DrawableStyle,
     iterateDrawables,
 )
@@ -55,6 +58,7 @@ from pybers.style._write import (
     verticalAlignValues,
 )
 from pybers.style.cells import CellStyleTextWrap
+from pybers.table.cells import Table
 
 # The fields this module writes for a drawable, and for a table.
 drawableFields: tuple[str, ...] = (
@@ -283,6 +287,41 @@ def writeLook(
     removeUnusedVariation(index, registry, before)
 
 
+def writeOrder(
+    index: ArchiveIndex, registry: PackageRegistry, sheet: Sheet
+) -> None:
+    """Reorder a sheet's list and each group's where the model's order differs.
+
+    Nothing stores a z-index, so the order of these lists is the order drawn
+    (findings-07-drawables.md).
+    """
+    assert sheet._identifier is not None
+    archive = index.identifierResolve(sheet._identifier, tn.SheetArchive)
+    held: list[tuple[int, Message, Any, Sequence[Drawable]]] = [(
+        sheet._identifier, archive, archive.drawable_infos,
+        [*sheet.tables, *sheet.drawables],
+    )]
+    for each, _ in iterateDrawables(sheet.drawables):
+        if isinstance(each, DrawableGroup) and each.identifier is not None:
+            group = index.identifierResolve(each.identifier, tsd.GroupArchive)
+            held.append((each.identifier, group, group.children, each.members))
+    for identifier, body, references, drawables in held:
+        places = {
+            each._identifier if isinstance(each, Table) else each.identifier:
+                each.drawableStyle.zIndex
+            for each in drawables
+        }
+        stored = [int(each.identifier) for each in references]
+        # A list holding a drawable the model cannot place is left as it is.
+        if any(places.get(each) is None for each in stored):
+            continue
+        ordered = sorted(stored, key=lambda each: places[each] or 0)
+        if ordered != stored:
+            del references[:]
+            references.extend(tsp.Reference(identifier=each) for each in ordered)
+            registry.archiveSet(identifier, body)
+
+
 def validateDrawablesHeld(document: Document, index: ArchiveIndex) -> None:
     """Reject a drawable missing from the package, such as one a JSON form rebuilt.
 
@@ -320,6 +359,7 @@ def writeDrawables(
                 writeLook(
                     index, registry, drawable.identifier, drawable.drawableStyle
                 )
+        writeOrder(index, registry, sheet)
 
 
 __all__ = ["writeDrawables"]

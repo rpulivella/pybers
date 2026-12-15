@@ -10,6 +10,7 @@ when its value would change. A locked drawable, or a member of a locked group, r
 every change but `lock: no`.
 """
 
+from collections.abc import Sequence
 from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -35,7 +36,6 @@ from pybers.selection.selector import SelectorLike
 from pybers.status import PartSkip
 from pybers.style.cells import findCellStyleRejection
 from pybers.style.strokes import formatStroke
-from pybers.table.cells import Table
 
 if TYPE_CHECKING:
     from pybers.document.sheets import Document
@@ -68,16 +68,16 @@ offeredFields: dict[DrawableType, frozenset[str]] = {
 }
 # The subset pybers writes, without the size of a group or a table, set by its parts.
 writtenFields: dict[DrawableType, frozenset[str]] = {
-    DrawableType.TABLE: frozenset({"left", "top", "lock"}),
-    DrawableType.GROUP: frozenset({"left", "top"}) | turnFields | {"lock"},
+    DrawableType.TABLE: frozenset({"left", "top"}) | placeFields,
+    DrawableType.GROUP: frozenset({"left", "top"}) | turnFields | placeFields,
 } | {
-    each: frameFields | turnFields | boxFields - {"textWrap"} | {"lock", "opacity"}
+    each: shapeFields - {"textWrap", "border"}
     for each in (DrawableType.SHAPE, DrawableType.TEXT_BOX)
 } | {
-    DrawableType.IMAGE: frameFields | turnFields | {"lock", "opacity"},
+    DrawableType.IMAGE: frameFields | turnFields | placeFields | {"opacity"},
     DrawableType.LINE: frozenset({
-        "left", "top", "rotate", "scale", "lock", "opacity",
-    }),
+        "left", "top", "rotate", "scale", "opacity",
+    }) | placeFields,
 }
 halfTurn: Decimal = Decimal(180)
 fullTurn: Decimal = Decimal(360)
@@ -129,13 +129,40 @@ def isSameProperty(field: str, before: object, after: object) -> bool:
     return before == after
 
 
+def findZIndex(drawable: Drawable) -> int:
+    """Return a drawable's place in its order, counted from one at the back."""
+    return drawable.drawableStyle.zIndex or 0
+
+
+def findReordered(
+    reference: str, moved: Drawable, siblings: Sequence[Drawable], zIndex: int
+) -> list[Drawable]:
+    """Return siblings back to front with one moved to a place among them.
+
+    The others keep their order, as Numbers' Arrange buttons keep it
+    (findings-07-drawables.md).
+    """
+    if isinstance(zIndex, bool) or not isinstance(zIndex, int) or not (
+        1 <= zIndex <= len(siblings)
+    ):
+        raise WriteError(composeRejection(
+            f"`{reference}`", f"cannot take z-index {zIndex}, since {len(siblings)} "
+            "drawables share its order", f"Give one from 1 to {len(siblings)}",
+            nothingWritten,
+        ))
+    ordered = [each for each in sorted(siblings, key=findZIndex) if each is not moved]
+    ordered.insert(zIndex - 1, moved)
+    return ordered
+
+
 def buildReplacedDrawables(
     drawables: tuple[DrawableOther, ...], replacements: dict[int, DrawableOther]
 ) -> tuple[DrawableOther, ...]:
     """Return drawables with each replacement made, at any depth.
 
     `replacements` is keyed by the `id` of the drawable replaced. A group is rebuilt
-    only when one of its members is, so every other drawable keeps its identity.
+    only when one of its members is, so every other drawable keeps its identity. Each
+    level is returned back to front.
     """
     found: list[DrawableOther] = []
     for each in drawables:
@@ -145,7 +172,7 @@ def buildReplacedDrawables(
             if any(a is not b for a, b in zip(members, kept.members, strict=True)):
                 kept = replace(kept, members=members)
         found.append(kept)
-    return tuple(found)
+    return tuple(sorted(found, key=findZIndex))
 
 
 def findUpdate(
@@ -221,32 +248,48 @@ def updateDrawableStyles(
             "Select drawables, such as `Sheet 1::@shape` or `Sheet 1::@table`",
             nothingWritten,
         ))
-    lockedGroups = {
-        id(each): any(group.drawableStyle.lock for group in groups)
-        for sheet in document.sheets
+    holders = {
+        id(each): groups for sheet in document.sheets
         for each, groups in iterateDrawables(sheet.drawables)
     }
-    planned: list[tuple[Sheet, Drawable, DrawableStyle]] = []
+    planned: list[tuple[Drawable, DrawableStyle]] = []
     changes: list[DrawableChange] = []
     skipped = [
         PartSkip(str(each.reference), "is not a drawable")
         for each in matched if not isDrawableMatch(each)
     ]
     lackingParts = 0
+    reordered: dict[int, list[Drawable]] = {}
     for part in parts:
         assert part.sheet is not None
         drawable: Drawable | None = part.drawable or part.table
         assert drawable is not None
         reference = str(part.reference)
+        groups = holders.get(id(drawable), ())
         after, lacking = findUpdate(
-            reference, drawable, drawableStyle, lockedGroups.get(id(drawable), False)
+            reference, drawable, drawableStyle,
+            any(group.drawableStyle.lock for group in groups),
         )
+        if drawableStyle.zIndex is not None and "z-index" not in lacking:
+            holder: Sheet | DrawableGroup = groups[-1] if groups else part.sheet
+            if id(holder) in reordered:
+                raise WriteError(composeRejection(
+                    f"`{selector}`", "selects several drawables of one order, and only "
+                    f"one of them can take z-index {drawableStyle.zIndex}",
+                    "Select one drawable in each sheet or group", nothingWritten,
+                ))
+            reordered[id(holder)] = findReordered(
+                reference, drawable,
+                holder.members if isinstance(holder, DrawableGroup)
+                else [*holder.tables, *holder.drawables],
+                drawableStyle.zIndex,
+            )
         if lacking:
             lackingParts += 1
             skipped.append(
                 PartSkip(reference, f"offers no {formatChoiceList(lacking)}")
             )
-        planned.append((part.sheet, drawable, after))
+        planned.append((drawable, after))
         changes.append(DrawableChange(
             part.reference, drawable.drawableStyle, after  # type: ignore[arg-type]
         ))
@@ -257,22 +300,25 @@ def updateDrawableStyles(
             f"`{selector}`", "selects drawables offering none of the properties given",
             notDone=nothingWritten,
         ))
-    replacements: dict[int, dict[int, DrawableOther]] = {}
-    for sheet, drawable, after in planned:
-        if isinstance(drawable, Table):
-            placement = drawable._placement
-            placement.drawableStyle = replace(
-                placement.drawableStyle, left=after.left, top=after.top, lock=after.lock
-            )
-        elif after != drawable.drawableStyle:
-            replacements.setdefault(id(sheet), {})[id(drawable)] = replace(
-                drawable, drawableStyle=after
+    styles = {id(drawable): after for drawable, after in planned}
+    for ordered in reordered.values():
+        for zIndex, each in enumerate(ordered, start=1):
+            styles[id(each)] = replace(
+                styles.get(id(each), each.drawableStyle), zIndex=zIndex
             )
     for sheet in document.sheets:
-        if id(sheet) in replacements:
-            sheet.drawables = buildReplacedDrawables(
-                sheet.drawables, replacements[id(sheet)]
-            )
+        for table in sheet.tables:
+            if (restyled := styles.get(id(table))) is not None:
+                table._placement.drawableStyle = replace(
+                    table._placement.drawableStyle,
+                    left=restyled.left, top=restyled.top,
+                    lock=restyled.lock, zIndex=restyled.zIndex,
+                )
+        sheet.drawables = buildReplacedDrawables(sheet.drawables, {
+            id(each): replace(each, drawableStyle=styles[id(each)])
+            for each, _ in iterateDrawables(sheet.drawables)
+            if id(each) in styles and styles[id(each)] != each.drawableStyle
+        })
     return DrawableChanges(tuple(changes), tuple(skipped))
 
 

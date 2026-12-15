@@ -215,7 +215,8 @@ def testATablesBandsShowWhenItHasThem() -> None:
     table = pybers.create("en_US").sheet().tableAdd("Headers", 4, 3)
     table.headersSet(headerRows=1, footerRows=2)
     assert renderPlain(formatTable(table)).splitlines()[0] == (
-        "Table: Sheet 1::Headers  4 rows × 3 columns  1 header row, 2 footer rows"
+        "Table: Sheet 1::Headers  z-index 1  4 rows × 3 columns  "
+        "1 header row, 2 footer rows"
     )
 
 

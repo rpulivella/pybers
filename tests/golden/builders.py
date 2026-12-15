@@ -1172,6 +1172,21 @@ def moveCreatedTable(document: pybers.Document) -> None:
     )
 
 
+def moveTableToFront(document: pybers.Document) -> None:
+    """Overlap three filled tables and bring the backmost to the front."""
+    sheet = document.sheet()
+    for name, color, left, top in (
+        ("Red", "#ff3b30ff", 0, 0), ("Green", "#34c759ff", 60, 30),
+        ("Blue", "#0a84ffff", 120, 60),
+    ):
+        sheet.tableAdd(name, rows=4, cols=2, position=pybers.Position(left, top))
+        document.cellSet(
+            f"Sheet 1::{name}::A1:B4", name,
+            cellStyle=pybers.parseCellStyle(f"background: {color}"),
+        )
+    document.drawableStyleUpdate("Sheet 1::Red", pybers.DrawableStyle(zIndex=3))
+
+
 def updateDrawableStyles(document: pybers.Document) -> None:
     """Make one edit to each of `121-drawables-base`'s six shapes, back to front."""
     for position, style in enumerate((
@@ -1955,6 +1970,7 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-cell-rich-text-styled-by-pybers", None, setCellRichText,
                   labeled=True),
     GoldenBuilder("00-created-table-moved-by-pybers", None, moveCreatedTable),
+    GoldenBuilder("00-created-tables-reordered-by-pybers", None, moveTableToFront),
 )
 
 # No golden joins this tuple, since one added from a measurement states its own reason.

@@ -425,12 +425,11 @@ class Sheet:
             colCount=cols,
             identifier=buildOwnerIdentity(),
             document=self.document,
-            _placement=TablePlacement(
-                DrawableStyle() if position is None else DrawableStyle(
-                    left=findShortestDecimal(position.x),
-                    top=findShortestDecimal(position.y),
-                )
-            ),
+            _placement=TablePlacement(DrawableStyle(
+                left=None if position is None else findShortestDecimal(position.x),
+                top=None if position is None else findShortestDecimal(position.y),
+                zIndex=len(self.tables) + len(self.drawables) + 1,
+            )),
             _tableStyle=applyTableReset(
                 blankTableStyle if self.document is None
                 else self.document._tableStyleTheme

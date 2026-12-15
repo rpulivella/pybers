@@ -360,11 +360,14 @@ def createTables(document: Document, registry: PackageRegistry) -> None:
             placed = table._placement.drawableStyle
             if placed.left is None or placed.top is None:
                 table._placement.drawableStyle = replace(
-                    placed, left=Decimal(0), top=findShortestDecimal(top)
+                    placed,
+                    left=Decimal(0) if placed.left is None else placed.left,
+                    top=findShortestDecimal(top) if placed.top is None else placed.top,
                 )
                 height = table.drawableStyle.height
                 assert isinstance(height, Decimal)
-                top += float(height) + tableGap
+                if placed.top is None:
+                    top += float(height) + tableGap
             style = table._placement.drawableStyle
             assert style.left is not None and style.top is not None
             origin = Position(float(style.left), float(style.top))
@@ -374,10 +377,11 @@ def createTables(document: Document, registry: PackageRegistry) -> None:
             table._identifier = identifier
             tableIds.append(identifier)
             sheetArchive.drawable_infos.add(identifier=identifier)
-            table._placement.drawableStyle = replace(
-                table._placement.drawableStyle,
-                zIndex=len(sheetArchive.drawable_infos),
-            )
+            if table.drawableStyle.zIndex is None:
+                table._placement.drawableStyle = replace(
+                    table._placement.drawableStyle,
+                    zIndex=len(sheetArchive.drawable_infos),
+                )
         references = registry.strongReferencesRead(sheetId)
         references.extend(tableIds)
         registry.archiveSet(sheetId, sheetArchive, references)

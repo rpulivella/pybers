@@ -128,7 +128,7 @@ def testARejectedUpdateChangesNoDrawable() -> None:
     with pytest.raises(pybers.WriteError, match="does not write yet"):
         document.drawableStyleUpdate(
             f"Sheet 1::{shapeA}, Sheet 1::{shapeE}",
-            pybers.DrawableStyle(left=Decimal(0), zIndex=1),
+            pybers.parseDrawableStyle("left: 0pt; border: 1pt solid #000000ff"),
         )
     assert document.sheet().drawable(shapeA) == openGrouped().sheet().drawable(shapeA)
 
