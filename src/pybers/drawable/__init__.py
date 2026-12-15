@@ -14,6 +14,7 @@ lazy from pybers.drawable.drawables import (
     DrawableLine,
     DrawableOther,
     DrawableShape,
+    DrawableShapeType,
     DrawableStyle,
     DrawableTextBox,
     DrawableType,
@@ -24,6 +25,7 @@ lazy from pybers.drawable.text import formatDrawableStyle
 __all__ = [
     "AUTO", "Drawable", "DrawableBase", "DrawableChart",
     "DrawableGroup", "DrawableImage", "DrawableLine", "DrawableOther",
-    "DrawableShape", "DrawableStyle", "DrawableTextBox", "DrawableType",
+    "DrawableShape", "DrawableShapeType", "DrawableStyle", "DrawableTextBox",
+    "DrawableType",
     "DrawableUnknown", "formatDrawableStyle",
 ]

@@ -219,9 +219,10 @@ def testATextBoxDependsOnItsStyleByItsReference() -> None:
     dependents = document.dependentsFind(
         pybers.NamedStyleReference(pybers.NamedStyleKind.PARAGRAPH, "Body")
     )
+    first = document.sheet().drawables[0].identifier
+    assert first is not None
     assert pybers.PartDependent(
-        pybers.PartDependentKind.DRAWABLE,
-        pybers.DrawableReference("Sheet 1", (("text-box", 1),)),
+        pybers.PartDependentKind.DRAWABLE, pybers.DrawableReference("Sheet 1", first)
     ) in dependents
 
 
@@ -257,3 +258,22 @@ def testEveryShapeAndLineNumbersInsertsReadsAsItsType(
     stem: str, counts: dict[type, int]
 ) -> None:
     assert Counter(type(each) for each in readDrawables(stem)) == counts
+
+
+def testEachShapeReadsAsTheLibraryItemNumbersInserted() -> None:
+    shapes = [
+        each.shape.value for each in readDrawables("122-shapes-inserted")
+        if isinstance(each, pybers.DrawableShape)
+    ]
+    assert shapes == [
+        "rectangle", "rounded-rectangle", "oval", "triangle", "right-triangle", "arrow",
+        "double-arrow", "diamond", "quote-bubble", "callout", "polygon", "star",
+    ]
+
+
+def testAShapeAPersonEditedReadsAsCustom() -> None:
+    shapes = [
+        each.shape for each in readDrawables("43-stroke-dashes")
+        if isinstance(each, pybers.DrawableShape)
+    ]
+    assert set(shapes) == {pybers.DrawableShapeType.CUSTOM}

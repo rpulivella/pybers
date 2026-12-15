@@ -10,7 +10,6 @@ the group's whole order from one at the back, tables included
 """
 
 from abc import ABC
-from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -49,6 +48,28 @@ class DrawableType(StrEnum):
     UNKNOWN = "unknown"
 
 
+class DrawableShapeType(StrEnum):
+    """The item of Numbers' shape library a shape is, or `custom` for a path edited.
+
+    A square is a rectangle and a circle an oval, since no special case has a type of
+    its own (findings-07-drawables.md).
+    """
+
+    RECTANGLE = "rectangle"
+    ROUNDED_RECTANGLE = "rounded-rectangle"
+    OVAL = "oval"
+    TRIANGLE = "triangle"
+    RIGHT_TRIANGLE = "right-triangle"
+    ARROW = "arrow"
+    DOUBLE_ARROW = "double-arrow"
+    DIAMOND = "diamond"
+    QUOTE_BUBBLE = "quote-bubble"
+    CALLOUT = "callout"
+    POLYGON = "polygon"
+    STAR = "star"
+    CUSTOM = "custom"
+
+
 @dataclass(frozen=True, slots=True)
 class DrawableStyle:
     """A drawable's frame, rotation, flip, order, locks, box and border, None if unset.
@@ -83,14 +104,13 @@ class DrawableStyle:
 class DrawableBase(FamilyMember, ABC):
     """A drawable other than a table, its type stated by `drawableType`.
 
-    `_identifier` is its archive, which a save edits in place.
+    `identifier` is its archive's, which selects it as `#907404` and survives a save,
+    and None until it has an archive.
     """
 
     drawableType: ClassVar[DrawableType]
     drawableStyle: DrawableStyle
-    _identifier: int | None = field(
-        default=None, repr=False, compare=False, kw_only=True
-    )
+    identifier: int | None = field(default=None, kw_only=True)
 
 
 @final
@@ -110,10 +130,11 @@ class DrawableTextBox(DrawableBase):
 @final
 @dataclass(frozen=True, slots=True)
 class DrawableShape(DrawableBase):
-    """A shape with an outline, which may hold text."""
+    """A shape with an outline, which may hold text, `shape` its library item."""
 
     drawableType: ClassVar[DrawableType] = DrawableType.SHAPE
     richText: RichText
+    shape: DrawableShapeType = DrawableShapeType.CUSTOM
 
     @property
     def text(self) -> str:
@@ -176,26 +197,24 @@ validateFamily(DrawableBase, DrawableOther, "drawableType")
 
 
 def listDrawableReferences(
-    sheetName: str, drawables: Sequence[DrawableOther],
-    levels: tuple[tuple[str, int], ...] = (),
+    sheetName: str, drawables: Sequence[DrawableOther]
 ) -> list[tuple[DrawableReference, DrawableOther]]:
     """Return each drawable with its reference, back to front, groups before members.
 
-    A drawable's place counts the drawables of its type before it in its sheet or group.
+    A drawable with no archive yet has no identifier, so no reference reaches it.
     """
     found: list[tuple[DrawableReference, DrawableOther]] = []
-    places: Counter[DrawableType] = Counter()
     for drawable in drawables:
-        places[drawable.drawableType] += 1
-        here = (*levels, (drawable.drawableType.value, places[drawable.drawableType]))
-        found.append((DrawableReference(sheetName, here), drawable))
+        if drawable.identifier is not None:
+            found.append((DrawableReference(sheetName, drawable.identifier), drawable))
         if isinstance(drawable, DrawableGroup):
-            found.extend(listDrawableReferences(sheetName, drawable.members, here))
+            found.extend(listDrawableReferences(sheetName, drawable.members))
     return found
 
 __all__ = [
     "AUTO", "Drawable", "DrawableBase", "DrawableChart",
     "DrawableGroup", "DrawableImage", "DrawableLine", "DrawableOther",
-    "DrawableShape", "DrawableStyle", "DrawableTextBox", "DrawableType",
+    "DrawableShape", "DrawableShapeType", "DrawableStyle", "DrawableTextBox",
+    "DrawableType",
     "DrawableUnknown", "listDrawableReferences",
 ]

@@ -27,6 +27,7 @@ from pybers.drawable.drawables import (
     DrawableLine,
     DrawableOther,
     DrawableShape,
+    DrawableShapeType,
     DrawableStyle,
     DrawableTextBox,
     DrawableUnknown,
@@ -117,7 +118,7 @@ def readShapeLook(
 def readMarker(end: tsd.LineEndArchive) -> str | None:
     """Return a line end by its name with hyphens, `simple-arrow`, or None for none.
 
-    A plain line stores a line end with no name.
+    A plain line stores a line end whose name is empty.
     """
     return end.identifier.replace(" ", "-") if end.identifier else None
 
@@ -182,6 +183,72 @@ class DrawableReading:
         )
 
 
+# Each parametric, point-defined and fixed library shape, by its stored path source
+# (findings-07-drawables.md). A fixed path's corners are scaled to its own extent.
+scalarShapes: dict[int, DrawableShapeType] = {
+    0: DrawableShapeType.ROUNDED_RECTANGLE, 1: DrawableShapeType.POLYGON,
+}
+pointShapes: dict[int, DrawableShapeType] = {
+    1: DrawableShapeType.ARROW, 10: DrawableShapeType.DOUBLE_ARROW,
+    100: DrawableShapeType.STAR,
+}
+half: Decimal = Decimal("0.5")
+cornerShapes: dict[tuple[tuple[Decimal, Decimal], ...], DrawableShapeType] = {
+    ((Decimal(0), Decimal(0)), (Decimal(1), Decimal(0)), (Decimal(1), Decimal(1)),
+     (Decimal(0), Decimal(1))): DrawableShapeType.RECTANGLE,
+    ((half, Decimal(0)), (Decimal(1), Decimal(1)), (Decimal(0), Decimal(1))):
+        DrawableShapeType.TRIANGLE,
+    ((Decimal(0), Decimal(0)), (Decimal(0), Decimal(1)), (Decimal(1), Decimal(1))):
+        DrawableShapeType.RIGHT_TRIANGLE,
+    ((Decimal(0), half), (half, Decimal(1)), (Decimal(1), half), (half, Decimal(0))):
+        DrawableShapeType.DIAMOND,
+}
+ovalElements: tuple[int, ...] = (
+    tsp.Path.moveTo, *(tsp.Path.curveTo,) * 4, tsp.Path.closeSubpath, tsp.Path.moveTo,
+)
+
+
+def findCornerShape(path: tsp.Path) -> DrawableShapeType:
+    """Return the library shape a closed straight path's corners draw, or custom."""
+    corners = [
+        each.points[0] for each in path.elements
+        if each.type in (tsp.Path.moveTo, tsp.Path.lineTo) and each.points
+    ][:-1]
+    if not corners:
+        return DrawableShapeType.CUSTOM
+    xs, ys = [each.x for each in corners], [each.y for each in corners]
+    width, height = max(xs) - min(xs), max(ys) - min(ys)
+    if not width or not height:
+        return DrawableShapeType.CUSTOM
+    scaled = tuple(
+        (findShortestDecimal((each.x - min(xs)) / width),
+         findShortestDecimal((each.y - min(ys)) / height))
+        for each in corners
+    )
+    return cornerShapes.get(scaled, DrawableShapeType.CUSTOM)
+
+
+def findShapeType(shape: tsd.ShapeArchive) -> DrawableShapeType:
+    """Return the item of Numbers' shape library a shape's path source is."""
+    source = shape.pathsource
+    if source.HasField("scalar_path_source"):
+        scalar = source.scalar_path_source.type
+        return scalarShapes.get(scalar, DrawableShapeType.CUSTOM)
+    if source.HasField("point_path_source"):
+        return pointShapes.get(source.point_path_source.type, DrawableShapeType.CUSTOM)
+    if source.HasField("callout_path_source"):
+        return (
+            DrawableShapeType.QUOTE_BUBBLE if source.callout_path_source.center_tail
+            else DrawableShapeType.CALLOUT
+        )
+    if source.HasField("bezier_path_source"):
+        path = source.bezier_path_source.path
+        if tuple(each.type for each in path.elements) == ovalElements:
+            return DrawableShapeType.OVAL
+        return findCornerShape(path)
+    return DrawableShapeType.CUSTOM
+
+
 def isPathOpen(shape: tsd.ShapeArchive) -> bool:
     """Report whether a shape's bezier path never closes, which makes it a line."""
     source = shape.pathsource
@@ -213,44 +280,44 @@ def readDrawable(
             look = readShapeLook(index, info.super.style, wrap)
             return DrawableTextBox(
                 readDrawableStyle(drawable, zIndex, look), reading.richTextRead(info),
-                _identifier=identifier,
+                identifier=identifier,
             )
         if isPathOpen(info.super):
             look = readLineLook(index, info.super.style)
             return DrawableLine(
-                readDrawableStyle(drawable, zIndex, look), _identifier=identifier
+                readDrawableStyle(drawable, zIndex, look), identifier=identifier
             )
         look = readShapeLook(index, info.super.style, CellStyleTextWrap.WRAP)
         return DrawableShape(
             readDrawableStyle(drawable, zIndex, look), reading.richTextRead(info),
-            _identifier=identifier,
+            findShapeType(info.super), identifier=identifier,
         )
     if typeId == findArchiveTypeId(tsd.ConnectionLineArchive):
         line = index.resolve(reference, tsd.ConnectionLineArchive)
         look = readLineLook(index, line.super.style)
         return DrawableLine(
-            readDrawableStyle(line.super.super, zIndex, look), _identifier=identifier
+            readDrawableStyle(line.super.super, zIndex, look), identifier=identifier
         )
     if typeId == findArchiveTypeId(tsd.ImageArchive):
         image = index.resolve(reference, tsd.ImageArchive)
         return DrawableImage(
             readDrawableStyle(image.super, zIndex, readMediaLook(index, image.style)),
-            _identifier=identifier,
+            identifier=identifier,
         )
     if typeId == findArchiveTypeId(tsch.ChartDrawableArchive):
         chart = index.resolve(reference, tsch.ChartDrawableArchive)
         return DrawableChart(
-            readDrawableStyle(chart.super, zIndex), _identifier=identifier
+            readDrawableStyle(chart.super, zIndex), identifier=identifier
         )
     if typeId == findArchiveTypeId(tsd.GroupArchive):
         group = index.resolve(reference, tsd.GroupArchive)
         return DrawableGroup(
             readDrawableStyle(group.super, zIndex),
             readDrawables(reading, group.children),
-            _identifier=identifier,
+            identifier=identifier,
         )
     return DrawableUnknown(
-        DrawableStyle(zIndex=zIndex), archiveType=typeId, _identifier=identifier
+        DrawableStyle(zIndex=zIndex), archiveType=typeId, identifier=identifier
     )
 
 

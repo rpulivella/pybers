@@ -1446,6 +1446,16 @@
         },
         "drawableStyle": {
           "$ref": "#/$defs/DrawableStyle"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1463,6 +1473,16 @@
         },
         "drawableStyle": {
           "$ref": "#/$defs/DrawableStyle"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "members": {
           "type": "array",
@@ -1508,6 +1528,16 @@
         },
         "drawableStyle": {
           "$ref": "#/$defs/DrawableStyle"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1525,6 +1555,16 @@
         },
         "drawableStyle": {
           "$ref": "#/$defs/DrawableStyle"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1535,30 +1575,24 @@
     },
     "DrawableReference": {
       "type": "object",
-      "description": "A drawable, by its sheet and each level's type and place among that type.",
+      "description": "A drawable, by its sheet and its archive identifier, `Sheet 1::#907404`.",
       "properties": {
         "sheetName": {
           "type": "string"
         },
-        "levels": {
-          "type": "array",
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
+        "identifier": {
+          "type": "integer"
         }
       },
       "required": [
         "sheetName",
-        "levels"
+        "identifier"
       ],
       "additionalProperties": false
     },
     "DrawableShape": {
       "type": "object",
-      "description": "A shape with an outline, which may hold text.",
+      "description": "A shape with an outline, which may hold text, `shape` its library item.",
       "properties": {
         "drawableType": {
           "const": "shape"
@@ -1566,8 +1600,21 @@
         "drawableStyle": {
           "$ref": "#/$defs/DrawableStyle"
         },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "richText": {
           "$ref": "#/$defs/RichText"
+        },
+        "shape": {
+          "$ref": "#/$defs/DrawableShapeType"
         }
       },
       "required": [
@@ -1576,6 +1623,23 @@
         "richText"
       ],
       "additionalProperties": false
+    },
+    "DrawableShapeType": {
+      "enum": [
+        "rectangle",
+        "rounded-rectangle",
+        "oval",
+        "triangle",
+        "right-triangle",
+        "arrow",
+        "double-arrow",
+        "diamond",
+        "quote-bubble",
+        "callout",
+        "polygon",
+        "star",
+        "custom"
+      ]
     },
     "DrawableStyle": {
       "type": "object",
@@ -1789,6 +1853,16 @@
         "drawableStyle": {
           "$ref": "#/$defs/DrawableStyle"
         },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "richText": {
           "$ref": "#/$defs/RichText"
         }
@@ -1809,6 +1883,16 @@
         },
         "drawableStyle": {
           "$ref": "#/$defs/DrawableStyle"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "archiveType": {
           "type": "integer"

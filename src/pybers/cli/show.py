@@ -24,7 +24,6 @@ import pybers
 from pybers.cli._common import listSelectorCompletions, showPybersErrors
 from pybers.cli._console import showProgress
 from pybers.cli._drawables import (
-    ReferencedDrawable,
     drawableLabels,
     formatDrawableCounts,
     formatZIndex,
@@ -287,17 +286,13 @@ def formatRange(table: pybers.Table, extent: pybers.CellRange) -> Group:
 
 
 def formatDrawable(
-    entry: ReferencedDrawable, entries: Sequence[ReferencedDrawable], indent: int
+    sheetName: str, drawable: pybers.DrawableOther, indent: int
 ) -> Group:
     """Return one drawable as a part, its style, its text, and a group's members."""
-    reference, drawable = entry
+    assert drawable.identifier is not None
+    reference = pybers.DrawableReference(sheetName, drawable.identifier)
     label, _ = drawableLabels[drawable.drawableType]
-    depth = len(reference.levels)
-    members = [
-        each for each in entries
-        if len(each[0].levels) == depth + 1
-        and each[0].levels[:depth] == reference.levels
-    ]
+    members = drawable.members if isinstance(drawable, pybers.DrawableGroup) else ()
     inner = indent + childIndent
     text = (
         (formatRichText(drawable.richText, reference, inner),)
@@ -306,6 +301,7 @@ def formatDrawable(
     return Group(
         formatSegments(
             indent, label, str(reference), formatZIndex(drawable.drawableStyle),
+            drawable.shape.value if isinstance(drawable, pybers.DrawableShape) else "",
             formatCountShown(len(members), "member"),
             (f"archive type {drawable.archiveType}"
              if isinstance(drawable, pybers.DrawableUnknown) else ""),
@@ -315,19 +311,18 @@ def formatDrawable(
             ("Drawable style", pybers.formatDrawableStyle(drawable.drawableStyle)),
         ),
         *text,
-        *listChildren([formatDrawable(each, entries, inner) for each in members]),
+        *listChildren([formatDrawable(sheetName, each, inner) for each in members]),
     )
 
 
 def formatSheet(sheet: pybers.Sheet) -> Group:
     """Return a sheet's line, then each drawable it places in order, tables included."""
-    entries = list(sheet.drawablesIterate())
     parts = [
         *((table.drawableStyle.zIndex or 0, formatTable(table, childIndent))
           for table in sheet.tables),
         *((drawable.drawableStyle.zIndex or 0,
-           formatDrawable((reference, drawable), entries, childIndent))
-          for reference, drawable in entries if len(reference.levels) == 1),
+           formatDrawable(sheet.name, drawable, childIndent))
+          for drawable in sheet.drawables if drawable.identifier is not None),
     ]
     return Group(
         formatSegments(

@@ -28,6 +28,7 @@ from pybers.addressing.text import (
     escapeSelectorName,
     formatQuotedReferenceText,
     formatReferenceText,
+    idMarker,
     readReferenceName,
     splitReferenceText,
 )
@@ -307,21 +308,18 @@ class NamedStyleReference:
 
 @dataclass(frozen=True, slots=True)
 class DrawableReference:
-    """A drawable, by its sheet and each level's type and place among that type.
+    """A drawable, by its sheet and its archive identifier, `Sheet 1::#907404`.
 
-    `Sheet 1::@group:nth-of-type(1)::@shape:nth-of-type(2)` is the second shape from
-    the back in the sheet's first group, each place counted from one.
+    The identifier is unique in its document, so it reaches a group's member directly.
     """
 
     sheetName: str
-    levels: tuple[tuple[str, int], ...]
+    identifier: int
 
     @override
     def __str__(self) -> str:
         return formatReferenceText(
-            escapeSelectorName(self.sheetName),
-            *(f"{atMarker}{drawableType}:nth-of-type({place})"
-              for drawableType, place in self.levels),
+            escapeSelectorName(self.sheetName), f"{idMarker}{self.identifier}"
         )
 
 

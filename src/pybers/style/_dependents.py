@@ -264,7 +264,7 @@ def readTextOwners(index: ArchiveIndex) -> dict[int, PartDependent]:
             )
         drawables = readDrawables(reading, sheet.drawable_infos)
         for reference, drawable in listDrawableReferences(sheet.name, drawables):
-            identifier = drawable._identifier
+            identifier = drawable.identifier
             if identifier is None or archiveTypes.get(readArchiveTypeId(
                 index.byIdentifier[identifier]
             )) is not tswp.ShapeInfoArchive:

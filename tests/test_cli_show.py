@@ -408,29 +408,42 @@ def testASheetCountsEachTypeOfDrawableItPlaces() -> None:
     )
 
 
+def findIdentifiers(stem: str) -> list[int | None]:
+    """Return each drawable's identifier on a measurement's sheet, back to front."""
+    return [
+        each.identifier
+        for each in pybers.open(findDocumentPath(stem)).sheet().drawables
+    ]
+
+
 def testASheetShowsItsDrawablesBackToFrontAmongItsTables() -> None:
     parts = [
         each.strip() for each in readSheetLines("121d-drawables-sent-to-back")
         if each.strip().startswith(("Table:", "Shape:"))
     ]
+    sentBack, first = findIdentifiers("121d-drawables-sent-to-back")[:2]
     assert parts[:3] == [
-        "Shape: Sheet 1::@shape:nth-of-type(1)  z-index 1",
+        f"Shape: Sheet 1::#{sentBack}  z-index 1  rectangle",
         "Table: Sheet 1::Table 1  z-index 2  2 rows × 3 columns",
-        "Shape: Sheet 1::@shape:nth-of-type(2)  z-index 3",
+        f"Shape: Sheet 1::#{first}  z-index 3  rectangle",
     ]
 
 
 def testAGroupShowsItsMembersBeneathItByTheirOwnReferences() -> None:
+    sheet = pybers.open(findDocumentPath("121f-drawables-grouped")).sheet()
+    group = sheet.drawables[1]
+    assert isinstance(group, pybers.DrawableGroup)
     lines = readSheetLines("121f-drawables-grouped")
-    group = lines.index("  Group: Sheet 1::@group:nth-of-type(1)  z-index 3  3 members")
-    assert lines[group + 3] == (
-        "    Shape: Sheet 1::@group:nth-of-type(1)::@shape:nth-of-type(1)  z-index 1"
+    shown = lines.index(f"  Group: Sheet 1::#{group.identifier}  z-index 3  3 members")
+    assert lines[shown + 3] == (
+        f"    Shape: Sheet 1::#{group.members[0].identifier}  z-index 1  rectangle"
     )
 
 
 def testADrawableShowsItsStyleAsCssDeclarations() -> None:
     lines = readSheetLines("121l-drawables-rotated")
-    shape = lines.index("  Shape: Sheet 1::@shape:nth-of-type(4)  z-index 5")
+    rotated = findIdentifiers("121l-drawables-rotated")[3]
+    shape = lines.index(f"  Shape: Sheet 1::#{rotated}  z-index 5  rectangle")
     assert lines[shape + 1] == (
         "    Drawable style: left: 820pt; top: 40pt; width: 120pt; height: 80pt; "
         "rotate: 30deg; background: #000000ff; padding: 4pt; vertical-align: middle; "
@@ -440,7 +453,8 @@ def testADrawableShowsItsStyleAsCssDeclarations() -> None:
 
 def testADrawablesTextShowsWithASliceUnderItsOwnReference() -> None:
     lines = readSheetLines("121-drawables-base")
+    shape = findIdentifiers("121-drawables-base")[0]
     assert (
         '      Paragraph: "A, input as shape 1 at 540,40, 120 by 80"   '
-        "Slice: Sheet 1::@shape:nth-of-type(1):slice(0:40)   Paragraph style: Label"
+        f"Slice: Sheet 1::#{shape}:slice(0:40)   Paragraph style: Label"
     ) in lines

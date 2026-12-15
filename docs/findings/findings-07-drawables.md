@@ -177,7 +177,7 @@ coordinates. The naive minimum and maximum overstates this shape by about 10 per
 the on-path-only version understates it by about 30 percent. Both are plausible numbers, and
 nothing raises, the characteristic failure of this format.
 
-Paths made only of `lineTo`, the triangle, the quadrilateral, the line, the text-box
+Paths made only of `lineTo`, the triangle, the diamond, the line, the text-box
 rectangle, are unaffected, which is exactly why measuring against `33` alone looked
 conclusive and was not.
 
@@ -402,7 +402,7 @@ identifies each one, and the fixture is deliberately varied:
 [0]-[11]  kTSDRoundedRectangle   scalar path, scalar 15 (and 21.73 on the resized one)
 [12]      ellipse                4 curveTo, closed, nodes on the 45-degree diagonals
 [13]      triangle               2 lineTo, closed
-[15]      quadrilateral          3 lineTo, closed
+[15]      diamond                3 lineTo, closed, its corners those of `122`'s Diamond
 [16]      curved 120x60 shape    4 curveTo + 2 lineTo, authored in a 400x200 space
 [19]      straight line          1 lineTo, naturalSize height 0
 [14]      kTSDRightSingleArrow   point path, point (64, 0.34)

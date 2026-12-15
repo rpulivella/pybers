@@ -21,9 +21,6 @@ drawableLabels: dict[pybers.DrawableType, tuple[str, str]] = {
     pybers.DrawableType.UNKNOWN: ("Drawable", "drawables"),
 }
 
-type ReferencedDrawable = tuple[pybers.DrawableReference, pybers.DrawableOther]
-
-
 def formatZIndex(style: pybers.DrawableStyle) -> str:
     """Return a part's place in its order, `z-index 2`, or nothing where none is set."""
     return "" if style.zIndex is None else f"z-index {style.zIndex}"
@@ -39,5 +36,5 @@ def formatDrawableCounts(drawables: Sequence[pybers.DrawableOther]) -> list[str]
 
 
 __all__ = [
-    "ReferencedDrawable", "drawableLabels", "formatDrawableCounts", "formatZIndex",
+    "drawableLabels", "formatDrawableCounts", "formatZIndex",
 ]
