@@ -103,6 +103,21 @@ def testAHorizontalFlipReadsAsAScaleOfMinusOne() -> None:
     )
 
 
+def testAVerticalFlipReadsAsAHorizontalFlipTurnedHalfway() -> None:
+    flipped = {
+        each.text.removeprefix("I am a text box and my width is specified and I am "): (
+            each.drawableStyle.scale, each.drawableStyle.rotate
+        )
+        for each in readDrawables("33-textbox")
+        if isinstance(each, pybers.DrawableTextBox) and "flipped" in each.text
+    }
+    horizontal = (Decimal(-1), Decimal(1))
+    assert flipped == {
+        "flipped horizontally": (horizontal, Decimal(0)),
+        "flipped vertically": (horizontal, Decimal(180)),
+    }
+
+
 def testALockReadsOnTheDrawableItLocks() -> None:
     locks = [each.drawableStyle.lock for each in readDrawables("121m-drawables-locked")]
     assert locks == [False, False, False, False, True, False]
