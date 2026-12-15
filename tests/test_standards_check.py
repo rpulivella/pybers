@@ -207,6 +207,10 @@ def testAChangelogTitleIsCheckedForEveryOtherBannedPhrase() -> None:
     ("Name what the walk is for.\n", "purpose"),
     ("A merge lies beneath it.\n", "underlies"),
     ("It omits part of what the cell holds.\n", "contents"),
+    ("The flag is named for what it does.\n", "effect"),
+    ("A span ends with the value a style resolves.\n", "result"),
+    ("Each cell ends up in the band's color.\n", "result"),
+    ("It reads the values and changes none of them.\n", "positively"),
 ])
 def testAPhraseDoingOneWordsJobWarnsWithThatWord(text: str, word: str) -> None:
     assert any(word in each for each in findWarnings(text))

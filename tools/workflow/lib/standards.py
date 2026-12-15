@@ -240,6 +240,13 @@ imprecisePhrases: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bwhat\s+(?:\S+\s+){1,3}(?:holds?|stores?|contains?|shows?|states?"
                 r"|displays?)\b", re.I),
      "the noun it means, such as contents, data or style"),
+    (re.compile(r"\bwhat\s+(?:\S+\s+){1,3}(?:does|did)\b", re.I),
+     "the effect or operation it names"),
+    # A process's product is named by the process, never by where it stops.
+    (re.compile(r"\b(?:ends?|ending|ended)\s+(?:with|up)\b|\bend\s+up\b", re.I),
+     "the result, output or value, named by the process producing it"),
+    (re.compile(r"\bnone\s+of\s+(?:them|it)\s*[.!?]", re.I),
+     "a sentence stated positively, such as never or no"),
 )
 
 # Words retired after older changelog titles quoted them, checked everywhere else.
