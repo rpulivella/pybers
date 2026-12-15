@@ -165,3 +165,37 @@ def testATablesLineSizesReadBackFromItsJsonForm() -> None:
     assert isinstance(readBack, pybers.Document)
     table = document.sheet().table()
     assert readBack.sheet().table().drawableStyle == table.drawableStyle
+
+
+def testAShapeReadsTheOpacityItsStyleStates() -> None:
+    opacities = Counter(
+        each.drawableStyle.opacity for each in readDrawables("34-shape")
+    )
+    assert opacities == Counter({Decimal(1): 32, Decimal("0.72"): 1})
+
+
+def testAShapeReadsItsBoxUnderACellsBoxNames() -> None:
+    style = readDrawables("121-drawables-base")[0].drawableStyle
+    assert style.background == pybers.Color.parse("#000000ff")
+    assert style.padding == Decimal(4)
+    assert style.verticalAlign is pybers.CellStyleVerticalAlign.MIDDLE
+    assert style.textWrap is pybers.CellStyleTextWrap.WRAP
+
+
+def testAShapeWithNoBorderReadsAnEmptyStroke() -> None:
+    border = readDrawables("121-drawables-base")[0].drawableStyle.border
+    assert border is not None
+    assert border.pattern == pybers.StrokeEmpty()
+
+
+def testATextBoxWrapsOnlyOnceItHasAWidth() -> None:
+    styles = [each.drawableStyle for each in readDrawables("33-textbox")]
+    assert styles[0].textWrap is pybers.CellStyleTextWrap.NOWRAP
+    assert styles[3].textWrap is pybers.CellStyleTextWrap.WRAP
+    assert styles[0].background == pybers.FillNone()
+
+
+def testAnImageReadsItsOpacityAndBorderAndNoBox() -> None:
+    style = readDrawables("35-image")[0].drawableStyle
+    assert style.opacity == Decimal(1)
+    assert (style.background, style.padding, style.textWrap) == (None, None, None)

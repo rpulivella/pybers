@@ -16,6 +16,13 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, ClassVar, final
 
 from pybers._family import FamilyMember, validateFamily
+from pybers.style.cells import (
+    CellStylePaddingSides,
+    CellStyleTextWrap,
+    CellStyleVerticalAlign,
+)
+from pybers.style.fills import Fill
+from pybers.style.strokes import Stroke
 
 if TYPE_CHECKING:
     from pybers.table.cells import Table
@@ -40,10 +47,11 @@ class DrawableType(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class DrawableStyle:
-    """A drawable's frame, rotation, flip, order and locks, None where left unstated.
+    """A drawable's frame, rotation, flip, order, locks, box and border, None if unset.
 
     A length is in points and an angle in degrees. `scale` is `(-1, 1)` for a
-    horizontal flip, and a vertical flip reads as that turned 180 degrees further.
+    horizontal flip, and a vertical flip reads as that turned 180 degrees further. The
+    box and the border take the types a cell's take, since each means the same.
     """
 
     left: Decimal | None = None
@@ -55,6 +63,12 @@ class DrawableStyle:
     zIndex: int | None = None
     lock: bool | None = None
     aspectRatioLock: bool | None = None
+    opacity: Decimal | None = None
+    background: Fill | None = None
+    padding: Decimal | CellStylePaddingSides | None = None
+    verticalAlign: CellStyleVerticalAlign | None = None
+    textWrap: CellStyleTextWrap | None = None
+    border: Stroke | None = None
 
 
 @dataclass(frozen=True, slots=True)

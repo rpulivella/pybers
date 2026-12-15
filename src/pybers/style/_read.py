@@ -12,7 +12,7 @@ Private. The archive half of the style feature.
 Named paragraph and character styles are read here too: the document's stylesheet
 holds them, and the theme's preset lists decide which Numbers lists in its style
 menus (findings-06-styles.md). The paragraph style a cell or a table section follows,
-the named style beneath any variation, is read here as well.
+the named style beneath any variation, is also read here.
 """
 
 import json
@@ -175,6 +175,30 @@ def readPadding(archive: tswp.PaddingArchive) -> Decimal | CellStylePaddingSides
     return top, right, bottom, left
 
 
+def readShapeBox(archive: tswp.ShapeStyleArchive) -> CellStyle:
+    """Return the box properties a shape style states, under a cell's box names.
+
+    A shape's fill is its `background`, and its padding and vertical alignment are
+    the same archive messages a cell's are (findings-07-drawables.md).
+    """
+    shape = archive.super.shape_properties
+    text = archive.shape_properties
+    verticalAlign = None
+    if text.HasField("vertical_alignment"):
+        stored = text.vertical_alignment
+        if not 0 <= stored < len(verticalAligns):
+            raise ReadError(composeFault(
+                "A shape style", f"holds vertical alignment {stored}, which pybers "
+                "does not read", nothingRead,
+            ))
+        verticalAlign = verticalAligns[stored]
+    return CellStyle(
+        background=readFill(shape.fill) if shape.HasField("fill") else None,
+        padding=readPadding(text.padding) if text.HasField("padding") else None,
+        verticalAlign=verticalAlign,
+    )
+
+
 def readCellStyle(archive: tst.CellStyleArchive) -> CellStyle:
     """Return what a cell style archive states about the box, nothing it inherits."""
     properties = archive.cell_properties
@@ -210,7 +234,7 @@ type StyleArchive = (
 
 def readStyleChain[ArchiveT: (
     tst.CellStyleArchive, tst.TableStyleArchive, tswp.ParagraphStyleArchive,
-    tswp.CharacterStyleArchive,
+    tswp.CharacterStyleArchive, tswp.ShapeStyleArchive, tsd.MediaStyleArchive,
 )](
     index: ArchiveIndex, identifier: int, archiveClass: type[ArchiveT]
 ) -> list[tuple[int, ArchiveT]]:
@@ -224,8 +248,23 @@ def readStyleChain[ArchiveT: (
         seen.add(identifier)
         archive = index.identifierResolve(identifier, archiveClass)
         chain.append((identifier, archive))
-        identifier = int(archive.super.parent.identifier)
+        identifier = int(findStyleBase(archive).parent.identifier)
     return chain
+
+
+def findStyleBase(
+    archive: tst.CellStyleArchive | tst.TableStyleArchive | tswp.ParagraphStyleArchive
+    | tswp.CharacterStyleArchive | tswp.ShapeStyleArchive | tsd.MediaStyleArchive,
+) -> tss.StyleArchive:
+    """Return the `TSS.StyleArchive` a style nests, which holds its parent.
+
+    A shape's style nests it two deep, beneath `TSD.ShapeStyleArchive`.
+    """
+    base: tss.StyleArchive = (
+        archive.super.super if isinstance(archive, tswp.ShapeStyleArchive)
+        else archive.super
+    )
+    return base
 
 
 def readVariationChain[ArchiveT: (
@@ -745,7 +784,8 @@ def readDocumentStyles(index: ArchiveIndex) -> DocumentStyles:
 __all__ = [
     "buildStyleNameFinder", "readAppliedCharacterStyle", "readAppliedParagraphStyle",
     "readCellParagraphStyles",
-    "listStyleEntries", "readStyleChain", "readVariationChain",
+    "findStyleBase", "listStyleEntries", "readShapeBox", "readStyleChain",
+    "readVariationChain",
     "readCharacterStyle", "readDocumentStyles", "readParagraphStyle",
     "readCellStyle", "readCellStyles", "readFill", "readInheritedCellStyle",
     "readPadding", "readStroke", "readStrokePattern",

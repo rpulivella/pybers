@@ -7,7 +7,8 @@ only record of z-order (findings-07-drawables.md), so a table the reader skips s
 counts toward the place of every drawable after it.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
+from dataclasses import replace
 from decimal import Decimal
 
 from pybers._generated import TSCHArchives_pb2 as tsch
@@ -30,6 +31,8 @@ from pybers.drawable.drawables import (
     DrawableTextBox,
     DrawableUnknown,
 )
+from pybers.style._read import readShapeBox, readStroke, readStyleChain
+from pybers.style.cells import CellStyleTextWrap, updateCellStyles
 
 # `geometry.flags` bits: a width stated, a height stated, a horizontal flip.
 widthStatedFlag: int = 1
@@ -39,15 +42,19 @@ noFlip: tuple[Decimal, Decimal] = (Decimal(1), Decimal(1))
 horizontalFlip: tuple[Decimal, Decimal] = (Decimal(-1), Decimal(1))
 
 
-def readDrawableStyle(drawable: tsd.DrawableArchive, zIndex: int) -> DrawableStyle:
-    """Return a drawable's frame, rotation, flip, locks and place in its order.
+def readDrawableStyle(
+    drawable: tsd.DrawableArchive, zIndex: int, look: DrawableStyle | None = None
+) -> DrawableStyle:
+    """Return a drawable's frame, rotation, flip, locks and order over its `look`.
 
-    A text box sized to its text states no width or height in `geometry.flags`, and
-    stores zero for each (findings-07-drawables.md).
+    `look` holds the opacity, box and border its style states. A text box sized
+    to its text states no width or height in `geometry.flags`, and stores zero for
+    each (findings-07-drawables.md).
     """
     geometry = drawable.geometry
     flags = geometry.flags
-    return DrawableStyle(
+    return replace(
+        look or DrawableStyle(),
         left=findShortestDecimal(geometry.position.x),
         top=findShortestDecimal(geometry.position.y),
         width=(
@@ -64,6 +71,45 @@ def readDrawableStyle(drawable: tsd.DrawableArchive, zIndex: int) -> DrawableSty
         lock=drawable.locked,
         aspectRatioLock=drawable.aspect_ratio_locked,
     )
+
+
+type LookProperties = tsd.ShapeStylePropertiesArchive | tsd.MediaStylePropertiesArchive
+
+
+def readLook(stated: Sequence[LookProperties]) -> DrawableStyle:
+    """Return the opacity and border the nearest of a style chain's properties state."""
+    opacity = next((each.opacity for each in stated if each.HasField("opacity")), None)
+    stroke = next((each.stroke for each in stated if each.HasField("stroke")), None)
+    return DrawableStyle(
+        opacity=None if opacity is None else findShortestDecimal(opacity),
+        border=None if stroke is None else readStroke(stroke),
+    )
+
+
+def readShapeLook(
+    index: ArchiveIndex, reference: tsp.Reference, textWrap: CellStyleTextWrap | None
+) -> DrawableStyle:
+    """Return a shape's opacity, box and border, each the nearest its styles state."""
+    chain = [
+        archive for _, archive in readStyleChain(
+            index, int(reference.identifier), tswp.ShapeStyleArchive
+        )
+    ]
+    box = updateCellStyles(*(readShapeBox(each) for each in chain))
+    return replace(
+        readLook([each.super.shape_properties for each in chain]),
+        background=box.background, padding=box.padding,
+        verticalAlign=box.verticalAlign, textWrap=textWrap,
+    )
+
+
+def readMediaLook(index: ArchiveIndex, reference: tsp.Reference) -> DrawableStyle:
+    """Return an image's opacity and border, each the nearest its styles state."""
+    return readLook([
+        archive.media_properties for _, archive in readStyleChain(
+            index, int(reference.identifier), tsd.MediaStyleArchive
+        )
+    ])
 
 
 def isPathOpen(shape: tsd.ShapeArchive) -> bool:
@@ -89,21 +135,34 @@ def readDrawable(
         return None
     if typeId == findArchiveTypeId(tswp.ShapeInfoArchive):
         info = index.resolve(reference, tswp.ShapeInfoArchive)
-        style = readDrawableStyle(info.super.super, zIndex)
+        drawable = info.super.super
         if info.is_text_box:
-            return DrawableTextBox(style, _identifier=identifier)
+            sized = drawable.geometry.flags & widthStatedFlag
+            wrap = CellStyleTextWrap.WRAP if sized else CellStyleTextWrap.NOWRAP
+            look = readShapeLook(index, info.super.style, wrap)
+            return DrawableTextBox(
+                readDrawableStyle(drawable, zIndex, look), _identifier=identifier
+            )
         if isPathOpen(info.super):
-            return DrawableLine(style, _identifier=identifier)
-        return DrawableShape(style, _identifier=identifier)
+            look = readShapeLook(index, info.super.style, None)
+            return DrawableLine(
+                readDrawableStyle(drawable, zIndex, look), _identifier=identifier
+            )
+        look = readShapeLook(index, info.super.style, CellStyleTextWrap.WRAP)
+        return DrawableShape(
+            readDrawableStyle(drawable, zIndex, look), _identifier=identifier
+        )
     if typeId == findArchiveTypeId(tsd.ConnectionLineArchive):
         line = index.resolve(reference, tsd.ConnectionLineArchive)
+        look = readShapeLook(index, line.super.style, None)
         return DrawableLine(
-            readDrawableStyle(line.super.super, zIndex), _identifier=identifier
+            readDrawableStyle(line.super.super, zIndex, look), _identifier=identifier
         )
     if typeId == findArchiveTypeId(tsd.ImageArchive):
         image = index.resolve(reference, tsd.ImageArchive)
         return DrawableImage(
-            readDrawableStyle(image.super, zIndex), _identifier=identifier
+            readDrawableStyle(image.super, zIndex, readMediaLook(index, image.style)),
+            _identifier=identifier,
         )
     if typeId == findArchiveTypeId(tsch.ChartDrawableArchive):
         chart = index.resolve(reference, tsch.ChartDrawableArchive)

@@ -72,8 +72,8 @@ formulasPerTable: int = 4
 type ListKind = tst.TableDataList.ListType.ValueType
 
 # The six lists a created data store refers to: four the schema requires, the control
-# specs without which Numbers drops every formula, and the format list pybers specifies
-# a value's Automatic format in. The last two are the BNC lists.
+# specs without which Numbers drops every formula, and the format list holding the
+# Automatic format pybers specifies for a value. The last two are the BNC lists.
 storeLists: tuple[tuple[str, ListKind, bool], ...] = (
     ("stringTable", tst.TableDataList.STRING, False),
     ("styleTable", tst.TableDataList.STYLE, False),
@@ -106,7 +106,7 @@ def formatIdentityText(identity: str) -> str:
 
 @dataclass(slots=True)
 class EngineState:
-    """The calculation engine a created table's owner registers in."""
+    """The calculation engine that registers a created table's owner."""
 
     identifier: int
     engine: tsce.CalculationEngineArchive
@@ -204,7 +204,7 @@ def buildOwner(
 
 
 def buildFirstTile() -> tst.Tile:
-    """Return the empty first tile a table's rows are written into."""
+    """Return the empty first tile that receives a table's rows."""
     return tst.Tile(
         maxColumn=0, maxRow=0, numCells=0, numrows=0,
         storage_version=tileStorageVersion, last_saved_in_BNC=True,

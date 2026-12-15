@@ -1552,7 +1552,7 @@
     },
     "DrawableStyle": {
       "type": "object",
-      "description": "A drawable's frame, rotation, flip, order and locks, None where left unstated.",
+      "description": "A drawable's frame, rotation, flip, order, locks, box and border, None if unset.",
       "properties": {
         "left": {
           "anyOf": [
@@ -1647,6 +1647,81 @@
           "anyOf": [
             {
               "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "background": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "$ref": "#/$defs/FillGradient"
+            },
+            {
+              "$ref": "#/$defs/FillImage"
+            },
+            {
+              "$ref": "#/$defs/FillNone"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "padding": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verticalAlign": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CellStyleVerticalAlign"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "textWrap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CellStyleTextWrap"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "border": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stroke"
             },
             {
               "type": "null"
