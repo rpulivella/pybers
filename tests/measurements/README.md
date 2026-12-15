@@ -1,8 +1,8 @@
-# Measurements: what Numbers does, labeled
+# Measurements: Numbers' behavior, labeled
 
 A measurement is a document Numbers made from a fixture, by hand or by the helper following
-a recipe beside it, whose cells label their own contents. It is evidence of what Numbers
-does, so nothing pybers wrote is a measurement: that is a golden, in
+a recipe beside it, whose cells label their own contents. It is evidence of Numbers'
+behavior, so nothing pybers wrote is a measurement: that is a golden, in
 [`tests/golden/`](../golden/README.md). Origins are in
 [`tests/fixtures/`](../fixtures/README.md). What each established is indexed in
 [FINDINGS.md](../../docs/findings/FINDINGS.md), and a measurement made for one golden to
@@ -208,6 +208,22 @@ edit names that golden below.
 | `117c-rich-text-styles-chosen` | `117-rich-text-base` | cells G1 to J1 styled as each label describes, each style chosen from the Text tab while the cell is being edited | [text](../../docs/findings/findings-04-text.md) |
 | `118-rich-text-collapse-base` | `00-baseline` | seven cells of Lorem ipsum containing the emoji `😀`, three typed with paragraph breaks, each labeled with styling that leaves its text uniform again, made by recipe | [text](../../docs/findings/findings-04-text.md) |
 | `118b-rich-text-collapsed` | `118-rich-text-collapse-base` | each cell styled as its label describes, leaving its text uniform in a different way | [text](../../docs/findings/findings-04-text.md) |
+| `121-drawables-base` | `00-baseline` | `Table 1` grown to 2 rows and 3 columns of 98 points, then six 120 by 80 point shapes, A, B and C overlapping in a stack from back to front, D and E apart and F overlapping the table, each holding text saying where it was input, made by recipe in Numbers Creator Studio 15.4 | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121b-drawables-sent-backward` | `121-drawables-base` | C selected and Arrange, Send Backward chosen once, by hand in Numbers Creator Studio 15.4 | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121c-drawables-brought-forward` | `121-drawables-base` | A selected and Arrange, Bring Forward chosen once, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121d-drawables-sent-to-back` | `121-drawables-base` | E selected and Arrange, Send to Back chosen, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121e-drawables-brought-to-front` | `121-drawables-base` | A selected and Arrange, Bring to Front chosen, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121f-drawables-grouped` | `121-drawables-base` | B, C and D selected and Arrange, Group chosen, by hand, after observing that Group is disabled with `Table 1` and F selected | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121g-drawables-group-reordered` | `121-drawables-base` | B, C and D grouped, then C selected inside the group and Arrange, Send Backward chosen once, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121h-drawables-group-rotated` | `121-drawables-base` | B, C and D grouped, then the group's Angle set to 30 degrees in the Arrange tab, its Width, Height, X and Y read before and after, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121i-drawables-group-flipped` | `121-drawables-base` | B, C and D grouped, then Arrange, Flip Horizontally chosen, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121j-drawables-group-resized` | `121-drawables-base` | B, C and D grouped, then the group's Width set from 5 to 10 inches in the Arrange tab with Constrain proportions off, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121k-drawables-group-locked` | `121-drawables-base` | B, C and D grouped, then Arrange, Lock chosen, and selecting, moving, editing and deleting the group and its members tried and undone, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121p-drawables-grouped-apart` | `121-drawables-base` | A and E, with B, C and D between them in the order, selected and Arrange, Group chosen, by hand in Numbers Creator Studio 15.4 | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121l-drawables-rotated` | `121-drawables-base` | D's rotation set to 30 degrees through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121m-drawables-locked` | `121-drawables-base` | E locked through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121n-drawables-table-resized` | `121-drawables-base` | `Table 1`'s width set to 600 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121o-drawables-table-dragged` | `121-drawables-base` | column A widened by its header, then `Table 1` dragged wider by its corner handle, and E's ordering tried while locked and unlocked again, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
 
 `tile-pattern.png` and `orientation-test.png` are the source images, each generated by a
 script.

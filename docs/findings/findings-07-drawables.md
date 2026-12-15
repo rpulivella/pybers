@@ -197,9 +197,100 @@ index 11   id 924010   'z brought to front, 72.1% opacity'
 sheet. **Later in `drawable_infos` means nearer the front**, and reordering the list is
 how Numbers records a z-order change.
 
-One detail is unresolved: the shape sent to back landed at index 10 rather than index 0, so
-the operation is not a simple move to the end of the list. Whether Numbers scopes the
-operation to overlapping objects, or something else reorders, needs its own fixture.
+`121b` to `121e` move one shape each of `121-drawables-base`, whose list is `Table 1`, then
+A to F, A, B and C overlapping in a stack:
+
+```
+121b  C, Send Backward    C swaps with B, the drawable directly behind it
+121c  A, Bring Forward    A swaps with B, the drawable directly in front of it
+121d  E, Send to Back     E moves to index 0, behind Table 1, though it overlaps nothing
+121e  A, Bring to Front   A moves to the end of the list
+```
+
+**Send Backward and Bring Forward swap a drawable with its neighbor in the list, and Send
+to Back and Bring to Front move it to either end**, tables counted like any drawable and
+overlap ignored. In `34` the shape sent to back sits at index 10, which fits the ten
+drawables before it having been added after the send, since a new drawable joins the end.
+`121g` sends C backward inside a group, which swaps it with B among the group's
+`children` in the same way. A locked drawable's four ordering buttons are disabled, so a
+lock keeps its place in the order too.
+
+## A rotation keeps the frame's stored position
+
+`121l` rotates D, a 120 by 80 point shape at `(820, 40)`, by 30 degrees through Numbers'
+scripting. The file stores `angle = 30` and leaves `position` at `(820, 40)` and `size`
+at `120 x 80`, so the stored frame is the shape's frame before rotation, turned about its
+center, as CSS's `left`, `top`, `width` and `height` describe a box before its `rotate`.
+
+**Numbers' Arrange tab mixes two frames for a rotated drawable.** `121h` rotates a group
+stored at `(580, 40)`, `360 x 140`, by 30 degrees, and the tab, in inches, reads:
+
+```
+             Width   Height   X      Y
+before       5       1.94     8.06   0.56
+after 30°    5       1.94     7.9    -0.56
+```
+
+Width and Height stay the frame's before rotation, while X and Y become the top-left
+corner of the rotated frame's bounding box: about the center `(760, 110)`, half extents
+`180 cos 30° + 70 sin 30° = 190.9` and `180 sin 30° + 70 cos 30° = 150.6`, so
+`(569.1, -40.6)` points. A value read off the tab for a rotated drawable is therefore not
+the stored position. The numeric fields are empty while several drawables are selected,
+and fill once they are grouped.
+
+## A lock is the drawable's own flag
+
+`121m` locks E through Numbers' scripting, which sets `DrawableArchive.locked` and nothing
+else in the drawable. `121k` locks a group, which sets the group's flag and leaves each
+member's `false`. Numbers keeps the locked group selectable, drawn with crosses for
+handles, and selectable beside unlocked drawables, but nothing inside it can be selected,
+and nothing in it can be moved, resized, reordered, edited or deleted, its text included.
+Its Arrange controls show their values disabled, Unlock alone enabled.
+
+## A group holds its members in its own coordinates
+
+`121f` groups B, C and D, and the sheet's list holds a `TSD.GroupArchive` in their place:
+
+```
+group   (580, 40)  360 x 140   the members' bounding box
+  B     (0, 30)    120 x 80    each member relative to the group's origin
+  C     (40, 60)   120 x 80
+  D     (240, 0)   120 x 80
+```
+
+The members keep their order in `children`, each `parent` is the group, and each member
+is archived again under a new identifier, so grouping never keeps a member's identifier.
+`121h` rotates the group and `121i` flips it, each setting the group's own `angle` or
+flip bit and leaving every member unchanged. `121j` doubles the group's width to 720
+points, which rewrites every member, doubling its x and its width and keeping its y and
+height, so a group's resize is stored in its members and never as a scale on the group.
+
+`121p` groups A and E, which have B, C and D between them, and the group takes E's place,
+the frontmost member's, so A moves forward past B, C and D and now draws over them:
+
+```
+before   Table 1, A, B, C, D, E, F
+after    Table 1, B, C, D, group (A, E), F
+```
+
+Numbers declines to group a table: with `Table 1` and a shape selected, Arrange shows only
+its own tab, Size and Position disabled and Group disabled. Two shapes selected offer
+Group, and Unite, Intersect, Subtract and Exclude, which combine shapes into one path.
+
+## A table's stored frame is not kept current
+
+`00-baseline`'s `Table 1`, one 98 point column and one row, stores a frame of `494 x 233`,
+and `121-drawables-base` grows it to three columns and two rows with the frame unchanged.
+`121n` sets the table's width to 600 points through Numbers' scripting, which gives each of
+its three columns 200 points and still leaves the frame at `494 x 233`. A table's size is
+therefore the sum of its columns and rows, never its stored frame.
+
+`121o` widens column A by hand, then drags the table wider by its corner handle. The
+columns end at `256.27`, `127.56` and `127.56`, keeping the proportion the drag found
+them in, and Numbers rewrites the stored frame to `511.75 x 40.49`, which the Arrange tab
+shows as `7.1 x 0.56` inches. Dragging also moves A, B, C and D, which sat to the table's
+right, 98.88 points right each, and leaves E and F. A table offers no rotation and no
+proportion constraint.
 
 ## Opacity is quantized to whole percent
 
@@ -265,7 +356,7 @@ identifies each one, and the fixture is deliberately varied:
 
 Element point counts confirm the convention: `lineTo` and `moveTo` carry one point,
 `curveTo` carries **three** (two control points then the endpoint) and `closeSubpath`
-carries none. Every closed path also ends with a trailing `moveTo` back to the start.
+carries none. Every closed path also closes with a trailing `moveTo` back to the start.
 
 A node in an editable bezier carries a `type` of `sharp` or `smooth`, so the smoothness of
 each control point is stored per node rather than inferred from the handles.

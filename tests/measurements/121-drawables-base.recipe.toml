@@ -1,0 +1,65 @@
+# How Numbers makes 121-drawables-base: 00-baseline's Table 1 grown to 2 rows and 3 columns of its default size, then six 120 by 80 point shapes beside it, A, B and C overlapping in a stack from back to front, D and E apart, and F overlapping the table, each holding text saying where it was input.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 121-drawables-base`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "tableExtend"
+table = "Table 1"
+range = "C2"
+
+[[step]]
+action = "drawableAdd"
+drawable = "shape"
+value = "A, input as shape 1 at 540,40, 120 by 80"
+left = 540
+top = 40
+width = 120
+height = 80
+
+[[step]]
+action = "drawableAdd"
+drawable = "shape"
+value = "B, input as shape 2 at 580,70, 120 by 80"
+left = 580
+top = 70
+width = 120
+height = 80
+
+[[step]]
+action = "drawableAdd"
+drawable = "shape"
+value = "C, input as shape 3 at 620,100, 120 by 80"
+left = 620
+top = 100
+width = 120
+height = 80
+
+[[step]]
+action = "drawableAdd"
+drawable = "shape"
+value = "D, input as shape 4 at 820,40, 120 by 80"
+left = 820
+top = 40
+width = 120
+height = 80
+
+[[step]]
+action = "drawableAdd"
+drawable = "shape"
+value = "E, input as shape 5 at 820,200, 120 by 80"
+left = 820
+top = 200
+width = 120
+height = 80
+
+[[step]]
+action = "drawableAdd"
+drawable = "shape"
+value = "F, input as shape 6 at 440,180, 120 by 80"
+left = 440
+top = 180
+width = 120
+height = 80
