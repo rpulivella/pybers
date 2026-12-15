@@ -20,8 +20,9 @@ from pybers.absence import MIXED
 from pybers.color.colors import Color, ColorError
 from pybers.errors import composeChoiceRejection, composeRejection
 from pybers.format.text import splitDeclarations
-from pybers.style.cells import CellStyle, CellStyleProperty, updateCellStyles
+from pybers.style.cells import CellStyle, CellStyleProperty
 from pybers.style.fills import Fill
+from pybers.style.merging import updateStyles
 from pybers.style.strokes import (
     Stroke,
     StrokeError,
@@ -35,6 +36,7 @@ from pybers.style.text import (
     parseCellStyle,
     parseFill,
     parseLength,
+    parseYesNo,
 )
 from pybers.style.typography import (
     ParagraphStyle,
@@ -311,11 +313,9 @@ def parseTableStyle(
             ))
         seen.add(name)
         if name in flagNames:
-            if value not in ("yes", "no"):
-                raise composeChoiceRejection(
-                    TableStyleError, value, f"a {name} value", ["yes", "no"]
-                )
-            flag: dict[str, Any] = {flagNames[name]: value == "yes"}
+            flag: dict[str, Any] = {
+                flagNames[name]: parseYesNo(value, name, TableStyleError)
+            }
             changed = replace(changed, **flag)
             continue
         if name in (bandName, bandFillName):
@@ -345,7 +345,7 @@ def parseTableStyle(
                 stated = parseCellStyle(f"{styleProperty.value}: {value}")
             except CellStyleError as exc:
                 raise TableStyleError(str(exc)) from exc
-            box = updateCellStyles(stated or CellStyle(), getattr(changed, field))
+            box = updateStyles(stated or CellStyle(), getattr(changed, field))
             section: dict[str, Any] = {field: box}
             changed = replace(changed, **section)
             continue

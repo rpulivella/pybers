@@ -30,7 +30,8 @@ from ..style._write import (
     buildCellProperties,
     buildCellStyleArchive,
 )
-from ..style.cells import CellStyle, findOverrides, numbersCellStyle, updateCellStyles
+from ..style.cells import CellStyle, findOverrides, numbersCellStyle
+from ..style.merging import updateStyles
 from .headers import TableSection
 from .tablestyle import sectionFields
 
@@ -106,7 +107,9 @@ def readSectionVariations(
             index, int(getattr(model, slot).identifier), tst.CellStyleArchive
         )
         found[section] = SectionVariation(
-            rootId, updateCellStyles(*(readCellStyle(each) for each in variations))
+            rootId, updateStyles(
+                *(readCellStyle(each) for each in variations), CellStyle()
+            )
         )
     return frozendict(found)
 
@@ -139,7 +142,7 @@ def writeAskedCellStyle(
     if asked is UNCHANGED:
         return raw
     variation = variations[table.headers.sectionFind(cell.address, table.rowCount)]
-    copied = None if asked is None else updateCellStyles(asked, variation.copied)
+    copied = None if asked is None else updateStyles(asked, variation.copied)
     return applyCellStyle(index, pool, raw, copied, variation.root)
 
 

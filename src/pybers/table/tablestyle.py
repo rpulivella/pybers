@@ -31,9 +31,9 @@ from pybers.style.cells import (
     createdCellStyle,
     findCellStyleRejection,
     numbersCellStyle,
-    updateCellStyles,
 )
 from pybers.style.fills import Fill, FillNone
+from pybers.style.merging import updateStyles
 from pybers.style.strokes import (
     Stroke,
     StrokeCap,
@@ -300,7 +300,7 @@ def findComputedCellStyle(table: Table, where: CellAddress) -> CellStyle:
     cell = table.cells.get(where)
     inherited = table._cellStyleInheritedFind(where)
     own = None if cell is None else cell.cellStyle
-    resolved = inherited if own is None else updateCellStyles(own, inherited)
+    resolved = inherited if own is None else updateStyles(own, inherited)
     return replace(resolved, background=findComputedFill(table, where))
 
 

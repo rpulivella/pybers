@@ -40,9 +40,9 @@ from pybers.style.cells import (
     CellStyleTextWrap,
     CellStyleVerticalAlign,
     numbersCellStyle,
-    updateCellStyles,
 )
 from pybers.style.fills import Fill, FillGradient, FillImage, FillNone
+from pybers.style.merging import updateStyles
 from pybers.style.strokes import (
     Stroke,
     StrokeBrush,
@@ -292,7 +292,7 @@ def readInheritedCellStyle(index: ArchiveIndex, identifier: int) -> CellStyle:
     A property no ancestor states is Numbers' own default, `numbersCellStyle`.
     """
     chain = readStyleChain(index, identifier, tst.CellStyleArchive)
-    return updateCellStyles(
+    return updateStyles(
         *(readCellStyle(archive) for _, archive in chain), numbersCellStyle
     )
 

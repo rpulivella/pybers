@@ -152,17 +152,6 @@ def findCellStyleRejection(
     return None
 
 
-def updateCellStyles(*styles: CellStyle) -> CellStyle:
-    """Return one style stating each property the first of `styles` to state it does."""
-    return CellStyle(**{
-        each.fieldName: next((
-            getattr(style, each.fieldName) for style in styles
-            if getattr(style, each.fieldName) is not None
-        ), None)
-        for each in CellStyleProperty
-    })
-
-
 def findOverrides(
     cellStyle: CellStyle | None, inherited: CellStyle
 ) -> CellStyle | None:
@@ -190,5 +179,4 @@ __all__ = [
     "CellStyle", "CellStylePaddingSides", "CellStyleProperty", "CellStyleTextWrap",
     "CellStyleVerticalAlign", "createdCellStyle", "findCellStyleRejection",
     "findOverrides", "findUnwritablePart", "numbersCellStyle", "resetCellStyle",
-    "updateCellStyles",
 ]

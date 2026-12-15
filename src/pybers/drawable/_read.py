@@ -37,7 +37,8 @@ from pybers.errors import ReadError, composeFault, nothingRead
 from pybers.richtext._read import readRichText
 from pybers.richtext.tree import RichText
 from pybers.style._read import readShapeBox, readStroke, readStyleChain
-from pybers.style.cells import CellStyleTextWrap, updateCellStyles
+from pybers.style.cells import CellStyle, CellStyleTextWrap
+from pybers.style.merging import updateStyles
 from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
 
 # `geometry.flags` bits: a width stated, a height stated, a horizontal flip.
@@ -108,7 +109,7 @@ def readShapeLook(
 ) -> DrawableStyle:
     """Return a shape's opacity, box and border, each the nearest its styles state."""
     chain = readShapeChain(index, reference)
-    box = updateCellStyles(*(readShapeBox(each) for each in chain))
+    box = updateStyles(*(readShapeBox(each) for each in chain), CellStyle())
     return replace(
         readLook([each.super.shape_properties for each in chain]),
         background=box.background, padding=box.padding,

@@ -94,13 +94,13 @@ from pybers.style.cells import (
     CellStyleProperty,
     findCellStyleRejection,
     findUnwritablePart,
-    updateCellStyles,
 )
 from pybers.style.dependents import (
     PartDependent,
     PartDependentKind,
     formatPartDependents,
 )
+from pybers.style.merging import updateStyles
 from pybers.style.strokes import StrokeError
 from pybers.style.typography import (
     INITIAL,
@@ -992,7 +992,7 @@ class Document:
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
             cellStyleBuilder=lambda own: (
-                cellStyle if own is None else updateCellStyles(cellStyle, own)
+                cellStyle if own is None else updateStyles(cellStyle, own)
             ),
             conflict=CellFormatConflict.REJECT, extend=extend,
         )

@@ -30,7 +30,7 @@ from pybers import (
     Formula,
     FormulaReferenceRelocation,
 )
-from pybers.style.cells import updateCellStyles
+from pybers.style.merging import updateStyles
 from tools.local.lib.golden_expected import labelRow, measuredRow
 
 relative = FormulaReferenceRelocation.PRESERVE_RELATIVE_POSITION
@@ -859,7 +859,7 @@ updatedBase: pybers.CellStyle = pybers.CellStyle(
 def buildBoxCase(change: pybers.CellStyle | pybers.CellStyleProperty) -> GoldenCase:
     """Return a case boxing a cell as the base, then updating or clearing part of it."""
     if isinstance(change, pybers.CellStyle):
-        left = updateCellStyles(change, updatedBase)
+        left = updateStyles(change, updatedBase)
         how = f"updated with {pybers.formatCellStyle(change)}"
     else:
         left = dataclasses.replace(updatedBase, **{change.fieldName: None})
