@@ -71,6 +71,7 @@ from tools.local.lib.golden_confirm import (
     reportRoot,
     requestHelper,
     validateHelperCanRun,
+    writeImageCopies,
 )
 
 # Internal on purpose: pybers exposes no archives, and round-trip tests share this.
@@ -166,9 +167,9 @@ def runMeasure(arguments: argparse.Namespace) -> int:
             "operation": "documentEdit",
             "documentPaths": copies,
             "savedCopyPath": str(saved),
-            "steps": findTextSlices(
+            "steps": writeImageCopies(findTextSlices(
                 findStyleMenuRows(recipe.steps, paths), paths
-            ),
+            ), Path(work)),
         }
         if recipe.pdf:
             request["exportPdfPath"] = str(exported)

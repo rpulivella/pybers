@@ -137,7 +137,7 @@ recipeDefaultKeys: tuple[str, ...] = ("document", "sheet", "table")
 recipeStepKeys: frozenset[str] = frozenset({
     "action", "document", "sheet", "table", "range", "menuItem", "format", "drawable",
     "value", "setting", "items", "left", "top", "width", "height", "rotation",
-    "opacity", "locked",
+    "opacity", "locked", "description",
 })
 
 
@@ -479,6 +479,27 @@ def readMeasurementRecipe(name: str) -> MeasurementRecipe:
         recipe["base"], recipe.get("documents", []), steps,
         bool(recipe.get("pdf", False)),
     )
+
+
+def writeImageCopies(steps: list[dict[str, Any]], work: Path) -> list[dict[str, Any]]:
+    """Return the steps with each image copied from beside the measurements into work.
+
+    The helper reads an image only from its temporary folder, which holds work.
+    """
+    staged = []
+    for step in steps:
+        if step.get("action") != "drawableAdd" or step.get("drawable") != "image":
+            staged.append(step)
+            continue
+        source = measurementDirectory / str(step.get("value", ""))
+        if source.parent != measurementDirectory or not source.is_file():
+            raise GoldenConfirmError(
+                f"the image {step.get('value')!r} is not a file in tests/measurements"
+            )
+        copy = work / source.name
+        shutil.copyfile(source, copy)
+        staged.append(step | {"value": str(copy)})
+    return staged
 
 
 def findStyleMenuRows(

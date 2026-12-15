@@ -170,6 +170,8 @@ struct EditStep: Codable {
     var rotation: Int?
     var opacity: Int?
     var locked: Bool?
+    // The text VoiceOver reads for an image, its description in Numbers' Arrange tab.
+    var description: String?
 }
 
 struct CellAddress: Codable {
@@ -2111,6 +2113,7 @@ func formatDrawableProperties(_ step: EditStep) -> [(name: String, value: String
     if let left = step.left, let top = step.top { properties.append(("position", "{\(left), \(top)}")) }
     if let rotation = step.rotation { properties.append(("rotation", "\(rotation)")) }
     if let opacity = step.opacity { properties.append(("opacity", "\(opacity)")) }
+    if let description = step.description { properties.append(("description", quoteAppleScript(description))) }
     // Locked last, since Numbers declines to change a locked drawable.
     if let locked = step.locked { properties.append(("locked", "\(locked)")) }
     return properties
@@ -2165,6 +2168,10 @@ func checkDrawableProperties(_ step: EditStep, item specifier: String, named ite
     if let opacity = step.opacity {
         let shown = try runAppleScript("get opacity of \(specifier)").int32Value
         if Int(shown) != opacity { differing.append("opacity \(shown) for \(opacity)") }
+    }
+    if let description = step.description {
+        let shown = try runAppleScript("get description of \(specifier)").stringValue ?? ""
+        if shown != description { differing.append("description '\(shown)' for '\(description)'") }
     }
     guard differing.isEmpty else {
         throw HelperFailure(problem: HelperProblem(
@@ -2379,7 +2386,7 @@ func runEditStep(_ step: EditStep, documentId: String, numbers: NSRunningApplica
         guard !settings.isEmpty else {
             throw HelperFailure(problem: HelperProblem(
                 kind: "request", detail: "a drawableSet step sets nothing",
-                remedy: "give it left and top, width, height, rotation, opacity or locked"))
+                remedy: "give it left and top, width, height, rotation, opacity, description or locked"))
         }
         _ = try runAppleScript(
             "set d to \(specifier)\n" + settings.map { "set \($0.name) of d to \($0.value)" }.joined(separator: "\n"))

@@ -110,11 +110,13 @@ tableExtend      grow the table until it reaches the cell in range
 tableAdd         add the table named by table to sheet, reaching the cell in range
 tableDelete      delete the table named by table from sheet
 drawableAdd      add a drawable to sheet: text item, shape, line, chart, or an image
-                 from the PNG or SVG in value, a shape or text item holding value
+                 from the PNG or SVG in value, a file in tests/measurements the run
+                 copies to the helper's temporary folder, a shape or text item holding value
                  as its text, at left and top with any width, height, rotation,
                  opacity and locked given, each read back
 drawableSet      give the one drawable in items any left and top, width, height,
-                 rotation, opacity and locked given, each read back
+                 rotation, opacity, an image's description and locked given, each
+                 read back
 sheetAdd         add the sheet named by sheet, its table holding no header
 dataFormatSet    set one Data Format control, named by setting, to value
 customFormatEdit build a custom format, one part per step, named by setting
