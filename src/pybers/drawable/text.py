@@ -8,19 +8,39 @@ line instead, since the order states where a drawable sits rather than how it lo
 The box and the border print as a cell's do (docs/cli-design.md).
 """
 
+import re
 from collections.abc import Iterator
 from decimal import Decimal, InvalidOperation
 
 from pybers.drawable.drawables import AUTO, DrawableStyle
-from pybers.style.cells import CellStyle
-from pybers.style.strokes import formatStroke
-from pybers.style.text import formatCellStyle
+from pybers.errors import PybersError, composeRejection
+from pybers.style.cells import CellStyle, CellStyleProperty
+from pybers.style.strokes import formatStroke, parseStroke
+from pybers.style.text import (
+    formatCellStyle,
+    parseCellStyle,
+    parseLength,
+    parseYesNo,
+    readDeclarations,
+)
 from pybers.style.typographytext import formatPoints
 
 noRotation: Decimal = Decimal(0)
 noScale: tuple[Decimal, Decimal] = (Decimal(1), Decimal(1))
 fullOpacity: Decimal = Decimal(1)
 autoKeyword: str = "auto"
+anglePattern: re.Pattern[str] = re.compile(r"(-?\d+(?:\.\d+)?)deg")
+flipScales: frozenset[Decimal] = frozenset({Decimal(1), Decimal(-1)})
+boxProperties: tuple[str, ...] = tuple(each.value for each in CellStyleProperty)
+# Every declaration `formatDrawableStyle` prints, and `z-index`, in the order it prints.
+drawableProperties: tuple[str, ...] = (
+    "left", "top", "width", "height", "rotate", "scale", "z-index", "opacity", "lock",
+    "aspect-ratio-lock", *boxProperties, "border", "marker-start", "marker-end",
+)
+
+
+class DrawableStyleError(PybersError, ValueError):
+    """A drawable style's text that does not read, stating which declaration and why."""
 
 
 def formatLength(length: Decimal | AUTO) -> str:
@@ -78,9 +98,105 @@ def iterateDeclarations(style: DrawableStyle) -> Iterator[str]:
             yield f"{name}: {marker}"
 
 
+def parseFrameLength(text: str, name: str) -> Decimal | AUTO:
+    """Return a frame length in points, a size allowing `auto` and a position a sign."""
+    if name in ("width", "height") and text == autoKeyword:
+        return AUTO
+    return parseLength(
+        text, name, signed=name in ("left", "top"), fix="Write it as `72pt`"
+    )
+
+
+def parseAngle(text: str) -> Decimal:
+    """Return an angle in degrees from `15deg`."""
+    found = anglePattern.fullmatch(text)
+    if found is None:
+        raise DrawableStyleError(composeRejection(
+            f"The rotate {text!r}", "is not an angle in degrees", "Write it as `15deg`"
+        ))
+    return Decimal(found[1])
+
+
+def parseScale(text: str) -> tuple[Decimal, Decimal]:
+    """Return a flip as a scale, `-1 1` horizontal, `1 -1` vertical and `1` none."""
+    try:
+        scales = [Decimal(each) for each in text.split()]
+    except InvalidOperation:
+        scales = []
+    if len(scales) == 1:
+        scales *= 2
+    if len(scales) != 2 or not set(scales) <= flipScales:
+        raise DrawableStyleError(composeRejection(
+            f"The scale {text!r}", "is not a flip, since Numbers scales by 1 or -1",
+            "Write it as `-1 1` to flip horizontally, or `1` for none",
+        ))
+    return scales[0], scales[1]
+
+
+def parseZIndex(text: str) -> int:
+    """Return a place in the order, counted from one at the back."""
+    if not text.isdecimal() or int(text) < 1:
+        raise DrawableStyleError(composeRejection(
+            f"The z-index {text!r}", "is not a place counted from one at the back",
+            "Write it as `1` for the back",
+        ))
+    return int(text)
+
+
+def parseDrawableStyle(text: str) -> DrawableStyle:
+    """Return the drawable style CSS declarations specify, as `pybers show` prints one.
+
+    `left: 72pt; rotate: 15deg; opacity: 72%`. The box properties read as a cell's do.
+    """
+    stated = readDeclarations(
+        text, drawableProperties, DrawableStyleError, "a drawable style property"
+    )
+    box = parseCellStyle("; ".join(
+        f"{name}: {value}" for name, value in stated.items() if name in boxProperties
+    )) if any(name in boxProperties for name in stated) else None
+    try:
+        opacity = (
+            None if "opacity" not in stated else parseOpacity(stated["opacity"])
+        )
+    except ValueError as exc:
+        raise DrawableStyleError(composeRejection(
+            f"The opacity {stated['opacity']!r}", "is not a percent from 0% to 100%",
+            "Write it as `72%`",
+        )) from exc
+    frame = {
+        name: parseFrameLength(stated[name], name)
+        for name in ("left", "top", "width", "height") if name in stated
+    }
+    left, top = frame.get("left"), frame.get("top")
+    assert left is not AUTO and top is not AUTO
+    return DrawableStyle(
+        left=left, top=top, width=frame.get("width"), height=frame.get("height"),
+        rotate=None if "rotate" not in stated else parseAngle(stated["rotate"]),
+        scale=None if "scale" not in stated else parseScale(stated["scale"]),
+        zIndex=None if "z-index" not in stated else parseZIndex(stated["z-index"]),
+        lock=None if "lock" not in stated else parseYesNo(
+            stated["lock"], "lock", DrawableStyleError
+        ),
+        aspectRatioLock=None if "aspect-ratio-lock" not in stated else parseYesNo(
+            stated["aspect-ratio-lock"], "aspect-ratio-lock", DrawableStyleError
+        ),
+        opacity=opacity,
+        background=None if box is None else box.background,
+        padding=None if box is None else box.padding,
+        verticalAlign=None if box is None else box.verticalAlign,
+        textWrap=None if box is None else box.textWrap,
+        border=None if "border" not in stated else parseStroke(stated["border"]),
+        markerStart=stated.get("marker-start"),
+        markerEnd=stated.get("marker-end"),
+    )
+
+
 def formatDrawableStyle(style: DrawableStyle) -> str:
     """Return a drawable style as CSS declarations, `left: 540pt; top: 40pt`."""
     return "; ".join(iterateDeclarations(style))
 
 
-__all__ = ["formatDrawableStyle", "formatOpacity", "parseOpacity"]
+__all__ = [
+    "DrawableStyleError", "formatDrawableStyle", "formatOpacity", "parseDrawableStyle",
+    "parseOpacity",
+]

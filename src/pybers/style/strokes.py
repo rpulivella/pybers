@@ -10,6 +10,7 @@ A dash is a list of lengths in multiples of the width, as `43-stroke-dashes` and
 """
 
 import math
+import re
 from abc import ABC
 from dataclasses import dataclass
 from decimal import Decimal
@@ -242,18 +243,75 @@ def formatStrokePattern(stroke: Stroke, presets: StrokePresets) -> str:
     return f"{word} cap({stroke.cap}) join({stroke.join})"
 
 
+# A preset, or a pattern word with its cap and join, then a color: formatStroke's form.
+strokePattern: re.Pattern[str] = re.compile(
+    r"(?P<width>\d+(?:\.\d+)?)pt\s+(?:(?P<word>(?:dash|brush)\([^)]*\)|[a-z]+)\s+"
+    r"cap\((?P<cap>[a-z]+)\)\s+join\((?P<join>[a-z]+)\)|(?P<preset>[a-z]+))\s+"
+    r"(?P<color>.+)"
+)
+patternWords: frozendict[str, StrokePattern] = frozendict({
+    "solid": StrokeSolid(), "empty": StrokeEmpty(), "frame": StrokeFrame(),
+    "patterned": StrokePatterned(),
+})
+hiddenStroke: str = "hidden"
+
+
+def parseStrokePattern(word: str) -> StrokePattern:
+    """Return the pattern a word `formatStrokePattern` writes specifies."""
+    if word in patternWords:
+        return patternWords[word]
+    inner = word[word.index("(") + 1:-1]
+    if word.startswith("brush("):
+        return StrokeBrush(inner)
+    lengths, _, phase = inner.partition("/")
+    return StrokeDash(
+        tuple(Decimal(each) for each in lengths.split()),
+        Decimal(phase.strip() or 0),
+    )
+
+
+def parseStroke(text: str, presets: StrokePresets = cellStrokePresets) -> Stroke:
+    """Return the stroke `formatStroke` writes as text, `1pt dashed #000000ff`.
+
+    `hidden` reads as an empty pattern of no width, since its text states nothing else.
+    """
+    text = text.strip()
+    if text == hiddenStroke:
+        return Stroke(Decimal(0), Color.parse("#000000ff"), StrokeEmpty())
+    found = strokePattern.fullmatch(text)
+    if found is None or (found["preset"] and found["preset"] not in presets):
+        raise StrokeError(composeRejection(
+            f"The stroke {text!r}", "is not hidden, or a width, a line and a color",
+            "Write it as `1pt solid #000000ff`",
+        ))
+    color = Color.parse(found["color"])
+    if found["preset"]:
+        pattern, cap, join = presets[found["preset"]]
+        return Stroke(Decimal(found["width"]), color, pattern, cap, join)
+    try:
+        return Stroke(
+            Decimal(found["width"]), color, parseStrokePattern(found["word"]),
+            StrokeCap(found["cap"]), StrokeJoin(found["join"]),
+        )
+    except ValueError as exc:
+        raise StrokeError(composeRejection(
+            f"The stroke {text!r}", f"does not read, since {exc}",
+        )) from exc
+
+
 def formatStroke(stroke: Stroke, presets: StrokePresets = cellStrokePresets) -> str:
     """Return a stroke as CSS writes a border, `1pt dashed #000000ff`.
 
     A hidden stroke draws nothing, so it is `hidden` alone.
     """
     if isinstance(stroke.pattern, StrokeEmpty):
-        return "hidden"
+        return hiddenStroke
     return f"{stroke.width}pt {formatStrokePattern(stroke, presets)} {stroke.color}"
 
 
 __all__ = [
     "StrokePresets", "cellStrokePresets", "formatStroke", "formatStrokePattern",
+    "parseStroke",
     "Stroke", "StrokeBrush", "StrokeCap", "StrokeDash", "StrokeEmpty", "StrokeError",
     "StrokeFrame", "StrokeJoin", "StrokePattern", "StrokePatternBase",
     "StrokePatternType", "StrokePatterned", "StrokeSolid", "readStrokeNumber",

@@ -79,10 +79,12 @@ lazy from pybers.drawable import (
     DrawableShape,
     DrawableShapeType,
     DrawableStyle,
+    DrawableStyleError,
     DrawableTextBox,
     DrawableType,
     DrawableUnknown,
     formatDrawableStyle,
+    parseDrawableStyle,
 )
 lazy from pybers.errors import (
     PybersError,
@@ -540,7 +542,9 @@ __all__ = [
     "DrawableTextBox",
     "DrawableType",
     "DrawableUnknown",
+    "DrawableStyleError",
     "formatDrawableStyle",
+    "parseDrawableStyle",
     "LocaleChange",
     "LocaleError",
     "locales",

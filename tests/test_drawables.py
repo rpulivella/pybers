@@ -304,3 +304,49 @@ def testAShapeKeepsItsTypeWhenItsHandlesChangeIt() -> None:
         "double-arrow", "diamond", "quote-bubble", "callout", "polygon", "star",
         "parallelogram", "capsule",
     ]
+
+
+def testEveryPrintedDrawableStyleReadsBackUnchanged() -> None:
+    for stem in ("34-shape", "43-stroke-dashes", "121l-drawables-rotated", "35-image"):
+        for each in readDrawables(stem):
+            printed = pybers.formatDrawableStyle(each.drawableStyle)
+            assert pybers.formatDrawableStyle(
+                pybers.parseDrawableStyle(printed)
+            ) == printed
+
+
+def testADrawableStyleReadsEachFrameAndFlagDeclaration() -> None:
+    style = pybers.parseDrawableStyle(
+        "left: -12pt; top: 72pt; width: auto; rotate: 15deg; scale: 1 -1; "
+        "z-index: 2; opacity: 72%; lock: yes; aspect-ratio-lock: no"
+    )
+    assert style == pybers.DrawableStyle(
+        left=Decimal(-12), top=Decimal(72), width=pybers.AUTO, rotate=Decimal(15),
+        scale=(Decimal(1), Decimal(-1)), zIndex=2, opacity=Decimal("0.72"), lock=True,
+        aspectRatioLock=False,
+    )
+
+
+def testABoxPropertyReadsAsACellStyleDoes() -> None:
+    declarations = "background: #3a7bd5ff; padding: 6pt; vertical-align: middle"
+    box = pybers.parseCellStyle(declarations)
+    assert box is not None
+    style = pybers.parseDrawableStyle(declarations)
+    assert (style.background, style.padding, style.verticalAlign) == (
+        box.background, box.padding, box.verticalAlign
+    )
+
+
+@pytest.mark.parametrize(("text", "cause"), [
+    ("scale: 2", "is not a flip"),
+    ("rotate: 15", "is not an angle in degrees"),
+    ("opacity: 1.5", "is not a percent"),
+    ("z-index: 0", "is not a place counted from one"),
+    ("lock: maybe", "is not a lock value"),
+    ("left: auto", "is not a length in points"),
+    ("colour: red", "is not a drawable style property"),
+    ("left: 1pt; left: 2pt", "is stated twice"),
+])
+def testAMalformedDrawableStyleIsRejected(text: str, cause: str) -> None:
+    with pytest.raises(pybers.PybersError, match=cause):
+        pybers.parseDrawableStyle(text)
