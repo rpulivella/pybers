@@ -31,8 +31,12 @@ from pybers.drawable.drawables import (
     DrawableTextBox,
     DrawableUnknown,
 )
+from pybers.errors import ReadError, composeFault, nothingRead
+from pybers.richtext._read import readRichText
+from pybers.richtext.tree import RichText
 from pybers.style._read import readShapeBox, readStroke, readStyleChain
 from pybers.style.cells import CellStyleTextWrap, updateCellStyles
+from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
 
 # `geometry.flags` bits: a width stated, a height stated, a horizontal flip.
 widthStatedFlag: int = 1
@@ -112,6 +116,38 @@ def readMediaLook(index: ArchiveIndex, reference: tsp.Reference) -> DrawableStyl
     ])
 
 
+class DrawableReading:
+    """What reading one document's drawables shares: the text styles already read.
+
+    Shared with the tables' reader, so a cell and a drawable reaching one style archive
+    hold one object.
+    """
+
+    def __init__(
+        self, index: ArchiveIndex,
+        paragraphsRead: dict[int, ParagraphStyleApplied],
+        charactersRead: dict[int, CharacterStyleApplied],
+    ) -> None:
+        self.index = index
+        self.paragraphsRead, self.charactersRead = paragraphsRead, charactersRead
+
+    def richTextRead(self, info: tswp.ShapeInfoArchive) -> RichText:
+        """Return a text box's or shape's text from its owned storage.
+
+        `deprecated_storage` references the same archive, so only `owned_storage` is
+        read (findings-07-drawables.md).
+        """
+        if not info.HasField("owned_storage"):
+            raise ReadError(composeFault(
+                "A text box or a shape", "holds no owned storage for its text",
+                nothingRead,
+            ))
+        storage = self.index.resolve(info.owned_storage, tswp.StorageArchive)
+        return readRichText(
+            self.index, storage, self.paragraphsRead, self.charactersRead
+        )
+
+
 def isPathOpen(shape: tsd.ShapeArchive) -> bool:
     """Report whether a shape's bezier path never closes, which makes it a line."""
     source = shape.pathsource
@@ -122,13 +158,14 @@ def isPathOpen(shape: tsd.ShapeArchive) -> bool:
 
 
 def readDrawable(
-    index: ArchiveIndex, reference: tsp.Reference, zIndex: int
+    reading: DrawableReading, reference: tsp.Reference, zIndex: int
 ) -> DrawableOther | None:
     """Return the drawable a reference resolves to, or None for a table.
 
     An archive type pybers does not read is a `DrawableUnknown`, which keeps its
     place in the order and is otherwise carried through as stored.
     """
+    index = reading.index
     typeId = index.referenceTypeFind(reference)
     identifier = int(reference.identifier)
     if typeId == findArchiveTypeId(tst.TableInfoArchive):
@@ -141,7 +178,8 @@ def readDrawable(
             wrap = CellStyleTextWrap.WRAP if sized else CellStyleTextWrap.NOWRAP
             look = readShapeLook(index, info.super.style, wrap)
             return DrawableTextBox(
-                readDrawableStyle(drawable, zIndex, look), _identifier=identifier
+                readDrawableStyle(drawable, zIndex, look), reading.richTextRead(info),
+                _identifier=identifier,
             )
         if isPathOpen(info.super):
             look = readShapeLook(index, info.super.style, None)
@@ -150,7 +188,8 @@ def readDrawable(
             )
         look = readShapeLook(index, info.super.style, CellStyleTextWrap.WRAP)
         return DrawableShape(
-            readDrawableStyle(drawable, zIndex, look), _identifier=identifier
+            readDrawableStyle(drawable, zIndex, look), reading.richTextRead(info),
+            _identifier=identifier,
         )
     if typeId == findArchiveTypeId(tsd.ConnectionLineArchive):
         line = index.resolve(reference, tsd.ConnectionLineArchive)
@@ -173,7 +212,7 @@ def readDrawable(
         group = index.resolve(reference, tsd.GroupArchive)
         return DrawableGroup(
             readDrawableStyle(group.super, zIndex),
-            readDrawables(index, group.children),
+            readDrawables(reading, group.children),
             _identifier=identifier,
         )
     return DrawableUnknown(
@@ -182,7 +221,7 @@ def readDrawable(
 
 
 def readDrawables(
-    index: ArchiveIndex, references: Iterable[tsp.Reference]
+    reading: DrawableReading, references: Iterable[tsp.Reference]
 ) -> tuple[DrawableOther, ...]:
     """Return the drawables a sheet's or a group's list holds, tables skipped.
 
@@ -190,10 +229,13 @@ def readDrawables(
     """
     found: list[DrawableOther] = []
     for zIndex, reference in enumerate(references, start=1):
-        drawable = readDrawable(index, reference, zIndex)
+        drawable = readDrawable(reading, reference, zIndex)
         if drawable is not None:
             found.append(drawable)
     return tuple(found)
 
 
-__all__ = ["isPathOpen", "readDrawable", "readDrawableStyle", "readDrawables"]
+__all__ = [
+    "DrawableReading", "isPathOpen", "readDrawable", "readDrawableStyle",
+    "readDrawables",
+]

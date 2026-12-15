@@ -576,7 +576,13 @@ class Table:
     ) -> tuple[CellAddress, slice | None]:
         """Return the cell a reference identifies here, and a slice's positions."""
         if isinstance(reference, TextSliceReference):
-            return self._addressResolve(reference.cell), reference.textSlice
+            part = reference.part
+            if not isinstance(part, CellReference):
+                raise ReferenceError(composeRejection(
+                    str(reference), "is a slice of a drawable's text, not a cell's",
+                    "Give a slice of one of this table's cells",
+                ))
+            return self._addressResolve(part), reference.textSlice
         return self._addressResolve(reference), None
 
     def mergeFind(self, address: CellReferenceLike) -> MergeRange | None:

@@ -23,7 +23,12 @@ from rich.console import Group, RenderableType
 import pybers
 from pybers.cli._common import listSelectorCompletions, showPybersErrors
 from pybers.cli._console import showProgress
-from pybers.cli._drawables import formatDrawableCounts, formatZIndex, listSheetParts
+from pybers.cli._drawables import (
+    ReferencedDrawable,
+    drawableLabels,
+    formatDrawableCounts,
+    formatZIndex,
+)
 from pybers.cli._formats import (
     OutputFormat,
     outputFormatOption,
@@ -84,15 +89,16 @@ def formatParagraphStyle(applied: pybers.ParagraphStyleApplied | None) -> str:
 
 
 def formatRichText(
-    cell: pybers.Cell, indent: int, within: slice | None = None
+    richText: pybers.RichText | None,
+    part: pybers.CellReference | pybers.DrawableReference,
+    indent: int, within: slice | None = None,
 ) -> Group:
-    """Return a cell's rich text: its counts, then each paragraph over its spans.
+    """Return a cell's or a drawable's rich text: its counts, then each paragraph.
 
     Each line opens with its node's label and text, then the slice it covers, which
     pastes back as a selector. Given `within`, only the paragraphs and spans
     overlapping that slice are listed.
     """
-    richText = cell.richText
     if richText is None:
         return Group(formatFields(indent, ("Rich text", "none")))
     span = within or slice(0, len(richText.text))
@@ -105,9 +111,7 @@ def formatRichText(
         paragraphCount += 1
         lines.append(formatFields(
             inner, ("Paragraph", pybers.formatSliceText(paragraph.text)),
-            ("Slice", str(pybers.TextSliceReference(
-                cell.reference, place.start, place.stop
-            ))),
+            ("Slice", str(pybers.TextSliceReference(part, place.start, place.stop))),
             ("Paragraph style", formatParagraphStyle(paragraph.paragraphStyle)),
         ))
         # A paragraph's one unstyled span would repeat the paragraph's line.
@@ -120,9 +124,8 @@ def formatRichText(
                 continue
             lines.append(formatFields(
                 inner + childIndent, ("Span", pybers.formatSliceText(each.text)),
-                ("Slice", str(pybers.TextSliceReference(
-                    cell.reference, where.start, where.stop
-                ))),
+                ("Slice",
+                 str(pybers.TextSliceReference(part, where.start, where.stop))),
                 ("Character style", "none" if each.characterStyle is None
                  else pybers.formatCharacterStyleApplied(each.characterStyle)),
             ))
@@ -139,9 +142,9 @@ def findSliceCell(
     document: pybers.Document, reference: pybers.TextSliceReference
 ) -> pybers.Cell:
     """Return the cell holding a slice a selector matched."""
-    table = reference.cell.table
-    assert table is not None
-    return document.table(table).cell(reference.cell)
+    part = reference.part
+    assert isinstance(part, pybers.CellReference) and part.table is not None
+    return document.table(part.table).cell(part)
 
 
 def formatShownSlice(
@@ -156,7 +159,7 @@ def formatShownSlice(
             0, ("Text", pybers.formatSliceText(text[within])),
             ("Slice", str(reference)),
         ),
-        formatRichText(cell, childIndent, within),
+        formatRichText(cell.richText, cell.reference, childIndent, within),
     )
 
 
@@ -222,7 +225,7 @@ def formatCell(cell: pybers.Cell, indent: int = 0) -> Group:
         *(() if computedText is None else (
             formatFields(inner, ("Paragraph style computed", computedText)),
         )),
-        formatRichText(cell, inner),
+        formatRichText(cell.richText, cell.reference, inner),
         formatFields(inner, ("Borders", pybers.formatCellBorders(cell) or "none")),
         formatFields(
             inner,
@@ -283,12 +286,48 @@ def formatRange(table: pybers.Table, extent: pybers.CellRange) -> Group:
     )
 
 
+def formatDrawable(
+    entry: ReferencedDrawable, entries: Sequence[ReferencedDrawable], indent: int
+) -> Group:
+    """Return one drawable as a part, its style, its text, and a group's members."""
+    reference, drawable = entry
+    label, _ = drawableLabels[drawable.drawableType]
+    depth = len(reference.levels)
+    members = [
+        each for each in entries
+        if len(each[0].levels) == depth + 1
+        and each[0].levels[:depth] == reference.levels
+    ]
+    inner = indent + childIndent
+    text = (
+        (formatRichText(drawable.richText, reference, inner),)
+        if isinstance(drawable, pybers.DrawableTextBox | pybers.DrawableShape) else ()
+    )
+    return Group(
+        formatSegments(
+            indent, label, str(reference), formatZIndex(drawable.drawableStyle),
+            formatCountShown(len(members), "member"),
+            (f"archive type {drawable.archiveType}"
+             if isinstance(drawable, pybers.DrawableUnknown) else ""),
+        ),
+        formatFields(
+            inner,
+            ("Drawable style", pybers.formatDrawableStyle(drawable.drawableStyle)),
+        ),
+        *text,
+        *listChildren([formatDrawable(each, entries, inner) for each in members]),
+    )
+
+
 def formatSheet(sheet: pybers.Sheet) -> Group:
     """Return a sheet's line, then each drawable it places in order, tables included."""
+    entries = list(sheet.drawablesIterate())
     parts = [
         *((table.drawableStyle.zIndex or 0, formatTable(table, childIndent))
           for table in sheet.tables),
-        *listSheetParts(sheet),
+        *((drawable.drawableStyle.zIndex or 0,
+           formatDrawable((reference, drawable), entries, childIndent))
+          for reference, drawable in entries if len(reference.levels) == 1),
     ]
     return Group(
         formatSegments(

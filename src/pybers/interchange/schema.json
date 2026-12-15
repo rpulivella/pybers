@@ -1533,6 +1533,29 @@
       ],
       "additionalProperties": false
     },
+    "DrawableReference": {
+      "type": "object",
+      "description": "A drawable, by its sheet and each level's type and place among that type.",
+      "properties": {
+        "sheetName": {
+          "type": "string"
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": [
+        "sheetName",
+        "levels"
+      ],
+      "additionalProperties": false
+    },
     "DrawableShape": {
       "type": "object",
       "description": "A shape with an outline, which may hold text.",
@@ -1542,11 +1565,15 @@
         },
         "drawableStyle": {
           "$ref": "#/$defs/DrawableStyle"
+        },
+        "richText": {
+          "$ref": "#/$defs/RichText"
         }
       },
       "required": [
         "drawableType",
-        "drawableStyle"
+        "drawableStyle",
+        "richText"
       ],
       "additionalProperties": false
     },
@@ -1741,11 +1768,15 @@
         },
         "drawableStyle": {
           "$ref": "#/$defs/DrawableStyle"
+        },
+        "richText": {
+          "$ref": "#/$defs/RichText"
         }
       },
       "required": [
         "drawableType",
-        "drawableStyle"
+        "drawableStyle",
+        "richText"
       ],
       "additionalProperties": false
     },
@@ -2514,14 +2545,7 @@
               "$ref": "#/$defs/TextSliceReference"
             },
             {
-              "type": "null"
-            }
-          ]
-        },
-        "excerpt": {
-          "anyOf": [
-            {
-              "type": "string"
+              "$ref": "#/$defs/DrawableReference"
             },
             {
               "type": "null"
@@ -2542,7 +2566,8 @@
         "table",
         "table-preset",
         "theme",
-        "text-box",
+        "drawable",
+        "header-footer",
         "unreadable"
       ]
     },
@@ -3323,12 +3348,19 @@
     },
     "TextSliceReference": {
       "type": "object",
-      "description": "A slice of one cell's text, written `Q3::B4:slice(6:13)`.",
+      "description": "A slice of one cell's or drawable's text, written `Q3::B4:slice(6:13)`.",
       "properties": {
-        "cell": {
-          "type": "string",
-          "examples": [
-            "Sheet 1::Table 1::$B$3"
+        "part": {
+          "anyOf": [
+            {
+              "type": "string",
+              "examples": [
+                "Sheet 1::Table 1::$B$3"
+              ]
+            },
+            {
+              "$ref": "#/$defs/DrawableReference"
+            }
           ]
         },
         "start": {
@@ -3339,7 +3371,7 @@
         }
       },
       "required": [
-        "cell",
+        "part",
         "start",
         "end"
       ],

@@ -199,3 +199,41 @@ def testAnImageReadsItsOpacityAndBorderAndNoBox() -> None:
     style = readDrawables("35-image")[0].drawableStyle
     assert style.opacity == Decimal(1)
     assert (style.background, style.padding, style.textWrap) == (None, None, None)
+
+
+def testATextBoxReadsItsTextAsARichCellDoes() -> None:
+    textBox = readDrawables("33-textbox")[1]
+    assert isinstance(textBox, pybers.DrawableTextBox)
+    assert textBox.text == "I am a text box with negative position and no size"
+    assert textBox.richText.text == textBox.text
+
+
+def testAShapeReadsTheTextItHolds() -> None:
+    shape = readDrawables("121-drawables-base")[0]
+    assert isinstance(shape, pybers.DrawableShape)
+    assert shape.text == "A, input as shape 1 at 540,40, 120 by 80"
+
+
+def testATextBoxDependsOnItsStyleByItsReference() -> None:
+    document = pybers.open(findDocumentPath("33-textbox"))
+    dependents = document.dependentsFind(
+        pybers.NamedStyleReference(pybers.NamedStyleKind.PARAGRAPH, "Body")
+    )
+    assert pybers.PartDependent(
+        pybers.PartDependentKind.DRAWABLE,
+        pybers.DrawableReference("Sheet 1", (("text-box", 1),)),
+    ) in dependents
+
+
+def testASheetsHeadersAndFootersDependOnTheirStyleAsTheSheets(
+    tmp_path: Path,
+) -> None:
+    document = pybers.create("en_US")
+    document.save(tmp_path / "created.numbers")
+    reopened = pybers.open(tmp_path / "created.numbers")
+    dependents = reopened.dependentsFind(
+        pybers.NamedStyleReference(pybers.NamedStyleKind.PARAGRAPH, "pybers-base")
+    )
+    shown = [each.text for each in pybers.formatPartDependents(dependents)]
+    assert "a header or footer of Sheet 1" in shown
+    assert not any("text box" in each for each in shown)

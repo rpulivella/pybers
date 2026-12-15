@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, ClassVar, final
 
 from pybers._family import FamilyMember, validateFamily
 from pybers.addressing.reference import DrawableReference
+from pybers.richtext.tree import RichText
 from pybers.style.cells import (
     CellStylePaddingSides,
     CellStyleTextWrap,
@@ -94,6 +95,12 @@ class DrawableTextBox(DrawableBase):
     """A shape holding only text, sized to its text unless given a width."""
 
     drawableType: ClassVar[DrawableType] = DrawableType.TEXT_BOX
+    richText: RichText
+
+    @property
+    def text(self) -> str:
+        """Return the text the box holds, its paragraphs joined."""
+        return self.richText.text
 
 
 @final
@@ -102,6 +109,12 @@ class DrawableShape(DrawableBase):
     """A shape with an outline, which may hold text."""
 
     drawableType: ClassVar[DrawableType] = DrawableType.SHAPE
+    richText: RichText
+
+    @property
+    def text(self) -> str:
+        """Return the text the shape holds, its paragraphs joined."""
+        return self.richText.text
 
 
 @final

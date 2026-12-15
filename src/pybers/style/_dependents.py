@@ -33,13 +33,11 @@ from pybers.addressing.reference import (
     SheetReference,
     TableReference,
 )
-from pybers.richtext._read import readRichTextStorages, readStorageText
+from pybers.richtext._read import readRichTextStorages
 from pybers.style.dependents import PartDependent, PartDependentKind
 
 # The record type of a rich-text cell, whose value is its payload's key.
 richTextType: int = 9
-# Characters of a text box's text quoted to identify it.
-textBoxExcerpt: int = 24
 
 
 def iterateReferences(message: Message) -> Iterator[tsp.Reference]:
@@ -163,6 +161,8 @@ def listStyleDependents(
     themeId = int(root.theme.identifier)
     infrastructure = {int(root.stylesheet.identifier), themeId}
     tables = readTableNames(index)
+    # Read once, and only for a style some text storage holds.
+    owners: dict[int, PartDependent] | None = None
     dependents: list[PartDependent] = []
     pending = [target]
     seen: set[int] = set()
@@ -204,7 +204,11 @@ def listStyleDependents(
                         index, tables, identifier, holder, current
                     )
                 case tswp.StorageArchive():
-                    dependents += listStorageDependents(index, tables, holder)
+                    if owners is None:
+                        owners = readTextOwners(index)
+                    dependents += listStorageDependents(
+                        index, tables, identifier, holder, owners
+                    )
                 case _:
                     dependents.append(PartDependent(PartDependentKind.UNREADABLE))
     return list(dict.fromkeys(dependents))
@@ -240,11 +244,43 @@ def listStyleListDependents(
     return []
 
 
+def readTextOwners(index: ArchiveIndex) -> dict[int, PartDependent]:
+    """Return what owns each text storage outside a table, by the storage's archive.
+
+    A drawable's storage is its owned one, found through the drawable reader so the
+    reference is the one `pybers show` prints, and a sheet's headers and footers hold
+    six storages of their own.
+    """
+    from pybers.drawable._read import DrawableReading, readDrawables
+    from pybers.drawable.drawables import listDrawableReferences
+
+    owners: dict[int, PartDependent] = {}
+    reading = DrawableReading(index, {}, {})
+    for sheetReference in findRoot(index).sheets:
+        sheet = index.resolve(sheetReference, tn.SheetArchive)
+        for storage in (*sheet.headers, *sheet.footers):
+            owners[int(storage.identifier)] = PartDependent(
+                PartDependentKind.HEADER_FOOTER, SheetReference(sheet.name)
+            )
+        drawables = readDrawables(reading, sheet.drawable_infos)
+        for reference, drawable in listDrawableReferences(sheet.name, drawables):
+            identifier = drawable._identifier
+            if identifier is None or archiveTypes.get(readArchiveTypeId(
+                index.byIdentifier[identifier]
+            )) is not tswp.ShapeInfoArchive:
+                continue
+            info = index.identifierResolve(identifier, tswp.ShapeInfoArchive)
+            owners[int(info.owned_storage.identifier)] = PartDependent(
+                PartDependentKind.DRAWABLE, reference
+            )
+    return owners
+
+
 def listStorageDependents(
     index: ArchiveIndex, tables: dict[int, TableReference],
-    storage: tswp.StorageArchive,
+    storageId: int, storage: tswp.StorageArchive, owners: dict[int, PartDependent],
 ) -> list[PartDependent]:
-    """Return the cells whose rich text is this storage, or the text box holding it."""
+    """Return the cells whose rich text is this storage, or the part owning it."""
     for modelId, reference in tables.items():
         model = index.identifierResolve(modelId, tst.TableModelArchive)
         keys = {
@@ -261,10 +297,7 @@ def listStorageDependents(
                 )
                 for address in listStyleCells(index, model, keys, None)
             ]
-    text = readStorageText(storage).strip()
-    return [PartDependent(
-        PartDependentKind.TEXT_BOX, excerpt=text[:textBoxExcerpt]
-    )]
+    return [owners.get(storageId, PartDependent(PartDependentKind.UNREADABLE))]
 
 
 def listFontNames(index: ArchiveIndex) -> tuple[str, ...]:

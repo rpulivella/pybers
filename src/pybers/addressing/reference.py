@@ -481,13 +481,13 @@ CellReferenceLike = CellReference | CellAddress | str
 
 @dataclass(frozen=True, slots=True)
 class TextSliceReference:
-    """A slice of one cell's text, written `Q3::B4:slice(6:13)`.
+    """A slice of one cell's or drawable's text, written `Q3::B4:slice(6:13)`.
 
     Positions count Python characters. Both `:text()` and `:slice()` produce one, and
     it always prints in the `:slice()` form so it pastes back as a selector.
     """
 
-    cell: CellReference
+    part: CellReference | DrawableReference
     start: int
     end: int
 
@@ -501,7 +501,7 @@ class TextSliceReference:
         # Imported here because the rich text feature itself imports addressing.
         from pybers.richtext.slices import formatTextSlice, sliceMarker
 
-        return f"{self.cell}:{sliceMarker}({formatTextSlice(self.textSlice)})"
+        return f"{self.part}:{sliceMarker}({formatTextSlice(self.textSlice)})"
 
 
 def toCellReference(address: CellReferenceLike) -> CellReference:

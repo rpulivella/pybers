@@ -436,3 +436,11 @@ def testADrawableShowsItsStyleAsCssDeclarations() -> None:
         "rotate: 30deg; background: #000000ff; padding: 4pt; vertical-align: middle; "
         "text-wrap: wrap; border: hidden"
     )
+
+
+def testADrawablesTextShowsWithASliceUnderItsOwnReference() -> None:
+    lines = readSheetLines("121-drawables-base")
+    assert (
+        '      Paragraph: "A, input as shape 1 at 540,40, 120 by 80"   '
+        "Slice: Sheet 1::@shape:nth-of-type(1):slice(0:40)   Paragraph style: Label"
+    ) in lines

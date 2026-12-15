@@ -25,7 +25,8 @@ class PartDependentKind(StrEnum):
     TABLE = "table"
     TABLE_PRESET = "table-preset"
     THEME = "theme"
-    TEXT_BOX = "text-box"
+    DRAWABLE = "drawable"
+    HEADER_FOOTER = "header-footer"
     UNREADABLE = "unreadable"
 
 
@@ -34,12 +35,11 @@ class PartDependent:
     """One part relying on a named style or a font.
 
     `reference` is the part's, or the cell holding a span of text, and None where no
-    reference reaches it. `excerpt` is a text box's opening text.
+    reference reaches it, a header or footer's being its sheet.
     """
 
     kind: PartDependentKind
     reference: SelectionMatch | None = None
-    excerpt: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,9 +69,9 @@ def formatPartDependent(dependent: PartDependent) -> PartDependentShown:
             return PartDependentShown("the theme's table preset", False)
         case PartDependentKind.THEME:
             return PartDependentShown("the theme's captions", False)
-        case PartDependentKind.TEXT_BOX:
+        case PartDependentKind.HEADER_FOOTER:
             return PartDependentShown(
-                f"the text box reading {dependent.excerpt!r}", False
+                f"a header or footer of {dependent.reference}", False
             )
         case PartDependentKind.UNREADABLE:
             return PartDependentShown("a part pybers cannot read", False)
