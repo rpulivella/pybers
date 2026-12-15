@@ -1161,6 +1161,39 @@ def updateBorderedLines(document: pybers.Document) -> None:
     moved.cell("A2").value = "B2, empty and bordered red, moved to D4: the border at D4"
 
 
+def moveCreatedTable(document: pybers.Document) -> None:
+    """Place one table right of and below another, stating where in its first cell."""
+    sheet = document.sheet()
+    sheet.tableAdd("Kept", rows=3, cols=2).cell("A1").value = "left 0pt, top 0pt"
+    moved = sheet.tableAdd("Moved", rows=3, cols=2)
+    moved.cell("A1").value = "left 360pt, top 180pt"
+    document.drawableStyleUpdate(
+        "Sheet 1::Moved", pybers.parseDrawableStyle("left: 360pt; top: 180pt")
+    )
+
+
+def updateDrawableStyles(document: pybers.Document) -> None:
+    """Make one edit to each of `121-drawables-base`'s six shapes, back to front."""
+    for position, style in enumerate((
+        "opacity: 50%",
+        "background: #3a7bd5ff",
+        "padding: 20pt; vertical-align: top",
+        "rotate: 30deg",
+        "scale: 1 -1",
+        "left: 440pt; top: 320pt; lock: yes",
+    ), start=1):
+        document.drawableStyleUpdate(
+            f"Sheet 1::@shape:nth-of-type({position})", pybers.parseDrawableStyle(style)
+        )
+
+
+def updateImageOpacity(document: pybers.Document) -> None:
+    """Fade the first of two images, whose style archive the other also follows."""
+    document.drawableStyleUpdate(
+        "Sheet 1::@image:nth-of-type(1)", pybers.parseDrawableStyle("opacity: 40%")
+    )
+
+
 # Goldens of what pybers cannot create yet, each naming the ticket that enables it.
 enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("13-formats-made-automatic-by-pybers", "13-number-percent",
@@ -1173,6 +1206,12 @@ enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("11-controls-removed-by-pybers", "11-value-types-noformats",
                   removeControls, labeled=True,
                   sourceReason="PYB-240 to PYB-244 enable pybers to create controls."),
+    GoldenBuilder("121-drawables-styled-by-pybers", "121-drawables-base",
+                  updateDrawableStyles,
+                  sourceReason="PYB-271 enables pybers to create a text box."),
+    GoldenBuilder("124-image-faded-by-pybers", "124-images-described",
+                  updateImageOpacity,
+                  sourceReason="No ticket yet enables pybers to create an image."),
 )
 
 
@@ -1915,6 +1954,7 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   setSectionParagraphStyles),
     GoldenBuilder("00-created-cell-rich-text-styled-by-pybers", None, setCellRichText,
                   labeled=True),
+    GoldenBuilder("00-created-table-moved-by-pybers", None, moveCreatedTable),
 )
 
 # No golden joins this tuple, since one added from a measurement states its own reason.

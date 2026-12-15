@@ -19,6 +19,7 @@ import json
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from decimal import Decimal
 from typing import Any, Literal, overload
 
 from google.protobuf import text_format
@@ -58,10 +59,11 @@ from pybers.style._read import (
 from pybers.style._remove import removeStyle
 from pybers.style.cells import (
     CellStyle,
+    CellStylePaddingSides,
     CellStyleTextWrap,
     CellStyleVerticalAlign,
 )
-from pybers.style.fills import FillNone
+from pybers.style.fills import Fill, FillNone
 from pybers.style.strokes import (
     Stroke,
     StrokeCap,
@@ -197,6 +199,38 @@ def addStyles(
     registry.archiveSet(stylesheetId, stylesheet, references)
 
 
+def applyFill(fill: tsd.FillArchive, background: Fill) -> None:
+    """Write a color, or no fill, over a cell's or a shape's fill."""
+    fill.Clear()
+    match background:
+        case Color() as color:
+            fill.color.CopyFrom(buildColor(color))
+        case FillNone():
+            fill.SetInParent()
+        case other:
+            raise WriteError(composeRejection(
+                f"A {other.fillType} fill", "is read and carried, and writing one is "
+                "not supported", notDone=nothingWritten,
+            ))
+
+
+def applyPadding(
+    box: tswp.PaddingArchive, padding: Decimal | CellStylePaddingSides
+) -> None:
+    """Write one length over every side of a cell's or a shape's padding."""
+    if isinstance(padding, tuple):
+        raise WriteError(composeRejection(
+            f"A padding of {len(padding)} sides", "is not supported, since Numbers "
+            "offers one length for every side", "Give one length", nothingWritten,
+        ))
+    box.Clear()
+    box.SetInParent()
+    # Numbers omits a side of zero, as `31-style-inset-2pt` stores 0pt.
+    side = float(padding)
+    if side:
+        box.left = box.top = box.right = box.bottom = side
+
+
 def buildCellProperties(
     cellStyle: CellStyle, carried: tstStyles.CellStylePropertiesArchive
 ) -> tstStyles.CellStylePropertiesArchive:
@@ -205,31 +239,10 @@ def buildCellProperties(
     properties.CopyFrom(carried)
     for name in boxFields:
         properties.ClearField(name)
-    match cellStyle.background:
-        case None:
-            pass
-        case Color() as color:
-            properties.cell_fill.color.CopyFrom(buildColor(color))
-        case FillNone():
-            properties.cell_fill.SetInParent()
-        case other:
-            raise WriteError(composeRejection(
-                f"A {other.fillType} fill", "is read and carried, and writing one is "
-                "not supported", notDone=nothingWritten,
-            ))
-    padding = cellStyle.padding
-    if isinstance(padding, tuple):
-        raise WriteError(composeRejection(
-            f"A padding of {len(padding)} sides", "is not supported, since Numbers "
-            "offers one length for every side", "Give one length", nothingWritten,
-        ))
-    if padding is not None:
-        # Numbers omits a side of zero, as `31-style-inset-2pt` stores 0pt.
-        side = float(padding)
-        properties.padding.SetInParent()
-        if side:
-            box = properties.padding
-            box.left = box.top = box.right = box.bottom = side
+    if cellStyle.background is not None:
+        applyFill(properties.cell_fill, cellStyle.background)
+    if cellStyle.padding is not None:
+        applyPadding(properties.padding, cellStyle.padding)
     if cellStyle.verticalAlign is not None:
         properties.vertical_alignment = verticalAlignValues[cellStyle.verticalAlign]
     if cellStyle.textWrap is not None:
@@ -930,6 +943,11 @@ def writeNamedStyles(
 
 
 __all__ = [
+    "addStyles",
+    "applyFill",
+    "applyPadding",
+    "applyStyleHeader",
+    "verticalAlignValues",
     "buildStroke",
     "buildNumbersCharacterStyles",
     "writeNamedStyles",

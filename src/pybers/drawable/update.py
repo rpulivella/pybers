@@ -33,6 +33,7 @@ from pybers.format.text import parseSettingName
 from pybers.selection.drawables import findDrawableType
 from pybers.selection.selector import SelectorLike
 from pybers.status import PartSkip
+from pybers.style.cells import CellStyle, findCellStyleRejection
 from pybers.style.strokes import formatStroke
 from pybers.table.cells import Table
 
@@ -69,9 +70,14 @@ writtenFields: dict[DrawableType, frozenset[str]] = {
     DrawableType.TABLE: frozenset({"left", "top", "lock"}),
     DrawableType.GROUP: frozenset({"left", "top"}) | turnFields | {"lock"},
 } | {
-    each: frameFields | turnFields | {"lock"}
-    for each in (DrawableType.IMAGE, DrawableType.SHAPE, DrawableType.TEXT_BOX)
-} | {DrawableType.LINE: frozenset({"left", "top", "rotate", "scale", "lock"})}
+    each: frameFields | turnFields | boxFields - {"textWrap"} | {"lock", "opacity"}
+    for each in (DrawableType.SHAPE, DrawableType.TEXT_BOX)
+} | {
+    DrawableType.IMAGE: frameFields | turnFields | {"lock", "opacity"},
+    DrawableType.LINE: frozenset({
+        "left", "top", "rotate", "scale", "lock", "opacity",
+    }),
+}
 halfTurn: Decimal = Decimal(180)
 fullTurn: Decimal = Decimal(360)
 
@@ -88,6 +94,12 @@ def validateDrawableStyle(drawableStyle: DrawableStyle) -> None:
             "The drawable style given", "states no property, so it changes nothing",
             "State at least one property", nothingWritten,
         ))
+    rejection = findCellStyleRejection(CellStyle(
+        background=drawableStyle.background, padding=drawableStyle.padding,
+        verticalAlign=drawableStyle.verticalAlign, textWrap=drawableStyle.textWrap,
+    ), nothingWritten)
+    if rejection is not None:
+        raise WriteError(rejection)
     opacity = drawableStyle.opacity
     if opacity is not None and not (0 <= opacity <= 1 and (opacity * 100) % 1 == 0):
         nearest = min(max(round(opacity * 100), 0), 100)

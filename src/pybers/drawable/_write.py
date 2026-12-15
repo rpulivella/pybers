@@ -1,11 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-Each drawable's frame, flip and locks, written to its archive where the model differs.
+Each drawable's style, written to its archives where the model differs.
 
 The save compares a drawable's style against its stored archive and writes only a
 difference, so an unchanged drawable keeps its archive byte for byte. A table's
 size is the sum of its lines, so only its place and lock reach its archive here.
+
+Drawables share style archives, so an opacity or a box is never written into one. It
+becomes a new variation of the shared style, as Numbers writes it
+(findings-07-drawables.md).
 
 Private. The archive half of the drawable feature.
 """
@@ -13,13 +17,17 @@ Private. The archive half of the drawable feature.
 from collections.abc import Iterator, Sequence
 from dataclasses import replace
 from decimal import Decimal
+from typing import Any
 
 from google.protobuf.message import Message
 
 from pybers._generated import TSDArchives_pb2 as tsd
+from pybers._generated import TSPMessages_pb2 as tsp
+from pybers._generated import TSSArchives_pb2 as tss
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence.index import ArchiveIndex
+from pybers._persistence.metadata import PackageRegistry
 from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
 from pybers.addressing.reference import DrawableReference, SheetReference
 from pybers.color.colors import findNearestFloat32, findShortestDecimal
@@ -28,6 +36,8 @@ from pybers.drawable._read import (
     flipFlag,
     heightStatedFlag,
     readDrawableStyle,
+    readMediaLook,
+    readShapeLook,
     widthStatedFlag,
 )
 from pybers.drawable.drawables import (
@@ -36,12 +46,26 @@ from pybers.drawable.drawables import (
     DrawableStyle,
 )
 from pybers.errors import WriteError, composeRejection, nothingWritten
+from pybers.style._dependents import findHolders
+from pybers.style._remove import removeStyle
+from pybers.style._write import (
+    addStyles,
+    applyFill,
+    applyPadding,
+    applyStyleHeader,
+    verticalAlignValues,
+)
+from pybers.style.cells import CellStyleTextWrap
 
 # The fields this module writes for a drawable, and for a table.
 frameFields: tuple[str, ...] = (
     "left", "top", "width", "height", "rotate", "scale", "lock", "aspectRatioLock",
 )
 tableFields: tuple[str, ...] = ("left", "top", "lock")
+# The fields a drawable's style archive states rather than its own.
+lookFields: tuple[str, ...] = ("opacity", "background", "padding", "verticalAlign")
+
+type LookArchive = tswp.ShapeStyleArchive | tsd.MediaStyleArchive
 
 
 def findDrawableArchive(
@@ -142,6 +166,132 @@ def writeFrame(
     index.archiveWrite(identifier, root)
 
 
+def findStyleReference(root: Message) -> tsp.Reference | None:
+    """Return a drawable's reference to its style, None for a group, which has none."""
+    reference: tsp.Reference | None = None
+    if isinstance(root, tswp.ShapeInfoArchive | tsd.ConnectionLineArchive):
+        reference = root.super.style
+    elif isinstance(root, tsd.ImageArchive):
+        reference = root.style
+    return reference
+
+
+def readStoredLook(index: ArchiveIndex, root: Message) -> DrawableStyle:
+    """Return the opacity and box a drawable's style archives state."""
+    if isinstance(root, tsd.ImageArchive):
+        return readMediaLook(index, root.style)
+    assert isinstance(root, tswp.ShapeInfoArchive | tsd.ConnectionLineArchive)
+    return readShapeLook(index, root.super.style, CellStyleTextWrap.WRAP)
+
+
+def applyLook(archive: LookArchive, look: DrawableStyle) -> None:
+    """Write each opacity and box property `look` states over a variation's own."""
+    if isinstance(archive, tsd.MediaStyleArchive):
+        if look.opacity is not None:
+            archive.media_properties.opacity = float(look.opacity)
+        archive.override_count = len(archive.media_properties.ListFields())
+        return
+    drawn, text = archive.super.shape_properties, archive.shape_properties
+    if look.opacity is not None:
+        drawn.opacity = float(look.opacity)
+    if look.background is not None:
+        applyFill(drawn.fill, look.background)
+    if look.padding is not None:
+        applyPadding(text.padding, look.padding)
+    if look.verticalAlign is not None:
+        aligned: Any = verticalAlignValues[look.verticalAlign]
+        text.vertical_alignment = aligned
+    # Numbers states one total in both counts, as each measured shape style does.
+    stated = len(drawn.ListFields()) + len(text.ListFields())
+    archive.override_count = archive.super.override_count = stated
+
+
+def findStyleHeader(archive: LookArchive) -> tss.StyleArchive:
+    """Return the part of a shape's or an image's style that states its parent."""
+    header: tss.StyleArchive = (
+        archive.super if isinstance(archive, tsd.MediaStyleArchive)
+        else archive.super.super
+    )
+    return header
+
+
+def createLookVariation(
+    index: ArchiveIndex, registry: PackageRegistry, styleId: int,
+    styleClass: type[LookArchive], look: DrawableStyle,
+) -> int:
+    """Return the id of a new variation stating `look` over what a style overrides.
+
+    A variation's parent is always a root, so varying a variation copies its
+    overrides and keeps its parent.
+    """
+    current = index.identifierResolve(styleId, styleClass)
+    header = findStyleHeader(current)
+    varied = styleClass()
+    parent = styleId
+    if header.is_variation:
+        varied.ParseFromString(current.SerializeToString())
+        findStyleHeader(varied).Clear()
+        parent = int(header.parent.identifier)
+    applyLook(varied, look)
+    stylesheetId = int(header.stylesheet.identifier)
+    applyStyleHeader(findStyleHeader(varied), stylesheetId, parent)
+    identifier = registry.identifierBuild()
+    addStyles(
+        index, registry, stylesheetId, [(identifier, varied)], [(parent, identifier)]
+    )
+    return identifier
+
+
+def removeUnusedVariation(
+    index: ArchiveIndex, registry: PackageRegistry, styleId: int
+) -> None:
+    """Remove a variation its drawable no longer uses, as Numbers does (`34b`).
+
+    A root, and a variation another archive still uses, both stay.
+    """
+    style = index.identifierResolve(styleId, Message)
+    assert isinstance(style, tswp.ShapeStyleArchive | tsd.MediaStyleArchive)
+    header = findStyleHeader(style)
+    if not header.is_variation:
+        return
+    holders, unreadable = findHolders(index, styleId)
+    if not unreadable and set(holders) <= {int(header.stylesheet.identifier)}:
+        removeStyle(index, registry, styleId, None)
+
+
+def writeLook(
+    index: ArchiveIndex, registry: PackageRegistry, identifier: int,
+    style: DrawableStyle,
+) -> None:
+    """Give a drawable a new style variation where its opacity or box changed."""
+    found = findDrawableArchive(index, identifier)
+    reference = None if found is None else findStyleReference(found[0])
+    if found is None or reference is None:
+        return
+    root = found[0]
+    stored = readStoredLook(index, root)
+    changed: dict[str, Any] = {
+        each: getattr(style, each) for each in lookFields
+        if getattr(style, each) is not None
+        and not isStoredEqual(getattr(stored, each), getattr(style, each))
+    }
+    if not changed:
+        return
+    before = int(reference.identifier)
+    after = createLookVariation(
+        index, registry, before,
+        tsd.MediaStyleArchive if isinstance(root, tsd.ImageArchive)
+        else tswp.ShapeStyleArchive,
+        DrawableStyle(**changed),
+    )
+    declared = registry.strongReferencesRead(identifier)
+    reference.identifier = after
+    registry.archiveSet(
+        identifier, root, [after if each == before else each for each in declared]
+    )
+    removeUnusedVariation(index, registry, before)
+
+
 def validateDrawablesHeld(document: Document, index: ArchiveIndex) -> None:
     """Reject a drawable missing from the package, such as one a JSON form rebuilt.
 
@@ -162,8 +312,10 @@ def validateDrawablesHeld(document: Document, index: ArchiveIndex) -> None:
                 ))
 
 
-def writeDrawableFrames(document: Document, index: ArchiveIndex) -> None:
-    """Write every drawable's and table's frame and locks the model changed."""
+def writeDrawables(
+    document: Document, index: ArchiveIndex, registry: PackageRegistry
+) -> None:
+    """Write each drawable's and each table's style where the model changed it."""
     validateDrawablesHeld(document, index)
     for sheet in document.sheets:
         for table in sheet.tables:
@@ -174,6 +326,9 @@ def writeDrawableFrames(document: Document, index: ArchiveIndex) -> None:
                 writeFrame(
                     index, drawable.identifier, drawable.drawableStyle, frameFields
                 )
+                writeLook(
+                    index, registry, drawable.identifier, drawable.drawableStyle
+                )
 
 
-__all__ = ["writeDrawableFrames"]
+__all__ = ["writeDrawables"]

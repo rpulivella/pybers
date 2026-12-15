@@ -15,6 +15,8 @@ import pytest
 
 import pybers
 from conftest import findDocumentPath
+from pybers._persistence import PackageRegistry, readPackage
+from pybers._persistence.index import ArchiveIndex
 
 shapeA, group, memberC, shapeE = "#907404", "#907823", "#907817", "#907476"
 
@@ -126,7 +128,7 @@ def testARejectedUpdateChangesNoDrawable() -> None:
     with pytest.raises(pybers.WriteError, match="does not write yet"):
         document.drawableStyleUpdate(
             f"Sheet 1::{shapeA}, Sheet 1::{shapeE}",
-            pybers.DrawableStyle(left=Decimal(0), opacity=Decimal("0.5")),
+            pybers.DrawableStyle(left=Decimal(0), zIndex=1),
         )
     assert document.sheet().drawable(shapeA) == openGrouped().sheet().drawable(shapeA)
 
@@ -151,3 +153,95 @@ def testADrawableTheFileLacksIsRejectedOnSave(tmp_path: Path) -> None:
     with pytest.raises(pybers.WriteError, match="creates no drawable but a table yet"):
         document.save(tmp_path / "rebuilt.numbers")
     assert not (tmp_path / "rebuilt.numbers").exists()
+
+
+look = "opacity: 72%; background: #3a7bd5ff; padding: 10pt; vertical-align: top"
+
+
+def testAnOpacityAndABoxReadBackAsSet(tmp_path: Path) -> None:
+    document = openGrouped()
+    document.drawableStyleUpdate(
+        f"Sheet 1::{shapeA}", pybers.parseDrawableStyle(look)
+    )
+    style = saveAndReopen(document, tmp_path).drawable(shapeA).drawableStyle
+    wanted = pybers.parseDrawableStyle(look)
+    assert (style.opacity, style.background, style.padding, style.verticalAlign) == (
+        wanted.opacity, wanted.background, wanted.padding, wanted.verticalAlign
+    )
+
+
+def testAShapeSharingTheEditedStyleKeepsItsOwnLook(tmp_path: Path) -> None:
+    document = openGrouped()
+    document.drawableStyleUpdate(
+        f"Sheet 1::{shapeA}", pybers.parseDrawableStyle(look)
+    )
+    sheet = saveAndReopen(document, tmp_path)
+    assert sheet.drawable(shapeE) == openGrouped().sheet().drawable(shapeE)
+
+
+def testALaterEditKeepsTheEarlierOnes(tmp_path: Path) -> None:
+    document = openGrouped()
+    document.drawableStyleUpdate(
+        f"Sheet 1::{shapeA}", pybers.parseDrawableStyle(look)
+    )
+    document.save(tmp_path / "first.numbers")
+    later = pybers.open(tmp_path / "first.numbers")
+    later.drawableStyleUpdate(
+        f"Sheet 1::{shapeA}", pybers.DrawableStyle(opacity=Decimal("0.5"))
+    )
+    style = saveAndReopen(later, tmp_path).drawable(shapeA).drawableStyle
+    assert (style.opacity, style.padding) == (Decimal("0.5"), Decimal(10))
+
+
+def testAReplacedVariationLeavesTheFileAsNumbersLeavesIt(tmp_path: Path) -> None:
+    document = pybers.open(findDocumentPath("34-shape"))
+    document.drawableStyleUpdate(
+        "Sheet 1::#924010", pybers.DrawableStyle(opacity=Decimal("0.3"))
+    )
+    document.save(tmp_path / "changed.numbers")
+    replaced = 933401
+    for path in (
+        tmp_path / "changed.numbers", findDocumentPath("34b-shape-opacity-changed")
+    ):
+        registry = PackageRegistry(ArchiveIndex(readPackage(path)))
+        assert replaced not in registry.index.byIdentifier
+        assert replaced not in {
+            entry.identifier for component in registry.components.values()
+            for entry in component.object_uuid_map_entries
+        }
+
+
+def testAVariationAnotherDrawableUsesSurvivesAnEdit(tmp_path: Path) -> None:
+    document = pybers.open(findDocumentPath("123-lines-inserted"))
+    before = {each.identifier: each for each in document.sheet().drawables}
+    edited = document.sheet().drawables[1]
+    document.drawableStyleUpdate(
+        f"Sheet 1::#{edited.identifier}", pybers.DrawableStyle(opacity=Decimal("0.5"))
+    )
+    sheet = saveAndReopen(document, tmp_path)
+    for each in sheet.drawables:
+        if each.identifier != edited.identifier:
+            assert each == before[each.identifier]
+
+
+def testSavingAgainCreatesNoFurtherStyle(tmp_path: Path) -> None:
+    document = openGrouped()
+    document.drawableStyleUpdate(
+        f"Sheet 1::{shapeA}", pybers.parseDrawableStyle(look)
+    )
+    counts = []
+    for name in ("first.numbers", "second.numbers"):
+        document.save(tmp_path / name)
+        counts.append(len(ArchiveIndex(readPackage(tmp_path / name)).byIdentifier))
+        document = pybers.open(tmp_path / name)
+    assert counts[0] == counts[1]
+
+
+def testAnImageTakesAnOpacityAndReportsTheBoxItLacks(tmp_path: Path) -> None:
+    document = pybers.open(findDocumentPath("124-images-described"))
+    changes = document.drawableStyleUpdate(
+        "Sheet 1::#907253", pybers.parseDrawableStyle("opacity: 40%; padding: 4pt")
+    )
+    assert [each.reason for each in changes.skipped] == ["offers no padding"]
+    images = saveAndReopen(document, tmp_path).drawables
+    assert [each.drawableStyle.opacity for each in images] == [Decimal("0.4"), 1]
