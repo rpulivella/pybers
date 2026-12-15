@@ -169,7 +169,7 @@ class DrawableReading:
         self.fileNames: dict[int, str] | None = None
 
     def imageFileFind(self, image: tsd.ImageArchive) -> str | None:
-        """Return the name an image was inserted under, from its package data record."""
+        """Return an image's original file name, from its data record in the package."""
         if self.fileNames is None:
             self.fileNames = {
                 each.identifier: each.preferred_file_name

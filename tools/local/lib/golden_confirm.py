@@ -482,9 +482,9 @@ def readMeasurementRecipe(name: str) -> MeasurementRecipe:
 
 
 def writeImageCopies(steps: list[dict[str, Any]], work: Path) -> list[dict[str, Any]]:
-    """Return the steps with each image copied from beside the measurements into work.
+    """Return the steps with each image copied from tests/measurements to work.
 
-    The helper reads an image only from its temporary folder, which holds work.
+    The helper reads an image only from its temporary folder, and work lies inside it.
     """
     staged = []
     for step in steps:

@@ -431,7 +431,7 @@ def validateIdentifiers(
         raise SelectionError(composeRejection(
             formatQuotedReferenceText(missing[0]),
             f"selects no drawable in {formatTablesPlace(owner, component, sheets)}",
-            "Give the identifier of a drawable there",
+            "Give the identifier of a drawable on that sheet",
         ))
 
 
@@ -642,12 +642,12 @@ def findTable(owner: Document | Sheet, name: str | TableReference | None) -> Tab
 
 
 def findDrawable(sheet: Sheet, reference: str | DrawableReference) -> DrawableOther:
-    """Return the one drawable but a table that a reference selects on a sheet."""
+    """Return the one drawable other than a table that a reference selects."""
     if isinstance(reference, DrawableReference):
         if reference.sheetName != sheet.name:
             raise SelectionError(composeRejection(
                 formatQuotedReferenceText(str(reference)),
-                f"is on another sheet than "
+                f"is on a sheet other than "
                 f"{formatQuotedReferenceText(str(SheetReference(sheet.name)))}",
                 "Look it up on its own sheet",
             ))

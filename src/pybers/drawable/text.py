@@ -34,7 +34,7 @@ def formatOpacity(opacity: Decimal) -> str:
 
 
 def parseOpacity(text: str) -> Decimal:
-    """Return the opacity from 0 to 1 a percent such as `72%` specifies."""
+    """Return a percent such as `72%` as an opacity from 0 to 1."""
     if not text.endswith("%"):
         raise ValueError(f"{text!r} is not a percent")
     try:

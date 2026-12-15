@@ -149,8 +149,8 @@ class DrawableShape(DrawableBase):
 class DrawableImage(DrawableBase):
     """An image, its data and thumbnail kept in the package as Numbers stored them.
 
-    `file` is the name the image was inserted under, and `description` the text
-    VoiceOver reads for it.
+    `file` is the image's original file name, and `description` the text VoiceOver
+    reads aloud.
     """
 
     drawableType: ClassVar[DrawableType] = DrawableType.IMAGE

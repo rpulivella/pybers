@@ -353,7 +353,7 @@ class Sheet:
         return findTable(self, nameOrPosition)
 
     def drawable(self, reference: str | DrawableReference) -> DrawableOther:
-        """Return one drawable `#907404` or `@group::@shape:nth-of-type(2)`.
+        """Return the one drawable a reference selects, such as `#907404`.
 
         A selector matching anything but one drawable is rejected, listing its matches.
         """

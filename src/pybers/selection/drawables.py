@@ -86,7 +86,7 @@ def matchDrawableComponent(component: SelectorComponent, drawable: Drawable) -> 
 
 
 def findTypePosition(drawable: Drawable, siblings: Sequence[Drawable]) -> int:
-    """Return a drawable's place among its siblings of its type, one at the back."""
+    """Return a drawable's place among siblings of its type, counted from the back."""
     kind = findDrawableType(drawable)
     same = [each for each in siblings if findDrawableType(each) is kind]
     return next(

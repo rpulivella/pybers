@@ -835,8 +835,8 @@ images with no embedded profile.
 ### An image's file name and description
 
 `124-images-described` inserts both source images and gives the first a description, the
-text VoiceOver reads, through Numbers' scripting. **The name an image was inserted under is
-its data record's `preferred_file_name`** in the package metadata, `orientation-test.png`,
+text VoiceOver reads, through Numbers' scripting. **An image's original file name is its
+data record's `preferred_file_name`** in the package metadata, `orientation-test.png`,
 reached by `ImageArchive.data.identifier`, while `file_name` is the package member,
 `orientation-test-16.png`. **The description is `DrawableArchive.accessibility_description`**,
 an empty string on an image given none, as on all thirteen in `35`.

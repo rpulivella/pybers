@@ -420,7 +420,7 @@ class SelectorParser:
     def drawableComponentValidate(
         self, component: SelectorComponent, start: int
     ) -> None:
-        """Reject a drawable's type or identifier pybers lacks, or a name after one.
+        """Reject an unknown drawable type, a malformed identifier, or a name after one.
 
         Only a group's members follow a drawable, so every later component is one.
         """
@@ -478,7 +478,7 @@ class SelectorParser:
     def componentParse(self) -> SelectorComponent:
         """Return one position's pattern, up to `::`, a condition or the group's end."""
         start = self.index
-        # Read as a drawable from its first character, so `:nth-of-type` ends it.
+        # Switch schemes before reading, so `:nth-of-type` ends a drawable's component.
         if self.baseScheme is documentScheme and isDrawablePattern(
             self.text[start:self.end].lstrip(" ")[:2]
         ):

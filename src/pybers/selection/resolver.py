@@ -121,7 +121,7 @@ def matchAttribute[ItemT](
     attribute: SelectorAttribute, field: SelectorAttributeField[ItemT], item: ItemT,
     nameMatch: SelectorNameMatch,
 ) -> bool:
-    """Report whether an item meets one attribute condition, any of a set's values."""
+    """Report whether an item, or any value in its set, meets an attribute condition."""
     found = field.read(item)
     if attribute.value is None or found is None:
         return found is not None and attribute.value is None
