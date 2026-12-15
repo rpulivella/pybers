@@ -162,6 +162,7 @@ if TYPE_CHECKING:
     from pybers._persistence.index import ArchiveIndex
     from pybers.document.locale import LocaleChange
     from pybers.document.references import ReferenceLocation
+    from pybers.drawable.changes import DrawableChanges
     from pybers.selection.matching import SelectionMatch
     from pybers.selection.selector import SelectorLike
     from pybers.style._dependents import ReferenceMap
@@ -967,6 +968,18 @@ class Document:
                 if skip is not None:
                     found[skip] = None
         return list(found)
+
+    def drawableStyleUpdate(
+        self, selector: SelectorLike, drawableStyle: DrawableStyle
+    ) -> DrawableChanges:
+        """Change each property `drawableStyle` states on every matched drawable.
+
+        A property a drawable's type lacks is reported as skipped, and the others still
+        apply to it.
+        """
+        from pybers.drawable.update import updateDrawableStyles
+
+        return updateDrawableStyles(self, selector, drawableStyle)
 
     def cellStyleUpdate(
         self, selector: SelectorLike, cellStyle: CellStyle, *, extend: bool = False

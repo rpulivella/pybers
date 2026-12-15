@@ -4,6 +4,7 @@
 Drawables: what a sheet places beside its tables, and the style stating each frame.
 """
 
+lazy from pybers.drawable.changes import DrawableChange, DrawableChanges
 lazy from pybers.drawable.drawables import (
     AUTO,
     Drawable,
@@ -31,6 +32,7 @@ __all__ = [
     "DrawableGroup", "DrawableImage", "DrawableLine", "DrawableOther",
     "DrawableShape", "DrawableShapeType", "DrawableStyle", "DrawableTextBox",
     "DrawableType",
-    "DrawableStyleError", "DrawableUnknown", "formatDrawableStyle",
+    "DrawableChange", "DrawableChanges", "DrawableStyleError", "DrawableUnknown",
+    "formatDrawableStyle",
     "parseDrawableStyle",
 ]

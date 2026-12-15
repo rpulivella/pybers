@@ -154,4 +154,4 @@ def matchSheetDrawables(
     ]
 
 
-__all__ = ["matchSheetDrawables"]
+__all__ = ["findDrawableType", "matchSheetDrawables"]

@@ -32,6 +32,8 @@ from pybers.drawable.drawables import (
     DrawableStyle,
     DrawableTextBox,
     DrawableUnknown,
+    horizontalFlip,
+    noFlip,
 )
 from pybers.errors import ReadError, composeFault, nothingRead
 from pybers.richtext._read import readRichText
@@ -45,8 +47,6 @@ from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
 widthStatedFlag: int = 1
 heightStatedFlag: int = 2
 flipFlag: int = 4
-noFlip: tuple[Decimal, Decimal] = (Decimal(1), Decimal(1))
-horizontalFlip: tuple[Decimal, Decimal] = (Decimal(-1), Decimal(1))
 
 
 def readDrawableStyle(

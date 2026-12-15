@@ -33,6 +33,7 @@ from .._persistence import (
 )
 from .._persistence.index import ArchiveIndex, findRoot
 from .._persistence.types import findArchiveTypeId
+from ..drawable._write import writeDrawableFrames
 from ..errors import WriteError, composeRejection, nothingWritten
 from ..status import ProgressListener, composeProgressCount, removeProgress
 from ..style._read import readDocumentStyles
@@ -99,6 +100,7 @@ def applyDocumentEdits(
             written.append((table, tableReference.identifier))
             onProgress(composeProgressCount("writing the tables", len(written), total))
 
+    writeDrawableFrames(document, index)
     if writeLocale(document, index):
         for table, identifier in written:
             tables.formulasSet(table, identifier)

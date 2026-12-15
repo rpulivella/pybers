@@ -72,6 +72,11 @@ class DrawableShapeType(StrEnum):
     CUSTOM = "custom"
 
 
+# The two scales Numbers stores, unflipped and flipped horizontally.
+noFlip: tuple[Decimal, Decimal] = (Decimal(1), Decimal(1))
+horizontalFlip: tuple[Decimal, Decimal] = (Decimal(-1), Decimal(1))
+
+
 @dataclass(frozen=True, slots=True)
 class DrawableStyle:
     """A drawable's frame, rotation, flip, order, locks, box and border, None if unset.
@@ -220,6 +225,7 @@ def listDrawableReferences(
     return found
 
 __all__ = [
+    "horizontalFlip", "noFlip",
     "AUTO", "Drawable", "DrawableBase", "DrawableChart",
     "DrawableGroup", "DrawableImage", "DrawableLine", "DrawableOther",
     "DrawableShape", "DrawableShapeType", "DrawableStyle", "DrawableTextBox",
