@@ -163,3 +163,29 @@ def testALookupMatchingSeveralDrawablesIsRejected() -> None:
     sheet = pybers.open(findDocumentPath("121f-drawables-grouped")).sheet()
     with pytest.raises(pybers.SelectionError, match="a lookup returns one drawable"):
         sheet.drawable("@shape")
+
+
+def testAnImageReadsItsInsertedFileName() -> None:
+    images = pybers.open(findDocumentPath("124-images-described")).sheet().drawables
+    assert [each.file for each in images if isinstance(each, pybers.DrawableImage)] == [
+        "orientation-test.png", "tile-pattern.png",
+    ]
+
+
+def testAnImageGivenNoDescriptionReadsNone() -> None:
+    images = pybers.open(findDocumentPath("124-images-described")).sheet().drawables
+    assert [
+        each.description for each in images if isinstance(each, pybers.DrawableImage)
+    ] == ["Orientation test, described by recipe", None]
+
+
+def testAnImageIsSelectedByItsFileWithoutRegardToCase() -> None:
+    assert selectWritten(
+        "124-images-described", 'Sheet 1::@image[file="TILE-pattern.png"]'
+    ) == ["Sheet 1::#907260"]
+
+
+def testADescriptionSelectsOnlyTheImageGivenOne() -> None:
+    assert selectWritten("124-images-described", "Sheet 1::@image[description]") == [
+        "Sheet 1::#907253"
+    ]

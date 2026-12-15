@@ -17,6 +17,7 @@ from pybers.absence import UNDETERMINED
 from pybers.addressing.reference import CellAddress
 from pybers.drawable.drawables import (
     Drawable,
+    DrawableImage,
     DrawableShape,
     DrawableShapeType,
     DrawableTextBox,
@@ -136,6 +137,16 @@ drawableAttributes: frozendict[str, SelectorAttributeField[Drawable]] = frozendi
     ),
     "paragraph-style": SelectorAttributeField(
         readParagraphStyles, parse=str, text=True, takes="a paragraph style's name"
+    ),
+    "file": SelectorAttributeField(
+        lambda drawable: drawable.file if isinstance(drawable, DrawableImage) else None,
+        parse=str, text=True, takes="the name an image was inserted under",
+    ),
+    "description": SelectorAttributeField(
+        lambda drawable: (
+            drawable.description if isinstance(drawable, DrawableImage) else None
+        ),
+        parse=str, text=True, takes="the text VoiceOver reads for an image",
     ),
 })
 

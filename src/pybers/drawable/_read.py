@@ -17,6 +17,7 @@ from pybers._generated import TSPMessages_pb2 as tsp
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence.index import ArchiveIndex
+from pybers._persistence.metadata import PackageRegistry
 from pybers._persistence.types import findArchiveTypeId
 from pybers.color.colors import findShortestDecimal
 from pybers.drawable.drawables import (
@@ -165,6 +166,18 @@ class DrawableReading:
     ) -> None:
         self.index = index
         self.paragraphsRead, self.charactersRead = paragraphsRead, charactersRead
+        self.fileNames: dict[int, str] | None = None
+
+    def imageFileFind(self, image: tsd.ImageArchive) -> str | None:
+        """Return the name an image was inserted under, from its package data record."""
+        if self.fileNames is None:
+            self.fileNames = {
+                each.identifier: each.preferred_file_name
+                for each in PackageRegistry(self.index).metadata.datas
+            }
+        return self.fileNames.get(image.data.identifier) if image.HasField(
+            "data"
+        ) else None
 
     def richTextRead(self, info: tswp.ShapeInfoArchive) -> RichText:
         """Return a text box's or shape's text from its owned storage.
@@ -319,7 +332,8 @@ def readDrawable(
         image = index.resolve(reference, tsd.ImageArchive)
         return DrawableImage(
             readDrawableStyle(image.super, zIndex, readMediaLook(index, image.style)),
-            identifier=identifier,
+            reading.imageFileFind(image),
+            image.super.accessibility_description or None, identifier=identifier,
         )
     if typeId == findArchiveTypeId(tsch.ChartDrawableArchive):
         chart = index.resolve(reference, tsch.ChartDrawableArchive)

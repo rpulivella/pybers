@@ -309,10 +309,16 @@ def formatDrawable(
         (formatRichText(drawable.richText, reference, inner),)
         if isinstance(drawable, pybers.DrawableTextBox | pybers.DrawableShape) else ()
     )
+    described = isinstance(drawable, pybers.DrawableImage) and drawable.description
+    description = (
+        (formatFields(inner, ("Description", pybers.formatSliceText(described))),)
+        if described else ()
+    )
     return Group(
         formatSegments(
             indent, label, str(reference), formatZIndex(drawable.drawableStyle),
             drawable.shape.value if isinstance(drawable, pybers.DrawableShape) else "",
+            (drawable.file or "") if isinstance(drawable, pybers.DrawableImage) else "",
             formatCountShown(len(members), "member"),
             (f"archive type {drawable.archiveType}"
              if isinstance(drawable, pybers.DrawableUnknown) else ""),
@@ -321,6 +327,7 @@ def formatDrawable(
             inner,
             ("Drawable style", pybers.formatDrawableStyle(drawable.drawableStyle)),
         ),
+        *description,
         *text,
         *listChildren([formatDrawable(sheetName, each, inner) for each in members]),
     )

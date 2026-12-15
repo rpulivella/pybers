@@ -495,3 +495,9 @@ def testADrawablesJsonFormIsWrittenWhole() -> None:
         "--output-format", "json",
     )
     assert json.loads(result.stdout)[0]["identifier"] == 907817
+
+
+def testAnImagePrintsItsFileAndItsDescription() -> None:
+    lines = readSelectedLines("124-images-described", "Sheet 1::#907253")
+    assert lines[1] == "Image: Sheet 1::#907253  z-index 2  orientation-test.png"
+    assert '  Description: "Orientation test, described by recipe"' in lines
