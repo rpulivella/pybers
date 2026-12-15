@@ -6,6 +6,8 @@ The golden confirmation report's text, as the report shows it.
 Only `tools/local/lib/golden_confirm.py` is imported, so nothing here drives Numbers.
 """
 
+from pathlib import Path
+
 import pytest
 
 import pybers
@@ -70,6 +72,37 @@ def testEveryCommittedRecipeHoldsOnlyKeysTheHelperTakes() -> None:
     recipes = [report.readMeasurementRecipe(name) for name in names]
     steps = [step for recipe in recipes for step in recipe.steps]
     assert any(step.get("setting") == "Rule" for step in steps)
+
+
+def writeRecipe(directory: Path, step: str) -> str:
+    (directory / f"probe{report.recipeSuffix}").write_text(
+        f'base = "00-baseline"\n\n[[step]]\n{step}\n'
+    )
+    return "probe"
+
+
+def testADrawableStepNamesEachItemByItsClass(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(report, "measurementDirectory", tmp_path)
+    name = writeRecipe(tmp_path, (
+        'action = "drawableSet"\nsheet = "Sheet 1"\nwidth = 600\n'
+        'items = [{ drawable = "table", name = "Table 1" }]'
+    ))
+    steps = report.readMeasurementRecipe(name).steps
+    assert steps[0]["items"] == [{"drawable": "table", "name": "Table 1"}]
+
+
+@pytest.mark.parametrize("item", [
+    '{ index = 2 }', '{ drawable = "shape", index = 2, label = "B" }',
+])
+def testADrawableItemTheHelperCannotReadIsRejected(
+    item: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(report, "measurementDirectory", tmp_path)
+    name = writeRecipe(tmp_path, f'action = "drawableSet"\nitems = [{item}]')
+    with pytest.raises(report.GoldenConfirmError, match="holds an item"):
+        report.readMeasurementRecipe(name)
 
 
 def testAParagraphStyleStepNamesItsRowInNumbersMenu() -> None:

@@ -136,8 +136,13 @@ recipeDefaultKeys: tuple[str, ...] = ("document", "sheet", "table")
 
 recipeStepKeys: frozenset[str] = frozenset({
     "action", "document", "sheet", "table", "range", "menuItem", "format", "drawable",
-    "value", "setting",
+    "value", "setting", "items", "left", "top", "width", "height", "rotation",
+    "opacity", "locked",
 })
+
+
+# The keys naming one drawable a step acts on, as the helper's `EditItem` reads them.
+recipeItemKeys: frozenset[str] = frozenset({"drawable", "index", "name", "text"})
 
 
 # The Text tab settings that choose a style from a menu Numbers draws without text.
@@ -464,6 +469,12 @@ def readMeasurementRecipe(name: str) -> MeasurementRecipe:
                 f"step {position} of {path.name} holds {', '.join(sorted(unknown))}, "
                 "which no step takes"
             )
+        for item in step.get("items", []):
+            if "drawable" not in item or set(item) - recipeItemKeys:
+                raise GoldenConfirmError(
+                    f"step {position} of {path.name} holds an item {item!r}, which "
+                    f"takes drawable and any of {', '.join(sorted(recipeItemKeys))}"
+                )
     return MeasurementRecipe(
         recipe["base"], recipe.get("documents", []), steps,
         bool(recipe.get("pdf", False)),

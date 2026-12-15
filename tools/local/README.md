@@ -108,7 +108,11 @@ tableExtend      grow the table until it reaches the cell in range
 tableAdd         add the table named by table to sheet, reaching the cell in range
 tableDelete      delete the table named by table from sheet
 drawableAdd      add a drawable to sheet: text item, shape, line, chart, or an image
-                 from the PNG or SVG in value
+                 from the PNG or SVG in value, a shape or text item holding value
+                 as its text, at left and top with any width, height, rotation,
+                 opacity and locked given, each read back
+drawableSet      give the one drawable in items any left and top, width, height,
+                 rotation, opacity and locked given, each read back
 sheetAdd         add the sheet named by sheet, its table holding no header
 dataFormatSet    set one Data Format control, named by setting, to value
 customFormatEdit build a custom format, one part per step, named by setting
@@ -128,6 +132,16 @@ textType         type value at the end of the cell in range, \n as a paragraph
                  break and \u2028 as a line break, then stop if the cell does not
                  hold the text expected
 ```
+
+A drawable in `items` is `{ drawable = "shape", index = 2, text = "B" }`: its AppleScript
+class, `text item`, `shape`, `line`, `chart`, `image`, `group`, `table`, `movie` or
+`audio clip`, its position among that class counted from one, and the text its object text
+must begin with, which stops the run on any other drawable. A table is named instead,
+`{ drawable = "table", name = "Table 1" }`. A frame is in points, a rotation in degrees and
+an opacity in percent, and Numbers' scripting rounds a frame to whole points, so a frame
+reads back within one point. Numbers Creator Studio 15.4 fails both reading and setting a
+document's `selection` through AppleScript and exposes no drawable through Accessibility,
+so no step selects a drawable, and grouping, reordering and flipping are made by hand.
 
 `dataFormatSet` and `cellFillSet` name a control by the label Numbers shows beside it, such as
 `Decimals`, or by its caption, such as `Minimum`. A control with neither is
