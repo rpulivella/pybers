@@ -32,7 +32,7 @@ Nothing precedes the place, so a reader scanning a column of rejections sees the
 - **What was not done is in the past tense**: `Nothing was written.`, `Nothing was read.`
 - **Every part is a complete sentence ending in a period**, except a status message, which is a phrase opening in lowercase and taking no period.
 - **A limit of pybers reads `is not supported`**, and a fact about Numbers names Numbers: `Numbers allows at most five header rows.`
-- **A message promises no future work.** `yet`, `not yet`, `for now` and `currently` describe a plan, and a plan belongs in a ticket. A message states what pybers does today.
+- **A message promises no future work.** `yet`, `not yet`, `for now` and `currently` describe a plan, and a plan belongs in a ticket. A message states the behavior pybers has today.
 - **A message names `pybers`**, never "this library", and cuts any clause the reader does not need.
 - **A message quotes the value at fault, never the whole input around it.** The reader searches their own input for that value, so a long selector or style is not repeated, and a short message stays helpful however long the input is: `'wavy' is not a line style.`
 - **A part is selected or specified, and only a sheet, a table or a named style is named**, as [the vocabulary](vocabulary.md#name-select-and-specify) defines each word: `'Q3::B3' selects a table`, never `names a table`.
@@ -55,7 +55,7 @@ A message both consumers show names no call, argument or option that only one of
 | Outcome | A writing command wrote, or wrote nothing and why | `composeOutcome` |
 | Skipped part | A call matched a part and left it as it was | `PartSkip` |
 | Usage error | A command line itself is wrong | `composeUsageRejection` |
-| Help | A command or an option says what it does | the docstring, and `help=` |
+| Help | A command or an option states its effect | the docstring, and `help=` |
 
 ### Rejection
 
@@ -151,4 +151,4 @@ A command line that cannot run, shown only at a shell, so it names options freel
 
 | Project | What pybers took |
 | ------- | ---------------- |
-| [The Rust compiler](https://rustc-dev-guide.rust-lang.org/diagnostics.html) | The standard for every message: one that stands on its own, the place it points at, and a fix offered apart from the fault |
+| [The Rust compiler](https://rustc-dev-guide.rust-lang.org/diagnostics.html) | The standard for every message: one that stands on its own, the place it identifies, and a fix offered apart from the fault |

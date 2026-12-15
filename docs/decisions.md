@@ -1,7 +1,7 @@
 # Decisions and their reasoning
 
 The long form of settled calls. `CLAUDE.md` states each decision in a line or two
-and points here; this file keeps the reasoning so a settled call is not
+and refers here. This file keeps the reasoning, so a settled call is not
 re-litigated from scratch. Nothing here is a rule. The rules are in `CLAUDE.md`.
 
 Moved out of `CLAUDE.md` on 4 September 2026, which had grown to 357 lines with two
@@ -17,7 +17,7 @@ history sections making up 40% of it.
 Apple's entirely undocumented `.numbers` archive format (the protobuf schemas, the
 compression, the formula AST) from nothing. That is a rare, substantial piece of software
 archaeology, and it is the actual foundation of everything here. Real thanks are
-owed for it existing and being open source at all; nothing below should read as a
+owed for it existing and being open source at all, and nothing below should read as a
 complaint about that project.
 
 A renovation-budget project used a fork of `numbers-parser` extended with
@@ -48,15 +48,15 @@ value.
 instead of the existing object model, a library-and-CLI/TUI split, and first-class named
 styles from the start, things worth a clean design rather than retrofitting onto
 someone else's architecture. **New project, not a fork, decided.** A GitHub-style fork
-carries git lineage and implies staying API-compatible with upstream; neither fits an
+carries git lineage and implies staying API-compatible with upstream, and neither fits an
 approach this different (dataclasses, camelCase, a dual-consumer library/CLI split, named
 styles). numbers-parser is **not vendored here** (see the note below), and it is not a
 dependency this project extends. Some of the fixes documented above may be worth proposing
 back upstream at some point, separate from this project's own direction.
 
 **Python, not Rust, decided.** The reverse-engineered iWork archive protobuf schemas
-already exist in Python; rebuilding that reverse-engineering in Rust would re-derive the
-hard part for no functional gain. The actual use case (Python scripts driving real
+already exist in Python, and rebuilding that reverse-engineering in Rust would re-derive
+the schemas for no functional gain. The actual use case (Python scripts driving real
 `.numbers` edits end-to-end) and the stated goal (`pip install pybers`) are both
 Python-ecosystem targets, and `.numbers` files are small enough that this is not a
 performance-bound workload. If a Rust core is ever wanted, PyO3 bindings are the path,
@@ -170,9 +170,9 @@ the per-pull-request scan already resolves.
 
 ## Writing values and formats, decided 16 October 2026
 
-Settled for PYB-217, PYB-144 and PYB-145 across three users at once: a person at the
+Settled for PYB-217, PYB-144 and PYB-145 across three users simultaneously: a person at the
 command line, a script through `import pybers`, and an agent holding several documents
-open. Whatever serves one of them has to read the same way to the other two.
+open. Whatever serves one of them must read the same way to the other two.
 
 **A value's kind follows its Python type.** `Decimal` is a number, `str` text, `bool` a
 boolean, `datetime` a date and time, and `timedelta` a duration. An `int` is accepted as the
@@ -184,7 +184,7 @@ had any.
 **A date is wall-clock time with no zone**, because that is all Numbers stores, as PYB-218
 measured. pybers reads one as a naive `datetime` and writes a naive one as it is. An aware
 `datetime` is converted to the document's time zone and its wall-clock time written, so a
-caller holding real moments never has to strip zones by hand. The document's time zone is a
+caller holding real moments never strips zones by hand. The document's time zone is a
 `tzinfo`, or a name handed unchanged to `zoneinfo.ZoneInfo`, so Python and not pybers decides
 which names are valid. It defaults to the zone pybers is running in, is set once with
 `pybers.open(path, timeZone=...)` for a result that does not depend on where the code runs,
@@ -213,7 +213,7 @@ borrow and a misspelled keyword fails late or not at all.
 **A control is a closed family of its own beside the format.** A slider, a stepper and a
 pop-up menu show their value through an ordinary format, so none of them is a format. A
 checkbox and a star rating are a format and a control both, since Numbers stores a format
-entry for each as well as the control that edits it. `CellControl` is the union of
+entry for each and also the control that edits it. `CellControl` is the union of
 `CellControlCheckbox`, `CellControlStarRating`, `CellControlSlider` and
 `CellControlStepper` with the minimum, maximum and increment each specifies,
 `CellControlPopUpMenu` with its items, and `CellControlUnknown`. A control answers itself
@@ -237,7 +237,7 @@ cannot show, such as a duration format on text, is rejected, specifying both, un
 passes `CellFormatConflict.AUTOMATIC`, which falls back to the Automatic format and reports
 it. The policy is a parameter of the library and of an agent's calls, and other writes can
 take it later, an import or a fill among them. A formula and an empty cell are not judged:
-Numbers shows a cell through the format slot of what it holds, so a format given to either
+Numbers displays a cell through the format slot of its value's kind, so a format given to either
 waits in its family's slot, chosen, until a result or a value of that kind arrives, as
 findings-11-formats.md measures.
 
@@ -257,10 +257,10 @@ selector matches, and returns each change it made and each part it skipped, and 
 
 **A custom number format is a structured value** holding its positive, negative and zero
 forms, the shape Numbers stores. A shorthand parser may later build one, and the structured
-value stays what pybers stores.
+value stays the form pybers stores.
 
 **Currency has one home** that the format code and the formula code share, since a
-formula's result can be a currency amount as well as a cell's value (PYB-220). A currency
+formula's result can be a currency amount, and so can a cell's value (PYB-220). A currency
 amount is one value, a `CurrencyAmount` holding a `Decimal` and an ISO 4217 code, because
 a Python caller expects an amount to carry its currency, as `py-moneyed`'s `Money` does.
 The code has one owner, the format entry Numbers stores it in, so the value is built from
@@ -272,27 +272,27 @@ and flag bits, and the format work splits by family on its findings.
 **On the command line, the verb comes first**: `pybers set FILE SELECTOR VALUE`. A file
 first would leave `diff A B`, `import` and `export -o` without a consistent place, and the
 bare `pybers FILE` already covers looking at one document. `set` infers a value's kind and
-`--as` overrides the inference; should inference prove unreliable, `set` falls back to text
+`--as` overrides the inference. Should inference prove unreliable, `set` falls back to text
 unless `--as` specifies a kind. The inference is one table of parsers built on the standard
 library, tried in order, rather than a chain of conditions. `set --cell-format` sets a
 format by its text form, with or without a value, since `--output-format` chooses every command's
 output. A writing verb changes FILE itself, since the verb names the act, as a
 database tool changes the database it is given. `--preview` writes nothing, the flag named
-for what it does, and `-o NEW` writes a new document instead, rejecting any file that
+for its effect, and `-o NEW` writes a new document instead, rejecting any file that
 exists, so no option changes its meaning with the file it is given.
 
 ---
 
-## A cell's position, how it is pointed at, and how far apart two are, decided 19 October 2026
+## A cell's position, how it is referenced, and how far apart two are, decided 19 October 2026
 
 Three types, each one idea. **`CellAddress`** is where a cell sits in any table: a row and a
 column counted from one, bounded by the largest table Numbers holds, with no table and no
-`$`. **`CellReference`** is how something points at a cell: an address, a lock on each axis,
+`$`. **`CellReference`** is how a part references a cell: an address, a lock on each axis,
 and the table it specifies when its context needs one. **`CellOffset`** is a signed distance in
 rows and columns.
 
 **A lock belongs to the reference, never to the address.** `B3`, `$B3`, `B$3` and `$B$3` all
-point at one address and differ only in how they move when a formula is copied, so every
+reference one address and differ only in how they move when a formula is copied, so every
 formula reference carries both locks, each set or cleared. Keeping the lock out of the address
 is also what enables a table to key its cells by address with no normalizing step: two spellings
 of one position are always one key.
@@ -304,8 +304,8 @@ reference's text is the cell it selects, and finding that cell from a document i
 selection, which reads text by its positions as the next decision records. `table.cell`
 takes `B3` alone or a qualifier naming that table. A qualified and an unqualified
 reference compare unequal, as two paths do. Merging position and qualification into one
-type was weighed and kept apart from the address, because a qualified key would have to
-be stripped before every lookup.
+type was weighed and kept apart from the address, because every lookup would first strip
+a qualified key.
 
 **An offset is its own type**, because an address is counted from one and bounded, and an
 offset is signed and may be zero. An address plus an offset is an address, an address
@@ -316,7 +316,7 @@ locked axis as a position, so the three types meet what Numbers keeps.
 **Iterating a table yields addresses**, portable to any table, which is what a template, a
 move within one table or a conversion wants. Anything gathered across tables, a search, a
 change report or a document-wide walk, yields qualified references, since a result that
-leaves its loop has to say where it was.
+leaves its loop must say where it was.
 
 **The input aliases are named for what they accept**, `CellReferenceLike` and
 `CellRangeLike`, in the style of `os.PathLike`, so the word address names one type and the
@@ -355,8 +355,8 @@ agent cannot tell from the text alone what it will select.
 selector reaches and parses the text on each call. The typed lookups, `document.sheet`,
 `document.table`, `sheet.table` and `table.cell`, are one-group selections through it,
 and there is no other lookup by name or address. An index is added only where
-`findings-13-selection.md` measures the walk too slow, and every call changing what it
-holds then updates it.
+`findings-13-selection.md` measures the walk too slow, and every call changing the parts it
+indexes then updates it.
 
 **Matching is apart from acting**, as in CSS, where a property that does not apply to an
 element is ignored. A selection returns references and changes nothing. An action states
@@ -369,7 +369,7 @@ a CSS reset, and an item on a sheet is placed by the anchor names of `background
 
 **A preview is a change left unsaved.** No call takes a `preview` argument: a script
 makes the change in memory and does not save, and every command's `--preview` does
-exactly that, so a preview reports what the change does because it is the change.
+exactly that, so a preview reports the change's effect because it is the change.
 
 ## The JSON form, decided 24 October 2026
 
@@ -377,7 +377,7 @@ One JSON structure for a document and each part of it, which every tool reading 
 writing pybers' data agrees on, built in PYB-259. `pybers.formatJsonForm` writes it and
 `pybers.parseJsonForm` reads it back into an equal model. A model with unsaved edits
 reads back with the same form but compares unequal, since equality includes the stored
-record a save replaces, and the form carries what a cell shows rather than that record.
+record a save replaces, and the form carries a cell's displayed value rather than that record.
 It is the only serializer pybers holds: `--output-format json` in every command, the golden
 confirmations and any script reach it, so no two of them can disagree. A `Color` writes
 its own form too and reads back equal, its fields rather than its text, and fonts
@@ -395,7 +395,7 @@ the second is the document's `localeIdentifier` under the key its form gives it.
 **A key is the model's own public name.** `Cell` writes `value`, `kind`, `formulaText`,
 `valueCached`, `presentation`, `cellStyle`, `unrecognizedTypeCode` and `formula`, in the order
 `pybers show` prints them. What describes where a value sits rather than what it is,
-such as `Cell.table` or `Cell.reference`, is left out, and so is the session's time
+such as `Cell.table` or `Cell.reference`, is omitted, and so is the session's time
 zone, which the file has nowhere to keep. A document carries its language and region as
 its `localeIdentifier`, rather than as the currency symbols pybers reads from it. Each feature owns the form of its own types,
 beside its archive halves, and the mechanism in `pybers/interchange` knows no feature.
@@ -413,14 +413,14 @@ beside its archive halves, and the mechanism in `pybers/interchange` knows no fe
 | empty, error, unknown | `null`, an unknown cell carrying its `unrecognizedTypeCode` |
 
 A formula's `value` is the one Numbers last cached, and `valueCached` says so. It is
-read-only, so a reader may leave it out, and a reader rejects one contradicting the
+read-only, so a reader may omit it, and a reader rejects one contradicting the
 formula. A formula given no value is held uncalculated. A sentinel is its name, an
 address its text, and a member of a closed family carries its discriminator first, a
 public property of the family's base named for its subject: `controlType` for a control,
 and `formatFamily` for the format family PYB-145 builds.
 
 **A formula is its text, and its nodes too where the text loses them.** `formulaText`
-is what Numbers displays. Where it would not parse back to the stored nodes, such as a
+is the text Numbers displays. Where it would not parse back to the stored nodes, such as a
 formula holding typed whitespace or a broken reference, `formula` carries the nodes by
 their type codes, and otherwise `"WITHHELD"`. A reader uses the nodes only when they show
 as the text, and rejects the cell otherwise.
@@ -499,7 +499,7 @@ dispatch, and mypy checks that encoding's `match` covers every kind of content.
 clamping a pasted range to its table's edge each rewrite a node's reference or range and
 leave every other node alone. The walk returns the formula it was given when no node
 changed, which is how a caller tells that nothing moved. Each rewrite then describes only
-what it does to one node.
+its effect on one node.
 
 ---
 
@@ -523,7 +523,7 @@ tables. The sheet is created as every created sheet is, in the reset's page setu
 fit to page off, and the page size is left to Numbers.
 
 **The theme offers one preset of each kind a person adds, in the pybers reset.** Each
-root style states what Numbers states on every root style of its type, valued as the
+root style states the properties Numbers states on every root style of its type, valued as the
 Blank theme states it and read into a generated table rather than copied, every text slot
 of the table preset names `pybers-base`, and the table preset has no gridlines, outline or
 banding and does not wrap while every stroke choice stays offered. The chart preset names
@@ -546,7 +546,7 @@ equal components, as Numbers stores one.
 one, and so does reading a JSON form, so the save gives it a created package in its own
 region, its first sheet the created one, and writes the rest as a script's additions.
 There is one creation path. The table writer rejects a cell whose new record would lose
-part of what it holds, specifying it before anything is written: the format it keeps is the
+part of its contents, specifying it before anything is written: the format it keeps is the
 one its record builder writes for the value, so a format the builder learns to write is
 accepted without the check changing, and rich text and controls are rejected until pybers
 creates them. A test saves all 188 fixtures and measurements through their JSON form, and
@@ -562,7 +562,7 @@ their objects are known by, and in their timestamps.
 ## A color carries its space and its alpha, decided 6 November 2026
 
 `pybers/color/` is the one home of color, for PYB-264, and
-`docs/findings/findings-06-styles.md` records what Numbers stores.
+`docs/findings/findings-06-styles.md` records the color archives Numbers stores.
 
 **A color carries its space because the numbers mean nothing without it.** A single
 gradient mixes sRGB and Display P3 stops, so the space belongs to each color rather than
@@ -594,7 +594,7 @@ color with no space cannot exist. The JSON form follows the Design Tokens Color 
 module permits a writer to omit. JSON has no color type, so a color is an object wherever a part
 holds one.
 
-**pybers creates only what Numbers stores, which is RGB.** Every slider of the color panel
+**pybers creates only the color model Numbers stores, which is RGB.** Every slider of the color panel
 stores RGB, in sRGB or Display P3, and Numbers holds a `cmyk` or `white` color as RGB by
 the time it exports or saves one, so a PDF it exports holds neither ink nor gray. A stored CMYK or grayscale color
 is still read, survives a round trip, appears in the JSON form and prints as `device-cmyk`
@@ -613,7 +613,7 @@ back equal.
 ## A table's lines: borders, gridlines and the outline, decided 17 November 2026
 
 A table's lines are read and set for PYB-266, and `docs/findings/findings-06-styles.md`
-records what Numbers stores and which line an edge displays.
+records the line archives Numbers stores and which line an edge displays.
 
 **A stroke is one value shared by everything with a line.** `Stroke` holds a width in
 points, a `Color`, a pattern, a cap, a join and a miter limit, so a cell border, a table's
@@ -657,7 +657,7 @@ creates and Numbers' Border control cannot, since each draws a merge's whole sid
 a block widens it to whole merges and never draws a merge's interior. The table's store keeps
 every position's stroke, so a `.numbers` save loses nothing. A document rebuilt from the JSON
 form keeps a merge's uniform outer sides and drops its interior strokes and any `MIXED` side,
-since the form reports what a merge draws rather than how each position stores it.
+since the form reports the strokes a merge draws rather than how each position stores them.
 
 **A table's outline is one stroke.** Numbers stores it in five slots, one per band, and
 its control always writes them equal, so a document whose slots differ cannot be made or
@@ -680,7 +680,7 @@ holds and the JSON form carries it without a second structure.
 
 **A box stays in its section, never copied into each cell.** A cell with no style of its
 own stores none, so a pasted cell takes its new table's look and a changed section reaches
-every cell in it, as in Numbers. `cellStyleComputed` resolves what a cell shows from its
+every cell in it, as in Numbers. `cellStyleComputed` resolves the box a cell displays from its
 own style, its section's box and the band, as CSS computes a value.
 
 **A changed box is written as a variation for that table alone.** Numbers shares a
@@ -695,7 +695,7 @@ PYB-268 gives named styles their commands, and testing a noun group, `pybers
 paragraph-style update`, against the verbs pybers already had showed that the
 command line held two updates: `set --cell-style-update` and `set --table-style`,
 which merges declarations over a table's lines. **`set` replaces and `update` changes
-what it states**, the rule of 18 November below, so each became a verb. `pybers update`
+the properties it states**, the rule of 18 November below, so each became a verb. `pybers update`
 takes `--cell-style` and `--table-style`, `pybers remove` takes
 `--cell-style-property`, and a named style is selected as any part is, so one verb
 serves every kind of part and no noun groups verbs. `--border` stays on `set`, since
@@ -706,7 +706,7 @@ it replaces the borders at each position it is given.
 PYB-290 chooses the word for an operation that changes some properties of a cell's style
 and keeps the rest.
 
-**A set replaces, and an update changes only what it states.** `document.cellSet` given a
+**A set replaces, and an update changes only the properties it states.** `document.cellSet` given a
 `cellStyle`, and `pybers set --cell-style`, replace a cell's whole style, as CSS `cssText`
 replaces an inline style. An update writes each property it states and leaves every other
 property as the cell had it, as Python's `dict.update` does and as assigning one property
@@ -736,7 +736,7 @@ places alone, would be a format update of its own ticket.
 
 **A paragraph style takes the same word once pybers writes one.** PYB-268 to PYB-270 add
 named paragraph and character styles, each a named style beneath a variation, the model a
-cell's box already follows. An update to a variation will change what it states and keep
+cell's box already follows. An update to a variation will change the properties it states and keep
 the rest, and each style's method belongs to its own ticket.
 
 **A named set of cell formatting is applied whole.** PYB-128 names a set of box
@@ -818,7 +818,7 @@ no use for ignoring spaces alone was found, and quotes cannot carry a flag throu
 knows finds no font rather than a font of unknown design. Editing a document therefore
 never needs its fonts installed: a style the file holds names its font, and applying it,
 changing its size or color, or copying a new style from it carries that name through
-unchanged. pybers needs to know a font only when a person chooses one by typeface,
+unchanged. pybers must know a font only when a person chooses one by typeface,
 weight and slant, and a server can still write a name it lacks for a reader who has it.
 
 ---
@@ -850,7 +850,7 @@ each section's box above.
 cell keeps the archive its style was read from, so renaming the style keeps the cell on it
 and two styles sharing a name stay apart. A rename or a removal with a replacement moves
 every cell and section in the model that follows the style, this session's edits included,
-and `dependentsFind` lists those as well as the archives' users.
+and `dependentsFind` lists those and also the archives' users.
 
 **Applying a named style is a set, since Numbers clears a cell's overrides when a person
 applies one.** `111b-cell-paragraph-style-applied` measured it for a character property,
@@ -903,7 +903,7 @@ to write them.
 Numbers' Ligatures menu overrides the Typography panel's ligature switches unless it is
 set to Use Default, so a ligature value also sets the menu to Use Default and its pairs
 decide, which draws every combination of the switches. All Caps needs the
-font's capital forms and capital spacing, so `uppercase` turns them on. Because a
+font's capital forms and capital spacing, so `uppercase` enables them. Because a
 variation's feature list replaces its named style's, pybers repeats the named style's
 features in the variation beside them. Numbers' Small Caps shrinks capitals instead of
 using the font's small capitals, so pybers never writes it, and setting real small
@@ -928,7 +928,7 @@ as with any pattern, so one selector can cover many cells: `Q3::B:text("Total")`
 **`:slice(6:13)` selects characters by position**, counted as Python's `text[6:13]`
 counts them. Every match prints in this form, so `--preview` shows exactly which
 characters were matched, and a printed span pastes back as a selector even when its text
-repeats or contains nothing worth searching for. A match is a `TextSliceReference`: the
+repeats or contains nothing distinctive to search. A match is a `TextSliceReference`: the
 cell's reference plus the start and end of the slice. An option such as `--text-slice`
 was rejected as a second way of reaching a part, and regular expressions as a grammar CSS
 lacks.
@@ -989,6 +989,68 @@ file, so the check reaches it too.
 **Only the font and features a call states are checked.** A document Numbers saved may
 already hold a feature its font lacks, and changing anything else on that cell or style
 leaves it alone.
+
+---
+
+## A drawable is selected by its type and position, decided 14 December 2026
+
+PYB-271 reads, places and edits the drawables on a sheet. Its first draft gave them a
+command of their own, written before the decision of 1 December made every verb act on
+whatever a selector matches, so drawables follow named styles and become selected parts.
+
+**A drawable is reached by its type and its position, since Numbers gives it no name.**
+Numbers' scripting dictionary reaches one as `text item 2 of sheet 1`, and a drawable's
+title is an empty placeholder in every document the tests hold (findings-07-drawables.md).
+A text excerpt was rejected because two drawables can share one and an edit changes it,
+and an archive identifier because it means nothing to a person and a save renumbers it.
+The type follows `@`, as a named style's kind does, and `:nth-of-type` counts as CSS
+counts elements of one type.
+
+**A selector reaches a drawable by the properties a person sees.** `:has(:text("…"))` keeps the
+drawables whose text holds a phrase, and conditions read the properties Numbers' inspector shows,
+such as a shape's outline, its fill and whether it is locked, so drawables that differ
+only slightly are selected together.
+
+**Every property is one CSS declaration under `--drawable-style`.** CSS states a box's
+`top`, `left`, `width`, `height`, `rotate` and `opacity` as separate properties of one
+block, with no noun grouping them, so pybers sends each to where Numbers stores it, the
+drawable's geometry or a variation over its shared style, and the caller never sees the
+difference. `left`, `top`, `width` and `height` are the frame before rotation, as CSS
+states a box before its `rotate` and as Numbers stores it, where Numbers' Arrange tab
+mixes that frame's size with the rotated bounding box's corner (findings-07-drawables.md).
+
+**Where a part shows is computed, as `getBoundingClientRect()` computes it.** Placing a
+turned drawable against a table row needs the edges each shows, so `DrawableBounds` gives
+a drawable's or a range's `left`, `top`, `right` and `bottom` as drawn, and a script moves
+a drawable by the distance between two bounds. The bounds are computed, since they are the
+frame with its rotation and flip applied, as a computed style is the style with its layers
+applied. `right` and `bottom` therefore live only in
+the bounds, since in a style they would state the frame before rotation and mislead.
+
+**A table resize moves no other drawable.** Dragging a table's corner in Numbers pushes
+the drawables beside it along (findings-07-drawables.md), which a script cannot see coming,
+so pybers scales the table's columns or rows as the drag does and leaves every other
+drawable where it is.
+
+**A group is a container, as a sheet is**, both an `iWork container` in Numbers'
+scripting dictionary, so a group extends the selector's path and `**` reaches every
+depth.
+
+**A property means the same on every part.** A person who learns `padding` or `border`
+on a cell uses the same declaration on a text box, as CSS gives one property one meaning
+on every element. A shape's style stores its padding in the same `TSWP.PaddingArchive`
+a cell's does, and its own vertical alignment beside it, so a cell and a drawable share each property's one definition, and a part rejects a
+property Numbers does not offer it rather than ignoring it. A shape's stroke is therefore
+`border`, a single stroke along its outline.
+
+**A table is a drawable.** Its `TableInfoArchive` holds the same geometry, lock and
+place in the z-order a shape's does, so a table takes the frame properties every drawable
+takes, its size the sum of its columns and rows, and its lines and sections stay in its
+table style.
+
+**No property spaces drawables apart.** CSS spaces items through `gap` on a flex
+container, and Numbers' Distribute moves drawables once and stores nothing, so a layout
+option would be a pybers invention with nothing in the file to keep it.
 
 ---
 
