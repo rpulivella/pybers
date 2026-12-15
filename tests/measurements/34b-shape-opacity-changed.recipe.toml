@@ -1,0 +1,11 @@
+# How Numbers makes 34b-shape-opacity-changed: a shape already at 72 percent set to 30.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 34b-shape-opacity-changed`.
+
+base = "34-shape"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 12, text = "z brought to front" }]
+opacity = 30

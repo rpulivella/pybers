@@ -570,6 +570,28 @@ overriding precisely one property:
 'reflection'      shape_properties = ['reflection']
 ```
 
+### A variation is flat, and both its counts hold one total
+
+Across every fixture and measurement, 6,112 root shape styles and 36 variations agree on
+two rules:
+
+- **Both `override_count` fields hold the same number**, the properties stated in
+  `TSD.ShapeStyleArchive` and in `TSWP.ShapeStyleArchive` added together. A variation
+  stating only a `padding` counts 1 in both, though the first states no property.
+- **A variation's parent is always a root.** A style changed more than once is one
+  variation of its root stating every override, such as the `fill` and `stroke` of `43`,
+  never a variation of a variation.
+
+**An image's style varies the same way.** `124b-image-faded` sets one of two images
+sharing a `TSD.MediaStyleArchive` to 40% opacity. It gains a variation of that root
+stating `opacity` alone, its one `override_count` 1, and the other image keeps the root.
+
+**Numbers removes a variation once nothing uses it.** `34b-shape-opacity-changed` sets a
+shape already at 72% to 30%. A new variation replaces the old one, whose archive and
+object UUID are gone. Its identifier stays in the stylesheet's `styles` and in its
+parent's `children`. No document Numbers wrote, of 263, records a UUID for an archive it
+lacks.
+
 ### A shadow is a tagged union with per-type extensions
 
 The three shadow kinds share one `shadow` field carrying a `type` discriminator, plus an

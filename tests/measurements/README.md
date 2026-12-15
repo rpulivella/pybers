@@ -63,6 +63,7 @@ edit names that golden below.
 | `32-named-styles` | `00-baseline` | a named style applied, and formatting over it | [styles](../../docs/findings/findings-06-styles.md) |
 | `33-textbox` | `00-baseline` | text boxes nudged, flipped and rotated | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `34-shape` | `00-baseline` | nine shape kinds sharing styles | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `34b-shape-opacity-changed` | `34-shape` | the shape already at 72% opacity set to 30% through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `35-image` | `00-baseline` | `orientation-test.png` and `tile-pattern.png` in thirteen placements | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `36-unicode-text` | `00-baseline` | accented, CJK, astral, emoji and right-to-left text | [text](../../docs/findings/findings-04-text.md) |
 | `37-text-baselineshift` | `00-baseline` | baseline shift, and line spacing modes | [text](../../docs/findings/findings-04-text.md) |
@@ -224,6 +225,7 @@ edit names that golden below.
 | `122b-shapes-edited` | `122-shapes-inserted` | the rounded rectangle's corner radius dragged to 0, the arrow's shaft thickened, both tails moved, the polygon set to 8 sides and the star to 7 points, then the toolbar palette's parallelogram and capsule inserted in that order, by hand in Numbers Creator Studio 15.4 | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `123-lines-inserted` | `00-baseline` | each of the six lines Insert, Line offers inserted once in its order and moved onto a grid of four columns, made by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `124-images-described` | `00-baseline` | `orientation-test.png` and `tile-pattern.png` inserted and placed apart, the first given the description `Orientation test, described by recipe` through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `124b-image-faded` | `124-images-described` | the first image set to 40% opacity through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121l-drawables-rotated` | `121-drawables-base` | D's rotation set to 30 degrees through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121m-drawables-locked` | `121-drawables-base` | E locked through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121n-drawables-table-resized` | `121-drawables-base` | `Table 1`'s width set to 600 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
