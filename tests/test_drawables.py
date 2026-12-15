@@ -277,3 +277,15 @@ def testAShapeAPersonEditedReadsAsCustom() -> None:
         if isinstance(each, pybers.DrawableShape)
     ]
     assert set(shapes) == {pybers.DrawableShapeType.CUSTOM}
+
+
+def testAShapeKeepsItsTypeWhenItsHandlesChangeIt() -> None:
+    shapes = [
+        each.shape.value for each in readDrawables("122b-shapes-edited")
+        if isinstance(each, pybers.DrawableShape)
+    ]
+    assert shapes == [
+        "rectangle", "rounded-rectangle", "oval", "triangle", "right-triangle", "arrow",
+        "double-arrow", "diamond", "quote-bubble", "callout", "polygon", "star",
+        "parallelogram", "capsule",
+    ]

@@ -67,6 +67,8 @@ class DrawableShapeType(StrEnum):
     CALLOUT = "callout"
     POLYGON = "polygon"
     STAR = "star"
+    PARALLELOGRAM = "parallelogram"
+    CAPSULE = "capsule"
     CUSTOM = "custom"
 
 

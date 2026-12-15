@@ -192,37 +192,55 @@ pointShapes: dict[int, DrawableShapeType] = {
     1: DrawableShapeType.ARROW, 10: DrawableShapeType.DOUBLE_ARROW,
     100: DrawableShapeType.STAR,
 }
-half: Decimal = Decimal("0.5")
-cornerShapes: dict[tuple[tuple[Decimal, Decimal], ...], DrawableShapeType] = {
-    ((Decimal(0), Decimal(0)), (Decimal(1), Decimal(0)), (Decimal(1), Decimal(1)),
-     (Decimal(0), Decimal(1))): DrawableShapeType.RECTANGLE,
-    ((half, Decimal(0)), (Decimal(1), Decimal(1)), (Decimal(0), Decimal(1))):
-        DrawableShapeType.TRIANGLE,
-    ((Decimal(0), Decimal(0)), (Decimal(0), Decimal(1)), (Decimal(1), Decimal(1))):
-        DrawableShapeType.RIGHT_TRIANGLE,
-    ((Decimal(0), half), (half, Decimal(1)), (Decimal(1), half), (half, Decimal(0))):
-        DrawableShapeType.DIAMOND,
+# A fixed path's corners, scaled to its own extent and compared at two decimals.
+cornerShapes: dict[tuple[tuple[str, str], ...], DrawableShapeType] = {
+    (("0", "0"), ("1", "0"), ("1", "1"), ("0", "1")): DrawableShapeType.RECTANGLE,
+    (("0.5", "0"), ("1", "1"), ("0", "1")): DrawableShapeType.TRIANGLE,
+    (("0", "0"), ("0", "1"), ("1", "1")): DrawableShapeType.RIGHT_TRIANGLE,
+    (("0", "0.5"), ("0.5", "1"), ("1", "0.5"), ("0.5", "0")): DrawableShapeType.DIAMOND,
+    (("0.21", "0"), ("0", "1"), ("0.79", "1"), ("1", "0")):
+        DrawableShapeType.PARALLELOGRAM,
 }
-ovalElements: tuple[int, ...] = (
-    tsp.Path.moveTo, *(tsp.Path.curveTo,) * 4, tsp.Path.closeSubpath, tsp.Path.moveTo,
-)
+# A fixed path drawn with curves, by its elements' types alone.
+elementShapes: dict[tuple[int, ...], DrawableShapeType] = {
+    (tsp.Path.moveTo, *(tsp.Path.curveTo,) * 4, tsp.Path.closeSubpath, tsp.Path.moveTo):
+        DrawableShapeType.OVAL,
+    (tsp.Path.moveTo, tsp.Path.curveTo, tsp.Path.curveTo, tsp.Path.lineTo,
+     tsp.Path.curveTo, tsp.Path.curveTo, tsp.Path.lineTo, tsp.Path.closeSubpath,
+     tsp.Path.moveTo): DrawableShapeType.CAPSULE,
+}
+cornerPlaces: Decimal = Decimal("0.01")
+
+
+def formatCornerPlace(value: float, low: float, extent: float) -> str:
+    """Return a corner's place along one axis of its path, 0 to 1, at two decimals."""
+    place = Decimal((value - low) / extent).quantize(cornerPlaces)
+    return format(place.normalize(), "f")
 
 
 def findCornerShape(path: tsp.Path) -> DrawableShapeType:
-    """Return the library shape a closed straight path's corners draw, or custom."""
-    corners = [
+    """Return the fixed library shape a closed straight path's corners draw, or custom.
+
+    A path returning to its start before it closes repeats that corner, so a corner
+    equal to the first is dropped.
+    """
+    points = [
         each.points[0] for each in path.elements
         if each.type in (tsp.Path.moveTo, tsp.Path.lineTo) and each.points
-    ][:-1]
-    if not corners:
+    ]
+    if not points:
         return DrawableShapeType.CUSTOM
+    first = points[0]
+    corners = [
+        first, *(each for each in points[1:] if (each.x, each.y) != (first.x, first.y))
+    ]
     xs, ys = [each.x for each in corners], [each.y for each in corners]
     width, height = max(xs) - min(xs), max(ys) - min(ys)
     if not width or not height:
         return DrawableShapeType.CUSTOM
     scaled = tuple(
-        (findShortestDecimal((each.x - min(xs)) / width),
-         findShortestDecimal((each.y - min(ys)) / height))
+        (formatCornerPlace(each.x, min(xs), width),
+         formatCornerPlace(each.y, min(ys), height))
         for each in corners
     )
     return cornerShapes.get(scaled, DrawableShapeType.CUSTOM)
@@ -243,9 +261,8 @@ def findShapeType(shape: tsd.ShapeArchive) -> DrawableShapeType:
         )
     if source.HasField("bezier_path_source"):
         path = source.bezier_path_source.path
-        if tuple(each.type for each in path.elements) == ovalElements:
-            return DrawableShapeType.OVAL
-        return findCornerShape(path)
+        drawn = elementShapes.get(tuple(each.type for each in path.elements))
+        return drawn if drawn is not None else findCornerShape(path)
     return DrawableShapeType.CUSTOM
 
 
