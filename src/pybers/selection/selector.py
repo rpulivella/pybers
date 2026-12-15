@@ -22,6 +22,7 @@ from pybers.addressing.reference import NamedStyleKind
 from pybers.addressing.text import (
     atMarker,
     escapeMarker,
+    idMarker,
     normalizeWrittenText,
     referenceSeparator,
 )
@@ -43,8 +44,12 @@ from pybers.richtext.slices import (
     textMarker,
 )
 from pybers.selection.conditions import (
+    anyDepth,
     documentScheme,
+    drawableScheme,
+    drawableTypeNames,
     fontScheme,
+    hasPseudo,
     namedStyleScheme,
     nthPattern,
     pseudoNegation,
@@ -121,13 +126,19 @@ class SelectorAttribute:
 
 @dataclass(frozen=True, slots=True)
 class SelectorPseudoClass:
-    """A condition on a cell's state or position, `:empty` or `:nth-row(2n+1)`."""
+    """A condition on a part's state or position, `:empty` or `:nth-row(2n+1)`.
+
+    `textSlice` is the text a `:has(:text("Q3"))` seeks.
+    """
 
     name: str
     argument: str | None = None
+    textSlice: SelectorTextSlice | None = None
 
     @override
     def __str__(self) -> str:
+        if self.textSlice is not None:
+            return f":{self.name}({self.textSlice})"
         if self.argument is None:
             return f":{self.name}"
         return f":{self.name}({self.argument})"
@@ -268,6 +279,11 @@ def toSelector(
     return selector
 
 
+def isDrawablePattern(pattern: str) -> bool:
+    """Report whether a component selects drawables, `@shape`, `#907404` or `**`."""
+    return pattern.startswith((atMarker, idMarker)) or pattern == anyDepth
+
+
 def findWildcard(pattern: str) -> bool:
     """Report whether a written pattern holds an unescaped `*` or `?`."""
     escaped = False
@@ -318,6 +334,8 @@ class SelectorParser:
         self.index = start
         self.end = end
         self.scheme = scheme
+        self.baseScheme = scheme
+        self.drawableSeen = False
         self.textSlice: SelectorTextSlice | None = None
 
     def fault(
@@ -341,7 +359,9 @@ class SelectorParser:
         if not self.matchesToken(":") or self.matchesToken(referenceSeparator):
             return None
         found = pseudoName.match(self.text, self.index + 1, self.end)
-        narrowings = textNarrowings if self.scheme is documentScheme else ()
+        narrowings = textNarrowings if (
+            self.scheme is documentScheme or self.scheme is drawableScheme
+        ) else ()
         if found is None or found.group() not in {
             *self.scheme.pseudoClasses, pseudoNegation, *narrowings
         }:
@@ -353,7 +373,9 @@ class SelectorParser:
         self.spacesSkip()
         if self.index >= self.end:
             raise self.fault("is an empty group", "Remove the extra comma")
-        if self.scheme is documentScheme and self.matchesToken(atMarker):
+        if self.scheme is documentScheme and self.matchesToken(atMarker) and (
+            not self.isDrawableTypeHere()
+        ):
             return self.atRuleGroupParse()
         fromRight = self.matchesToken(referenceSeparator)
         if fromRight:
@@ -362,13 +384,15 @@ class SelectorParser:
         conditions: tuple[SelectorCondition, ...] = ()
         positions = self.scheme.positions
         while True:
-            if len(components) == len(positions):
+            if len(components) == len(positions) and self.scheme is not drawableScheme:
                 raise self.fault(
                     f"begins a {ordinals[len(positions)]} position, and a selector "
                     f"holds only {formatChoiceList(positions)}",
                     f"Write it as `{referenceSeparator.join(positions)}`",
                 )
+            start = self.index
             component = self.componentParse()
+            self.drawableComponentValidate(component, start)
             components.append(component)
             if self.matchesToken(referenceSeparator):
                 self.index += len(referenceSeparator)
@@ -387,6 +411,41 @@ class SelectorParser:
         return SelectorGroup(
             tuple(components), fromRight, conditions, textSlice=self.textSlice
         )
+
+    def isDrawableTypeHere(self) -> bool:
+        """Report whether the `@` here begins a drawable's type, not an at-rule."""
+        found = pseudoName.match(self.text, self.index + 1, self.end)
+        return found is not None and found.group() in drawableTypeNames
+
+    def drawableComponentValidate(
+        self, component: SelectorComponent, start: int
+    ) -> None:
+        """Reject a drawable's type or identifier pybers lacks, or a name after one.
+
+        Only a group's members follow a drawable, so every later component is one.
+        """
+        pattern = component.pattern
+        if self.baseScheme is not documentScheme:
+            return
+        if not isDrawablePattern(pattern):
+            if self.drawableSeen:
+                raise self.fault(
+                    "follows a drawable, and only a group's members follow one",
+                    "Select a member by `@TYPE` or `#ID`", start,
+                )
+            self.scheme = self.baseScheme
+            return
+        self.drawableSeen = True
+        if pattern.startswith(atMarker) and pattern[1:] not in drawableTypeNames:
+            raise composeChoiceRejection(
+                SelectorError, pattern, "a drawable's type",
+                [f"{atMarker}{each}" for each in drawableTypeNames],
+            )
+        if pattern.startswith(idMarker) and not pattern[1:].isdecimal():
+            raise self.fault(
+                f"holds `{pattern}`, and a drawable's identifier is a number",
+                "Write it as a number, such as `#907404`", start,
+            )
 
     def atRuleGroupParse(self) -> SelectorGroup:
         """Return the group selecting named styles or fonts, `@font::Avenir-Book`."""
@@ -419,6 +478,11 @@ class SelectorParser:
     def componentParse(self) -> SelectorComponent:
         """Return one position's pattern, up to `::`, a condition or the group's end."""
         start = self.index
+        # Read as a drawable from its first character, so `:nth-of-type` ends it.
+        if self.baseScheme is documentScheme and isDrawablePattern(
+            self.text[start:self.end].lstrip(" ")[:2]
+        ):
+            self.scheme = drawableScheme
         written = ""
         exclusions: list[str] = []
         while self.index < self.end:
@@ -567,6 +631,25 @@ class SelectorParser:
                 f"{str(exc)[1:].removesuffix('.')}", index=start,
             ) from exc
 
+    def hasParse(self, start: int) -> SelectorTextSlice:
+        """Return the text a `:has(:text("Q3"))` here seeks."""
+        begin, finish = self.parenthesesRead()
+        inner = SelectorParser(self.text, begin, finish, self.scheme)
+        inner.spacesSkip()
+        if not inner.matchesToken(f":{textMarker}("):
+            raise self.fault(
+                f"holds a `:{hasPseudo}()` that seeks no `:{textMarker}()`",
+                f'Write it as `:{hasPseudo}(:{textMarker}("Q3"))`', start,
+            )
+        sought = inner.textSliceParse()
+        inner.spacesSkip()
+        if inner.index < inner.end:
+            raise self.fault(
+                f"holds text after the `:{textMarker}()` inside `:{hasPseudo}()`",
+                "Remove it", inner.index,
+            )
+        return sought
+
     def attributeEndFind(self) -> int:
         """Return where the `[` here closes, a `]` inside quotes not counting."""
         index = self.index + 1
@@ -649,19 +732,16 @@ class SelectorParser:
             assert found is not None
             self.index = found.end()
             begin, finish = self.parenthesesRead()
-            alternatives = tuple(
-                SelectorParser(self.text, each, last, self.scheme).conditionsParse()
+            parsers = [
+                SelectorParser(self.text, each, last, self.scheme)
                 for each, last in splitTopLevel(self.text, begin, finish)
-            )
-            for each, last in splitTopLevel(self.text, begin, finish):
-                if any(
-                    f":{narrowing}(" in self.text[each:last]
-                    for narrowing in textNarrowings
-                ):
-                    raise self.fault(
-                        "holds a slice of text inside `:not()`, which removes cells",
-                        "Narrow the cells after `:not()` instead", start,
-                    )
+            ]
+            alternatives = tuple(each.conditionsParse() for each in parsers)
+            if any(each.textSlice is not None for each in parsers):
+                raise self.fault(
+                    "holds a slice of text inside `:not()`, which removes cells",
+                    "Narrow the cells after `:not()` instead", start,
+                )
             if not all(alternatives):
                 raise self.fault(
                     "holds a `:not()` with no condition",
@@ -679,6 +759,8 @@ class SelectorParser:
         self.index = start + 1 + len(name)
         if not takes:
             return SelectorPseudoClass(name)
+        if name == hasPseudo:
+            return SelectorPseudoClass(name, textSlice=self.hasParse(start))
         begin, finish = self.parenthesesRead()
         argument = self.text[begin:finish].replace(" ", "")
         if nthPattern.fullmatch(argument) is None:
@@ -703,5 +785,6 @@ __all__ = [
     "SelectorPseudoClass",
     "SelectorTextSlice",
     "findWildcard",
+    "isDrawablePattern",
     "toSelector",
 ]

@@ -37,7 +37,7 @@ def escapeSelectorName(name: str) -> str:
         f"{escapeMarker}{character}"
         if character in specialCharacters
         or (character == " " and index in (0, last))
-        or (character == atMarker and index == 0)
+        or (character in (atMarker, idMarker) and index == 0)
         else character
         for index, character in enumerate(name)
     )

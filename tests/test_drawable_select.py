@@ -1,0 +1,146 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
+"""\
+Selecting a sheet's drawables, by type, identifier, depth and condition.
+
+Numbers made every document read here, since pybers creates no drawable but a table
+yet (PYB-271). `121f-drawables-grouped` holds `Table 1`, shapes A, E and their
+neighbors on the sheet, and a group of B, C and D. Its identifiers are the file's own,
+which no save by pybers or Numbers changes (findings-07-drawables.md).
+"""
+
+import pytest
+
+import pybers
+from conftest import findDocumentPath
+
+group = 907823
+
+
+def selectWritten(stem: str, selector: str) -> list[str]:
+    """Return what a selector matches in a measurement, each as `show` prints it."""
+    return [str(each) for each in pybers.open(findDocumentPath(stem)).select(selector)]
+
+
+def testATypeSelectsTheSheetsTopLevelBackToFront() -> None:
+    assert selectWritten("121f-drawables-grouped", "Sheet 1::@drawable") == [
+        "Sheet 1::Table 1", "Sheet 1::#907404", f"Sheet 1::#{group}",
+        "Sheet 1::#907476", "Sheet 1::#907494",
+    ]
+
+
+def testATableSelectedAsADrawableMatchesAsATable() -> None:
+    assert pybers.open(findDocumentPath("121f-drawables-grouped")).select(
+        "::@table"
+    ) == (
+        pybers.TableReference(sheet=pybers.SheetReference("Sheet 1"), name="Table 1"),
+    )
+
+
+def testAGroupsIdentifierExtendsThePathToItsMembers() -> None:
+    assert selectWritten(
+        "121f-drawables-grouped", f"Sheet 1::#{group}::@shape:nth-of-type(2)"
+    ) == ["Sheet 1::#907817"]
+
+
+def testAMemberIsReachedByItsIdentifierFromItsGroup() -> None:
+    sheet = pybers.open(findDocumentPath("121f-drawables-grouped")).sheet()
+    assert sheet.select("@group::#907817") == (
+        pybers.DrawableReference("Sheet 1", 907817),
+    )
+
+
+def testTheTopLevelAloneMatchesWithoutAnyDepth() -> None:
+    shapes = selectWritten("121f-drawables-grouped", "Sheet 1::@shape")
+    assert "Sheet 1::#907817" not in shapes
+
+
+def testAnyDepthReachesEveryGroupsMembers() -> None:
+    assert selectWritten("121f-drawables-grouped", "Sheet 1::**::@shape") == [
+        "Sheet 1::#907404", "Sheet 1::#907476", "Sheet 1::#907494",
+        "Sheet 1::#907818", "Sheet 1::#907817", "Sheet 1::#907821",
+    ]
+
+
+def testHasKeepsEachDrawableWhoseTextHoldsAPhrase() -> None:
+    assert selectWritten(
+        "121f-drawables-grouped", 'Sheet 1::**::@shape:has(:text("SHAPE 4" i))'
+    ) == ["Sheet 1::#907821"]
+
+
+def testTextNarrowsADrawableToASliceOfItsText() -> None:
+    assert selectWritten(
+        "121-drawables-base", 'Sheet 1::@shape:has(:text("A,")):text("shape")'
+    ) == ["Sheet 1::#907404:slice(12:17)"]
+
+
+def testAShapeIsSelectedByItsLibraryItem() -> None:
+    assert selectWritten(
+        "122b-shapes-edited",
+        "Sheet 1::@shape[shape=star], Sheet 1::@shape[shape=capsule]",
+    ) == ["Sheet 1::#907553", "Sheet 1::#908779"]
+
+
+def testOpacityComparesAsAPercent() -> None:
+    assert selectWritten("34-shape", "Sheet 1::**[opacity<100%]") == [
+        "Sheet 1::#924010"
+    ]
+
+
+def testALockedDrawableIsSelectedByItsLock() -> None:
+    locked = selectWritten("121m-drawables-locked", "Sheet 1::@drawable[lock=yes]")
+    assert locked == ["Sheet 1::#907476"]
+
+
+def testAParagraphStyleSelectsTheDrawablesWhoseTextFollowsIt() -> None:
+    labeled = selectWritten(
+        "121-drawables-base", "Sheet 1::@shape[paragraph-style=Label]"
+    )
+    assert labeled == selectWritten("121-drawables-base", "Sheet 1::@shape")
+    assert not selectWritten(
+        "121-drawables-base", "Sheet 1::@shape[paragraph-style=Title]"
+    )
+
+
+def testAnExclusionRemovesATypeFromEveryDrawable() -> None:
+    assert "Sheet 1::Table 1" not in selectWritten(
+        "121f-drawables-grouped", "Sheet 1::@drawable:not(@table)"
+    )
+
+
+def testASelectorWithHasPrintsAsItWasWritten() -> None:
+    written = 'Sheet 1::@text-box:not(:has(:text("Q3" i)))'
+    assert str(pybers.Selector.parse(written)) == written
+
+
+def testATableNamedWithAHashPrintsEscaped() -> None:
+    assert pybers.escapeSelectorName("#1") == "\\#1"
+
+
+@pytest.mark.parametrize(("selector", "cause"), [
+    ("@shape", "places a drawable where a sheet is named"),
+    ("Sheet 1::Table 1::@shape", "places a drawable after a table"),
+    ("Sheet 1::#123", "'#123' selects no drawable in 'Sheet 1'"),
+])
+def testADrawableOutOfPlaceOrAbsentIsRejected(selector: str, cause: str) -> None:
+    document = pybers.open(findDocumentPath("121f-drawables-grouped"))
+    with pytest.raises(pybers.SelectionError, match=cause):
+        document.select(selector)
+
+
+@pytest.mark.parametrize(("selector", "cause"), [
+    ("Sheet 1::#12a", "a drawable's identifier is a number"),
+    ("Sheet 1::@shap", "is not a drawable's type"),
+    ("Sheet 1::@group::B3", "follows a drawable"),
+    ('Sheet 1::@shape:has("Q3")', "seeks no `:text\\(\\)`"),
+    ("Sheet 1::@shape[opacity=72]", "a percent from 0% to 100%"),
+])
+def testAMalformedDrawableSelectorIsRejected(selector: str, cause: str) -> None:
+    with pytest.raises(pybers.SelectorError, match=cause):
+        pybers.Selector.parse(selector)
+
+
+def testATableHoldsNoDrawable() -> None:
+    table = pybers.open(findDocumentPath("121f-drawables-grouped")).table()
+    with pytest.raises(pybers.SelectionError, match="a table holds none"):
+        table.select("@shape")

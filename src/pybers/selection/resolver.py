@@ -121,27 +121,29 @@ def matchAttribute[ItemT](
     attribute: SelectorAttribute, field: SelectorAttributeField[ItemT], item: ItemT,
     nameMatch: SelectorNameMatch,
 ) -> bool:
-    """Report whether an item meets one attribute condition."""
+    """Report whether an item meets one attribute condition, any of a set's values."""
     found = field.read(item)
     if attribute.value is None or found is None:
         return found is not None and attribute.value is None
     wanted = attribute.value if field.parse is None else field.parse(attribute.value)
+    held = found if isinstance(found, frozenset) else (found,)
     if field.text and not attribute.exact:
-        return (
-            normalizeName(str(found), nameMatch).casefold()
+        return any(
+            normalizeName(str(each), nameMatch).casefold()
             == normalizeName(str(wanted), nameMatch).casefold()
+            for each in held
         )
-    return comparisons[attribute.operator](found, wanted)
+    return any(comparisons[attribute.operator](each, wanted) for each in held)
 
 
-def matchNoPseudoClass(name: str, argument: str | None) -> bool:
+def matchNoPseudoClass(pseudoClass: SelectorPseudoClass) -> bool:
     """Reject a pseudo-class, for a scheme admitting none, whose parser rejected it."""
-    raise AssertionError(f"The parser admitted the pseudo-class {name!r}.")
+    raise AssertionError(f"The parser admitted the pseudo-class {pseudoClass.name!r}.")
 
 
 def matchConditions[ItemT](
     conditions: tuple[SelectorCondition, ...], scheme: SelectorScheme[ItemT],
-    item: ItemT, matchPseudoClass: Callable[[str, str | None], bool],
+    item: ItemT, matchPseudoClass: Callable[[SelectorPseudoClass], bool],
 ) -> bool:
     """Report whether an item meets every condition, a pseudo-class by its owner."""
     for condition in conditions:
@@ -150,8 +152,8 @@ def matchConditions[ItemT](
                 met = matchAttribute(
                     condition, scheme.attributes[name], item, scheme.nameMatch
                 )
-            case SelectorPseudoClass(name=name, argument=argument):
-                met = matchPseudoClass(name, argument)
+            case SelectorPseudoClass():
+                met = matchPseudoClass(condition)
             case SelectorNegation(alternatives=alternatives):
                 met = not any(
                     matchConditions(each, scheme, item, matchPseudoClass)

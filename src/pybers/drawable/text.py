@@ -9,7 +9,7 @@ The box and the border print as a cell's do (docs/cli-design.md).
 """
 
 from collections.abc import Iterator
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from pybers.drawable.drawables import AUTO, DrawableStyle
 from pybers.style.cells import CellStyle
@@ -28,6 +28,24 @@ def formatLength(length: Decimal | AUTO) -> str:
     return autoKeyword if length is AUTO else formatPoints(length)
 
 
+def formatOpacity(opacity: Decimal) -> str:
+    """Return an opacity from 0 to 1 as the percent `show` prints, `72%`."""
+    return f"{(opacity * 100).normalize():f}%"
+
+
+def parseOpacity(text: str) -> Decimal:
+    """Return the opacity from 0 to 1 a percent such as `72%` specifies."""
+    if not text.endswith("%"):
+        raise ValueError(f"{text!r} is not a percent")
+    try:
+        percent = Decimal(text[:-1])
+    except InvalidOperation as exc:
+        raise ValueError(f"{text!r} is not a percent") from exc
+    if not percent.is_finite() or not 0 <= percent <= 100:
+        raise ValueError(f"{text!r} is not from 0% to 100%")
+    return percent / 100
+
+
 def iterateDeclarations(style: DrawableStyle) -> Iterator[str]:
     """Yield each declaration a style states beyond its initial values, frame first."""
     for name, length in (
@@ -41,7 +59,7 @@ def iterateDeclarations(style: DrawableStyle) -> Iterator[str]:
     if style.scale is not None and style.scale != noScale:
         yield "scale: " + " ".join(f"{each.normalize():f}" for each in style.scale)
     if style.opacity is not None and style.opacity != fullOpacity:
-        yield f"opacity: {(style.opacity * 100).normalize():f}%"
+        yield f"opacity: {formatOpacity(style.opacity)}"
     if style.lock:
         yield "lock: yes"
     if style.aspectRatioLock:
@@ -65,4 +83,4 @@ def formatDrawableStyle(style: DrawableStyle) -> str:
     return "; ".join(iterateDeclarations(style))
 
 
-__all__ = ["formatDrawableStyle"]
+__all__ = ["formatDrawableStyle", "formatOpacity", "parseOpacity"]

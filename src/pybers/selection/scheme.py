@@ -29,7 +29,8 @@ class SelectorAttributeField[ItemT]:
     `values` lists its choices, `parse` reads a free value, which `takes` describes in
     words, and neither means the attribute takes no value, `[conditional]`. An
     `ordered` one also compares with `<`, `<=`, `>` and `>=`, and a `text` one compares
-    by the scheme's name rule.
+    by the scheme's name rule. A `read` returning a frozenset meets a condition when
+    any of its values does.
     """
 
     read: Callable[[ItemT], object]
