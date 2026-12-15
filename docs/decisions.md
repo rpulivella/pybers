@@ -998,13 +998,16 @@ PYB-271 reads, places and edits the drawables on a sheet. Its first draft gave t
 command of their own, written before the decision of 1 December made every verb act on
 whatever a selector matches, so drawables follow named styles and become selected parts.
 
-**A drawable is reached by its type and its position, since Numbers gives it no name.**
-Numbers' scripting dictionary reaches one as `text item 2 of sheet 1`, and a drawable's
-title is an empty placeholder in every document the tests hold (findings-07-drawables.md).
-A text excerpt was rejected because two drawables can share one and an edit changes it,
-and an archive identifier because it means nothing to a person and a save renumbers it.
-The type follows `@`, as a named style's kind does, and `:nth-of-type` counts as CSS
-counts elements of one type.
+**A drawable is reached by its archive identifier, since Numbers gives it no name.**
+`Sheet 1::#907404` follows CSS's `#id`, the one form CSS gives a single element. The
+identifier survives every save by pybers and by Numbers and every edit but grouping,
+which replaces a member's (findings-07-drawables.md), so it holds through a long pybers
+session. A position was rejected as the identity, both Numbers' scripting's `text item 2
+of sheet 1` and CSS's `:nth-of-type`, because sending one drawable backward renumbers
+the ones it passes, and a text excerpt because two drawables can share one and an edit
+changes it. The identifier is a plain number, since a reference stores nothing else,
+and pybers accepts the leading digit CSS would reject. The type follows `@`, as a named
+style's kind does, and `:nth-of-type` filters as CSS counts elements of one type.
 
 **A selector reaches a drawable by the properties a person sees.** `:has(:text("…"))` keeps the
 drawables whose text holds a phrase, and conditions read the properties Numbers' inspector shows,

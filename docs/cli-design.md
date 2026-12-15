@@ -155,18 +155,18 @@ A cell holding rich text prints `Rich text:` with its counts, then each paragrap
 
 ## Drawables
 
-A drawable is selected by its type and position, `SHEET::@TYPE:nth-of-type(N)`, the form `library-design.md` sets out under Addresses, and the verbs act on it as on any other part. A table is a drawable too, selected by its name as before or as `@table`.
+A drawable is selected by its identifier, `SHEET::#ID`, or filtered by its type and conditions, `SHEET::@TYPE`, the forms `library-design.md` sets out under Addresses, and the verbs act on it as on any other part. A table is a drawable too, selected by its name as before or as `@table`.
 
 ```
 pybers show   FILE 'Sheet 1::@drawable'                                         every drawable, back to front
 pybers add    FILE 'Sheet 1::@text-box' 'Lorem ipsum' --drawable-style 'left: 72pt; top: 72pt; width: auto'
-pybers set    FILE 'Sheet 1::@text-box:nth-of-type(1)' 'Dolor sit amet' --paragraph-style pybers-prose
-pybers set    FILE 'Sheet 1::@text-box:nth-of-type(1):text("amet")' --character-style pybers-small-caps
+pybers set    FILE 'Sheet 1::#907404' 'Dolor sit amet' --paragraph-style pybers-prose
+pybers set    FILE 'Sheet 1::#907404:text("amet")' --character-style pybers-small-caps
 pybers update FILE 'Sheet 1::@shape[shape=rounded-rectangle][background=#3a7bd5ff]' --drawable-style 'top: 0pt; lock: yes'
 pybers update FILE 'Sheet 1::Q3' --drawable-style 'left: 0pt; z-index: 1'
 pybers add    FILE 'Sheet 1::@group' --members 'Sheet 1::@shape[background=#3a7bd5ff]'
-pybers remove FILE 'Sheet 1::@group:nth-of-type(1)' --keep-members
-pybers remove FILE 'Sheet 1::@line:nth-of-type(1)'
+pybers remove FILE 'Sheet 1::#907626' --keep-members
+pybers remove FILE 'Sheet 1::@line:nth-of-type(1)'                           the backmost line
 ```
 
 - **STYLE is CSS declarations, and a property reads the same as on a cell**, so `background`, `padding`, `vertical-align`, `text-wrap` and `border` take the values `--cell-style` takes. Each part takes the properties Numbers offers it, which `library-design.md` lists under Drawables, and rejects any other, specifying the property and the part:
@@ -186,7 +186,7 @@ pybers remove FILE 'Sheet 1::@line:nth-of-type(1)'
 - **`left`, `top`, `width` and `height` are the frame before rotation**, as CSS states a box before its `rotate`, so a rotated drawable's `left` and `top` differ from the X and Y Numbers' Arrange tab shows, which is its bounding box's corner. A drawable prints `Bounds computed:` beneath its style, `left`, `top`, `right` and `bottom` as drawn, rotation included, so a person or an agent places it against another part's bounds, and a range selected prints the same line.
 - **`add` with a type and no position creates a drawable at the front**: a text box takes VALUE as its text, and a group takes the drawables `--members` selects.
 - **`remove --keep-members` ungroups**, and `remove` alone deletes a group with its members. A table is never removed this way.
-- **A drawable prints as a part**: its type's label, its reference and its place in the order, `Text box: Sheet 1::@text-box:nth-of-type(1)  z-index 2`, since the order is part of where a drawable sits rather than how it looks, and a table's line folds its `z-index` the same way. Beneath it, `Drawable style:` with `left`, `top`, `width` and `height` and each other property not at its initial value, `z-index` aside, so the line pastes into `--drawable-style`, then `Bounds computed:`, always, since the bounds state the drawn edges, which the style omits, as a cell pairs `Cell style:` with `Cell style computed:`. The JSON form carries `boundsComputed` on every drawable, as a cell's carries `paragraphStyleComputed`. A shape's line also folds its `shape`, an image's its file, and a group's its member count, and a group's members print beneath it. A text box's or a shape's text prints as a rich cell's does, each `Slice:` a selector under the drawable's reference. A table prints as before, with its `Drawable style:` line after its size.
+- **A drawable prints as a part**: its type's label, its reference and its place in the order, `Text box: Sheet 1::#907404  z-index 2`, since the order is part of where a drawable sits rather than how it looks, and a table's line folds its `z-index` the same way. Beneath it, `Drawable style:` with `left`, `top`, `width` and `height` and each other property not at its initial value, `z-index` aside, so the line pastes into `--drawable-style`, then `Bounds computed:`, always, since the bounds state the drawn edges, which the style omits, as a cell pairs `Cell style:` with `Cell style computed:`. The JSON form carries `boundsComputed` on every drawable, as a cell's carries `paragraphStyleComputed`. A shape's line also folds its `shape`, an image's its file, and a group's its member count, and a group's members print beneath it. A text box's or a shape's text prints as a rich cell's does, each `Slice:` a selector under the drawable's reference. A table prints as before, with its `Drawable style:` line after its size.
 - **A locked drawable is rejected by every edit but `lock: no`**, specifying the drawable and the declaration that unlocks it.
 - **A whole document lists each sheet's drawables in its z-order, back to front**, tables among them, each printed as a part beneath its sheet with no section of its own, and a group's members beneath the group. A sheet's line counts each type, `Sheet: Sheet 1  1 table  4 shapes  1 group`. A report of a selector's matches prints a table under `Tables` and every other drawable under one `Drawables` section, whichever type matched.
 

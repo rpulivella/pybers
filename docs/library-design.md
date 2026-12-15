@@ -17,10 +17,10 @@ A document is a tree of mutable owners, and everything a caller holds as a value
 | ---- | ---------- | ---- |
 | `Document` | The handle: its sheets, and the one place a save starts | Owner |
 | `Sheet` | A tab, holding its tables in the order Numbers shows them and its drawables in z-order | Owner |
-| `Drawable` | Something placed on a sheet: a `Table`, or one of the frozen `DrawableOther` family, one class per `DrawableType` under `DrawableBase`, `DrawableTextBox`, `DrawableShape`, `DrawableImage`, `DrawableLine`, `DrawableGroup`, `DrawableChart`, `DrawableMovie`, `DrawableAudio` and `DrawableUnknown`, each with its `drawableStyle` | Alias |
+| `Drawable` | Something placed on a sheet: a `Table`, or one of the frozen `DrawableOther` family, one class per `DrawableType` under `DrawableBase`, `DrawableTextBox`, `DrawableShape`, `DrawableImage`, `DrawableLine`, `DrawableGroup`, `DrawableChart` and `DrawableUnknown`, each with its `drawableStyle` | Alias |
 | `DrawableStyle` | The properties a drawable shows, by their CSS names: its frame, rotation, flip, opacity, locks, place in the z-order, box and border, None where a call leaves one unstated | Frozen |
 | `DrawableBounds` | The edges of a drawable or a range as drawn on its sheet, the result of its frame's rotation and flip, as a `DOMRect` states them | Frozen |
-| `DrawableReference` | A drawable by its sheet and the type and position of each level down to it, `Sheet 1::@group:nth-of-type(1)::@shape:nth-of-type(2)` | Frozen |
+| `DrawableReference` | A drawable by its sheet and its archive identifier, `Sheet 1::#907404` | Frozen |
 | `DrawableChange`, `DrawableChanges` | A write's effect on one drawable, its style and text before and after, and on every drawable its selector matched, with each part it skipped | Frozen |
 | `Table` | A grid of cells, with its size, its header and footer counts and its merges. `cells` is a read-only view, and a cell changes through the table | Owner |
 | `TableHeaders` | How many header rows, header columns and footer rows a table holds | Frozen |
@@ -97,19 +97,20 @@ A selector has three positions, sheet, table and cells, joined by `::`, and an e
 | `@font`, `@font::AvenirNext-DemiBold`, `@font::Avenir*` | Every font the document's styles state, one font by its PostScript name, a pattern of them |
 | `Budget::Q3::B4:text("ipsum")`, `Budget::Q3::B4:slice(6:13)` | Every occurrence of the text in a cell, ignoring case when `i` follows it, or the characters between two positions as a Python slice gives them |
 | `Budget::@text-box`, `Budget::@drawable` | Every text box on a sheet's top level, and every drawable there, its tables included |
-| `Budget::@shape:nth-of-type(2)` | The second shape from the back |
+| `Budget::#907404`, `Budget::@shape:nth-of-type(2)` | One drawable by its identifier, and the second shape from the back |
 | `Budget::@text-box:has(:text("Q3"))`, `Budget::@shape[shape=rounded-rectangle][background=#3a7bd5ff]` | Every text box whose text holds `Q3`, and every rounded rectangle filled that blue |
-| `Budget::@group:nth-of-type(1)::@image`, `Budget::**::@line` | Each image in the first group, and every line at any depth |
+| `Budget::#907626::@image`, `Budget::**::@line` | Each image in one group, and every line at any depth |
 
 - **`document.select`, `sheet.select` and `table.select` read a selector relative to their owner**, so a selector given to a table selects its cells alone. Each returns a tuple of `SelectionMatch`: a sheet as a `SheetReference`, a table as a `TableReference`, a range as a `CellRange` specifying its sheet and table, and a cell, or each cell a condition keeps, as a `CellReference`. Nothing is created or changed.
 - **The typed lookups are one-group selections through the same resolver.** `document.sheet(reference)`, `document.table(reference)`, `sheet.table(reference)` and `table.cell(address)` take a reference, as a `SheetReference`, a `TableReference` or its text, so `document.table("Q3")` and `document.table("Budget::Q3")` both read, and given no name, `document.sheet()`, `document.table()` and `sheet.table()` return the only one there is, rejecting several by listing them. `document.sheet` and `sheet.table` also take a position, counted from one in the file's own list.
 - **A condition selects by a field pybers models, never by a cell's value.** `[kind=duration]`, `[format=currency]`, `[control=slider]` and `[conditional]` each read one field, named once in one table in `pybers.selection.conditions`, and a bare `[kind]` matches any value. `:empty`, `:formula`, `:merged`, `:header` and `:footer` read a cell's state, and `:nth-row(an+b)` and `:nth-column(an+b)` its place, counted from one.
 - **A named style is selected outside the three positions**, after `@paragraph-style` or `@character-style`, as CSS marks its own named definitions with an at-rule such as `@counter-style`. `::` then separates the name as it separates every position, since a style's name may hold spaces, and `[listed=no]` is a condition on whether Numbers' menu lists it. A match is a `NamedStyleReference`, its kind and its name, and a sheet whose name starts with `@` is escaped as `\@`. A style's name matches with its case, as a sheet's does, since Numbers holds `Body` and `body` as two styles (findings-06-styles.md).
 - **Part of a cell's text is selected by adding `:text("…")` or `:slice(START:END)` after the cells.** Each match is a `TextSliceReference`: the cell's reference plus a start and an end in characters. It always prints as `:slice(START:END)`, whichever form selected it. A slice reaching past the end of a cell's text is rejected rather than shortened.
-- **A drawable is selected in the table position by its type after `@`**: `@table`, `@text-box`, `@shape`, `@image`, `@line`, `@group`, `@chart`, `@movie` or `@audio`, as Numbers names them, and `@drawable` for every type. A table is still selected by its name too. Numbers gives no drawable a name, so `:nth-of-type(an+b)` selects by position among the drawables of one type in one sheet or group, counted from one at the back. A match is a `DrawableReference`, which always prints in that form and so pastes back, and which changes when a drawable of its type is added, removed or reordered behind it.
+- **A drawable is selected in the table position by its type after `@`**: `@table`, `@text-box`, `@shape`, `@image`, `@line`, `@group`, or `@chart`, as Numbers' Insert menu labels them, and `@drawable` for every type. A table is still selected by its name too.
+- **A drawable's identifier is its archive's, a plain number after `#`**, `Budget::#907404`, as CSS selects one element by its id. Numbers gives no drawable a name, and the identifier survives every save by pybers and by Numbers, and every edit but grouping, which replaces a member's (findings-07-drawables.md). A match is a `DrawableReference`, which always prints in that form and so pastes back. CSS rejects an id opening with a digit, and pybers accepts one, since the file stores nothing else. `:nth-of-type(an+b)` filters by position among the drawables of one type in one sheet or group, counted from one at the back.
 - **`:has(:text("…"))` keeps each drawable whose text holds a phrase**, as CSS's `:has()` keeps each element holding a match, while `:text("…")` and `:slice(START:END)` after a drawable narrow to part of its text, as after a cell.
 - **A drawable's conditions read the properties Numbers' inspector shows**, each named as its property and given the value `show` prints: `[shape=rounded-rectangle]`, `[background=#3a7bd5ff]`, `[opacity=72%]`, `[lock=yes]`, `[aspect-ratio-lock=yes]`, `[file="logo.png"]` and `[description="Logo"]`. `:empty` matches a drawable holding no text, and `[paragraph-style=pybers-prose]` the cells and drawables whose text follows that style, as each condition reads the same field wherever a part holds it.
-- **A group extends the path**, `::` separating each level as it separates every position, so `Budget::@group:nth-of-type(1)::@shape` is each shape in that group. A selector matches a sheet's top level alone, and `**` matches every depth, as a path glob does. A table whose name starts with `@` is escaped as `\@`, as a sheet's is.
+- **A group extends the path as a table does**, `::` separating each level as it separates a table from its cells, so `Budget::#907626::@shape` is each shape in that group, and `Budget::#907817` still reaches one member directly. A selector matches a sheet's top level alone, and `**` matches every depth, as a path glob does. A table whose name starts with `@` is escaped as `\@`, as a sheet's is.
 - **A font is selected as `@font::NAME`**, matching the PostScript names the document's styles state exactly, and a match is a `FontReference`.
 - **`document.dependentsFind(reference)` returns every part relying on a named style or a font**, each a frozen `PartDependent`: its `PartDependentKind`, such as a cell, a span of text, a named style or a table, the reference of the part where one exists, and a text box's opening text. A font's dependents are the named styles stating it and the dependents of each variation stating it. The rejection of a style in use, `pybers check`'s fonts and `pybers show` all read this one call.
 - **A selector is how text reaches a part.** A script holding the model reads its typed fields instead, `document.styles` for the named styles, and passes a name to the call that changes one, so no script parses a selector to filter parts it already holds.
@@ -224,7 +225,7 @@ document = pybers.create("en_US")
 sheet = document.sheet()
 note = sheet.textBoxAdd("Lorem ipsum", Position(72, 72))
 document.drawableStyleUpdate("Sheet 1::@text-box", DrawableStyle(rotate=Decimal(15), lock=True))
-document.drawableCharacterStyleSet('Sheet 1::@text-box:nth-of-type(1):text("ipsum")', "pybers-small-caps")
+document.drawableCharacterStyleSet(f'{note.reference}:text("ipsum")', "pybers-small-caps")
 ```
 
 **A property means the same on every part.** A cell's box, a table's sections and a drawable state their properties under CSS's names, and each property has one definition, its name, its value and its text form, wherever it appears. A part takes the properties Numbers offers for it and rejects any other, specifying the property and the part, and `show` prints only the properties a part takes.
@@ -254,10 +255,10 @@ document.drawableCharacterStyleSet('Sheet 1::@text-box:nth-of-type(1):text("ipsu
 
 ```python
 row = table.rangeBoundsComputed("A3:C3")
-shape = sheet.drawableBoundsComputed("@shape:nth-of-type(1)")
+shape = sheet.drawableBoundsComputed("#907404")
 document.drawableStyleUpdate(
-    "Sheet 1::@shape:nth-of-type(1)",
-    DrawableStyle(top=sheet.drawable("@shape:nth-of-type(1)").drawableStyle.top + row.bottom - shape.top),
+    "Sheet 1::#907404",
+    DrawableStyle(top=sheet.drawable("#907404").drawableStyle.top + row.bottom - shape.top),
 )
 ```
 

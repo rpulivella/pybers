@@ -105,7 +105,7 @@ Each noun below keeps one meaning across the library, the command line and the d
 | span | A stretch of one paragraph's text carrying one character style, each span ending where the next begins | HTML and CSS `<span>` |
 | selector | Text choosing parts of a document, written as CSS writes one | CSS selector |
 | dependent | A part relying on another, such as a cell set in a named style or a style stating a font. A dependent falls back rather than breaks when what it relies on goes, as a removed style's dependents take its replacement | CSS Variables' dependency, Excel's Trace Dependents |
-| drawable | Something placed on a sheet: a table, a text box, a shape, an image, a line, a group, a chart, a movie or an audio clip | Numbers' drawables, the objects its Insert menu adds |
+| drawable | Something placed on a sheet: a table, a text box, a shape, an image, a line, a group or a chart | Numbers' drawables, the objects its Insert menu adds |
 | type | Which member of a closed family a value or a part is, such as a control's type or a drawable's, which a drawable's selector states after `@` | CSS element type, as `:nth-of-type` counts it |
 | drawable style | The properties a drawable shows by their CSS names: its frame, rotation, flip, opacity, locks, place in the z-order, box and border, each meaning what it means on a cell | CSS style |
 | text box | A drawable holding only text, sized to its text unless given a width | Numbers' Text Box |
