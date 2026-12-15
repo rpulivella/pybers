@@ -157,7 +157,7 @@ def mapRuleSet(
     column: int,
     change: FormulaRestructure,
 ) -> tuple[str, tst.ConditionalStyleSetArchive]:
-    """Return what an edit does to one cell's rule set: `same`, `moved` or `broken`.
+    """Return an edit's effect on one cell's rule set: `same`, `moved` or `broken`.
 
     A rule's condition is a formula whose host is the colored cell, so it follows
     the edit exactly as a cell's formula does. Each copy of it is mapped, and each

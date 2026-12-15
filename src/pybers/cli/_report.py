@@ -167,7 +167,7 @@ def formatSections(
 
 
 def formatNote(text: str, indent: int = 0) -> RenderableType:
-    """Return a secondary line, a traceback frame or what a write did not do."""
+    """Return a secondary line, a traceback frame or a step a write skipped."""
     return applyIndent(Text(text, "note"), indent)
 
 

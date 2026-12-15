@@ -159,8 +159,8 @@ def testUnknownTypeIsPreservedRatherThanRejected() -> None:
     """An unrecognized type byte yields no value but keeps the record intact.
 
     Currency is type 10, which neither published enum names, so this is not
-    hypothetical. A library whose first duty is not to damage documents has to carry
-    through what it does not understand.
+    hypothetical. A library whose first duty is not to damage documents must carry
+    through every archive it does not understand.
     """
     from pybers._persistence.cells import decodeRecord
 

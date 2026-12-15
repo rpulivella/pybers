@@ -131,7 +131,7 @@ def formatBodyForPosting(text: str) -> PostedBody:
     """Return a file's body as GitHub has to receive it to render what the file means.
 
     Every wrap is joined, every break is kept, runs of blank lines become one, and
-    the body ends with a single newline. Rejected, listing the lines, when GitHub
+    the body closes with a single newline. Rejected, listing the lines, when GitHub
     would render the result differently from the file.
     """
     formatted = mdformat.text(

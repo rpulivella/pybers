@@ -158,7 +158,7 @@ def testABodyOverTheCeilingIsRejectedWithBothCounts(template: str) -> None:
 
 
 def testABodyUnderTheCeilingIsAccepted(template: str) -> None:
-    """A body may say twice what the template does before it is too long."""
+    """A body may run to twice the template's length before it is too long."""
     body = template + "\nOne short sentence.\n"
     assert pullRequest.findBodyFindings(body, template) == []
 

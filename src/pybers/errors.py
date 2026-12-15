@@ -53,7 +53,7 @@ def composeRejection(
 
 
 def composeWithheldRejection(rejection: str, notDone: str) -> str:
-    """Return a rejection a value's check composed, ended by what the call did not do.
+    """Return a rejection a value's check composed, closed by the work left undone.
 
     The one place a call that cannot word its own rejection adds what was not done.
     """

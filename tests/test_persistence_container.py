@@ -124,7 +124,7 @@ def testRoundTripPreservesEveryMemberExactly(name: str, tmp_path: Path) -> None:
 
     This is the strongest property currently reachable, and it is the one the
     layers above actually depend on: same members, same order, same bytes, same
-    headers. What it does not cover is the local-header extra field, which is the
+    headers. It does not cover the local-header extra field, which is the
     only thing standing between this and the byte-identical test above.
     """
     source = findDocumentPath(name)

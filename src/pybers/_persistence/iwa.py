@@ -256,7 +256,7 @@ def readArchives(payload: bytes) -> list[Archive]:
     """Parse a decompressed payload into its archives.
 
     Each archive is a varint-prefixed `ArchiveInfo` followed by one body per
-    entry in its `message_infos`, laid end to end with no padding, so the
+    entry in its `message_infos`, laid consecutively with no padding, so the
     lengths are the only thing separating them, and a wrong one desynchronizes
     everything after it. Ending anywhere but exactly on the final byte therefore
     means the parse went wrong earlier, and is raised rather than ignored.

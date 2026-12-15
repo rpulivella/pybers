@@ -127,8 +127,8 @@ enum LigaturesType { kRequiredLigatures=0; kStandardLigatures=1; kAllLigatures=2
 optional LigaturesType ligatures = 16;
 ```
 
-All four paragraph styles in `10-text-ligatures` carry *identical* `font_features`, which is
-what proves the menu does not travel through the AAT list.
+All four paragraph styles in `10-text-ligatures` carry *identical* `font_features`, which
+proves the menu does not travel through the AAT list.
 
 **Where the two disagree, the menu wins.** Measured for PYB-120 on 3 December 2026 in
 `112b-font-variant-typography`, Numbers 15.4, Fira Sans Regular, by looking at each cell
@@ -281,7 +281,7 @@ None           no variation at all, after Title Case                          n/
 ```
 
 pybers names them as CSS's `text-transform` does: `uppercase` for All Caps,
-`capitalize` for Start Case, which is what CSS's keyword does, and `title-case`, a word
+`capitalize` for Start Case, the transform CSS's keyword applies, and `title-case`, a word
 of its own, since CSS has none. Small Caps is the synthetic route this document already
 forbids, so pybers never writes it, and real small capitals or any casing replace it.
 
@@ -420,7 +420,7 @@ CSS resolves it "as an absolute length" that inherits unchanged, while a percent
 
 Numbers adds the spacing after every glyph, the last one in a line included, as the PDF
 operator `Tc` does. CSS adds none at either end of a line, so the two differ by one spacing
-at a line's end. No right-aligned line has been measured to show what Numbers does there.
+at a line's end. No right-aligned line has been measured to show Numbers' spacing there.
 
 **The control stores whole percents only, and Numbers draws any fraction it is given.** The
 field accepts a decimal and rounds it on entry, then shows the whole number:
@@ -676,7 +676,7 @@ with the same kerning and a `Tc` of 0.095, -0.105 and 0.020, so 2.5% sits exactl
 to see, so only a measurement shows the difference.
 
 **The shift is always stored and always drawn, and a taller line can hide it.** A PDF
-export of `37` and of `120` shows what each line spacing does with it:
+export of `37` and of `120` shows each line spacing's effect on it:
 
 ```
 uniform +3pt, multiple 1      line placed 3pt lower, glyphs land on the unshifted baseline

@@ -74,8 +74,8 @@ listStyleKey: str = "text-0-liststyle-None"
 sheetStyleKey: str = "sheet-0-sheetStyle"
 dropCapStyleKey: str = "drop-cap-style-default"
 defaultParagraphKey: str = "paragraph-style-default"
-# What `Default` states as `pybers-base` does: font, size, color, spacing and indents,
-# beside its numerals.
+# The properties `Default` copies from `pybers-base`: font, size, color, spacing and
+# indents, beside its numerals.
 defaultCharacterFields: tuple[str, ...] = (
     "font_name", "font_size", "font_color", "tsd_fill",
 )

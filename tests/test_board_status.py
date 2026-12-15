@@ -3,7 +3,7 @@
 """\
 Setting a board Status reads it back.
 
-GitHub answers a mutation without errors even when the board ends up holding something
+GitHub answers a mutation without errors even when the board then holds something
 else.
 """
 

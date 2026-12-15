@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A document's language and region: the regions pybers offers, and what a change did.
+A document's language and region: the regions pybers offers, and a change's effect.
 
 A region is offered when the locale table holds its formatting symbols, read from
 macOS's own ICU by `tools/local/locales_extract.py`, so a region pybers offers is one
@@ -22,7 +22,7 @@ class LocaleError(PybersError, ValueError):
 
 @dataclass(frozen=True, slots=True)
 class LocaleChange:
-    """What a region change did to a document."""
+    """A region change's effect on a document."""
 
     localeBefore: str | None
     localeAfter: str

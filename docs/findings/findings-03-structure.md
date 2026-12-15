@@ -195,7 +195,7 @@ go stale; a created table carries no cache, which Numbers rebuilds.
 than a rectangle. A formula newly broken is stored as an error cell with an error
 entry, which pybers leaves to the recalculation it asks for.
 
-## What else a structural edit carries, and what Numbers does to each
+## What else a structural edit carries, and how Numbers rewrites each
 
 From the `57`, `58` and `59` measurements and `27b` and `27c`, measured 21 September 2026
 for PYB-17. Each is one edit Numbers made to a document built for it.
@@ -689,8 +689,8 @@ Document-level metadata is the same category: `TN.DocumentArchive`, `TN.ThemeArc
 be, the requirement is only that they survive untouched.
 
 This is the same duty the cell decoder already honors by preserving an unrecognized type byte
-rather than rejecting it: **a library whose first job is not to damage documents has to carry
-through what it does not understand.**
+rather than rejecting it: **a library whose first job is not to damage documents must carry
+through every archive it does not understand.**
 
 ## Table geometry: tables are positioned, sized and rotatable
 

@@ -6,7 +6,7 @@ A structural edit is one mapping from old lines to new ones, and everything that
 refers to a line by its number follows it: cells, merges and every formula reference.
 Holding the mapping here keeps those three from each deriving their own.
 
-**A removed line takes a range's end with it, never the whole range.** Measured
+**A removed line removes a range's end, never the whole range.** Measured
 2026-09-18 in `56g-row-deleted-in-merge`: deleting row 3 turned `SUM(A3:A4)` into
 `SUM(A3:A3)` and `SUM(A2:A3)` into `SUM(A2:A2)`, and a range losing every line it
 covered became `#REF!` in `56c-row-deleted`.
@@ -74,7 +74,7 @@ class GridEdit:
 
         An insertion inside the span grows it, since each end moves only when the
         insertion is at or before it. A removal keeps the first and last lines
-        that survive, which is what Numbers does to a range.
+        that survive, as Numbers shortens a range.
         """
         if not self.removing:
             first, final = self.lineMap(begin), self.lineMap(end)

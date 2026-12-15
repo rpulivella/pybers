@@ -368,7 +368,7 @@ def testEveryFormulaSurvivesTheRoundTripThroughTheModel(
                 assert cell.formula == tableAfter.cells[reference].formula
 
 
-# ── AC 4.i and 4.ii: what the model does not understand survives ─────────────
+# ── AC 4.i and 4.ii: an archive the model does not understand survives ─────────────
 
 
 def testUnrecognizedNodeKeepsItsBytesForRewriting() -> None:

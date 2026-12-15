@@ -117,7 +117,7 @@ def testTextBecomesTheNodesTheFileStores() -> None:
     """`=1+1` parses to the three nodes `18-formula-literals` holds for it.
 
     Compared against a document Numbers wrote rather than against an array written
-    here, so this asserts what the format does and not what the parser prefers.
+    here, so this asserts the format's own encoding, not the parser's preference.
     """
     stored = openFirstTable("18-formula-literals").cell("A1").formula
     assert stored is not None
@@ -162,7 +162,7 @@ def testAStoredFormulaRendersAsItsTypedText() -> None:
     The strongest assertion in this file that does not need Numbers open. Each
     label was written by the person who typed the formula beside it, so this
     compares the rendering against a human's own record rather than against a
-    string written here to match what the renderer already does.
+    string written here to match the renderer's current output.
     """
     table = openFirstTable("20-formula-shapes")
     for column in "ABCDEF":

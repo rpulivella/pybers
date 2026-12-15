@@ -34,7 +34,7 @@ carryingForms: str = (
     "#rrggbbaa, color(srgb r g b / a), color(display-p3 r g b / a), "
     "device-cmyk(c m y k / a) or device-gray(w / a)"
 )
-# Each CSS function or `color()` space specifying what Numbers does not store.
+# Each CSS function or `color()` space specifying a model Numbers does not store.
 unstoredModels: frozendict[str, str] = frozendict({
     "hsl": "HSL", "hsla": "HSL", "hwb": "HWB", "lab": "Lab", "lch": "LCH",
     "oklab": "OKLab", "oklch": "OKLCH", "xyz": "XYZ", "xyz-d50": "XYZ",

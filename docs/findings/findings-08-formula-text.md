@@ -157,7 +157,7 @@ Numbers did not store. Nothing is lost and nothing changes meaning.
 
 - **Whether Numbers ever writes `numArgs` above 1.** Nothing measured does, so the
   renderer rejects a wider one rather than writing a bracket around a single value.
-- ~~**What Numbers does with a bracket around one value**, such as `(5)`.~~ Settled
+- ~~**How Numbers treats a bracket around one value**, such as `(5)`.~~ Settled
   13 September 2026 in Numbers 15.3.1 against `tests/golden/20-formula-brackets.numbers`, which
   no formula in six documents demonstrates: `=(5)` displays as `(5)` and evaluates to 5,
   and `=1-(2-3)` keeps a bracket Numbers stores no node for and evaluates to 2. Writing
@@ -207,7 +207,7 @@ the only one of the two whose placement the documents establish: the leading com
 formulas are 22. Those three formulas round trip through the text and not through the node
 type, and nothing else in the documents does.
 
-## What a reserved function does, and why an argument count is not checked
+## A reserved function's behavior, and why an argument count is not checked
 
 Numbers stores a function it will not resolve as node type 31 with its spelling intact, and
 that includes four it declares an index for and then rejects by name: `LATITUDE`,

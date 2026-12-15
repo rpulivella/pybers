@@ -26,8 +26,8 @@ cell_storage_buffer    records laid end to end; a record runs to the next live o
 `has_wide_offsets` does **not** select a `uint32`. Measured 6 September 2026 against
 `45-columns-over-255`, a 300-column table: each row carries 600 bytes of offsets for 300
 cells, which is two bytes each and can be nothing else. Reading them as `uint32` gives 150
-slots for 300 cells and puts every one of them past the end of a 7,200-byte buffer, which
-is what pybers did until #48.
+slots for 300 cells and puts every one of them past the end of a 7,200-byte buffer, the
+defect pybers carried until PYB-48.
 
 Two things change once a table passes 255 columns, and the offset width is not one of them:
 
@@ -281,12 +281,12 @@ An earlier audit, recorded in PYB-89, concluded that `11-value-types-noformats` 
 `12-number-currency` disagree with their cells around dates, checkboxes and currency.
 Under this rule neither does. That audit read fewer slots than Numbers counts.
 
-What pybers does with it: a written record moves counts by the difference between the
+pybers keeps the counts this way: a written record moves counts by the difference between the
 format slots it held and those it holds now, so an entry no written record specifies keeps
 the count Numbers wrote, even one that disagrees with its cells. A shape borrowed from a
 sibling holds no claim before the write, and it keeps none of the sibling's format slots.
 
-### What Numbers does with a format nothing specifies
+### How Numbers treats a format nothing specifies
 
 **Numbers removes it on save.** Measured 15 September 2026 against
 `54c-format-star-rating-cleared`, made from `54` by Clear All on `A1:A2`, which were the
@@ -374,7 +374,7 @@ consistent with what is on disk.
 
 This does **not** affect pybers, which stores and returns the underlying value and does not
 emulate how Numbers interprets typing. It affects *fixtures*: when a file is built by typing
-into Numbers, what ends up stored may not be what was typed. A fixture label should record
+into Numbers, the stored value may differ from the typed text. A fixture label should record
 **what is displayed**, which is checkable against a screenshot, rather than what was entered,
 which is not recoverable from the file.
 
@@ -530,7 +530,7 @@ round-tripping a duration through a different unit**, not "avoid duration arithm
 ### Date minus date yields a duration, automatically
 
 Two type 5 cells subtract to a type **7** cell. Numbers infers the result type, the exact
-opposite of what it does when a duration is added to a plain number, where the duration
+opposite of its behavior when a duration is added to a plain number, where the duration
 format is silently discarded. Subtraction promotes; addition with a bare number demotes.
 
 **Durations may be negative**, stored as an ordinary negative float64 with nothing

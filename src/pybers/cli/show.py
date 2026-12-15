@@ -52,7 +52,7 @@ type DocumentPart = pybers.Document | pybers.Sheet | pybers.Table | pybers.Cell
 
 # The choices a font's `Numerals:` line reports, which `Features:` therefore omits.
 numeralGroups: frozenset[str] = frozenset({"numeral-case", "numeral-spacing"})
-# What a font's `case` does with punctuation, as `show typefaces` words it.
+# Where a font's `case` places punctuation, as `show typefaces` words it.
 capitalForms: dict[bool, str] = {
     True: "raises punctuation", False: "leaves punctuation in place",
 }
