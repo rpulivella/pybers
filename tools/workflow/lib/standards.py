@@ -292,6 +292,18 @@ strandedPrepRe = re.compile(
 # site needs does not arise here, because prose checks never see code.
 weakLetRe = re.compile(r"\b(lets?|letting)\b", re.IGNORECASE)
 letCarveOut = re.compile(r"\blet\s+(alone|me|it\s+be)\b", re.IGNORECASE)
+# "names" as a verb, followed by the part it designates. The noun, "the names of", never
+# matches.
+namesVerbRe = re.compile(
+    r"\b(names|naming|named by)\s+"
+    r"(?=the\b|a\b|an\b|its\b|their\b|each\b|every\b|one\b|`)",
+    re.IGNORECASE,
+)
+# "reject to", which takes no infinitive: what will not act declines to.
+rejectToRe = re.compile(
+    r"\breject(?:s|ed|ing)?\s+to\s+(?!the\b|a\b|an\b|any\b|each\b|every\b)[a-z]+",
+    re.IGNORECASE,
+)
 
 semicolonMax: int = 1
 
@@ -574,6 +586,21 @@ def checkSentenceOpener(path: Path, prose: str, findings: list[Finding]) -> None
                          f"sentence opens with '{opener}', open on the subject"))
 
 
+def checkNamesVerb(path: Path, prose: str, findings: list[Finding]) -> None:
+    """Whatever designates something specifies it, and never names it."""
+    for match in namesVerbRe.finditer(prose):
+        findings.append(("WARN", path, findLineNumber(prose, match.start()),
+                         f"'{match.group(1)}' as a verb, prefer specifies"))
+
+
+def checkRejectInfinitive(path: Path, prose: str, findings: list[Finding]) -> None:
+    """Reject takes an object, never an infinitive."""
+    for match in rejectToRe.finditer(prose):
+        findings.append(("FAIL", path, findLineNumber(prose, match.start()),
+                         f"'{match.group(0)}', prefer declines to, or state what was "
+                         "not done"))
+
+
 def checkWeakLet(path: Path, prose: str, findings: list[Finding]) -> None:
     """A product enables or gives the ability, never the weaker verb."""
     if isRuleDoc(path, "weakLet"):
@@ -714,6 +741,7 @@ def checkFile(path: Path, findings: list[Finding], text: str | None = None) -> N
     checkHardBreak(path, body, local)
     for check in (checkContractions, checkBritish, checkEmDash, checkBannedPhrases,
                   checkImprecisePhrases, checkSentenceOpener, checkWeakLet,
+                  checkNamesVerb, checkRejectInfinitive,
                   checkSplitVerb, checkStrandedPreposition, checkYearHyphen,
                   checkEllipsis, checkSemicolons):
         check(path, prose, local)

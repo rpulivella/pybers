@@ -67,7 +67,7 @@ Sheet 1::Table 1::B4 holds a formula, so a value written there would discard it.
 
 ### Rejected choice
 
-The place is the value given, the cause says what it is not, and the fix names the closest valid choice. Where no choice is close, the message lists every choice when there are five or fewer, and otherwise ends at the cause, the error carrying its choices for the consumer to say where the list is.
+The place is the value given, the cause says what it is not, and the fix specifies the closest valid choice. Where no choice is close, the message lists every choice when there are five or fewer, and otherwise ends at the cause, the error carrying its choices for the consumer to say where the list is.
 
 ```
 'table-border' is not a table style property. The closest is table-outline. Nothing was written.
@@ -83,7 +83,7 @@ The place is the text and the column where the fault sits, counted from one, so 
 
 ### Unreadable document
 
-The place is the file. The cause says in the reader's terms what the file lacks, and never names an archive the reader cannot see. `pybers check` and `pybers.checkDocument` report the archive for a bug report.
+The place is the file. The cause says in the reader's terms what the file lacks, and never specifies an archive the reader cannot see. `pybers check` and `pybers.checkDocument` report the archive for a bug report.
 
 ```
 /Documents/budget.numbers holds no table identities, which every Numbers document carries. Open it in Numbers and save it again. Nothing was read.

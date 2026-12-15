@@ -203,7 +203,7 @@ members too, so a format nobody chose and a format pybers cannot decode are expl
 rather than `None`, and a `match` over a cell's format is exhaustive. The names lead with
 `CellFormat` so the family sorts together and never collides with text or table
 formatting. An abstract base gives every member what it shares, its discriminator
-`formatFamily` among it, a `CellFormatFamily` naming the families, and `CellFormat` is the
+`formatFamily` among it, a `CellFormatFamily` listing the families, and `CellFormat` is the
 union a `match` uses. `CellFormatAutomatic` holds the format Numbers chose, so whether a
 person chose a format is the member a cell reads as, with no flag beside it.
 Typed objects were chosen over the alternatives other libraries take, a format string as in
@@ -276,7 +276,7 @@ bare `pybers FILE` already covers looking at one document. `set` infers a value'
 unless `--as` specifies a kind. The inference is one table of parsers built on the standard
 library, tried in order, rather than a chain of conditions. `set --cell-format` sets a
 format by its text form, with or without a value, since `--output-format` chooses every command's
-output. A writing verb changes FILE itself, since the verb names the act, as a
+output. A writing verb changes FILE itself, since the verb states the act, as a
 database tool changes the database it is given. `--preview` writes nothing, the flag named
 for its effect, and `-o NEW` writes a new document instead, rejecting any file that
 exists, so no option changes its meaning with the file it is given.
@@ -319,7 +319,7 @@ change report or a document-wide walk, yields qualified references, since a resu
 leaves its loop must say where it was.
 
 **The input aliases are named for what they accept**, `CellReferenceLike` and
-`CellRangeLike`, in the style of `os.PathLike`, so the word address names one type and the
+`CellRangeLike`, in the style of `os.PathLike`, so the word address specifies one type and the
 text syntax, never an alias.
 
 ---
@@ -441,7 +441,7 @@ Automatic, so a format a person chose stays distinct from the same one Automatic
 A cell carries `cellStyle`, the properties set on the cell alone, since Numbers never
 names a cell style, and `paragraphStyle`, the named style it follows and the variation
 set on the cell alone. The document carries its named styles once, in `styles`, and a
-cell names the one it uses. Rich text carries each paragraph with its paragraph style and
+cell specifies the one it uses. Rich text carries each paragraph with its paragraph style and
 each run with its character style, its offsets counted in Python characters, converted
 from the UTF-16 code units the file stores where pybers reads and writes them. A text box
 carries its text by the same rules, and a sheet its `drawables` in z-order. A cell's
@@ -816,7 +816,7 @@ no use for ignoring spaces alone was found, and quotes cannot carry a flag throu
 **A font is a design pybers has read, and a style holds only its PostScript name.** A
 `TypefaceFont` comes from the catalog, this machine or a font file, and a name nobody here
 knows finds no font rather than a font of unknown design. Editing a document therefore
-never needs its fonts installed: a style the file holds names its font, and applying it,
+never needs its fonts installed: a style the file holds specifies its font, and applying it,
 changing its size or color, or copying a new style from it carries that name through
 unchanged. pybers must know a font only when a person chooses one by typeface,
 weight and slant, and a server can still write a name it lacks for a reader who has it.
@@ -859,14 +859,14 @@ Overriding part of a style is an update and clearing one property a removal, as 
 18 November.
 
 **Only a caller's variation has its font flags resolved.** A flag a run inherits overrules
-the font a style names (findings-04-text.md), so a variation a caller gives that names a
+the font a style specifies (findings-04-text.md), so a variation a caller gives that specifies a
 font states both flags, from the document's evidence or the typefaces pybers knows, and
 keeps them even where the named style states the same. A variation Numbers wrote is saved
 back with exactly the flags it stated, since a flag filled in from pybers' guess could
 change which font Numbers draws.
 
 **Named styles are written before the tables only when a cell needs one no archive holds
-yet.** A cell names its style by archive, so a style created in the same session must
+yet.** A cell specifies its style by archive, so a style created in the same session must
 exist first. Every other save writes them after the tables, as before, so documents
 already confirmed in Numbers keep their identifiers.
 
@@ -967,7 +967,7 @@ PYB-129 checks each OpenType feature against its font, since Numbers draws text 
 feature the font lacks were never stated, and keeps the pair through a save
 (findings-04-text.md). A feature asked for should be a feature shown.
 
-**A feature a call states that its font lacks is rejected**, naming the font and the
+**A feature a call states that its font lacks is rejected**, specifying the font and the
 value, and nothing is written. That is the one case where the caller asked for something
 the document cannot show.
 

@@ -230,3 +230,30 @@ def testAnImprecisePhraseWarnsRatherThanFails() -> None:
 
 def testACodeSpanBetweenTwoWordsMakesNoPhrase() -> None:
     assert findWarnings("It restates it at `@31` once the paragraph ends.\n") == []
+
+
+@pytest.mark.parametrize("sentence", [
+    "The label names the type of drawable.\n",
+    "A field naming each table is read.\n",
+])
+def testNamesAsAVerbWarnsWithSpecifies(sentence: str) -> None:
+    assert any("prefer specifies" in each for each in findWarnings(sentence))
+
+
+def testTheNounNamesMakesNoWarning() -> None:
+    assert not any(
+        "specifies" in each for each in findWarnings("It lists the names of sheets.\n")
+    )
+
+
+def testRejectTakingAnInfinitiveFails() -> None:
+    assert any(
+        "declines to" in each for each in findMessages("The writer rejects to save.\n")
+    )
+
+
+def testRejectTakingAnObjectPasses() -> None:
+    assert not any(
+        "declines to" in each
+        for each in findMessages("The writer rejects the save and says why.\n")
+    )
