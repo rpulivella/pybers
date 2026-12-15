@@ -32,6 +32,7 @@ from pybers.drawable.drawables import (
     DrawableStyle,
     DrawableTextBox,
     DrawableUnknown,
+    applyBox,
     horizontalFlip,
     noFlip,
 )
@@ -110,10 +111,9 @@ def readShapeLook(
     """Return a shape's opacity, box and border, each the nearest its styles state."""
     chain = readShapeChain(index, reference)
     box = updateStyles(*(readShapeBox(each) for each in chain), CellStyle())
-    return replace(
+    return applyBox(
         readLook([each.super.shape_properties for each in chain]),
-        background=box.background, padding=box.padding,
-        verticalAlign=box.verticalAlign, textWrap=textWrap,
+        replace(box, textWrap=textWrap),
     )
 
 

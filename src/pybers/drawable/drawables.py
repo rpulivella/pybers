@@ -10,8 +10,8 @@ the group's whole order from one at the back, tables included
 """
 
 from abc import ABC
-from collections.abc import Sequence
-from dataclasses import dataclass, field
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING, ClassVar, final
@@ -20,6 +20,7 @@ from pybers._family import FamilyMember, validateFamily
 from pybers.addressing.reference import DrawableReference
 from pybers.richtext.tree import RichText
 from pybers.style.cells import (
+    CellStyle,
     CellStylePaddingSides,
     CellStyleTextWrap,
     CellStyleVerticalAlign,
@@ -106,6 +107,13 @@ class DrawableStyle:
     markerStart: str | None = None
     markerEnd: str | None = None
 
+    @property
+    def box(self) -> CellStyle:
+        """Return the properties a cell's box has too, as the style a cell takes."""
+        return CellStyle(
+            self.background, self.padding, self.verticalAlign, self.textWrap
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class DrawableBase(FamilyMember, ABC):
@@ -182,6 +190,11 @@ class DrawableGroup(DrawableBase):
     drawableType: ClassVar[DrawableType] = DrawableType.GROUP
     members: tuple[DrawableOther, ...] = ()
 
+    def membersIterate(self) -> Iterator[DrawableOther]:
+        """Yield each member at any depth, a group within it before its own members."""
+        for member, _ in iterateDrawables(self.members):
+            yield member
+
 
 @final
 @dataclass(frozen=True, slots=True)
@@ -209,6 +222,24 @@ type Drawable = Table | DrawableOther
 validateFamily(DrawableBase, DrawableOther, "drawableType")
 
 
+def applyBox(style: DrawableStyle, box: CellStyle) -> DrawableStyle:
+    """Return a drawable style stating a cell style's box."""
+    return replace(
+        style, background=box.background, padding=box.padding,
+        verticalAlign=box.verticalAlign, textWrap=box.textWrap,
+    )
+
+
+def iterateDrawables(
+    drawables: Sequence[DrawableOther], groups: tuple[DrawableGroup, ...] = ()
+) -> Iterator[tuple[DrawableOther, tuple[DrawableGroup, ...]]]:
+    """Yield each drawable at any depth and the groups holding it, outermost first."""
+    for drawable in drawables:
+        yield drawable, groups
+        if isinstance(drawable, DrawableGroup):
+            yield from iterateDrawables(drawable.members, (*groups, drawable))
+
+
 def listDrawableReferences(
     sheetName: str, drawables: Sequence[DrawableOther]
 ) -> list[tuple[DrawableReference, DrawableOther]]:
@@ -216,16 +247,15 @@ def listDrawableReferences(
 
     A drawable with no archive yet has no identifier, so no reference reaches it.
     """
-    found: list[tuple[DrawableReference, DrawableOther]] = []
-    for drawable in drawables:
-        if drawable.identifier is not None:
-            found.append((DrawableReference(sheetName, drawable.identifier), drawable))
-        if isinstance(drawable, DrawableGroup):
-            found.extend(listDrawableReferences(sheetName, drawable.members))
-    return found
+    return [
+        (DrawableReference(sheetName, drawable.identifier), drawable)
+        for drawable, _ in iterateDrawables(drawables)
+        if drawable.identifier is not None
+    ]
+
 
 __all__ = [
-    "horizontalFlip", "noFlip",
+    "applyBox", "horizontalFlip", "iterateDrawables", "noFlip",
     "AUTO", "Drawable", "DrawableBase", "DrawableChart",
     "DrawableGroup", "DrawableImage", "DrawableLine", "DrawableOther",
     "DrawableShape", "DrawableShapeType", "DrawableStyle", "DrawableTextBox",

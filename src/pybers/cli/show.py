@@ -586,11 +586,14 @@ def listShownTexts(
 
 def listDrawableTexts(drawable: pybers.DrawableOther) -> list[TextDrawable]:
     """Return a text box or shape, or each one a group holds at any depth."""
-    if isinstance(drawable, pybers.DrawableTextBox | pybers.DrawableShape):
-        return [drawable]
-    if isinstance(drawable, pybers.DrawableGroup):
-        return [found for each in drawable.members for found in listDrawableTexts(each)]
-    return []
+    held = (
+        drawable.membersIterate() if isinstance(drawable, pybers.DrawableGroup)
+        else (drawable,)
+    )
+    return [
+        each for each in held
+        if isinstance(each, pybers.DrawableTextBox | pybers.DrawableShape)
+    ]
 
 
 def listFollowedStyles(

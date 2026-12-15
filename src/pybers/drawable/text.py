@@ -12,9 +12,9 @@ import re
 from collections.abc import Iterator
 from decimal import Decimal, InvalidOperation
 
-from pybers.drawable.drawables import AUTO, DrawableStyle
+from pybers.drawable.drawables import AUTO, DrawableStyle, applyBox
 from pybers.errors import PybersError, composeRejection
-from pybers.style.cells import CellStyle, CellStyleProperty
+from pybers.style.cells import CellStyleProperty
 from pybers.style.strokes import formatStroke, parseStroke
 from pybers.style.text import (
     formatCellStyle,
@@ -84,10 +84,7 @@ def iterateDeclarations(style: DrawableStyle) -> Iterator[str]:
         yield "lock: yes"
     if style.aspectRatioLock:
         yield "aspect-ratio-lock: yes"
-    box = formatCellStyle(CellStyle(
-        background=style.background, padding=style.padding,
-        verticalAlign=style.verticalAlign, textWrap=style.textWrap,
-    ))
+    box = formatCellStyle(style.box)
     if box:
         yield box
     if style.border is not None:
@@ -169,7 +166,7 @@ def parseDrawableStyle(text: str) -> DrawableStyle:
     }
     left, top = frame.get("left"), frame.get("top")
     assert left is not AUTO and top is not AUTO
-    return DrawableStyle(
+    style = DrawableStyle(
         left=left, top=top, width=frame.get("width"), height=frame.get("height"),
         rotate=None if "rotate" not in stated else parseAngle(stated["rotate"]),
         scale=None if "scale" not in stated else parseScale(stated["scale"]),
@@ -181,14 +178,11 @@ def parseDrawableStyle(text: str) -> DrawableStyle:
             stated["aspect-ratio-lock"], "aspect-ratio-lock", DrawableStyleError
         ),
         opacity=opacity,
-        background=None if box is None else box.background,
-        padding=None if box is None else box.padding,
-        verticalAlign=None if box is None else box.verticalAlign,
-        textWrap=None if box is None else box.textWrap,
         border=None if "border" not in stated else parseStroke(stated["border"]),
         markerStart=stated.get("marker-start"),
         markerEnd=stated.get("marker-end"),
     )
+    return style if box is None else applyBox(style, box)
 
 
 def formatDrawableStyle(style: DrawableStyle) -> str:

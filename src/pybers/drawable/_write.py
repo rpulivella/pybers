@@ -14,7 +14,7 @@ becomes a new variation of the shared style, as Numbers writes it
 Private. The archive half of the drawable feature.
 """
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from dataclasses import replace
 from decimal import Decimal
 from typing import Any
@@ -41,9 +41,8 @@ from pybers.drawable._read import (
     widthStatedFlag,
 )
 from pybers.drawable.drawables import (
-    DrawableGroup,
-    DrawableOther,
     DrawableStyle,
+    iterateDrawables,
 )
 from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.style._dependents import findHolders
@@ -58,7 +57,7 @@ from pybers.style._write import (
 from pybers.style.cells import CellStyleTextWrap
 
 # The fields this module writes for a drawable, and for a table.
-frameFields: tuple[str, ...] = (
+drawableFields: tuple[str, ...] = (
     "left", "top", "width", "height", "rotate", "scale", "lock", "aspectRatioLock",
 )
 tableFields: tuple[str, ...] = ("left", "top", "lock")
@@ -135,14 +134,6 @@ def applyFrame(drawable: tsd.DrawableArchive, style: DrawableStyle) -> None:
         setChanged(geometry, "angle", float(style.rotate))
     setChanged(drawable, "locked", bool(style.lock))
     setChanged(drawable, "aspect_ratio_locked", bool(style.aspectRatioLock))
-
-
-def listDrawables(drawables: Sequence[DrawableOther]) -> Iterator[DrawableOther]:
-    """Yield each drawable at any depth, each group before its members."""
-    for each in drawables:
-        yield each
-        if isinstance(each, DrawableGroup):
-            yield from listDrawables(each.members)
 
 
 def writeFrame(
@@ -298,7 +289,7 @@ def validateDrawablesHeld(document: Document, index: ArchiveIndex) -> None:
     pybers creates no drawable but a table yet, so saving one would drop it.
     """
     for sheet in document.sheets:
-        for drawable in listDrawables(sheet.drawables):
+        for drawable, _ in iterateDrawables(sheet.drawables):
             if drawable.identifier not in index.byIdentifier:
                 reference = (
                     str(DrawableReference(sheet.name, drawable.identifier))
@@ -321,10 +312,10 @@ def writeDrawables(
         for table in sheet.tables:
             if table._identifier is not None:
                 writeFrame(index, table._identifier, table.drawableStyle, tableFields)
-        for drawable in listDrawables(sheet.drawables):
+        for drawable, _ in iterateDrawables(sheet.drawables):
             if drawable.identifier is not None:
                 writeFrame(
-                    index, drawable.identifier, drawable.drawableStyle, frameFields
+                    index, drawable.identifier, drawable.drawableStyle, drawableFields
                 )
                 writeLook(
                     index, registry, drawable.identifier, drawable.drawableStyle

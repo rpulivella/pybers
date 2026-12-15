@@ -10,7 +10,6 @@ when its value would change. A locked drawable, or a member of a locked group, r
 every change but `lock: no`.
 """
 
-from collections.abc import Iterator, Sequence
 from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -25,6 +24,7 @@ from pybers.drawable.drawables import (
     DrawableStyle,
     DrawableType,
     horizontalFlip,
+    iterateDrawables,
     noFlip,
 )
 from pybers.drawable.text import drawableProperties, formatOpacity
@@ -33,7 +33,7 @@ from pybers.format.text import parseSettingName
 from pybers.selection.drawables import findDrawableType
 from pybers.selection.selector import SelectorLike
 from pybers.status import PartSkip
-from pybers.style.cells import CellStyle, findCellStyleRejection
+from pybers.style.cells import findCellStyleRejection
 from pybers.style.strokes import formatStroke
 from pybers.table.cells import Table
 
@@ -95,10 +95,7 @@ def validateDrawableStyle(drawableStyle: DrawableStyle) -> None:
             "The drawable style given", "states no property, so it changes nothing",
             "State at least one property", nothingWritten,
         ))
-    rejection = findCellStyleRejection(CellStyle(
-        background=drawableStyle.background, padding=drawableStyle.padding,
-        verticalAlign=drawableStyle.verticalAlign, textWrap=drawableStyle.textWrap,
-    ), nothingWritten)
+    rejection = findCellStyleRejection(drawableStyle.box, nothingWritten)
     if rejection is not None:
         raise WriteError(rejection)
     opacity = drawableStyle.opacity
@@ -130,18 +127,6 @@ def isSameProperty(field: str, before: object, after: object) -> bool:
     if field == "border" and before is not None and after is not None:
         return formatStroke(before) == formatStroke(after)  # type: ignore[arg-type]
     return before == after
-
-
-def listLockedGroups(
-    drawables: Sequence[DrawableOther], locked: bool = False
-) -> Iterator[tuple[DrawableOther, bool]]:
-    """Yield each drawable at any depth, and whether a group holding it is locked."""
-    for each in drawables:
-        yield each, locked
-        if isinstance(each, DrawableGroup):
-            yield from listLockedGroups(
-                each.members, locked or bool(each.drawableStyle.lock)
-            )
 
 
 def buildReplacedDrawables(
@@ -237,8 +222,9 @@ def updateDrawableStyles(
             nothingWritten,
         ))
     lockedGroups = {
-        id(each): locked for sheet in document.sheets
-        for each, locked in listLockedGroups(sheet.drawables)
+        id(each): any(group.drawableStyle.lock for group in groups)
+        for sheet in document.sheets
+        for each, groups in iterateDrawables(sheet.drawables)
     }
     planned: list[tuple[Sheet, Drawable, DrawableStyle]] = []
     changes: list[DrawableChange] = []
