@@ -373,6 +373,16 @@ so do the two triangles at three. No shape has a kind of its own for a special c
 it, so a square is a rectangle and a circle an oval with equal width and height. A path
 a person edits becomes `editable_bezier_path_source` (`34`), which names no library item.
 
+`122b-shapes-edited` changes one parameter of six of them by its handle: the rounded
+rectangle's corner radius to 0, the arrow's shaft, both tails, the polygon's sides to 8
+and the star's points to 7. **Each keeps its path source and its type**, only its
+parameter changing, so a rounded rectangle with no radius is still one, and the two
+callouts keep their `center_tail`. It also inserts the toolbar palette's parallelogram
+and capsule, which Insert › Shape lacks. Both are fixed paths authored at 400 x 200: the
+parallelogram four corners, its top edge set in by 85.91, returning to its start before
+it closes, and the capsule two straight edges between four curves, the shape `34` holds
+as `[16]`.
+
 `123-lines-inserted` inserts each of the six lines Insert › Line offers once:
 
 ```
@@ -403,7 +413,7 @@ identifies each one, and the fixture is deliberately varied:
 [12]      ellipse                4 curveTo, closed, nodes on the 45-degree diagonals
 [13]      triangle               2 lineTo, closed
 [15]      diamond                3 lineTo, closed, its corners those of `122`'s Diamond
-[16]      curved 120x60 shape    4 curveTo + 2 lineTo, authored in a 400x200 space
+[16]      capsule                4 curveTo + 2 lineTo, authored in a 400x200 space
 [19]      straight line          1 lineTo, naturalSize height 0
 [14]      kTSDRightSingleArrow   point path, point (64, 0.34)
 [17]      editable bezier        1 CLOSED subpath, 6 nodes, sharp and smooth mixed
