@@ -238,6 +238,17 @@ corner of the rotated frame's bounding box: about the center `(760, 110)`, half 
 the stored position. The numeric fields are empty while several drawables are selected,
 and fill once they are grouped.
 
+## A drawable keeps its archive identifier through a save
+
+Shape A is archive `907404` in `121-drawables-base` and keeps that identifier in `121b`
+to `121e`, each reordered and saved by hand in Numbers, and every shape the edit did not
+group keeps its own. pybers edits archives in place, so its saves keep every identifier.
+`99b-created-document-saved-unedited` is the golden `00-created-tables-added-by-pybers`
+opened and saved by Numbers, and its sheets and drawables keep the identifiers pybers
+assigned, `146` holding `164` and `177`, and `154` holding `190`, while Numbers replaced 24
+of its 105 other archives. Grouping replaces each member's identifier (`121f`), so a
+member's identifier holds until it is grouped or ungrouped.
+
 ## A lock is the drawable's own flag
 
 `121m` locks E through Numbers' scripting, which sets `DrawableArchive.locked` and nothing
@@ -335,6 +346,52 @@ connection_line_path_source  a connector, on TSD.ConnectionLineArchive
 `editable_bezier_path_source` is what "made editable" produces, so **editing a shape's path
 changes its path-source kind** rather than adding points to the original. One shape also
 carries a `localizationKey`, which suggests some paths are template-provided and localizable.
+
+### Every shape Insert › Shape offers, and how Numbers stores it
+
+`122-shapes-inserted` inserts each of the twelve shapes Insert › Shape offers once, in the
+menu's order, by recipe in Numbers Creator Studio 15.4:
+
+```
+Rectangle          bezier_path_source    4 lineTo, closed, corners on the bounding box
+Rounded Rectangle  scalar_path_source    type 0, scalar 15, the corner radius
+Oval               bezier_path_source    4 curveTo, closed
+Triangle           bezier_path_source    3 lineTo, closed, apex centered
+Right Triangle     bezier_path_source    3 lineTo, closed, apex at a corner
+Arrow              point_path_source     type 1, point (64, 0.34)
+Double Arrow       point_path_source     type 10, point (44, 0.34)
+Diamond            bezier_path_source    4 lineTo, closed, corners at the edges' midpoints
+Quote Bubble       callout_path_source   corner radius 33, tail size 8, center_tail true
+Callout            callout_path_source   corner radius 5, tail size 10, center_tail false
+Polygon            scalar_path_source    type 1, scalar 5, the number of sides
+Star               point_path_source     type 100, point (5, 0.382), points and inner radius
+```
+
+**A shape's library item is its path source and, for a fixed path, the points it holds**:
+a rectangle and a diamond store the same four `lineTo` elements at different points, and
+so do the two triangles at three. No shape has a kind of its own for a special case of
+it, so a square is a rectangle and a circle an oval with equal width and height. A path
+a person edits becomes `editable_bezier_path_source` (`34`), which names no library item.
+
+`123-lines-inserted` inserts each of the six lines Insert › Line offers once:
+
+```
+Line                       ShapeInfoArchive, moveTo then lineTo, no line ends
+Line with Arrowhead        the same, its style a variation: head simple arrow, tail none
+Line with Two Arrowheads   the same, simple arrow at head and tail
+Straight Connection Line   ConnectionLineArchive, type 0, middle point on the line
+Curved Connection Line     ConnectionLineArchive, type 0, middle point off it
+Angled Connection Line     ConnectionLineArchive, type 1
+```
+
+**An arrowhead is a line end, never a kind of line**, and a connection line's routing is
+its `type` with its middle point: straight and curved share type 0. Line with Arrowhead
+stores its path from `(0, 0)` to `(141.42, 0)` turned 45 degrees, and the maintainer saw
+it rise from bottom left to top right with its arrow at the top right, on 15 December
+2026. **The head line end is drawn at the path's end and the tail at its start**, and a
+positive angle turns a drawable counterclockwise on screen. A line placed by its
+scripting position at `(40, 300)` stores its frame before rotation, `141.42 x 0` turned
+45 degrees about its center, which is why its stored `left` reads 19.29.
 
 ### What the twenty-one drawables in `34` actually are
 

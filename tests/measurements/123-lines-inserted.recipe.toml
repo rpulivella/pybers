@@ -1,0 +1,66 @@
+# How Numbers makes 123-lines-inserted: each of the six lines Insert, Line offers, in its order, each moved to its own place on a grid of four columns.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 123-lines-inserted`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Line > Line"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "line", index = 1 }]
+left = 40
+top = 300
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Line > Line with Arrowhead"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "line", index = 2 }]
+left = 200
+top = 300
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Line > Line with Two Arrowheads"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "line", index = 3 }]
+left = 360
+top = 300
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Line > Straight Connection Line"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "line", index = 4 }]
+left = 520
+top = 300
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Line > Curved Connection Line"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "line", index = 5 }]
+left = 40
+top = 460
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Line > Angled Connection Line"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "line", index = 6 }]
+left = 200
+top = 460

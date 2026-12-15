@@ -1,0 +1,126 @@
+# How Numbers makes 122-shapes-inserted: each of the twelve shapes Insert, Shape offers, in its order, each moved to its own place on a grid of four columns.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 122-shapes-inserted`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Shape > Rectangle"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 1 }]
+left = 40
+top = 300
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Shape > Rounded Rectangle"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 2 }]
+left = 200
+top = 300
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Shape > Oval"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 3 }]
+left = 360
+top = 300
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Shape > Triangle"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 4 }]
+left = 520
+top = 300
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Shape > Right Triangle"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 5 }]
+left = 40
+top = 460
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Shape > Arrow"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 6 }]
+left = 200
+top = 460
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Shape > Double Arrow"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 7 }]
+left = 360
+top = 460
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Shape > Diamond"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 8 }]
+left = 520
+top = 460
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Shape > Quote Bubble"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 9 }]
+left = 40
+top = 620
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Shape > Callout"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 10 }]
+left = 200
+top = 620
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Shape > Polygon"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 11 }]
+left = 360
+top = 620
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Shape > Star"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 12 }]
+left = 520
+top = 620
