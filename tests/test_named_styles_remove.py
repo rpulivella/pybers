@@ -165,7 +165,13 @@ def testPybersBaseUsedByATableIsRejectedNamingIt(tmp_path: Path) -> None:
 
 def testPartPybersDoesNotDescribeIsCountedAsAnotherPart(tmp_path: Path) -> None:
     document, _ = openBase(tmp_path, "00-baseline")
-    with pytest.raises(pybers.WriteError, match=r"other parts? of the document"):
+    with pytest.raises(pybers.WriteError, match="another part of the document"):
+        document.paragraphStyleRemove("Label")
+
+
+def testAStyleAPresetTakesIsRejectedNamingThePreset(tmp_path: Path) -> None:
+    document, _ = openBase(tmp_path, "00-baseline")
+    with pytest.raises(pybers.WriteError, match="the theme's text box preset"):
         document.paragraphStyleRemove("Body")
 
 

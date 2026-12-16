@@ -21,7 +21,9 @@ lining, oldstyle = FontVariantValue.LINING_NUMS, FontVariantValue.OLDSTYLE_NUMS
 proportional, tabular = (
     FontVariantValue.PROPORTIONAL_NUMS, FontVariantValue.TABULAR_NUMS
 )
-paragraphNames: tuple[str, ...] = ("pybers-prose", "pybers-heading")
+paragraphNames: tuple[str, ...] = ("pybers-prose", "pybers-heading", "pybers-label")
+# What a theme preset gives its text, which Numbers replaces rather than only removes.
+presetNames: frozenset[str] = frozenset({"pybers-prose", "pybers-label"})
 characterNames: tuple[str, ...] = ("pybers-all-caps", "pybers-small-caps")
 prose: str = "Lorem (ipsum) [dolor] 0123456789 office"
 
@@ -58,7 +60,7 @@ def readCharacterArchive(path: Path, name: str) -> tswp.CharacterStyleArchive:
 
 def testACreatedDocumentListsItsOwnStylesInNumbersMenus(tmp_path: Path) -> None:
     assert readPresetNames(createSaved(tmp_path)) == (
-        ["pybers-base", "pybers-prose", "pybers-heading"],
+        ["pybers-base", "pybers-prose", "pybers-heading", "pybers-label"],
         ["None", "pybers-all-caps", "pybers-small-caps"],
     )
 
@@ -73,6 +75,29 @@ def testProseStatesOldstyleProportionalNumeralsAndLigaturesInSeravek() -> None:
 def testHeadingStatesLiningProportionalNumeralsInSeravek() -> None:
     style = findStyle(pybers.create("en_US"), "pybers-heading").properties
     assert (style.font, style.fontVariant) == ("Seravek", (lining, proportional))
+
+
+def testLabelStatesWhiteCenteredMediumSeravekForAShapesText() -> None:
+    style = findStyle(pybers.create("en_US"), "pybers-label").properties
+    assert isinstance(style, ParagraphStyle)
+    assert (style.font, style.textColor, style.textAlign, style.fontVariant) == (
+        "Seravek-Medium", pybers.Color.white, pybers.TextAlign.CENTER,
+        (lining, proportional),
+    )
+
+
+@pytest.mark.parametrize(("name", "presets"), [
+    ("pybers-prose", {"text-box-preset", "line-preset"}),
+    ("pybers-label", {"shape-preset"}),
+    ("pybers-heading", set()),
+])
+def testEachPresetTakesItsTextStyle(
+    tmp_path: Path, name: str, presets: set[str]
+) -> None:
+    document = pybers.open(createSaved(tmp_path))
+    assert {each.kind.value for each in document.dependentsFind(
+        pybers.NamedStyleReference(pybers.NamedStyleKind.PARAGRAPH, name)
+    )} == presets
 
 
 def testAllCapsWritesCapitalFormsBesideUppercase(tmp_path: Path) -> None:
@@ -104,7 +129,12 @@ def testEachParagraphStyleUpdatesRenamesAndRemoves(tmp_path: Path, name: str) ->
     document.save()
     assert findStyle(pybers.open(path), "Lorem").properties.fontSize == 14
     document = pybers.open(path)
-    document.paragraphStyleRemove("Lorem")
+    if name in presetNames:
+        with pytest.raises(pybers.WriteError, match="preset"):
+            document.paragraphStyleRemove("Lorem")
+    document.paragraphStyleRemove(
+        "Lorem", replacement="pybers-base" if name in presetNames else None
+    )
     document.save()
     assert "Lorem" not in [
         each.name for each in pybers.open(path).styles.paragraphStyles
@@ -141,7 +171,10 @@ def testEachStyleUpdatesRenamesAndRemovesByCommand(
         ("update", path, selector, option, "font-size: 14pt"),
         ("rename", path, selector, "Lorem"),
         ("show", path, f"{kind}::Lorem"),
-        ("remove", path, f"{kind}::Lorem"),
+        ("remove", path, f"{kind}::Lorem", *(
+            ("--replacement", "pybers-base")
+            if selector.split("::")[1] in presetNames else ()
+        )),
     ]
     results = [runCommand(*step) for step in steps]
     assert [each.exit_code for each in results] == [0, 0, 0, 0], results[-1].output

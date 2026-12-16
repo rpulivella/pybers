@@ -90,9 +90,10 @@ def testCreatedParagraphStyleReadsBackWithWhatItStatesAndWhatItCopied(
 
 def testCreatedParagraphStyleIsKeyedAndListedAsNumbersListsOne(tmp_path: Path) -> None:
     path = createSaved(tmp_path)
-    assert readStylesheetKeys(path)["text-3-paragraphstyle"] == "Heading Fira"
+    assert readStylesheetKeys(path)["text-4-paragraphstyle"] == "Heading Fira"
     assert readPresetNames(path)[0] == [
-        "pybers-base", "pybers-prose", "pybers-heading", "Heading Fira",
+        "pybers-base", "pybers-prose", "pybers-heading", "pybers-label",
+        "Heading Fira",
     ]
 
 
@@ -176,7 +177,8 @@ def testNameOfTheOtherKindIsFree() -> None:
 
 def testCopyingFromAStyleTheDocumentLacksIsRejectedListingThem() -> None:
     with pytest.raises(pybers.WriteError, match=(
-        "choices are Default, pybers-base, pybers-prose and pybers-heading"
+        "choices are Default, pybers-base, pybers-prose, pybers-heading and "
+        "pybers-label"
     )):
         pybers.create("en_US").paragraphStyleAdd("H", heading, source="Body")
 

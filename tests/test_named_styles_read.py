@@ -129,6 +129,7 @@ def testCreatedDocumentListsItsOwnStylesAndNotDefault() -> None:
     assert [(each.name, each.listed) for each in styles] == [
         ("Default", False), ("pybers-base", True), ("pybers-prose", True),
         ("pybers-heading", True),
+        ("pybers-label", True),
     ]
 
 

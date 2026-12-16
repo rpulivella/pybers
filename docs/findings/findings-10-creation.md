@@ -365,12 +365,21 @@ below. A chart preset keeps Numbers' list lengths, two value axes, one category 
 six series and 30 paragraph styles, one style shared along each. Cutting each list to one also passed, but a chart may reach an
 entry by position, and no insertion here turns on a title or adds a seventh series.
 
-**A created document offering one preset of each kind is 51 archives**, 36 of them
+**A created document offering one preset of each kind is 57 archives**, 41 of them
 styles. pybers builds it in `document/_theme.py`: the table preset carrying the reset
 with every text slot naming `pybers-base`, the chart preset centered text of its own,
 and every style Numbers looks up by key, below. Numbers 15.4 inserted a table, a shape,
 a text box and a line into one through AppleScript on 16 November 2026, and the
 maintainer inserted a chart, an image and an SVG by hand the same day.
+
+**Each drawable preset states the look the Blank theme's first one does**, read into
+`presetStyles` by `tools/local/themestyles_extract.py`: 14 properties for a text box and
+a shape, 10 for a line, 7 for a drawing line, 4 for an image and 1 for a movie. Each
+count includes the preset's paragraph style, which a new drawable's text takes, so pybers
+gives a text box and a line `pybers-prose` and a shape `pybers-label`. Numbers saved all
+six unchanged (99b, remade 16 December 2026).
+The maintainer inserted a text box, a shape and a line into a created document by hand
+the same day, and each took its preset's look and text style.
 
 ### What a person's later actions need
 
@@ -459,7 +468,7 @@ theme states it, read into `keyedStyles` by `tools/local/themestyles_extract.py`
 caption's paragraph style as `pybers-base`, except that `paragraph-style-default` states
 the font, size, color, line spacing and indents `pybers-base` states, so text with no
 style of its own looks like text in a pybers table. Numbers keeps all 17, `Default`'s
-values included (99b, remade 1 December 2026), but clears `show_in_bookmarks_list` on
+values included (99b, remade 16 December 2026), but clears `show_in_bookmarks_list` on
 `paragraph-style-default`, which pybers builds cleared.
 
 **Numbers recounts a root style's `override_count` from the properties it states.** A
@@ -494,7 +503,9 @@ numerals are lining and proportional, so numerals in a column align only when `t
 stated, and `Default` states the same pair beside the font it copies from `pybers-base`.
 `pybers-prose` states `oldstyle-nums proportional-nums common-ligatures` and
 `pybers-heading` states `lining-nums proportional-nums`, each otherwise `pybers-base`'s
-text. The theme offers all three as paragraph presets, and `pybers-all-caps` and
+text. `pybers-label` is white, centered Seravek Medium with the heading's numerals, as the
+Blank theme's `Label` is white, centered and medium. The theme offers all four as
+paragraph presets, and `pybers-all-caps` and
 `pybers-small-caps` as character presets after `None`. findings-04-text.md records why
 Seravek, and what Numbers drew of each style.
 

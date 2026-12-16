@@ -104,9 +104,10 @@ def testANameTheDocumentDoesNotHoldIsRejectedWithNothingWritten(
     tmp_path: Path,
 ) -> None:
     document, _ = createTable(tmp_path)
-    rejected = "'Ipsum' is not a named paragraph style.*Lorem.*Nothing was written"
-    with pytest.raises(WriteError, match=rejected):
+    rejected = "'Ipsum' is not a named paragraph style.*Nothing was written"
+    with pytest.raises(WriteError, match=rejected) as raised:
         document.cellSet(cells, paragraphStyle="Ipsum")
+    assert "Lorem" in raised.value.choices and raised.value.choicesInDocument
     assert readStyles(document.sheets[0].tables[0]) == {None}
 
 

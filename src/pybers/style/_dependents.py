@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from google.protobuf.message import Message
 
 from pybers._generated import TNArchives_pb2 as tn
+from pybers._generated import TSDArchives_pb2 as tsd
 from pybers._generated import TSPArchiveMessages_pb2 as tspArchive
 from pybers._generated import TSPMessages_pb2 as tsp
 from pybers._generated import TSTArchives_pb2 as tst
@@ -161,6 +162,7 @@ def listStyleDependents(
     themeId = int(root.theme.identifier)
     infrastructure = {int(root.stylesheet.identifier), themeId}
     tables = readTableNames(index)
+    presets = readPresetKinds(index)
     # Read once, and only for a style some text storage holds.
     owners: dict[int, PartDependent] | None = None
     dependents: list[PartDependent] = []
@@ -210,8 +212,25 @@ def listStyleDependents(
                         index, tables, identifier, holder, owners
                     )
                 case _:
-                    dependents.append(PartDependent(PartDependentKind.UNREADABLE))
+                    dependents.append(PartDependent(
+                        presets.get(identifier, PartDependentKind.UNREADABLE)
+                    ))
     return list(dict.fromkeys(dependents))
+
+
+def readPresetKinds(index: ArchiveIndex) -> dict[int, PartDependentKind]:
+    """Return each text box, shape and line style the theme offers, by its archive."""
+    theme = index.resolve(findRoot(index).theme, tn.ThemeArchive)
+    presets = theme.super.Extensions[tsd.ThemePresetsArchive.extension]
+    return {
+        int(each.identifier): kind
+        for kind, listed in (
+            (PartDependentKind.TEXT_BOX_PRESET, presets.textbox_style_presets),
+            (PartDependentKind.SHAPE_PRESET, presets.shape_style_presets),
+            (PartDependentKind.LINE_PRESET, presets.line_style_presets),
+        )
+        for each in listed
+    }
 
 
 def countThemeUses(index: ArchiveIndex, target: int) -> int:

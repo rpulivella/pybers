@@ -41,7 +41,7 @@ modulePath: Path = repositoryRoot / "src" / "pybers" / "_generated" / "themestyl
 
 # The style types whose root styles the census reads, by role in a created theme.
 roleTypes: dict[str, int] = {
-    "table": 6003, "media": 3016, "chart": 5022, "legend": 5024, "axis": 5026,
+    "table": 6003, "chart": 5022, "legend": 5024, "axis": 5026,
     "series": 5028, "referenceLine": 5030,
 }
 
@@ -58,6 +58,12 @@ keyedStyleNames: tuple[str, ...] = (
     "captions-0-shapestyle-Object Title",
     "captions-0-shapestyle-Object Caption",
 )
+# The style a new drawable of each kind follows, by its list in the theme.
+presetStyleLists: dict[str, str] = {
+    "line": "line_style_presets", "shape": "shape_style_presets",
+    "textbox": "textbox_style_presets", "image": "image_style_presets",
+    "movie": "movie_style_presets", "drawingLine": "drawing_line_style_presets",
+}
 # The drawable presets Numbers builds on opening a theme offering none.
 drawablePresetNames: tuple[str, ...] = ("gradient_fill_presets", "shadow_presets")
 
@@ -138,10 +144,8 @@ def findRoleStyles(index: ArchiveIndex) -> dict[str, int]:
         tsch.ChartStylePreset,
     )
     lines = chart.Extensions[tsch.preset_reference_line_styles]
-    drawables = theme.super.Extensions[tsd.ThemePresetsArchive.extension]
     return {
         "table": network.table_style.identifier,
-        "media": drawables.image_style_presets[0].identifier,
         "chart": chart.chart_style.identifier,
         "legend": chart.legend_style.identifier,
         "axis": chart.value_axis_styles[0].identifier,
@@ -266,11 +270,27 @@ def readKeyedStyles(index: ArchiveIndex) -> dict[str, dict[str, object]]:
 
 @dataclass(frozen=True)
 class ThemeStyleTables:
-    """Each role's always-stated properties, each keyed style, and drawable presets."""
+    """Each role's always-stated properties, each keyed style, and every preset."""
 
     roles: dict[str, dict[str, object]]
     keyed: dict[str, dict[str, object]]
     presets: dict[str, object]
+    presetStyles: dict[str, dict[str, object]]
+
+
+def readPresetStyles(index: ArchiveIndex) -> dict[str, dict[str, object]]:
+    """Return the Blank theme's first style of each kind of drawable, as plain data.
+
+    Its key and its paragraph style are references pybers makes its own.
+    """
+    theme = index.resolve(findRoot(index).theme, tn.ThemeArchive)
+    drawables = theme.super.Extensions[tsd.ThemePresetsArchive.extension]
+    found: dict[str, dict[str, object]] = {}
+    for name, listed in presetStyleLists.items():
+        style = parseArchive(index.archive(getattr(drawables, listed)[0].identifier))
+        findStyleBase(style).Clear()
+        found[name] = readMessageValues(style)
+    return found
 
 
 def readDrawablePresets(index: ArchiveIndex) -> dict[str, object]:
@@ -293,6 +313,7 @@ def buildThemeStyles() -> ThemeStyleTables:
         },
         keyed=readKeyedStyles(index),
         presets=readDrawablePresets(index),
+        presetStyles=readPresetStyles(index),
     )
 
 
@@ -301,6 +322,7 @@ def formatModule(tables: ThemeStyleTables) -> str:
     roles = pformat(tables.roles, width=88, sort_dicts=True)
     keyed = pformat(tables.keyed, width=88, sort_dicts=True)
     presets = pformat(tables.presets, width=88, sort_dicts=True)
+    styles = pformat(tables.presetStyles, width=88, sort_dicts=True)
     return buildLicenseHeader(modulePath) + f'''"""\\
 A created theme's root styles, keyed styles and presets, as the Blank theme states them.
 
@@ -314,6 +336,8 @@ themeStyles: frozendict[str, dict[str, object]] = frozendict({roles})
 keyedStyles: frozendict[str, dict[str, object]] = frozendict({keyed})
 
 drawablePresets: frozendict[str, object] = frozendict({presets})
+
+presetStyles: frozendict[str, dict[str, object]] = frozendict({styles})
 '''
 
 

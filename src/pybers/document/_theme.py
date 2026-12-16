@@ -32,13 +32,19 @@ from .._generated import TSSArchives_pb2 as tss
 from .._generated import TSTArchives_pb2 as tst
 from .._generated import TSTStylePropertyArchiving_pb2 as tstStyles
 from .._generated import TSWPArchives_pb2 as tswp
-from .._generated.themestyles import drawablePresets, keyedStyles, themeStyles
+from .._generated.themestyles import (
+    drawablePresets,
+    keyedStyles,
+    presetStyles,
+    themeStyles,
+)
 from .._persistence.types import archiveTypes
 from ..color._archive import buildColor
 from ..color.colors import Color, ColorSpace
 from ..style._read import readCharacterStyle, readParagraphStyle
 from ..style._write import (
     applyFontVariant,
+    applyParagraphStyle,
     applyTextStyle,
     buildCellProperties,
     buildCellStyleArchive,
@@ -54,6 +60,7 @@ from ..style.typography import (
     FontVariantValue,
     ParagraphStyle,
     ParagraphStyleNamed,
+    TextAlign,
     TextTransform,
     countStatedProperties,
 )
@@ -84,16 +91,29 @@ defaultParagraphFields: tuple[str, ...] = (
 )
 
 # The paragraph styles a created theme offers beside `pybers-base`, each its text with
-# these features in place of its numerals, and the character styles it offers.
-createdParagraphStyles: tuple[tuple[str, tuple[FontVariantValue, ...]], ...] = (
-    ("pybers-prose", (
+# these properties in place of its own, and the character styles it offers.
+proseStyleName: str = "pybers-prose"
+labelStyleName: str = "pybers-label"
+createdParagraphStyles: tuple[tuple[str, ParagraphStyle], ...] = (
+    (proseStyleName, ParagraphStyle(fontVariant=[
         FontVariantValue.OLDSTYLE_NUMS, FontVariantValue.PROPORTIONAL_NUMS,
         FontVariantValue.COMMON_LIGATURES,
-    )),
-    ("pybers-heading", (
+    ])),
+    ("pybers-heading", ParagraphStyle(fontVariant=[
         FontVariantValue.LINING_NUMS, FontVariantValue.PROPORTIONAL_NUMS,
+    ])),
+    # A shape's text, white and centered as the Blank theme's `Label` is.
+    (labelStyleName, ParagraphStyle(
+        font="Seravek-Medium", textColor=Color.white, textAlign=TextAlign.CENTER,
+        fontVariant=[
+            FontVariantValue.LINING_NUMS, FontVariantValue.PROPORTIONAL_NUMS,
+        ],
     )),
 )
+# The paragraph style each drawable preset gives its text, none for a drawing line.
+presetTextStyles: dict[str, str] = {
+    "textbox": proseStyleName, "shape": labelStyleName, "line": proseStyleName,
+}
 createdCharacterStyles: tuple[tuple[str, CharacterStyle], ...] = (
     ("pybers-all-caps", CharacterStyle(textTransform=TextTransform.UPPERCASE)),
     ("pybers-small-caps", CharacterStyle(
@@ -177,6 +197,23 @@ def buildRootStyle[StyleT: Message](
     return style
 
 
+def buildPresetStyle(
+    name: str, stylesheet: int, textStyles: Mapping[str, int]
+) -> Message:
+    """Return the style a new drawable of a kind follows, as in the Blank theme."""
+    if name in ("image", "movie"):
+        media = buildStyle(tsd.MediaStyleArchive, stylesheet)
+        applyStyleValues(media, presetStyles[name])
+        return media
+    style = buildStyle(tswp.ShapeStyleArchive, stylesheet)
+    applyStyleValues(style, presetStyles[name])
+    if name in presetTextStyles:
+        style.shape_properties.paragraph_style.identifier = textStyles[
+            presetTextStyles[name]
+        ]
+    return style
+
+
 def buildKeyedStyle(
     key: str, stylesheet: int, styleIds: Mapping[str, int], baseStyle: int
 ) -> Message:
@@ -223,12 +260,14 @@ def buildCreatedParagraphStyles(
 ) -> list[tswp.ParagraphStyleArchive]:
     """Return the created theme's paragraph styles after `pybers-base`, each keyed."""
     styles: list[tswp.ParagraphStyleArchive] = []
-    for number, (name, fontVariant) in enumerate(createdParagraphStyles, start=1):
+    for number, (name, properties) in enumerate(createdParagraphStyles, start=1):
         style = buildBaseStyle(
             paragraphStyleKey.format(number), stylesheet, listStyle
         )
         style.super.name = name
-        applyFontVariant(ParagraphStyle(fontVariant=fontVariant), style.char_properties)
+        # These state no archive field, so no style is ever looked up.
+        applyTextStyle(properties, style.char_properties, lambda kind, key: None)
+        applyParagraphStyle(properties, style.para_properties, lambda kind, key: None)
         styles.append(style)
     return styles
 
@@ -363,18 +402,19 @@ def buildTheme(identifiers: Iterator[int]) -> CreatedTheme:
         addStyle(f"character{number}", style)
         for number, style in enumerate(buildCreatedCharacterStyles(stylesheet), 1)
     ]
-    for name, styleClass in (
-        ("line", tswp.ShapeStyleArchive),
-        ("shape", tswp.ShapeStyleArchive),
-        ("textbox", tswp.ShapeStyleArchive),
-        ("tableName", tswp.ShapeStyleArchive),
-        ("drawingLine", tswp.ShapeStyleArchive),
-        ("svgImport", tswp.ShapeStyleArchive),
-    ):
-        addStyle(name, buildStyle(styleClass, stylesheet))
+    textStyles = {
+        name: identifier for (name, _), identifier in zip(
+            createdParagraphStyles, paragraphs[1:], strict=True
+        )
+    }
+    for name in ("line", "shape", "textbox"):
+        addStyle(name, buildPresetStyle(name, stylesheet, textStyles))
+    addStyle("tableName", buildStyle(tswp.ShapeStyleArchive, stylesheet))
+    addStyle("drawingLine", buildPresetStyle("drawingLine", stylesheet, textStyles))
+    addStyle("svgImport", buildStyle(tswp.ShapeStyleArchive, stylesheet))
+    for name in ("image", "movie"):
+        addStyle(name, buildPresetStyle(name, stylesheet, textStyles))
     rootStyles: tuple[tuple[str, type[Message], str], ...] = (
-        ("image", tsd.MediaStyleArchive, "media"),
-        ("movie", tsd.MediaStyleArchive, "media"),
         ("chart", tschStyles.ChartStyleArchive, "chart"),
         ("legend", tschStyles.LegendStyleArchive, "legend"),
         ("axis", tschStyles.ChartAxisStyleArchive, "axis"),

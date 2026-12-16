@@ -164,7 +164,7 @@ pybers rename report.numbers "@character-style::Book Title" "Title Italic"
 pybers remove report.numbers "@paragraph-style::Old Body" --replacement Body
 ```
 
-A document `pybers.create` makes offers pybers' own text styles in Seravek, each described under [The styles a created document offers](#the-styles-a-created-document-offers): `pybers-base` for numbers in tables, `pybers-prose` for written text, `pybers-heading` for headings, and the character styles `pybers-all-caps` and `pybers-small-caps`. A style stating numerals its font does not draw as stated is rejected, naming the typeface and the combination:
+A document `pybers.create` makes offers pybers' own text styles in Seravek, each described under [The styles a created document offers](#the-styles-a-created-document-offers): `pybers-base` for numbers in tables, `pybers-prose` for written text, `pybers-heading` for headings, `pybers-label` for the text inside a shape, and the character styles `pybers-all-caps` and `pybers-small-caps`. A style stating numerals its font does not draw as stated is rejected, naming the typeface and the combination:
 
 ```bash
 pybers set notes.numbers "Sheet 1::Notes::A1" "Quarterly review" --paragraph-style pybers-heading
@@ -674,13 +674,14 @@ for font in document.select("@font"):
 
 ### The styles a created document offers
 
-A document `pybers.create` makes offers five text styles, each in Seravek, a typeface every Mac, iPad and iPhone carries although no font menu lists it, so a person reaches it through these styles:
+A document `pybers.create` makes offers six text styles, each in Seravek, a typeface every Mac, iPad and iPhone carries although no font menu lists it, so a person reaches it through these styles:
 
 | Style | Kind | For | States |
 | --- | --- | --- | --- |
 | `pybers-base` | paragraph | numbers in tables, and the text of every table pybers creates | lining tabular numerals, so a column of numbers aligns |
 | `pybers-prose` | paragraph | written text, easy to read at length | oldstyle proportional numerals and standard ligatures |
 | `pybers-heading` | paragraph | headings and a table's header cells | lining proportional numerals |
+| `pybers-label` | paragraph | the text inside a shape, which a shape inserted in Numbers takes | white, centered, medium weight, with lining proportional numerals |
 | `pybers-all-caps` | character | text set in capitals | `text-transform: uppercase`, whose capital forms raise brackets, hyphens and guillemets to capital height |
 | `pybers-small-caps` | character | abbreviations and emphasis in small capitals | `font-variant-caps: all-small-caps`, Seravek's own small capitals |
 
