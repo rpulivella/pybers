@@ -268,11 +268,13 @@ def buildGolden(builder: GoldenBuilder, into: Path) -> Path:
             return working
         working = copyDocument(builder.source, into)
         document = pybers.open(working)
-        table = findFirstTable(document)
-        before = readMeasuredCells(table) if builder.labeled else {}
-        builder.updateDocument(document)
         if builder.labeled:
+            table = findFirstTable(document)
+            before = readMeasuredCells(table)
+            builder.updateDocument(document)
             writeGoldenLabels(table, before)
+        else:
+            builder.updateDocument(document)
         document.save()
     return working
 
@@ -1254,6 +1256,27 @@ def buildBorderEdit(
     return setBorders
 
 
+def removeTextBoxes(document: pybers.Document) -> None:
+    """Add four text boxes and a table, then remove two of the text boxes."""
+    sheet = document.sheet()
+    for top, text in (
+        (20, "Kept, the first of four"), (60, "Removed, so never shown"),
+        (100, "Kept, with an empty place above"), (140, "Removed, so never shown"),
+    ):
+        sheet.textBoxAdd(text, buildPlace(20, top))
+    table = sheet.tableAdd("Kept", rows=2, cols=2, drawableStyle=buildPlace(20, 200))
+    table.cell("A1").value = "top 200pt"
+    document.drawableRemove('Sheet 1::@text-box:has(:text("Removed"))')
+
+
+def buildRemoval(selector: str) -> Callable[[pybers.Document], None]:
+    """Build the edit removing every drawable a selector matches."""
+    def removeMatches(document: pybers.Document) -> None:
+        document.drawableRemove(selector)
+
+    return removeMatches
+
+
 def setShapeWraps(document: pybers.Document) -> None:
     """Fill all six shapes yellow, stating the wrap each already has."""
     document.drawableStyleUpdate(
@@ -1350,6 +1373,15 @@ enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
                   updateDrawableStyles,
                   sourceReason="PYB-271 enables pybers to create a text box."),
     GoldenBuilder("121-shape-texts-by-pybers", "121-drawables-base", setShapeTexts,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("35-images-removed-by-pybers", "35-image",
+                  buildRemoval("Sheet 1::#937444, Sheet 1::#933694"),
+                  sourceReason="No ticket yet enables pybers to create an image."),
+    GoldenBuilder("44-connected-shape-removed-by-pybers", "44-line-ends",
+                  buildRemoval("Sheet 1::#907539"),
+                  sourceReason="No ticket yet enables pybers to create a line."),
+    GoldenBuilder("121-group-member-removed-by-pybers", "121f-drawables-grouped",
+                  buildRemoval("Sheet 1::#907821"),
                   sourceReason="No ticket yet enables pybers to create a shape."),
     GoldenBuilder("121-shape-borders-by-pybers", "121-drawables-base",
                   buildBorderEdit("shape", (
@@ -2119,6 +2151,7 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-text-box-texts-by-pybers", None, setTextBoxTexts),
     GoldenBuilder("00-created-text-box-widths-by-pybers", None, updateTextBoxWidths),
     GoldenBuilder("00-created-text-box-borders-by-pybers", None, setTextBoxBorders),
+    GoldenBuilder("00-created-text-boxes-removed-by-pybers", None, removeTextBoxes),
 )
 
 # No golden joins this tuple, since one added from a measurement states its own reason.

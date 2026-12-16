@@ -10,7 +10,7 @@ when its value would change. A locked drawable, or a member of a locked group, r
 every change but `lock: no`.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -43,6 +43,8 @@ if TYPE_CHECKING:
     from pybers.document.sheets import Document
     from pybers.selection.matching import PartMatch
 
+# The groups holding a drawable, outermost first.
+type DrawableGroups = tuple[DrawableGroup, ...]
 # A drawable to change, with its sheet and the reference its change reports.
 type DrawableTarget = tuple[Sheet, Drawable, DrawableReference | TableReference]
 
@@ -152,20 +154,25 @@ def findReordered(
 
 
 def buildReplacedDrawables(
-    drawables: tuple[DrawableOther, ...], replacements: dict[int, DrawableOther]
+    drawables: tuple[DrawableOther, ...],
+    replacements: Mapping[int, DrawableOther | None],
 ) -> tuple[DrawableOther, ...]:
-    """Return drawables with each replacement made, at any depth.
+    """Return drawables with each replacement made, or removed where it is None.
 
-    `replacements` is keyed by the `id` of the drawable replaced. A group is rebuilt
-    only when one of its members is, so every other drawable keeps its identity. Each
-    level is returned back to front.
+    `replacements` is keyed by the `id` of the drawable replaced, at any depth. A group
+    is rebuilt only when one of its members is, so every other drawable keeps its
+    identity, and one left with no member is removed. Each level is back to front.
     """
     found: list[DrawableOther] = []
     for each in drawables:
         kept = replacements.get(id(each), each)
+        if kept is None:
+            continue
         if isinstance(kept, DrawableGroup):
             members = buildReplacedDrawables(kept.members, replacements)
-            if any(a is not b for a, b in zip(members, kept.members, strict=True)):
+            if kept.members and not members:
+                continue
+            if [*map(id, members)] != [*map(id, kept.members)]:
                 kept = replace(kept, members=members)
         found.append(kept)
     return tuple(sorted(found, key=findZIndex))
@@ -224,9 +231,19 @@ def matchTextWrap(
     ))
 
 
-def validateUnlocked(reference: str, drawable: Drawable, groupLocked: bool) -> None:
+def findDrawableGroups(sheets: Iterable[Sheet]) -> dict[int, DrawableGroups]:
+    """Return the groups holding each drawable, outermost first, keyed by its `id`."""
+    return {
+        id(each): groups for sheet in sheets
+        for each, groups in iterateDrawables(sheet.drawables)
+    }
+
+
+def validateUnlocked(
+    reference: str, drawable: Drawable, groups: DrawableGroups
+) -> None:
     """Reject an edit to a drawable that is locked or in a locked group."""
-    if groupLocked:
+    if any(group.drawableStyle.lock for group in groups):
         raise WriteError(composeRejection(
             f"`{reference}`", "sits in a locked group",
             "Unlock its group first with `lock: no`", nothingWritten,
@@ -240,8 +257,8 @@ def validateUnlocked(reference: str, drawable: Drawable, groupLocked: bool) -> N
 
 def selectDrawables(
     document: Document, selector: SelectorLike
-) -> tuple[list[PartMatch], list[PartMatch]]:
-    """Return the matching drawables and text slices, then all other matches.
+) -> tuple[list[PartMatch], list[PartSkip]]:
+    """Return the matching drawables and text slices, and a skip for each other match.
 
     A selector that matches parts but no drawable is rejected.
     """
@@ -258,11 +275,38 @@ def selectDrawables(
             "Select drawables, such as `Sheet 1::@shape` or `Sheet 1::@table`",
             nothingWritten,
         ))
-    return parts, [each for each in matched if each not in parts]
+    return parts, [
+        PartSkip(str(each.reference), "is not a drawable")
+        for each in matched if each not in parts
+    ]
+
+
+def composeSliceSkip(reference: object) -> PartSkip:
+    """Return the skip of a text slice by an edit that takes a whole drawable."""
+    return PartSkip(
+        str(reference), "is a slice of a drawable's text, not a drawable"
+    )
+
+
+def selectWholeDrawables(
+    document: Document, selector: SelectorLike
+) -> tuple[list[DrawableTarget], list[PartSkip]]:
+    """Return each matching drawable or table, and a skip for each other match."""
+    parts, skipped = selectDrawables(document, selector)
+    targets: list[DrawableTarget] = []
+    for part in parts:
+        drawable: Drawable | None = part.drawable or part.table
+        if part.textSlice is not None:
+            skipped.append(composeSliceSkip(part.reference))
+            continue
+        assert part.sheet is not None and drawable is not None
+        assert isinstance(part.reference, DrawableReference | TableReference)
+        targets.append((part.sheet, drawable, part.reference))
+    return targets, skipped
 
 
 def findUpdate(
-    reference: str, drawable: Drawable, stated: DrawableStyle, groupLocked: bool
+    reference: str, drawable: Drawable, stated: DrawableStyle, groups: DrawableGroups
 ) -> tuple[DrawableStyle, list[str]]:
     """Return a drawable's style with the given properties its type offers applied.
 
@@ -293,7 +337,7 @@ def findUpdate(
         if not isSameProperty(field, getattr(before, field), getattr(after, field))
     ]
     if [each for each in changed if each != "lock"]:
-        validateUnlocked(reference, drawable, groupLocked)
+        validateUnlocked(reference, drawable, groups)
     unwritten = [
         each for each in changed
         if each not in writtenFields.get(kind, frozenset())
@@ -327,23 +371,11 @@ def updateDrawableStyles(
 ) -> DrawableChanges:
     """Change each property a style states on every drawable a selector matches."""
     validateDrawableStyle(drawableStyle)
-    parts, others = selectDrawables(document, selector)
-    targets: list[DrawableTarget] = []
-    for part in parts:
-        drawable: Drawable | None = part.drawable or part.table
-        if part.textSlice is not None:
-            others.append(part)
-            continue
-        assert part.sheet is not None and drawable is not None
-        assert isinstance(part.reference, DrawableReference | TableReference)
-        targets.append((part.sheet, drawable, part.reference))
+    targets, skipped = selectWholeDrawables(document, selector)
     changes = applyDrawableStyle(
         document.sheets, targets, drawableStyle, str(selector)
     )
-    return replace(changes, skipped=(
-        *(PartSkip(str(each.reference), "is not a drawable") for each in others),
-        *changes.skipped,
-    ))
+    return replace(changes, skipped=(*skipped, *changes.skipped))
 
 
 def applyDrawableStyle(
@@ -355,10 +387,7 @@ def applyDrawableStyle(
     A rejection of them all quotes `selected`. Every target is checked before any is
     changed, so a rejection changes nothing.
     """
-    holders = {
-        id(each): groups for sheet in sheets
-        for each, groups in iterateDrawables(sheet.drawables)
-    }
+    holders = findDrawableGroups(sheets)
     planned: list[tuple[Drawable, DrawableStyle]] = []
     changes: list[DrawableChange] = []
     skipped: list[PartSkip] = []
@@ -367,10 +396,7 @@ def applyDrawableStyle(
     for sheet, drawable, target in targets:
         reference = str(target)
         groups = holders.get(id(drawable), ())
-        after, lacking = findUpdate(
-            reference, drawable, drawableStyle,
-            any(group.drawableStyle.lock for group in groups),
-        )
+        after, lacking = findUpdate(reference, drawable, drawableStyle, groups)
         if drawableStyle.zIndex is not None and "z-index" not in lacking:
             holder: Sheet | DrawableGroup = groups[-1] if groups else sheet
             if id(holder) in reordered:
@@ -408,6 +434,12 @@ def applyDrawableStyle(
             styles[id(each)] = replace(
                 styles.get(id(each), each.drawableStyle), zIndex=zIndex
             )
+    applyStyles(sheets, styles)
+    return DrawableChanges(tuple(changes), tuple(skipped))
+
+
+def applyStyles(sheets: Sequence[Sheet], styles: dict[int, DrawableStyle]) -> None:
+    """Give each drawable the style keyed by its `id`, at any depth."""
     for sheet in sheets:
         for table in sheet.tables:
             if (restyled := styles.get(id(table))) is not None:
@@ -421,7 +453,6 @@ def applyDrawableStyle(
             for each, _ in iterateDrawables(sheet.drawables)
             if id(each) in styles and styles[id(each)] != each.drawableStyle
         })
-    return DrawableChanges(tuple(changes), tuple(skipped))
 
 
-__all__ = ["applyDrawableStyle", "updateDrawableStyles"]
+__all__ = ["applyDrawableStyle", "applyStyles", "updateDrawableStyles"]

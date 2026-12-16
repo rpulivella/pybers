@@ -87,6 +87,7 @@ class PackageSnapshot:
     """The member lists and archive lists of a package at one moment."""
 
     iwaFiles: list[IWAFile]
+    otherMembers: list[StoredMember]
     members: list[MemberInfo]
     states: list[tuple[IWAFile, list[Archive], bool]]
 
@@ -122,6 +123,7 @@ class NumbersPackage:
         """
         return PackageSnapshot(
             iwaFiles=list(self.iwaFiles),
+            otherMembers=list(self.otherMembers),
             members=list(self.members),
             states=[
                 (iwaFile, list(iwaFile.archives), iwaFile.modified)
@@ -132,10 +134,16 @@ class NumbersPackage:
     def restore(self, snapshot: PackageSnapshot) -> None:
         """Return this package to the state a snapshot recorded."""
         self.iwaFiles[:] = snapshot.iwaFiles
+        self.otherMembers[:] = snapshot.otherMembers
         self.members[:] = snapshot.members
         for iwaFile, archives, modified in snapshot.states:
             iwaFile.archives[:] = archives
             iwaFile.modified = modified
+
+    def otherMemberRemove(self, name: str) -> None:
+        """Remove a stored file, such as an image's data, and its zip metadata."""
+        self.otherMembers[:] = [each for each in self.otherMembers if each.name != name]
+        self.members[:] = [each for each in self.members if each.name != name]
 
     def iwaFileAdd(self, name: str) -> IWAFile:
         """Create an empty IWA member, listed after the last one the zip holds.

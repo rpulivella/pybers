@@ -24,7 +24,6 @@ from google.protobuf.message import Message
 from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSDArchives_pb2 as tsd
 from pybers._generated import TSPMessages_pb2 as tsp
-from pybers._generated import TSSArchives_pb2 as tss
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence.index import ArchiveIndex
@@ -43,6 +42,13 @@ from pybers.drawable._read import (
     readShapeLook,
     widthStatedFlag,
 )
+from pybers.drawable._remove import (
+    LookArchive,
+    findStyleHeader,
+    findStyleReference,
+    removeDrawableArchives,
+    removeUnusedVariation,
+)
 from pybers.drawable.drawables import (
     Drawable,
     DrawableGroup,
@@ -53,8 +59,6 @@ from pybers.drawable.drawables import (
 )
 from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.richtext._write import StyleCache, applyStorageRuns, buildTextStorage
-from pybers.style._dependents import findHolders
-from pybers.style._remove import removeStyle
 from pybers.style._write import (
     addStyles,
     applyFill,
@@ -86,9 +90,6 @@ textFields: frozenset[str] = frozenset({
     "table_char_style", "table_para_data", "table_para_starts", "table_para_bidi",
     "table_list_style", "table_drop_cap_style", "table_language", "table_dictation",
 })
-
-type LookArchive = tswp.ShapeStyleArchive | tsd.MediaStyleArchive
-
 
 def findDrawableArchive(
     index: ArchiveIndex, identifier: int
@@ -192,16 +193,6 @@ def writeFrame(
     index.archiveWrite(identifier, root)
 
 
-def findStyleReference(root: Message) -> tsp.Reference | None:
-    """Return a drawable's reference to its style, None for a group, which has none."""
-    reference: tsp.Reference | None = None
-    if isinstance(root, tswp.ShapeInfoArchive | tsd.ConnectionLineArchive):
-        reference = root.super.style
-    elif isinstance(root, tsd.ImageArchive):
-        reference = root.style
-    return reference
-
-
 def readStoredLook(index: ArchiveIndex, root: Message) -> DrawableStyle:
     """Return the opacity, box and border a drawable's style archives state."""
     if isinstance(root, tsd.ImageArchive):
@@ -238,15 +229,6 @@ def applyLook(archive: LookArchive, look: DrawableStyle) -> None:
     archive.override_count = archive.super.override_count = stated
 
 
-def findStyleHeader(archive: LookArchive) -> tss.StyleArchive:
-    """Return the part of a shape's or an image's style that states its parent."""
-    header: tss.StyleArchive = (
-        archive.super if isinstance(archive, tsd.MediaStyleArchive)
-        else archive.super.super
-    )
-    return header
-
-
 def createLookVariation(
     index: ArchiveIndex, registry: PackageRegistry, styleId: int,
     styleClass: type[LookArchive], look: DrawableStyle,
@@ -272,23 +254,6 @@ def createLookVariation(
         index, registry, stylesheetId, [(identifier, varied)], [(parent, identifier)]
     )
     return identifier
-
-
-def removeUnusedVariation(
-    index: ArchiveIndex, registry: PackageRegistry, styleId: int
-) -> None:
-    """Remove a variation its drawable no longer uses, as Numbers does (`34b`).
-
-    A root, and a variation another archive still uses, both stay.
-    """
-    style = index.identifierResolve(styleId, Message)
-    assert isinstance(style, tswp.ShapeStyleArchive | tsd.MediaStyleArchive)
-    header = findStyleHeader(style)
-    if not header.is_variation:
-        return
-    holders, unreadable = findHolders(index, styleId)
-    if not unreadable and set(holders) <= {int(header.stylesheet.identifier)}:
-        removeStyle(index, registry, styleId, None)
 
 
 def writeLook(
@@ -409,7 +374,8 @@ def validateDrawablesHeld(document: Document, index: ArchiveIndex) -> None:
 def writeDrawables(
     document: Document, index: ArchiveIndex, registry: PackageRegistry
 ) -> None:
-    """Create each text box gained, then write each style the model changed."""
+    """Remove each drawable the model lost, create each gained, then write the rest."""
+    removeDrawableArchives(document, index, registry)
     createTextBoxes(document, index, registry)
     reading = DrawableReading(index, {}, {})
     cache: StyleCache = {}

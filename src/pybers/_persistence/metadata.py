@@ -31,6 +31,8 @@ from .types import archiveVersions, findArchiveTypeId, readArchiveTypeId
 # The component every document roots at, whose version and save token a created
 # component copies.
 documentComponentId: int = 1
+# Where the package stores each file an archive uses, such as an image's data.
+dataPrefix: str = "Data/"
 
 
 class MetadataError(PybersError, RuntimeError):
@@ -167,15 +169,46 @@ class PackageRegistry:
         self.changed = True
 
     def archiveRemove(self, identifier: int) -> None:
-        """Remove an archive nothing references, and the UUID its component records."""
+        """Remove an archive nothing references, its UUID, and data only it uses."""
         componentId = self.component(identifier)
         self.index.archiveRemove(identifier)
         recorded = self.components[componentId].object_uuid_map_entries
         for position in reversed(range(len(recorded))):
             if recorded[position].identifier == identifier:
                 del recorded[position]
+        self.dataUsesRemove(componentId, identifier)
         self.gained.add(componentId)
         self.changed = True
+
+    def dataUsesRemove(self, componentId: int, identifier: int) -> None:
+        """Remove an archive's uses of stored files, and each file then unused.
+
+        Numbers keeps an image's data until its last user goes (`35b`, `35c`).
+        """
+        uses = self.components[componentId].data_references
+        unused: set[int] = set()
+        for position in reversed(range(len(uses))):
+            users = uses[position].object_reference_list
+            kept = [each for each in users if each.object_identifier != identifier]
+            if len(kept) == len(users):
+                continue
+            if kept:
+                del users[:]
+                users.extend(kept)
+                continue
+            unused.add(uses[position].data_identifier)
+            del uses[position]
+        unused -= {
+            each.data_identifier for component in self.components.values()
+            for each in component.data_references
+        }
+        datas = self.metadata.datas
+        for position in reversed(range(len(datas))):
+            if datas[position].identifier in unused:
+                self.package.otherMemberRemove(
+                    f"{dataPrefix}{datas[position].file_name}"
+                )
+                del datas[position]
 
     def locatorComponentFind(self, preferredLocator: str) -> int:
         """Return the one component a preferred locator specifies, or raise."""

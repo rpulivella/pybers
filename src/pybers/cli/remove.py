@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-`pybers remove`: remove each named style a selector matches, or a cell property.
+`pybers remove`: remove each named style and drawable matched, or a property of each.
 
 Each cell changed prints as `pybers show` prints it, each part skipped prints why on
 stderr, and the document is saved only when something changed and the call was not a
@@ -28,11 +28,12 @@ from pybers.cli._named import (
     composeMatchSkip,
     findAmbiguousSkip,
     isCellPart,
+    isDrawablePart,
     isDrawableTextPart,
 )
 from pybers.cli._report import composeOutcome, findUnchangedReason
 from pybers.cli.set import listDrawablesChanged, showCellChanges
-from pybers.cli.show import ShownPart
+from pybers.cli.show import ShownPart, findPart
 
 
 @click.command("remove", cls=PybersCommand)
@@ -42,9 +43,9 @@ from pybers.cli.show import ShownPart
 )
 @click.argument(
     "selector", cls=PybersArgument, shell_complete=listSelectorCompletions,
-    help="The named styles to remove, such as `@paragraph-style::Old Body`, or the "
-    "cells, text boxes and shapes to remove a property from, such as "
-    "`Budget::Q3::B2:B9`.",
+    help="The named styles or drawables to remove, such as "
+    "`@paragraph-style::Old Body` or `Budget::@image`, or the cells, text boxes and "
+    "shapes to remove a property from, such as `Budget::Q3::B2:B9`.",
 )
 @click.option(
     "--cell-style-property", "cellStyleProperty", metavar="PROPERTY",
@@ -84,7 +85,7 @@ def runRemove(
     characterStyleProperty: str | None, replacement: str | None, output: Path | None,
     preview: bool, extend: bool, outputFormat: OutputFormat,
 ) -> None:
-    """Remove each named style SELECTOR matches, or a property of each cell."""
+    """Remove each named style and drawable SELECTOR matches, or a property of each."""
     properties = [each.value for each in pybers.CellStyleProperty]
     if cellStyleProperty is not None and cellStyleProperty not in properties:
         raise composeUsageChoiceRejection(
@@ -145,9 +146,19 @@ def runRemove(
                 written += document.drawableCharacterStylePropertyRemove(
                     selector, character
                 )
-        removed: list[ShownPart] = listDrawablesChanged(document, written)
         reassigned: dict[str, tuple[pybers.PartDependent, ...]] = {}
         skipped: list[pybers.PartSkip] = []
+        removed: list[ShownPart] = listDrawablesChanged(document, written)
+        drawn = {str(each) for each in matches if isDrawablePart(each)}
+        if drawn and not cellProperty:
+            # Found first, since a removed drawable is no longer in the document.
+            shown = {
+                str(each): findPart(document, each) for each in matches
+                if isinstance(each, pybers.DrawableReference)
+            }
+            written = document.drawableRemove(selector)
+            removed += [shown[str(each.reference)] for each in written.changes]
+            skipped += [each for each in written.skipped if each.place in drawn]
         for match in matches:
             match match:
                 case pybers.NamedStyleReference(kind=kind) if not cellProperty:
@@ -171,13 +182,18 @@ def runRemove(
                     or characterStyleProperty is not None
                 ):
                     pass
+                case pybers.DrawableReference() | pybers.TableReference() if (
+                    not cellProperty
+                ):
+                    pass
                 case _:
                     skipped.append(composeMatchSkip(match))
         # A part the cell call skipped for not being a cell is reported above.
         uncelled = {
             str(each) for each in matches if not isCellPart(each)
         }
-        skipped += [each for each in written.skipped if each.place in texts]
+        if cellProperty:
+            skipped += [each for each in written.skipped if each.place in texts]
         skipped += [each for each in changes.skipped if each.place not in uncelled]
         changed = changes.changed or bool(removed)
         if target is not None and changed:

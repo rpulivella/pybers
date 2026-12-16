@@ -20,6 +20,8 @@ from pybers.drawable.drawables import (
 )
 from pybers.drawable.update import (
     buildReplacedDrawables,
+    composeSliceSkip,
+    findDrawableGroups,
     selectDrawables,
     validateUnlocked,
 )
@@ -49,21 +51,15 @@ def selectTexts(
 
     Every other match is returned as a skip. A locked drawable is rejected.
     """
-    parts, others = selectDrawables(document, selector)
-    skipped = [PartSkip(str(each.reference), "is not a drawable") for each in others]
-    holders = {
-        id(each): groups for sheet in document.sheets
-        for each, groups in iterateDrawables(sheet.drawables)
-    }
+    parts, skipped = selectDrawables(document, selector)
+    holders = findDrawableGroups(document.sheets)
     found: list[tuple[TextHolder, slice | None, str]] = []
     for part in parts:
         drawable, reference = part.drawable, str(part.reference)
         if not isinstance(drawable, DrawableTextBox | DrawableShape):
             skipped.append(PartSkip(reference, "holds no text"))
             continue
-        validateUnlocked(reference, drawable, any(
-            group.drawableStyle.lock for group in holders[id(drawable)]
-        ))
+        validateUnlocked(reference, drawable, holders[id(drawable)])
         found.append((drawable, part.textSlice, reference))
     return found, skipped
 
@@ -125,9 +121,7 @@ def setDrawables(
         found, skipped = selectTexts(document, selector)
         for drawable, textSlice, reference in found:
             if textSlice is not None:
-                skipped.append(PartSkip(
-                    reference, "is a slice of a drawable's text, not a drawable"
-                ))
+                skipped.append(composeSliceSkip(reference))
                 continue
             replaced[id(drawable)] = buildPlainRichText(
                 text, drawable.richText.paragraphs[0].paragraphStyle

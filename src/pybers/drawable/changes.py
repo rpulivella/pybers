@@ -12,11 +12,14 @@ from pybers.status import PartSkip
 
 @dataclass(frozen=True, slots=True)
 class DrawableChange:
-    """An edit's change to any drawable, including tables, and its text if present."""
+    """An edit's change to any drawable, including tables, and its text if present.
+
+    `drawableStyleAfter` is None for a drawable the edit removed.
+    """
 
     reference: DrawableReference | TableReference
     drawableStyleBefore: DrawableStyle
-    drawableStyleAfter: DrawableStyle
+    drawableStyleAfter: DrawableStyle | None
     richTextBefore: RichText | None = None
     richTextAfter: RichText | None = None
 

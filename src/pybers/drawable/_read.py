@@ -21,6 +21,7 @@ from pybers._persistence.index import ArchiveIndex, findRoot
 from pybers._persistence.metadata import PackageRegistry
 from pybers._persistence.types import findArchiveTypeId
 from pybers.color.colors import findShortestDecimal
+from pybers.document.sheets import Sheet
 from pybers.drawable.drawables import (
     AUTO,
     DrawableChart,
@@ -35,6 +36,7 @@ from pybers.drawable.drawables import (
     DrawableUnknown,
     applyBox,
     horizontalFlip,
+    iterateDrawables,
     noFlip,
 )
 from pybers.errors import (
@@ -422,8 +424,22 @@ def readDrawables(
     return tuple(found)
 
 
+def readStoredDrawables(
+    reading: DrawableReading, sheet: Sheet
+) -> list[DrawableOther]:
+    """Return every drawable a sheet's file holds, at any depth, none if it is new."""
+    if sheet._identifier is None or sheet._identifier not in reading.index.byIdentifier:
+        return []
+    archive = reading.index.identifierResolve(sheet._identifier, tn.SheetArchive)
+    return [
+        each for each, _ in iterateDrawables(
+            readDrawables(reading, archive.drawable_infos)
+        )
+    ]
+
+
 __all__ = [
     "DrawableReading", "findTextBoxPreset", "isPathOpen", "readChainLook",
     "readTextBoxPreset", "readDrawable", "readDrawableStyle",
-    "readDrawables",
+    "readDrawables", "readStoredDrawables",
 ]

@@ -12,7 +12,6 @@ Private. `pybers.document._write` is its one caller.
 
 from collections.abc import Iterator
 
-from pybers._generated import TNArchives_pb2 as tn
 from pybers._persistence.index import ArchiveIndex
 from pybers.absence import UNCHANGED
 from pybers.addressing.reference import (
@@ -21,7 +20,7 @@ from pybers.addressing.reference import (
     NamedStyleReference,
 )
 from pybers.document.sheets import Document
-from pybers.drawable._read import DrawableReading, readDrawables
+from pybers.drawable._read import DrawableReading, readStoredDrawables
 from pybers.drawable.drawables import DrawableShape, DrawableTextBox, iterateDrawables
 from pybers.drawable.update import validateShapeWrap, validateTextBoxSize
 from pybers.richtext.edits import listStylesApplied
@@ -94,14 +93,9 @@ def validateDrawables(document: Document, index: ArchiveIndex) -> None:
     """Validate each drawable against the one its archive holds, its text included."""
     reading = DrawableReading(index, {}, {})
     for sheet in document.sheets:
-        stored = {}
-        if sheet._identifier is not None and sheet._identifier in index.byIdentifier:
-            archive = index.identifierResolve(sheet._identifier, tn.SheetArchive)
-            stored = {
-                each.identifier: each for each, _ in iterateDrawables(
-                    readDrawables(reading, archive.drawable_infos)
-                )
-            }
+        stored = {
+            each.identifier: each for each in readStoredDrawables(reading, sheet)
+        }
         for drawable, _ in iterateDrawables(sheet.drawables):
             was = stored.get(drawable.identifier)
             if was == drawable or drawable.identifier is None:

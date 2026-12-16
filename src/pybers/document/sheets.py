@@ -1061,6 +1061,15 @@ class Document:
 
         return updateDrawableStyles(self, selector, drawableStyle)
 
+    def drawableRemove(self, selector: SelectorLike) -> DrawableChanges:
+        """Remove every matching drawable except tables, a group with its members.
+
+        Saving then removes an image's file once no other drawable uses it.
+        """
+        from pybers.drawable.removal import removeDrawables
+
+        return removeDrawables(self, selector)
+
     def drawableSet(
         self, selector: SelectorLike, text: str | UNCHANGED = UNCHANGED, *,
         paragraphStyle: (
