@@ -1,0 +1,11 @@
+# How Numbers makes 121u-drawables-rotated-group-member-deleted: shape D deleted from the group turned 30 degrees.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 121u-drawables-rotated-group-member-deleted`.
+
+base = "121h-drawables-group-rotated"
+document = 0
+sheet = "Sheet 1"
+pdf = true
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "shape", index = 3, text = "D,", group = 1 }]

@@ -246,6 +246,20 @@ corner of the rotated frame's bounding box: about the center `(760, 110)`, half 
 the stored position. The numeric fields are empty while several drawables are selected,
 and fill once they are grouped.
 
+## A resize writes a shape's size twice and holds its drawn corner
+
+`122c` sets the twelve library shapes to 150 by 60 points. Each stores the size in
+`geometry.size` and again in its outline, `naturalSize` or a callout's `natural_size`, and
+the two agree on all 66 shapes in `34`, `121`, `122` and their edits. Beside the size:
+
+- **A bezier path's points are scaled** by the same two factors.
+- **A quote bubble's tail moves with its bottom edge**, from 76.8 to 72.8 as the height goes
+  from 64 to 60, and its `corner_radius` from 33 to 31. A callout changes neither.
+
+**A turned shape keeps its own top left corner where it is drawn.** `121z` doubles D, turned
+30 degrees, and its stored place moves from `(820, 40)` to `(831.96, 4.64)`. Turned about
+its center, its corner is at `(808.04, 75.36)` both before and after.
+
 ## A drawable keeps its archive identifier through a save
 
 Shape A is archive `907404` in `121-drawables-base` and keeps that identifier in `121b`
@@ -296,6 +310,23 @@ Numbers declines to group a table: with `Table 1` and a shape selected, Arrange 
 its own tab, Size and Position disabled and Group disabled. Two shapes selected offer
 Group, and Unite, Intersect, Subtract and Exclude, which combine shapes into one path.
 
+## A group shows its members' box and turns about its stored frame
+
+`121r` deletes D, and the group still stores `360 x 140` at `(580, 40)`. Numbers uses that
+frame and the box around B and C for different things:
+
+- **The Arrange tab shows the members' box.** It reads 2.22 by 1.53 inches at 8.06, 0.97,
+  which is `160 x 110` at `(580, 70)`.
+- **The box surrounds each member as turned.** `121y` groups D, turned 30 degrees, with E,
+  and stores `143.92 x 264.64` at `(808.04, 15.36)`, D's corners included.
+- **A flip and a rotation use the stored frame's center**, the flip first. In `121u`, turned,
+  `121v`, flipped, and `121x`, both, B and C are drawn where they were with D present.
+- **A move shifts the stored frame by the distance the box moves.** `121w` sets X to 10
+  inches and Y to 5, and stores `(720, 330)`, the box at `(720, 360)`. The stored size and
+  each member's place stay as they were.
+
+Numbers' scripting reads every group's position as `(0, 0)`.
+
 ## Deleting a drawable takes what only it uses
 
 Ten documents each had drawables deleted through Numbers' scripting. Beside the view
@@ -320,11 +351,8 @@ state, the metadata and the sidebar's nodes, which every save replaces, each los
 - **A connected line stays.** `44b` clears `connected_from` or `connected_to`, and its UUID,
   on each of the five lines. Numbers also drew four of the five along a new route, which
   pybers does not compute, so it keeps the stored one.
-- **A group's stored frame is not kept current.** `121r` and `121s` still store
-  `360 x 140` at `(580, 40)` with a member gone, and a group of one stays a group. Numbers
-  shows the box around the members instead: for B and C, stored the same way in
-  `121-group-member-removed-by-pybers`, its Arrange tab reads 2.22 by 1.53 inches at 8.06,
-  0.97, which is `160 x 110` at `(580, 70)`.
+- **A group that loses a member stays a group**, even with one left, and keeps its stored
+  frame, which no longer fits.
 - **A style variation nothing else uses goes too**, its identifier kept in the
   stylesheet's `styles`, as when an edit replaces one.
 

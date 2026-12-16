@@ -2157,14 +2157,18 @@ func checkDrawableProperties(_ step: EditStep, item specifier: String, named ite
     try checkItemText(item, specifier: specifier)
     let read = try runAppleScript(
         "set d to \(specifier)\nset p to position of d\n"
-            + "return {item 1 of p, item 2 of p, width of d, height of d, locked of d}")
+            + "return {item 1 of p, item 2 of p, width of d, height of d}")
     let number = { (index: Int) -> Double in read.atIndex(index)?.doubleValue ?? .nan }
     var differing: [String] = []
     if let left = step.left, abs(number(1) - left) > 1 { differing.append("left \(number(1)) for \(left)") }
     if let top = step.top, abs(number(2) - top) > 1 { differing.append("top \(number(2)) for \(top)") }
     if let width = step.width, abs(number(3) - Double(width)) > 1 { differing.append("width \(number(3)) for \(width)") }
     if let height = step.height, abs(number(4) - Double(height)) > 1 { differing.append("height \(number(4)) for \(height)") }
-    if let locked = step.locked, read.atIndex(5)?.booleanValue != locked { differing.append("locked for \(locked)") }
+    // Numbers' scripting gives a group no locked property, so it is read only when set.
+    if let locked = step.locked {
+        let shown = try runAppleScript("get locked of \(specifier)").booleanValue
+        if shown != locked { differing.append("locked for \(locked)") }
+    }
     if let rotation = step.rotation {
         let shown = try runAppleScript("get rotation of \(specifier)").int32Value
         if Int(shown) != rotation { differing.append("rotation \(shown) for \(rotation)") }

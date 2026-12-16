@@ -148,6 +148,7 @@ an opacity in percent, and Numbers' scripting rounds a frame to whole points, so
 reads back within one point. Numbers Creator Studio 15.4 fails both reading and setting a
 document's `selection` through AppleScript and exposes no drawable through Accessibility,
 so no step selects a drawable, and grouping, reordering and flipping are made by hand.
+It reads every group's position as 0, 0, so moving a group is made by hand too.
 
 `dataFormatSet` and `cellFillSet` name a control by the label Numbers shows beside it, such as
 `Decimals`, or by its caption, such as `Minimum`. A control with neither is
