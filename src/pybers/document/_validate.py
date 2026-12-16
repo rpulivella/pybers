@@ -1,0 +1,131 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Richard P Ulivella
+"""\
+Validate every style a save is about to write, before any archive changes.
+
+An edit validates what a caller gives it, and this catches what never went through one,
+such as a drawable assigned to `sheet.drawables`. A property the document already holds
+is not judged, so an odd value Numbers stored survives an edit beside it.
+
+Private. `pybers.document._write` is its one caller.
+"""
+
+from collections.abc import Iterator
+
+from pybers._generated import TNArchives_pb2 as tn
+from pybers._persistence.index import ArchiveIndex
+from pybers.absence import UNCHANGED
+from pybers.addressing.reference import (
+    DrawableReference,
+    NamedStyleKind,
+    NamedStyleReference,
+)
+from pybers.document.sheets import Document
+from pybers.drawable._read import DrawableReading, readDrawables
+from pybers.drawable.drawables import DrawableTextBox, iterateDrawables
+from pybers.drawable.update import validateTextBoxSize
+from pybers.richtext.edits import listStylesApplied
+from pybers.style._read import readDocumentStyles
+from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
+from pybers.table.cell import Cell
+from pybers.table.tablestyle import sectionFields
+from pybers.validation import validateSaved
+
+
+def validateNamedStyles(document: Document, index: ArchiveIndex) -> None:
+    """Validate each named style against the one its archive holds."""
+    stored = readDocumentStyles(index)
+    for kind, held, before in (
+        (NamedStyleKind.PARAGRAPH, document.styles.paragraphStyles,
+         stored.paragraphStyles),
+        (NamedStyleKind.CHARACTER, document.styles.characterStyles,
+         stored.characterStyles),
+    ):
+        properties = {each._identifier: each.properties for each in before}
+        named = {each.name: each.properties for each in before}
+        for style in held:
+            was = properties.get(style._identifier) or named.get(style.name)
+            validateSaved(
+                NamedStyleReference(kind, style.name), style.properties, was
+            )
+
+
+def iterateAsked(
+    cell: Cell,
+) -> Iterator[ParagraphStyleApplied | CharacterStyleApplied]:
+    """Yield each text style an edit gave a cell, its rich text's included."""
+    if isinstance(cell._paragraphStyleAsked, ParagraphStyleApplied):
+        yield cell._paragraphStyleAsked
+    if cell._richTextAsked is not UNCHANGED and cell._richTextAsked is not None:
+        yield from listStylesApplied(cell._richTextAsked)
+
+
+def validateCells(document: Document) -> None:
+    """Validate each box and text style an edit gave a cell."""
+    # Cells edited together share a style, so each is judged once.
+    passed: set[int] = set()
+    for _, table, cell in document.cellsIterate():
+        stored = cell._stored
+        box = cell._cellStyleAsked
+        if box is not UNCHANGED and box is not None and id(box) not in passed:
+            validateSaved(cell.reference, box, stored.cellStyle)
+            passed.add(id(box))
+        for shown in (cell._formatAsked, cell._controlAsked):
+            if shown is not None and shown is not UNCHANGED and id(shown) not in passed:
+                validateSaved(
+                    cell.reference, shown, stored.presentation.format,
+                    stored.presentation.control,
+                )
+                passed.add(id(shown))
+        for applied in iterateAsked(cell):
+            if id(applied) in passed:
+                continue
+            validateSaved(
+                cell.reference, applied, stored.paragraphStyle,
+                *(getattr(table.tableStyle, each.paragraphStyle)
+                  for each in sectionFields.values()),
+                *(() if stored.richText is None
+                  else listStylesApplied(stored.richText)),
+            )
+            passed.add(id(applied))
+
+
+def validateDrawables(document: Document, index: ArchiveIndex) -> None:
+    """Validate each drawable against the one its archive holds, its text included."""
+    reading = DrawableReading(index, {}, {})
+    for sheet in document.sheets:
+        stored = {}
+        if sheet._identifier is not None and sheet._identifier in index.byIdentifier:
+            archive = index.identifierResolve(sheet._identifier, tn.SheetArchive)
+            stored = {
+                each.identifier: each for each, _ in iterateDrawables(
+                    readDrawables(reading, archive.drawable_infos)
+                )
+            }
+        for drawable, _ in iterateDrawables(sheet.drawables):
+            was = stored.get(drawable.identifier)
+            if was == drawable or drawable.identifier is None:
+                continue
+            reference = DrawableReference(sheet.name, drawable.identifier)
+            validateSaved(
+                reference, drawable.drawableStyle,
+                None if was is None else was.drawableStyle,
+            )
+            if isinstance(drawable, DrawableTextBox):
+                validateTextBoxSize(f"{reference}", drawable.drawableStyle)
+                held = listStylesApplied(was.richText) if isinstance(
+                    was, DrawableTextBox
+                ) else []
+                for applied in listStylesApplied(drawable.richText):
+                    validateSaved(reference, applied, *held)
+
+
+def validateDocument(document: Document, index: ArchiveIndex) -> None:
+    """Validate every style the save would change but a table's, judged as it is read.
+    """
+    validateNamedStyles(document, index)
+    validateCells(document)
+    validateDrawables(document, index)
+
+
+__all__ = ["validateDocument"]

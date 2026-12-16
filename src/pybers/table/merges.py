@@ -32,8 +32,9 @@ class MergeRange:
         extent = self.extent
         if extent.rowsUnbounded or extent.colsUnbounded:
             raise ReferenceError(composeRejection(
-                str(extent), "is open on an axis, and a merge covers a fixed block of "
-                "cells", "Bound its rows and its columns",
+                str(extent),
+                "is open on an axis",
+                "Bound its rows and its columns",
             ))
         # A merge is a block of positions, and a position carries no lock.
         object.__setattr__(
@@ -70,7 +71,9 @@ class MergeRange:
         endRow, endCol = self.extent.endRow, self.extent.endCol
         if startRow is None or startCol is None or endRow is None or endCol is None:
             raise ReferenceError(composeRejection(
-                str(self.extent), "is open on an axis, so it bounds no merge"
+                str(self.extent),
+                "is open on an axis",
+                "Bound its rows and its columns",
             ))
         return (startRow, startCol, endRow, endCol)
 

@@ -265,7 +265,7 @@ document.drawableStyleUpdate(
 
 Each edit is one call, named as a cell's is, returning `DrawableChanges`, and `sheet.textBoxAdd` returns the text box it added, as `sheet.tableAdd` returns its table:
 
-- **`sheet.textBoxAdd(text, drawableStyle=None, paragraphStyle="pybers-prose")`** adds a text box at the front.
+- **`sheet.textBoxAdd(text, drawableStyle=None, paragraphStyle=None)`** adds a text box at the front, sized to its text unless given a `width`. A `left` not given is 0, and a `top` not given is below everything on the sheet. `paragraphStyle` is a named style's name, and without one the text takes the style the document's text box preset takes, as a text box inserted in Numbers does: `pybers-prose` in a document pybers created, and normally `Body` in one Numbers made. The text box has its identifier at once, so a script selects and edits it before saving.
 - **`document.drawableSet(selector, text, paragraphStyle=...)`** replaces the text and its paragraph style in each text box and shape matched, as `cellSet` replaces a cell's.
 - **`document.drawableStyleUpdate(selector, drawableStyle)`** changes each property given on every drawable matched and keeps every other.
 - **`document.drawableParagraphStyleUpdate`, `drawableParagraphStylePropertyRemove`, `drawableCharacterStyleSet`, `drawableCharacterStyleUpdate` and `drawableCharacterStylePropertyRemove`** style a drawable's text and its slices, as their `cell` counterparts style a cell's, through the one implementation both share. `sheet.drawableParagraphStyleComputed(reference)` and `sheet.drawableCharacterStyleComputed(reference)` return what a slice of it shows.
@@ -279,5 +279,11 @@ No property spaces drawables apart. Numbers' Distribute moves drawables once and
 pybers reports stored values and never calculates. A formula is returned as its formula, with the value Numbers last cached beside it, marked stale once an edit has changed a cell the formula reads. Numbers recalculates it on next opening.
 
 ## Errors
+
+**A value is judged in one place, whichever way it arrives.** A parser rejects only text it cannot read, and the check every edit shares judges the value, so a script's `ParagraphStyle(fontSize=-5)` and the command line's `font-size: -5pt` get the same message. A limit written in a parser never reaches a script. `tests/test_style_parity.py` gives every style property's limit to every call that takes it, and fails when a property is missing from its list.
+
+**A type owns the rules for its values.** A type an edit takes has a `validate()` method, which the `SupportsValidate` protocol states for the type checker, and how it judges is its own affair. A flat type extends `Validated` and lists a rule for each field, and one with a field and no rule fails as the class is defined. A value that could never be valid, such as a range running backward or a stroke with no color, is rejected as it is built, in `__post_init__`. Every check two types share is one function in `pybers.validation`.
+
+**Values are validated twice, and reading never validates.** An edit calls `validate()` so a script's error names the line that caused it. The save validates everything that changed before it touches an archive, so no path around the edits reaches a file. A value the document already holds is kept and not judged, since Numbers stores values it does not draw and a document holding one must still open and save.
 
 Every error is a `PybersError`, and its message is built and worded by the rules of [the message design](message-design.md). A document pybers cannot read raises `ReadError`, a write it cannot complete `WriteError`, and a feature's own errors live with that feature. A call never prints an error. It returns a failure only when examining one is its purpose, as `checkDocument` does, and raises every other.

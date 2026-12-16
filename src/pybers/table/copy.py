@@ -55,8 +55,9 @@ def copyCells(
     validateRangeInside(table, destination)
     if any(extent.covers(reference) for reference in destination):
         raise ReferenceError(composeRejection(
-            str(destination), f"overlaps {extent}, and a copy never overwrites its "
-            "own source", notDone=nothingWritten,
+            str(destination),
+            f"overlaps {extent}, the source of the copy",
+            notDone=nothingWritten,
         ))
     validateMergesWhole(table, copy, "copy")
     validateDestinationEmpty(table, copy, "copy")

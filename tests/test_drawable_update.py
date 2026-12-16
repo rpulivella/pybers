@@ -3,9 +3,9 @@
 """\
 Changing a drawable's style through `document.drawableStyleUpdate`, then saving it.
 
-Numbers made every document edited here, since pybers creates no drawable but a table
-yet (PYB-271 AC 5). `121f-drawables-grouped` holds `Table 1`, shapes A, E and F on the
-sheet, and a group of B, C and D, each by the identifier its file gives it.
+Numbers made every document edited here, since pybers creates only tables and text
+boxes yet. `121f-drawables-grouped` holds `Table 1`, shapes A, E and F on the sheet,
+and a group of B, C and D, each by the identifier its file gives it.
 """
 
 from decimal import Decimal
@@ -15,10 +15,12 @@ import pytest
 
 import pybers
 from conftest import findDocumentPath
+from pybers import DrawableStyle
 from pybers._persistence import PackageRegistry, readPackage
 from pybers._persistence.index import ArchiveIndex
 
 shapeA, group, memberC, shapeE = "#907404", "#907823", "#907817", "#907476"
+target = f"Sheet 1::{shapeA}"
 
 
 def openGrouped() -> pybers.Document:
@@ -117,7 +119,7 @@ def testAMemberOfALockedGroupRejectsAChange() -> None:
 
 
 def testAnOpacityFinerThanAWholePercentIsRejectedWithTheNearest() -> None:
-    with pytest.raises(pybers.WriteError, match="Give 72%, the nearest it stores"):
+    with pytest.raises(pybers.WriteError, match="Provide 72%, the nearest valid value"):
         openGrouped().drawableStyleUpdate(
             f"Sheet 1::{shapeA}", pybers.DrawableStyle(opacity=Decimal("0.721"))
         )
@@ -125,7 +127,7 @@ def testAnOpacityFinerThanAWholePercentIsRejectedWithTheNearest() -> None:
 
 def testARejectedUpdateChangesNoDrawable() -> None:
     document = openGrouped()
-    with pytest.raises(pybers.WriteError, match="does not write yet"):
+    with pytest.raises(pybers.WriteError, match="is not supported"):
         document.drawableStyleUpdate(
             f"Sheet 1::{shapeA}, Sheet 1::{shapeE}",
             pybers.parseDrawableStyle("left: 0pt; border: 1pt solid #000000ff"),
@@ -134,7 +136,7 @@ def testARejectedUpdateChangesNoDrawable() -> None:
 
 
 def testASelectorReachingCellsIsRejected() -> None:
-    with pytest.raises(pybers.SelectionError, match="applies to drawables alone"):
+    with pytest.raises(pybers.SelectionError, match="selects no drawable"):
         openGrouped().drawableStyleUpdate(
             "Sheet 1::Table 1::A1", pybers.DrawableStyle(left=Decimal(0))
         )
@@ -150,7 +152,7 @@ def testDrawablesOfferingNoPropertyGivenAreRejected() -> None:
 def testADrawableTheFileLacksIsRejectedOnSave(tmp_path: Path) -> None:
     document = pybers.parseJsonForm(pybers.formatJsonForm(openGrouped()))
     assert isinstance(document, pybers.Document)
-    with pytest.raises(pybers.WriteError, match="creates no drawable but a table yet"):
+    with pytest.raises(pybers.WriteError, match="other than tables and text boxes"):
         document.save(tmp_path / "rebuilt.numbers")
     assert not (tmp_path / "rebuilt.numbers").exists()
 
@@ -263,3 +265,35 @@ def testACellAmongDrawablesIsReportedAsSkipped() -> None:
         ("Sheet 1::Table 1::A1", "is not a drawable")
     ]
     assert changes.changed
+
+
+@pytest.mark.parametrize("value", [72.5, "72pt", True, Decimal("NaN")])
+def testALengthThatIsNoFiniteNumberIsRejected(value: object) -> None:
+    style = DrawableStyle(width=value)  # type: ignore[arg-type]
+    with pytest.raises(pybers.WriteError, match="is not a finite number"):
+        openGrouped().drawableStyleUpdate(target, style)
+
+
+def testATextBoxRejectsAHeightSinceNumbersFitsItToItsText() -> None:
+    document = pybers.create("en_US")
+    box = document.sheet().textBoxAdd("Lorem")
+    with pytest.raises(pybers.WriteError, match="Its height is always automatic"):
+        document.drawableStyleUpdate(
+            f"Sheet 1::#{box.identifier}", DrawableStyle(height=Decimal(50))
+        )
+
+
+def testANegativePlaceSurvivesASave(tmp_path: Path) -> None:
+    document = pybers.create("en_US")
+    style = pybers.parseDrawableStyle("left: -20pt; top: -8pt")
+    document.sheet().textBoxAdd("Lorem", style)
+    document.save(tmp_path / "negative.numbers")
+    read = pybers.open(tmp_path / "negative.numbers").sheet().drawables[0].drawableStyle
+    assert (read.left, read.top) == (style.left, style.top)
+
+
+def testAWholeNumberIsALength(tmp_path: Path) -> None:
+    document = openGrouped()
+    document.drawableStyleUpdate(target, DrawableStyle(left=72, top=-8))
+    read = saveAndReopen(document, tmp_path).drawable(shapeA).drawableStyle
+    assert (read.left, read.top) == (Decimal(72), Decimal(-8))

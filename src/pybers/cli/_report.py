@@ -8,6 +8,7 @@ command reports sits one column in, and that gutter holds only each section's ma
 Each component draws through the theme's styles alone. See `docs/cli-design.md`.
 """
 
+import re
 from collections.abc import Iterable, Iterator, Sequence
 from enum import StrEnum
 from pathlib import Path
@@ -19,6 +20,8 @@ from rich.text import Text
 
 import pybers
 from pybers.cli._console import TreeCompact
+
+codeSpan: re.Pattern[str] = re.compile(r"`([^`]+)`")
 
 
 class BadgeLevel(StrEnum):
@@ -271,9 +274,25 @@ def formatBadgedNode(name: str, badge: Text, note: str) -> Text:
     return Text.assemble((name, "reference"), " ", badge, (f" {note}", "note"))
 
 
-def formatRejection(command: str, reason: str) -> Text:
+def formatLiterals(text: str, colored: bool) -> Text:
+    """Return help or a message, each span in backticks styled as a literal.
+
+    The backticks are dropped only where the color survives to mark the span.
+    """
+    shown = Text()
+    end = 0
+    for found in codeSpan.finditer(text):
+        span = found[1] if colored else found[0]
+        shown.append(text[end:found.start()]).append(span, "literal")
+        end = found.end()
+    return shown.append(text[end:])
+
+
+def formatRejection(command: str, reason: str, colored: bool) -> Text:
     """Return the one line a rejected command prints, `pybers show: …`."""
-    return Text.assemble((f"pybers {command}: ", "failure"), reason)
+    return Text.assemble(
+        (f"pybers {command}: ", "failure"), formatLiterals(reason, colored)
+    )
 
 
 def composeOutcome(changed: bool, target: Path | None, unchanged: str) -> Text:

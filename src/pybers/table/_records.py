@@ -145,8 +145,9 @@ def validateCellCreatable(cell: Cell) -> None:
     """
     if cell.kind is CellKind.ERROR and cell.formula is None:
         raise WriteError(composeRejection(
-            str(cell.reference), "holds an error result with no formula to produce "
-            "it, so pybers cannot write it", "Give the cell its formula, or clear it",
+            str(cell.reference),
+            "holds an error result with no formula",
+            "Give the cell its formula, or clear it",
             nothingWritten,
         ))
     presentation, part = cell.presentation, None

@@ -102,10 +102,21 @@ class PackageRegistry:
 
     def identifierBuild(self) -> int:
         """Return an object identifier no archive in this package has used."""
-        highest = max(self.metadata.last_object_identifier, *self.index.byIdentifier)
-        self.metadata.last_object_identifier = highest + 1
+        self.metadata.last_object_identifier = self.identifierHighestFind() + 1
         self.changed = True
         return self.metadata.last_object_identifier
+
+    def identifierHighestFind(self) -> int:
+        """Return the highest object identifier this package has used."""
+        return max(self.metadata.last_object_identifier, *self.index.byIdentifier)
+
+    def identifiersAdd(self, identifiers: Collection[int]) -> None:
+        """Count identifiers the model gave as used, so no other archive takes one."""
+        if identifiers:
+            self.metadata.last_object_identifier = max(
+                self.identifierHighestFind(), *identifiers
+            )
+            self.changed = True
 
     def componentMemberFind(self, identifier: int) -> IWAFile:
         """Return the IWA member holding a component."""

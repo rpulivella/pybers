@@ -3,8 +3,8 @@
 """\
 Selecting a sheet's drawables, by type, identifier, depth and condition.
 
-Numbers made every document read here, since pybers creates no drawable but a table
-yet (PYB-271). `121f-drawables-grouped` holds `Table 1`, shapes A, E and their
+Numbers made every document read here, since pybers creates only tables and text
+boxes yet (PYB-271). `121f-drawables-grouped` holds `Table 1`, shapes A, E and their
 neighbors on the sheet, and a group of B, C and D. Its identifiers are the file's own,
 which no save by pybers or Numbers changes (findings-07-drawables.md).
 """
@@ -129,7 +129,7 @@ def testADrawableOutOfPlaceOrAbsentIsRejected(selector: str, cause: str) -> None
 
 
 @pytest.mark.parametrize(("selector", "cause"), [
-    ("Sheet 1::#12a", "a drawable's identifier is a number"),
+    ("Sheet 1::#12a", "A drawable's identifier is a number"),
     ("Sheet 1::@shap", "is not a drawable's type"),
     ("Sheet 1::@group::B3", "follows a drawable"),
     ('Sheet 1::@shape:has("Q3")', "seeks no `:text\\(\\)`"),
@@ -142,7 +142,7 @@ def testAMalformedDrawableSelectorIsRejected(selector: str, cause: str) -> None:
 
 def testATableHoldsNoDrawable() -> None:
     table = pybers.open(findDocumentPath("121f-drawables-grouped")).table()
-    with pytest.raises(pybers.SelectionError, match="a table holds none"):
+    with pytest.raises(pybers.SelectionError, match="A table holds none"):
         table.select("@shape")
 
 
@@ -161,7 +161,7 @@ def testASheetLooksUpOneDrawableByItsReference() -> None:
 
 def testALookupMatchingSeveralDrawablesIsRejected() -> None:
     sheet = pybers.open(findDocumentPath("121f-drawables-grouped")).sheet()
-    with pytest.raises(pybers.SelectionError, match="a lookup returns one drawable"):
+    with pytest.raises(pybers.SelectionError, match="returns only one drawable"):
         sheet.drawable("@shape")
 
 

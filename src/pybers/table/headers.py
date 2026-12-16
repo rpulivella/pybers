@@ -23,6 +23,7 @@ from pybers.addressing.lines import GridEdit
 from pybers.addressing.reference import CellAddress
 from pybers.addressing.text import ReferenceError
 from pybers.errors import composeRejection, nothingWritten
+from pybers.validation import isWholeNumber
 
 if TYPE_CHECKING:
     from pybers.table.cells import Table
@@ -51,10 +52,11 @@ class TableHeaders:
     def __post_init__(self) -> None:
         for each in fields(self):
             count = getattr(self, each.name)
-            if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+            if not isWholeNumber(count, 0):
                 raise ReferenceError(composeRejection(
                     f"The {formatHeaderName(each.name)} {count!r}",
-                    "is not a count of lines, a whole number 0 or more",
+                    "is not valid",
+                    "Provide a whole number, 0 or greater",
                 ))
 
     def sectionsFind(
@@ -103,8 +105,10 @@ def validateHeaderCounts(
         count = getattr(headers, each.name)
         if count > headerLimit:
             raise ReferenceError(composeRejection(
-                action, f"would make {count} {formatHeaderName(each.name)}, and "
-                f"Numbers allows at most {headerLimit}", notDone=nothingWritten,
+                action,
+                f"would make {count} {formatHeaderName(each.name)}. Numbers allows at "
+                f"most {headerLimit}",
+                notDone=nothingWritten,
             ))
     for counted, held, axis in (
         (headers.headerRows + headers.footerRows, rowCount, "row"),
@@ -112,8 +116,10 @@ def validateHeaderCounts(
     ):
         if counted >= held:
             raise ReferenceError(composeRejection(
-                action, f"would leave no {axis} outside the headers and footers, and "
-                "Numbers keeps at least one", notDone=nothingWritten,
+                action,
+                f"would leave no {axis} outside the headers and footers. Numbers "
+                "requires at least one",
+                notDone=nothingWritten,
             ))
 
 

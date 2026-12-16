@@ -3,6 +3,9 @@
 """\
 A drawable style's text form, the CSS declarations `pybers show` prints.
 
+Parsing rejects only text it cannot read. Whether Numbers offers a value is decided by
+`validateDrawableStyle`, which a script's `DrawableStyle` reaches too.
+
 A property at its initial value is omitted, and `z-index` prints on the drawable's own
 line instead, since the order states where a drawable sits rather than how it looks.
 The box and the border print as a cell's do (docs/cli-design.md).
@@ -30,7 +33,6 @@ noScale: tuple[Decimal, Decimal] = (Decimal(1), Decimal(1))
 fullOpacity: Decimal = Decimal(1)
 autoKeyword: str = "auto"
 anglePattern: re.Pattern[str] = re.compile(r"(-?\d+(?:\.\d+)?)deg")
-flipScales: frozenset[Decimal] = frozenset({Decimal(1), Decimal(-1)})
 boxProperties: tuple[str, ...] = tuple(each.value for each in CellStyleProperty)
 # Every declaration `formatDrawableStyle` prints, and `z-index`, in the order it prints.
 drawableProperties: tuple[str, ...] = (
@@ -61,8 +63,8 @@ def parseOpacity(text: str) -> Decimal:
         percent = Decimal(text[:-1])
     except InvalidOperation as exc:
         raise ValueError(f"{text!r} is not a percent") from exc
-    if not percent.is_finite() or not 0 <= percent <= 100:
-        raise ValueError(f"{text!r} is not from 0% to 100%")
+    if not percent.is_finite():
+        raise ValueError(f"{text!r} is not a percent")
     return percent / 100
 
 
@@ -96,12 +98,10 @@ def iterateDeclarations(style: DrawableStyle) -> Iterator[str]:
 
 
 def parseFrameLength(text: str, name: str) -> Decimal | AUTO:
-    """Return a frame length in points, a size allowing `auto` and a position a sign."""
+    """Return a frame length in points, a size allowing `auto`."""
     if name in ("width", "height") and text == autoKeyword:
         return AUTO
-    return parseLength(
-        text, name, signed=name in ("left", "top"), fix="Write it as `72pt`"
-    )
+    return parseLength(text, name, fix="Write it as `72pt`")
 
 
 def parseAngle(text: str) -> Decimal:
@@ -115,29 +115,30 @@ def parseAngle(text: str) -> Decimal:
 
 
 def parseScale(text: str) -> tuple[Decimal, Decimal]:
-    """Return a flip as a scale, `-1 1` horizontal, `1 -1` vertical and `1` none."""
+    """Return a scale from one number or two, `-1 1`, `1 -1` or `1`."""
     try:
         scales = [Decimal(each) for each in text.split()]
     except InvalidOperation:
         scales = []
     if len(scales) == 1:
         scales *= 2
-    if len(scales) != 2 or not set(scales) <= flipScales:
+    if len(scales) != 2:
         raise DrawableStyleError(composeRejection(
-            f"The scale {text!r}", "is not a flip, since Numbers scales by 1 or -1",
+            f"The scale {text!r}", "is not one number or two",
             "Write it as `-1 1` to flip horizontally, or `1` for none",
         ))
     return scales[0], scales[1]
 
 
 def parseZIndex(text: str) -> int:
-    """Return a place in the order, counted from one at the back."""
-    if not text.isdecimal() or int(text) < 1:
+    """Return a place in the order from a whole number."""
+    try:
+        return int(text)
+    except ValueError as exc:
         raise DrawableStyleError(composeRejection(
-            f"The z-index {text!r}", "is not a place counted from one at the back",
+            f"The z-index {text!r}", "is not a whole number",
             "Write it as `1` for the back",
-        ))
-    return int(text)
+        )) from exc
 
 
 def parseDrawableStyle(text: str) -> DrawableStyle:
@@ -157,7 +158,7 @@ def parseDrawableStyle(text: str) -> DrawableStyle:
         )
     except ValueError as exc:
         raise DrawableStyleError(composeRejection(
-            f"The opacity {stated['opacity']!r}", "is not a percent from 0% to 100%",
+            f"The opacity {stated['opacity']!r}", "is not a percent",
             "Write it as `72%`",
         )) from exc
     frame = {

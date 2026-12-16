@@ -162,13 +162,13 @@ def testABrushIsCarriedAndNeverBuilt() -> None:
 @pytest.mark.parametrize(
     ("arguments", "message"),
     [
-        ({"width": Decimal(-1)}, "width of -1 is negative"),
-        ({"width": True}, "width True is not a number"),
-        ({"width": Decimal("NaN")}, "width NaN is not finite"),
-        ({"color": "#000000ff"}, "color str is not a Color"),
-        ({"pattern": "dashed"}, "pattern str is not a StrokePattern"),
-        ({"cap": "round"}, "cap 'round' is not a StrokeCap. Give one of butt"),
-        ({"join": StrokeCap.ROUND}, "is not a StrokeJoin"),
+        ({"width": Decimal(-1)}, "stroke width cannot be negative"),
+        ({"width": True}, "width True is not a finite number"),
+        ({"width": Decimal("NaN")}, "is not a finite number"),
+        ({"color": "#000000ff"}, "color '#000000ff' is not a `Color`"),
+        ({"pattern": "dashed"}, "pattern 'dashed' is not a `StrokePattern`"),
+        ({"cap": "round"}, "cap 'round' is not a `StrokeCap`. Provide one of butt"),
+        ({"join": StrokeCap.ROUND}, "is not a `StrokeJoin`"),
     ],
 )
 def testAStrokeNumbersCannotStoreIsRejected(
@@ -186,7 +186,7 @@ def testAStrokeNumbersCannotStoreIsRejected(
     [
         ((), "0 lengths is not supported, since Numbers stores from 1 to 6"),
         (tuple(Decimal(1) for _ in range(7)), "7 lengths is not supported"),
-        ((Decimal(1), Decimal(-1)), "1, -1 hold a negative length"),
+        ((Decimal(1), Decimal(-1)), "dash length cannot be negative"),
     ],
 )
 def testADashNumbersCannotStoreIsRejected(

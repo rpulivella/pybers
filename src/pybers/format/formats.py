@@ -10,12 +10,14 @@ Numbers chose in `computed` rather than standing in for it. See findings-11-form
 """
 
 from abc import ABC
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import ClassVar, final
 
 from pybers._family import FamilyMember, validateFamily
 from pybers.absence import UNDETERMINED
+from pybers.validation import Validated, ValueRule, findNoRejection
 
 
 class CellFormatFamily(StrEnum):
@@ -45,7 +47,7 @@ class CellFormatConflict(StrEnum):
     AUTOMATIC = "automatic"
 
 
-class CellFormatBase(FamilyMember, ABC):
+class CellFormatBase(FamilyMember, Validated, ABC):
     """A format a cell shows its value with, named by its `formatFamily`."""
 
     __slots__ = ()
@@ -165,6 +167,10 @@ class CellFormatUnknown(CellFormatBase):
 
     formatType: int | None
 
+    rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
+        "formatType": findNoRejection,
+    })
+
 
 type CellFormatShown = (
     CellFormatNumber | CellFormatNumberCustom | CellFormatBoolean | CellFormatCurrency
@@ -182,6 +188,10 @@ class CellFormatAutomatic(CellFormatBase):
     formatFamily: ClassVar[CellFormatFamily] = CellFormatFamily.AUTOMATIC
 
     computed: CellFormatShown | UNDETERMINED = UNDETERMINED
+
+    rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
+        "computed": findNoRejection,
+    })
 
 
 type CellFormat = CellFormatShown | CellFormatAutomatic

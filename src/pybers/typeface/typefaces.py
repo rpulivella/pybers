@@ -228,10 +228,10 @@ class Typefaces:
         name returns None.
         """
         if (typeface is None) == (postScriptName is None):
-            given = "neither" if typeface is None else "both"
             raise TypefaceError(composeRejection(
-                "A font", f"is asked for by {given} a typeface "
-                f"{'nor' if typeface is None else 'and'} a PostScript name",
+                "A font", "requires a typeface or a PostScript name"
+                if typeface is None
+                else "takes a typeface or a PostScript name, not both",
                 "Give one of them",
             ))
         if postScriptName is not None:

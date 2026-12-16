@@ -45,7 +45,7 @@ from pybers._persistence.pool import EntryPool
 from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
 from pybers.color._archive import buildColor
 from pybers.color.colors import Color
-from pybers.errors import WriteError, composeRejection, nothingWritten
+from pybers.errors import WriteError, composeFault, composeRejection, nothingWritten
 from pybers.style._read import (
     caseFeatures,
     lineHeightModes,
@@ -208,9 +208,9 @@ def applyFill(fill: tsd.FillArchive, background: Fill) -> None:
         case FillNone():
             fill.SetInParent()
         case other:
-            raise WriteError(composeRejection(
-                f"A {other.fillType} fill", "is read and carried, and writing one is "
-                "not supported", notDone=nothingWritten,
+            raise WriteError(composeFault(
+                f"A {other.fillType} fill", "reached the writer unjudged",
+                nothingWritten,
             ))
 
 
@@ -219,9 +219,9 @@ def applyPadding(
 ) -> None:
     """Write one length over every side of a cell's or a shape's padding."""
     if isinstance(padding, tuple):
-        raise WriteError(composeRejection(
-            f"A padding of {len(padding)} sides", "is not supported, since Numbers "
-            "offers one length for every side", "Give one length", nothingWritten,
+        raise WriteError(composeFault(
+            f"A padding of {len(padding)} sides", "reached the writer unjudged",
+            nothingWritten,
         ))
     box.Clear()
     box.SetInParent()

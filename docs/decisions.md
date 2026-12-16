@@ -992,6 +992,19 @@ leaves it alone.
 
 ---
 
+## A style pybers chooses comes from the document, decided 16 December 2026
+
+A style the caller names must exist in the document, and a name it lacks is rejected. A
+style pybers chooses for a new drawable is the one the document's own preset for that type
+takes, which is the one Numbers gives a drawable a person inserts. `pybers-prose` as a
+fixed default would have been rejected in 259 of the 265 test documents, since only a
+document pybers creates holds it. `Default` stands in where a preset states no style.
+
+A new table is the exception. It is written in the pybers reset, whose text style,
+`pybers-base`, `tableAdd` adds to a document that lacks it.
+
+---
+
 ## A drawable is selected by its type and position, decided 14 December 2026
 
 PYB-271 reads, places and edits the drawables on a sheet. Its first draft gave them a

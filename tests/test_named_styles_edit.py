@@ -149,6 +149,6 @@ def testNameSeveralStylesCarryIsRejectedWritingNothing(
 ) -> None:
     document, _ = openBase(tmp_path)
     before = document.styles
-    with pytest.raises(pybers.WriteError, match="is carried by 6 paragraph styles"):
+    with pytest.raises(pybers.WriteError, match="is shared by 6 paragraph styles"):
         edit(document)
     assert document.styles == before

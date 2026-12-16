@@ -117,12 +117,12 @@ def testPatternMatchingNothingSelectsNothing() -> None:
 
 
 @pytest.mark.parametrize(("selector", "message"), [
-    ("*[slant>=italic]", "compares `[slant]` with `>=`, and it takes only `=`"),
+    ("*[slant>=italic]", "compares `[slant]` with `>=`. It takes only `=`"),
     ("*[weight=heavy]", "gives `[weight]` `heavy`, which is not one of its values. "
      "Give `[weight]` a whole number from 1 to 1000"),
     ('*[slant="italic" s]', "gives `[slant]` the `s` flag, which only a name takes"),
     ("*[kind=number]", "'[kind]' is not a selector condition"),
-    ("a::b::c", "begins a third position, and a selector holds only typeface "
+    ("a::b::c", "begins a third position. A selector holds only typeface "
      "and font"),
 ])
 def testMalformedFontsSelectorIsRejected(selector: str, message: str) -> None:
@@ -246,15 +246,15 @@ def testPostScriptNameNobodyKnowsFindsNone() -> None:
 
 
 @pytest.mark.parametrize(("arguments", "given"), [
-    ({}, "neither a typeface nor"),
+    ({}, "requires a typeface or a PostScript name"),
     ({"typeface": "Avenir Next", "postScriptName": "AvenirNext-Regular"},
-     "both a typeface and"),
+     "takes a typeface or a PostScript name, not both"),
 ])
 def testFaceAskedForByNeitherOrBothSaysWhich(
     arguments: dict[str, str], given: str
 ) -> None:
     with pytest.raises(pybers.TypefaceError, match=(
-        f"A font is asked for by {given} a PostScript name. Give one of them"
+        f"A font {given}. Give one of them"
     )):
         typefaces.font(**arguments)
 

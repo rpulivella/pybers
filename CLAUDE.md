@@ -169,6 +169,11 @@ called. A name is approved by the maintainer before a ticket relies on it.
 - Carry through what is not understood. An unrecognized cell type, node type or archive
   survives a round trip rather than being dropped or interpreted.
 - Never damage a document to make an operation succeed. Reject and say exactly why.
+- **A type a caller gives judges its own values**, in a `validate()` method, which a flat
+  type gets by extending `Validated` in `pybers.validation` with a rule per field. No
+  parser, edit or writer judges a value itself, and a check two types share is one
+  function there. The save validates what changed, so a new feature's values join
+  `document/_validate.py`.
 - **`None` means nothing exists**, so a value that exists but is missing for a reason
   is one of the sentinels in `absence.py`.
 - `RuntimeError` subclasses for internal failures, always `raise ... from exc`. No bare

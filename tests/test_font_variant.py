@@ -439,7 +439,7 @@ def testRemovingALonghandFromFeaturesSetToNoneKeepsThem() -> None:
 
 @pytest.mark.parametrize("text", ["aat(4294967296 0)", "aat(40 4294967296)"])
 def testAPairBeyondWhatNumbersStoresIsRejected(text: str) -> None:
-    with pytest.raises(TextStyleError, match="outside the 0 to 4294967295"):
+    with pytest.raises(TextStyleError, match="is not between 0-4294967295"):
         FontVariantAat.parse(text)
 
 

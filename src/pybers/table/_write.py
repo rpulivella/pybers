@@ -42,6 +42,7 @@ from ..addressing.reference import originOffset
 from ..errors import WriteError, composeFault, nothingWritten
 from ..formula._dependencies import resolveFormulaDependencies
 from ..style.typography import ParagraphStyleApplied
+from ..validation import validateSaved
 from ._borders import writeTableBorders
 from ._cellstyles import writeSectionCellStyles
 from ._create import createTables
@@ -55,7 +56,7 @@ from ._relocation import (
     findCellMoves,
 )
 from ._structure import applyGridStructure, listModelFormulas
-from ._tablestyle import writeSectionParagraphStyles, writeTableStyle
+from ._tablestyle import readTableStyle, writeSectionParagraphStyles, writeTableStyle
 from .cells import Table
 
 if TYPE_CHECKING:
@@ -165,6 +166,7 @@ class TableSave:
             listSwallowedPositions(table, model)
             - frozenset(moves.values()) - copies.covered
         )
+        validateSaved(table.reference, table.tableStyle, readTableStyle(index, model))
         # Before the cells, which copy their section's style into their own.
         writeSectionCellStyles(index, self.registry, modelIdentifier, model, table)
         writeSectionParagraphStyles(

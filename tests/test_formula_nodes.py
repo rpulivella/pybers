@@ -256,7 +256,7 @@ def testWholeColumnReferenceHasNoRowAtAll() -> None:
     reference = formula.references[0]
     assert reference.column is not None
     assert reference.row is None
-    with pytest.raises(FormulaError, match="unbounded"):
+    with pytest.raises(FormulaError, match="whole column or row"):
         reference.resolve(pybers.CellAddress.parse("F11"))
 
 

@@ -59,6 +59,13 @@ console: Console = buildConsole(stderr=False)
 statusConsole: Console = buildConsole(stderr=True)
 
 
+def isColored(output: Console) -> bool:
+    """Report whether a console shows color, so a style can mark text by itself."""
+    return output.is_terminal and not output.no_color and (
+        output.color_system is not None
+    )
+
+
 class TreeCompact(Tree):
     """A Rich tree whose guides are two columns wide rather than four."""
 

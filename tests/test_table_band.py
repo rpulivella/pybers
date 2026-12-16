@@ -106,7 +106,7 @@ def testABandOtherThanAColorIsRejectedNamingItsType(fill: Fill, named: str) -> N
 
 def testABandThatIsNoBandIsRejected() -> None:
     table = pybers.create("en_US").sheet().tableAdd("Bands", rows=4, cols=2)
-    with pytest.raises(TableStyleError, match="is not a TableBand"):
+    with pytest.raises(TableStyleError, match="is not a `TableBand`"):
         table.tableStyleSet(bandedRows=True)
 
 

@@ -30,6 +30,7 @@ from .._persistence.index import (
 from .._persistence.metadata import PackageRegistry, buildArchive
 from .._persistence.types import bncDataListVersion, findArchiveTypeId
 from ..color.colors import findShortestDecimal
+from ..drawable._create import applyExteriorWrap, drawableGap, findFreeTop
 from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ._lines import setUids
 from ._reset import (
@@ -47,18 +48,12 @@ if TYPE_CHECKING:
     from ..document.sheets import Document, Sheet
 
 
-tableGap: float = resetRowHeight
 # Numbers' own convention for a created table's stored frame: the content plus 4 pt.
 geometryFrame: float = 4.0
 
-# The drawable flags and text wrap Numbers states on an inserted table, neither of
-# which it restores as written when absent.
+# The drawable flags Numbers states on an inserted table, and does not restore when
+# absent.
 geometryFlags: int = 3
-wrapType: int = 4
-wrapDirection: int = 2
-wrapFitType: int = 1
-wrapMargin: float = 12.0
-wrapAlphaThreshold: float = 0.5
 
 tileSize: int = 256
 tileStorageVersion: int = 5
@@ -137,12 +132,7 @@ def buildInfo(
     drawable.geometry.size.height = float(style.height) + geometryFrame
     drawable.geometry.flags = geometryFlags
     drawable.parent.identifier = sheetId
-    wrap = drawable.exterior_text_wrap
-    wrap.type = wrapType
-    wrap.direction = wrapDirection
-    wrap.fit_type = wrapFitType
-    wrap.margin = wrapMargin
-    wrap.alpha_threshold = wrapAlphaThreshold
+    applyExteriorWrap(drawable)
     info.tableModel.identifier = modelId
     return info
 
@@ -322,8 +312,9 @@ def findPendingTables(
         for table in created:
             if table.extent is None:
                 raise WriteError(composeRejection(
-                    str(table.reference), f"declares {table.rowCount} rows by "
-                    f"{table.colCount} columns, and a table holds at least one of each",
+                    str(table.reference),
+                    f"declares {table.rowCount} rows by {table.colCount} columns. A "
+                    "table requires at least one of each",
                     notDone=nothingWritten,
                 ))
         if created:
@@ -343,16 +334,9 @@ def createTables(document: Document, registry: PackageRegistry) -> None:
     for sheet, sheetArchive, created in pending:
         sheetId = readSheetIdentifier(sheet)
         # Below everything saved, a table as tall as its rows, not its stale frame.
-        top = max(
-            (
-                float(style.top) + float(style.height) + tableGap
-                for style in (
-                    each.drawableStyle for each in (*sheet.tables, *sheet.drawables)
-                    if not any(each is table for table in created)
-                )
-                if isinstance(style.top, Decimal) and isinstance(style.height, Decimal)
-            ),
-            default=0.0,
+        top = findFreeTop(
+            each for each in (*sheet.tables, *sheet.drawables)
+            if not any(each is table for table in created)
         )
         tableIds: list[int] = []
         for table in created:
@@ -366,7 +350,7 @@ def createTables(document: Document, registry: PackageRegistry) -> None:
                 height = table.drawableStyle.height
                 assert isinstance(height, Decimal)
                 if placed.top is None:
-                    top += float(height) + tableGap
+                    top += float(height) + drawableGap
             identifier = createTable(registry, table, sheetId, styles, reset, state)
             table._identifier = identifier
             tableIds.append(identifier)

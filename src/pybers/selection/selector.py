@@ -32,6 +32,7 @@ from pybers.addressing.text import (
     readEscapedText,
     referenceSeparator,
 )
+from pybers.drawable.drawables import DrawableType, DrawableTypeReference
 from pybers.errors import (
     PybersError,
     composeChoiceRejection,
@@ -296,10 +297,13 @@ def toSelector(
 
 def findStatedPart(
     selector: SelectorLike
-) -> SheetReference | TableReference | NamedStyleReference | None:
+) -> (
+    SheetReference | TableReference | NamedStyleReference | DrawableTypeReference | None
+):
     """Return the one part a selector states by kind and name, `Budget::@table::Q3`.
 
-    None for any other selector, such as one with a wildcard, a condition or no kind.
+    A drawable has no name, so its type and sheet state it, `Budget::@text-box`. None
+    for any other selector, such as one with a wildcard, a condition or no kind.
     """
     groups = toSelector(selector).groups
     group = groups[0]
@@ -309,6 +313,13 @@ def findStatedPart(
     ):
         return None
     *holders, name = [readEscapedText(each.pattern) for each in group.components]
+    last = group.components[-1].pattern
+    if len(holders) == 1 and last.startswith(atMarker) and (
+        last.removeprefix(atMarker) in DrawableType
+    ):
+        return DrawableTypeReference(
+            SheetReference(holders[0]), DrawableType(last.removeprefix(atMarker))
+        )
     if isinstance(group.atRule, NamedStyleKind):
         return NamedStyleReference(group.atRule, name)
     if group.kindStated == ("sheet", 0) and not holders:
@@ -433,8 +444,8 @@ class SelectorParser:
         while True:
             if len(components) == len(positions) and self.scheme is not drawableScheme:
                 raise self.fault(
-                    f"begins a {ordinals[len(positions)]} position, and a selector "
-                    f"holds only {formatChoiceList(positions)}",
+                    f"begins a {ordinals[len(positions)]} position. A selector holds "
+                    f"only {formatChoiceList(positions)}",
                     f"Write it as `{referenceSeparator.join(positions)}`",
                 )
             start = self.index
@@ -503,11 +514,11 @@ class SelectorParser:
         if pattern.startswith(atMarker) and pattern[1:] not in drawableTypeNames:
             raise composeChoiceRejection(
                 SelectorError, pattern, "a drawable's type",
-                [f"{atMarker}{each}" for each in drawableTypeNames],
+                [f"{atMarker}{each}" for each in drawableTypeNames], listedAlways=True,
             )
         if pattern.startswith(idMarker) and not pattern[1:].isdecimal():
             raise self.fault(
-                f"holds `{pattern}`, and a drawable's identifier is a number",
+                f"holds `{pattern}`. A drawable's identifier is a number",
                 "Write it as a number, such as `#907404`", start,
             )
 
@@ -533,7 +544,7 @@ class SelectorParser:
             components = (self.componentParse(),)
             if self.matchesToken(referenceSeparator):
                 raise self.fault(
-                    "begins a second name, and an at-rule selects by one",
+                    "begins a second name. An at-rule selects by only one",
                     "Write a `::` inside a name as `\\:\\:`",
                 )
         conditions = self.conditionsParse() if self.index < self.end else ()
@@ -753,12 +764,12 @@ class SelectorParser:
             return SelectorAttribute(name)
         if attribute.values is None and attribute.parse is None:
             raise self.fault(
-                f"gives `[{name}]` a value, and it takes none",
+                f"gives `[{name}]` a value. It takes none",
                 f"Write it as `[{name}]`", start,
             )
         if operator != "=" and not attribute.ordered:
             raise self.fault(
-                f"compares `[{name}]` with `{operator}`, and it takes only `=`",
+                f"compares `[{name}]` with `{operator}`. It takes only `=`",
                 f"Write it as `[{name}=...]`", start,
             )
         quoted = found["quoted"] is not None

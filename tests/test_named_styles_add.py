@@ -246,7 +246,7 @@ def testBoldWithNoTypefaceIsTheFlag() -> None:
 
 
 def testParagraphPropertyGivenToACharacterStyleIsRejectedNamingIt() -> None:
-    with pytest.raises(pybers.TextStyleError, match="text-align is a paragraph prop"):
+    with pytest.raises(pybers.TextStyleError, match="applies only to a paragraph"):
         pybers.parseCharacterStyle("text-align: center")
 
 
@@ -294,7 +294,7 @@ def testLineHeightReadsEachWayNumbersSpacesLines(
     assert pybers.formatTextStyle(style) == [f"line-height: {text}"]
 
 
-@pytest.mark.parametrize("text", ["0", "fast", "exactly 3pt", "-1.2"])
+@pytest.mark.parametrize("text", ["fast", "exactly 3pt", "1 2"])
 def testLineHeightThatIsNoneOfThemIsRejected(text: str) -> None:
     with pytest.raises(pybers.TextStyleError, match="is neither a multiple of lines"):
         pybers.parseParagraphStyle(f"line-height: {text}")

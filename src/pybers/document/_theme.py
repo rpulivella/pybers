@@ -41,6 +41,9 @@ from .._generated.themestyles import (
 from .._persistence.types import archiveTypes
 from ..color._archive import buildColor
 from ..color.colors import Color, ColorSpace
+from ..drawable._read import readChainLook, readDrawableStyle
+from ..drawable.drawables import DrawableTextBox
+from ..richtext.edits import buildPlainRichText
 from ..style._read import readCharacterStyle, readParagraphStyle
 from ..style._write import (
     applyFontVariant,
@@ -52,13 +55,14 @@ from ..style._write import (
     buildNumbersCharacterStyles,
     paragraphStyleKey,
 )
-from ..style.cells import createdCellStyle
+from ..style.cells import CellStyleTextWrap, createdCellStyle
 from ..style.typography import (
     CharacterStyle,
     CharacterStyleNamed,
     DocumentStyles,
     FontVariantValue,
     ParagraphStyle,
+    ParagraphStyleApplied,
     ParagraphStyleNamed,
     TextAlign,
     TextTransform,
@@ -514,6 +518,19 @@ def buildTheme(identifiers: Iterator[int]) -> CreatedTheme:
     numbersPresets.svg_import_style_presets.add(identifier=styleIds["svgImport"])
     created.document.insert(0, (created.theme, theme))
     return created
+
+
+def readCreatedTextBoxPreset() -> DrawableTextBox:
+    """Return the empty text box a created document's theme offers."""
+    style = buildPresetStyle("textbox", 0, dict.fromkeys(presetTextStyles.values(), 0))
+    assert isinstance(style, tswp.ShapeStyleArchive)
+    return DrawableTextBox(
+        readDrawableStyle(
+            tsd.DrawableArchive(), 0,
+            readChainLook([style], CellStyleTextWrap.NOWRAP),
+        ),
+        buildPlainRichText("", ParagraphStyleApplied(presetTextStyles["textbox"])),
+    )
 
 
 def readCreatedStyles() -> DocumentStyles:

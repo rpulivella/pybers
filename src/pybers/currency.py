@@ -118,8 +118,8 @@ class CurrencyAmount:
         """Decline to combine two currencies, since no rate converts between them."""
         if other.currency != self.currency:
             raise CurrencyError(composeRejection(
-                f"{self} and {other}", f"are in two currencies, so they cannot be "
-                f"{operation}, since no rate converts between them",
+                f"{self} and {other}",
+                f"are in two currencies. They cannot be {operation}",
             ))
 
     def __add__(self, other: object) -> CurrencyAmount:

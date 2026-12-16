@@ -96,9 +96,9 @@ def testANewTableKeepsTheOneSideItIsGiven(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(("selector", "zIndex", "cause"), [
-    ("Sheet 1::@shape:nth-of-type(1)", 8, "Give one from 1 to 7"),
-    ("Sheet 1::@shape:nth-of-type(1)", 0, "cannot take z-index 0"),
-    ("Sheet 1::@shape", 1, "only one of them can take z-index 1"),
+    ("Sheet 1::@shape:nth-of-type(1)", 8, "Specify z-index 1 to 7 instead"),
+    ("Sheet 1::@shape:nth-of-type(1)", 0, "Z-index 1 is the back limit"),
+    ("Sheet 1::@shape", 1, "Only one can take z-index 1"),
 ])
 def testAPlaceTheOrderLacksIsRejected(
     selector: str, zIndex: int, cause: str

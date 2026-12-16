@@ -100,8 +100,9 @@ def setComponents(
     if len(components) > filled:
         reached = positions[first:]
         raise SelectorError(composeRejection(
-            f"`{group}`", f"fills {len(components)} positions, and a selector given "
-            f"to a {kind} fills at most {filled}, {formatChoiceList(reached)}",
+            f"`{group}`",
+            f"fills {len(components)} positions. A selector given to a {kind} fills "
+            f"at most {filled}, {formatChoiceList(reached)}",
             "Select from the document to reach more",
         ))
     placed: list[SelectorComponent | None] = [None] * len(positions)

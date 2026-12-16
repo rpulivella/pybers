@@ -217,7 +217,7 @@ def testAFillSkipsWhatAMergeCoversAndCountsWhatItFilled() -> None:
         (lambda table: table.cellsFill(
             "D3", "D3:D13", references=relative, values=repeat), "reaches outside"),
         (lambda table: table.cellsFill(
-            "B5:C5", "B6:C7", references=relative, values=repeat), "a fill copies no"),
+            "B5:C5", "B6:C7", references=relative, values=repeat), "A fill copies no"),
         (lambda table: table.cellsFill(
             "A:A", "B1:B3", references=relative, values=repeat), "is open on an axis"),
         (lambda table: table.cellsFill(
@@ -225,7 +225,7 @@ def testAFillSkipsWhatAMergeCoversAndCountsWhatItFilled() -> None:
         (lambda table: table.cellsFill(
             "D3", "D4", references=relative, values="upward"), "not a value rule"),
         (lambda table: table.cellsFill(
-            "A2:A3", "A4:B4", references=relative, values=series), "both along"),
+            "A2:A3", "A4:B4", references=relative, values=series), "along both"),
     ],
 )
 def testARejectedFillLeavesTheTableAsItWas(

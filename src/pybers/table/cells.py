@@ -39,7 +39,6 @@ from pybers.style.typography import (
     ParagraphStyle,
     ParagraphStyleApplied,
     findAppliedNamed,
-    validateExplicitNone,
 )
 from pybers.table.borders import (
     CellBorders,
@@ -213,7 +212,6 @@ class Table:
             if self.document is None or applied == getattr(before, name):
                 continue
             try:
-                validateExplicitNone(applied.variation)
                 findAppliedNamed(self.document.styles, applied)
             except WriteError as exc:
                 raise TableStyleError(str(exc)) from exc
@@ -457,7 +455,7 @@ class Table:
         # Numbers offers no merge of one cell, so none is written unconfirmed.
         if extent.start == extent.end:
             raise ReferenceError(composeRejection(
-                str(extent), "is one cell, and a merge joins two or more",
+                str(extent), "is one cell. A merge requires at least two",
                 notDone=nothingWritten,
             ))
         merge = MergeRange(extent)
@@ -465,8 +463,8 @@ class Table:
         for existing in self.mergeRanges:
             if any(existing.covers(reference) for reference in merge.extent):
                 raise ReferenceError(composeRejection(
-                    str(merge.extent), f"overlaps the merge {existing.extent}, and "
-                    "two merges cannot claim the same cell", "Remove that merge first",
+                    str(merge.extent), f"overlaps the merge {existing.extent}",
+                    "Remove that merge first",
                     nothingWritten,
                 ))
         self.mergeRanges.append(merge)
@@ -501,14 +499,14 @@ class Table:
         ranges = toCellRanges(address)
         if len(ranges) != 1:
             raise ReferenceError(composeRejection(
-                str(address), f"selects {len(ranges)} blocks, and a {action} covers "
+                str(address), f"selects {len(ranges)} blocks. A {action} covers only "
                 "one", notDone=nothingWritten,
             ))
         item = self._rangeResolve(ranges[0])
         if item.rowsUnbounded or item.colsUnbounded:
             raise ReferenceError(composeRejection(
-                str(item), f"is open on an axis, and a {action} covers a fixed block "
-                "of cells", "Bound its rows and its columns", nothingWritten,
+                str(item), "is open on an axis", "Bound its rows and its columns",
+                nothingWritten,
             ))
         validateRangeInside(self, item)
         return item

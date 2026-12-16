@@ -162,7 +162,7 @@ def findWrittenValue(
 def raiseValueOverFormula(where: CellReference | CellAddress) -> NoReturn:
     """Reject a value written over a cell a formula backs, which would discard it."""
     raise WriteError(composeRejection(
-        str(where), "holds a formula, so a value written there would discard it",
+        str(where), "holds a formula. A value written there would discard it",
         "Replace the formula, or clear it first", nothingWritten,
     ))
 

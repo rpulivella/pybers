@@ -19,8 +19,8 @@ A rejection has up to four parts, always in this order:
 4. **What was not done**, a sentence of its own: `Nothing was written.` It is given wherever the call would have read or changed something, and a call that changes nothing, such as parsing a selector or building a color, ends at its fix.
 
 ```
-Sheet 1::Table 1::B4 holds a formula, so a value written there would discard it. Clear the formula first. Nothing was written.
-└─ place ──────────┘ └─ cause ──────────────────────────────────────────────┘ └─ fix ──────────────────┘ └─ not done ───────┘
+Sheet 1::Table 1::B4 holds a formula. A value written there would discard it. Clear the formula first. Nothing was written.
+└─ place ──────────┘ └─ cause ───────────────────────────────────────────┘ └─ fix ──────────────────┘ └─ not done ───────┘
 ```
 
 Nothing precedes the place, so a reader scanning a column of rejections sees the subject of each first. The cause states what is so, never what went wrong inside pybers, and a value given is quoted exactly as given, so it pastes back.
@@ -34,6 +34,9 @@ Nothing precedes the place, so a reader scanning a column of rejections sees the
 - **A limit of pybers reads `is not supported`**, and a fact about Numbers names Numbers: `Numbers allows at most five header rows.`
 - **A message promises no future work.** `yet`, `not yet`, `for now` and `currently` describe a plan, and a plan belongs in a ticket. A message states the behavior pybers has today.
 - **A message names `pybers`**, never "this library", and cuts any clause the reader does not need.
+- **A value that breaks a rule is told the rule, in its own short sentence**: `A drawable's width cannot be negative.`, never `A width of -5pt is negative, and a drawable's width is not.` A clause that explains the rule after stating it is cut.
+- **One fact per sentence.** A part and its limit are two: `` `Sheet 1::#155` is a text box. Its width cannot be zero. ``
+- **A comparison reads `greater than` or `less than`**, never `above` or `below`, which state a place on the sheet.
 - **A message quotes the value at fault, never the whole input around it.** The reader searches their own input for that value, so a long selector or style is not repeated, and a short message stays helpful however long the input is: `'wavy' is not a line style.`
 - **A part is selected or specified, and only a sheet, a table or a named style is named**, as [the vocabulary](vocabulary.md#name-select-and-specify) defines each word: `'Q3::B3' selects a table`, never `names a table`.
 
@@ -62,7 +65,7 @@ A message both consumers show names no call, argument or option that only one of
 The default shape, for every rejection no other shape covers.
 
 ```
-Sheet 1::Table 1::B4 holds a formula, so a value written there would discard it. Clear the formula first. Nothing was written.
+Sheet 1::Table 1::B4 holds a formula. A value written there would discard it. Clear the formula first. Nothing was written.
 ```
 
 ### Rejected choice
@@ -78,7 +81,7 @@ The place is the value given, the cause says what it is not, and the fix specifi
 The place is the text and the column where the fault sits, counted from one, so the reader finds it without counting characters.
 
 ```
-`Budget::Q3::B0`, column 13, is not an address, since rows count from one. Write it as `B1`.
+`Budget::Q3::B0`, column 13, selects row 0. Row 1 is the first row.
 ```
 
 ### Unreadable document

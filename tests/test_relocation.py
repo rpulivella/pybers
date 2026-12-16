@@ -315,7 +315,7 @@ def testAMoveOntoItselfWritesNothing(tmp_path: Path) -> None:
         (lambda table: table.cellsMove("B2:B5", "F8", references=relative),
          "cuts the merge B5:C5"),
         (lambda table: table.cellsMove("F7:G8", "B4", references=relative),
-         "lands on the merge B5:C5"),
+         "overlaps the merge B5:C5"),
         (lambda table: table.cellsMove("B2:D5", "F8", references="sideways"),
          "not a reference rule"),
     ],

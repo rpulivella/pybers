@@ -131,9 +131,10 @@ def runUpdate(
             stated = pybers.parseCellStyle(cellStyle)
             if stated is None:
                 raise pybers.CellStyleError(pybers.composeRejection(
-                    "The cell style none", "replaces a whole box, and an update "
-                    "changes properties", "Give it to pybers set to remove the whole "
-                    "box", pybers.nothingWritten,
+                    "The cell style `none`",
+                    "cannot be used in an update",
+                    "Use `pybers set` to remove the whole style",
+                    pybers.nothingWritten,
                 ))
             changes = document.cellStyleUpdate(selector, stated, extend=extend)
         if paragraphStyle is not None:

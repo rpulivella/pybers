@@ -15,12 +15,12 @@ from pybers import errors
 def testARejectionReadsPlaceCauseFixThenWhatWasNotDone() -> None:
     message = pybers.composeRejection(
         "Sheet 1::Table 1::B4",
-        "holds a formula, so a value written there would discard it",
+        "holds a formula. A value written there would discard it",
         "Clear the formula first",
         errors.nothingWritten,
     )
     assert message == (
-        "Sheet 1::Table 1::B4 holds a formula, so a value written there would discard "
+        "Sheet 1::Table 1::B4 holds a formula. A value written there would discard "
         "it. Clear the formula first. Nothing was written."
     )
 

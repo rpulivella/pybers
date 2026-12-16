@@ -82,7 +82,7 @@ def testAPreviewWritesNothing(working: Path) -> None:
 @pytest.mark.parametrize(
     ("arguments", "message"),
     [
-        (["--border-style", "dashed"], "describe a --border"),
+        (["--border-style", "dashed"], "require a --border"),
         (["--border", "outer", "--border-style", "brush"],
          "'brush' is not a border style"),
         (["--border", "outline"], "outline"),

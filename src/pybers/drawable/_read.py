@@ -11,12 +11,13 @@ from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from decimal import Decimal
 
+from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSCHArchives_pb2 as tsch
 from pybers._generated import TSDArchives_pb2 as tsd
 from pybers._generated import TSPMessages_pb2 as tsp
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._generated import TSWPArchives_pb2 as tswp
-from pybers._persistence.index import ArchiveIndex
+from pybers._persistence.index import ArchiveIndex, findRoot
 from pybers._persistence.metadata import PackageRegistry
 from pybers._persistence.types import findArchiveTypeId
 from pybers.color.colors import findShortestDecimal
@@ -36,10 +37,23 @@ from pybers.drawable.drawables import (
     horizontalFlip,
     noFlip,
 )
-from pybers.errors import ReadError, composeFault, nothingRead
+from pybers.errors import (
+    ReadError,
+    WriteError,
+    composeFault,
+    composeRejection,
+    nothingRead,
+    nothingWritten,
+)
 from pybers.richtext._read import readRichText
+from pybers.richtext.edits import buildPlainRichText
 from pybers.richtext.tree import RichText
-from pybers.style._read import readShapeBox, readStroke, readStyleChain
+from pybers.style._read import (
+    readAppliedParagraphStyle,
+    readShapeBox,
+    readStroke,
+    readStyleChain,
+)
 from pybers.style.cells import CellStyle, CellStyleTextWrap
 from pybers.style.merging import updateStyles
 from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
@@ -109,11 +123,51 @@ def readShapeLook(
     index: ArchiveIndex, reference: tsp.Reference, textWrap: CellStyleTextWrap
 ) -> DrawableStyle:
     """Return a shape's opacity, box and border, each the nearest its styles state."""
-    chain = readShapeChain(index, reference)
+    return readChainLook(readShapeChain(index, reference), textWrap)
+
+
+def readChainLook(
+    chain: Sequence[tswp.ShapeStyleArchive], textWrap: CellStyleTextWrap
+) -> DrawableStyle:
+    """Return the look a style and those it inherits from state, nearest first."""
     box = updateStyles(*(readShapeBox(each) for each in chain), CellStyle())
     return applyBox(
         readLook([each.super.shape_properties for each in chain]),
         replace(box, textWrap=textWrap),
+    )
+
+
+def findTextBoxPreset(index: ArchiveIndex) -> int:
+    """Return the id of the style the theme gives a new text box."""
+    theme = index.resolve(findRoot(index).theme, tn.ThemeArchive)
+    presets = theme.super.Extensions[tsd.ThemePresetsArchive.extension]
+    if not presets.textbox_style_presets:
+        raise WriteError(composeRejection(
+            "The document's theme",
+            "offers no text box style",
+            notDone=nothingWritten,
+        ))
+    return int(presets.textbox_style_presets[0].identifier)
+
+
+def readTextBoxPreset(index: ArchiveIndex) -> DrawableTextBox:
+    """Return the empty text box a theme offers, in the paragraph style it states.
+
+    That style is `Default` by name where the preset states none.
+    """
+    reference = tsp.Reference(identifier=findTextBoxPreset(index))
+    stated = next((
+        int(each.shape_properties.paragraph_style.identifier)
+        for each in readShapeChain(index, reference)
+        if each.shape_properties.HasField("paragraph_style")
+    ), None)
+    return DrawableTextBox(
+        readDrawableStyle(
+            tsd.DrawableArchive(), 0,
+            readShapeLook(index, reference, CellStyleTextWrap.NOWRAP),
+        ),
+        buildPlainRichText("", ParagraphStyleApplied("Default") if stated is None
+                           else readAppliedParagraphStyle(index, stated, {})),
     )
 
 
@@ -369,6 +423,7 @@ def readDrawables(
 
 
 __all__ = [
-    "DrawableReading", "isPathOpen", "readDrawable", "readDrawableStyle",
+    "DrawableReading", "findTextBoxPreset", "isPathOpen", "readChainLook",
+    "readTextBoxPreset", "readDrawable", "readDrawableStyle",
     "readDrawables",
 ]

@@ -33,6 +33,7 @@ from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
 from pybers.addressing.reference import DrawableReference, SheetReference
 from pybers.color.colors import findNearestFloat32, findShortestDecimal
 from pybers.document.sheets import Document, Sheet
+from pybers.drawable._create import createTextBoxes
 from pybers.drawable._read import (
     flipFlag,
     heightStatedFlag,
@@ -325,7 +326,7 @@ def writeOrder(
 def validateDrawablesHeld(document: Document, index: ArchiveIndex) -> None:
     """Reject a drawable missing from the package, such as one a JSON form rebuilt.
 
-    pybers creates no drawable but a table yet, so saving one would drop it.
+    pybers creates only a table and a text box, so saving any other would drop it.
     """
     for sheet in document.sheets:
         for drawable, _ in iterateDrawables(sheet.drawables):
@@ -336,8 +337,8 @@ def validateDrawablesHeld(document: Document, index: ArchiveIndex) -> None:
                     else str(SheetReference(sheet.name))
                 )
                 raise WriteError(composeRejection(
-                    f"`{reference}`", "is not in this document's file, and pybers "
-                    "creates no drawable but a table yet",
+                    f"`{reference}`", "is not in this document's file. Creating "
+                    "drawables other than tables and text boxes is not supported",
                     "Save the document it was read from instead", nothingWritten,
                 ))
 
@@ -345,7 +346,8 @@ def validateDrawablesHeld(document: Document, index: ArchiveIndex) -> None:
 def writeDrawables(
     document: Document, index: ArchiveIndex, registry: PackageRegistry
 ) -> None:
-    """Write each drawable's and each table's style where the model changed it."""
+    """Create each text box gained, then write each style the model changed."""
+    createTextBoxes(document, index, registry)
     validateDrawablesHeld(document, index)
     for sheet in document.sheets:
         for table in sheet.tables:

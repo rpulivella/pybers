@@ -82,25 +82,29 @@ def buildGridEdit(
     if removing:
         if at < 1 or at + count - 1 > held:
             raise ReferenceError(composeRejection(
-                str(table.reference), f"holds {held} {axis}, so {count} starting at "
-                f"{at} cannot be removed", notDone=nothingWritten,
+                str(table.reference),
+                f"has only {held} {axis}. {count} starting at {at} cannot be removed",
+                notDone=nothingWritten,
             ))
         if count >= held:
             raise ReferenceError(composeRejection(
                 f"Removing {count} of the {held} {axis} in {table.reference}",
-                "would leave none, and a Numbers table always keeps at least one",
+                "would leave none. A table requires at least one",
                 notDone=nothingWritten,
             ))
     else:
         if not 1 <= at <= held + 1:
             raise ReferenceError(composeRejection(
-                str(table.reference), f"holds {held} {axis}, so new ones go in from 1 "
-                f"to {held + 1}, and {at} is outside that", notDone=nothingWritten,
+                str(table.reference),
+                f"has {held} {axis}. New ones cannot be added at {at}",
+                f"Specify a position from 1 to {held + 1}",
+                nothingWritten,
             ))
         if held + count > limit:
             raise ReferenceError(composeRejection(
-                str(table.reference), f"would hold {held + count} {axis}, past the "
-                f"{limit} a Numbers table holds", notDone=nothingWritten,
+                str(table.reference),
+                f"would have {held + count} {axis}. Numbers allows at most {limit}",
+                notDone=nothingWritten,
             ))
     edit = GridEdit(rows=rows, at=at, count=count, removing=removing)
     after = held - count if removing else held + count

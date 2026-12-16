@@ -121,6 +121,8 @@ archiveVersions: frozendict[type[Message], tuple[int, ...]] = frozendict({
     tswp.ListStyleArchive: (1, 0, 5),
     tswp.DropCapStyleArchive: (1, 0, 5),
     tsd.MediaStyleArchive: (1, 0, 5),
+    tsd.StandinCaptionArchive: (10, 1, 0),
+    tswp.ShapeInfoArchive: (1, 0, 5),
     tn.SheetStyleArchive: (1, 0, 5),
     tsch.ChartStylePreset: (1, 0, 5),
     tschStyles.ChartStyleArchive: (1, 0, 5),

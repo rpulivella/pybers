@@ -14,12 +14,12 @@ is kept as protobuf text under its archive field name, so it survives a round tr
 appears in the JSON form (findings-04-text.md).
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, overload, override
+from typing import Any, ClassVar, overload, override
 
 from pybers.absence import UNDETERMINED
 from pybers.addressing.text import formatQuotedReferenceText
@@ -34,6 +34,13 @@ from pybers.errors import (
 from pybers.format.text import parseSettingName
 from pybers.status import PartSkip
 from pybers.typeface.fonts import TypefaceFont, TypefaceSlant
+from pybers.validation import (
+    Validated,
+    ValueRule,
+    buildKindRule,
+    buildNumberRule,
+    findNoRejection,
+)
 
 
 class TypefaceWeight(StrEnum):
@@ -221,9 +228,9 @@ class FontVariantAat:
         ):
             if not 0 <= number <= aatNumberLimit:
                 raise TextStyleError(composeRejection(
-                    f"The feature {name} {number}", "is outside the 0 to "
-                    f"{aatNumberLimit} Numbers stores",
-                    "Give a whole number in that range",
+                    f"The feature {name} {number}",
+                    f"is not between 0-{aatNumberLimit}",
+                    "Provide a whole number in that range",
                 ))
 
     @override
@@ -477,29 +484,43 @@ def resolveFeaturesIncluded(
     )
 
 
-def validateExplicitNone(style: TextStyleBase | None) -> None:
-    """Reject a font, text color or line height a caller sets explicitly to none.
+def buildStatedRule(name: str, rule: ValueRule) -> ValueRule:
+    """Return a rule that also rejects a property set explicitly to none.
 
-    The one place this is decided. Numbers rewrites each on saving, the font as
-    Helvetica, the color as a transparent No Fill and the line height as nothing
-    (114b-initial-and-lists-saved), so pybers carries them through and never writes
-    them. Features set to none are Numbers' own and pass.
+    Numbers rewrites each on saving, the font as Helvetica, the color as a transparent
+    No Fill and the line height as nothing (114b-initial-and-lists-saved), so pybers
+    carries them through and never writes them.
     """
-    if style is None:
-        return
-    stated = [
-        name for name, value in (
-            ("font", style.font), ("text-color", style.textColor),
-            ("line-height", getattr(style, "lineHeight", None)),
-        ) if value is INITIAL
-    ]
-    if stated:
-        raise WriteError(composeRejection(
-            f"The {' and '.join(stated)} initial", "states none, which Numbers "
-            "rewrites on saving as Helvetica, a transparent No Fill or nothing",
+    def findRejection(value: object) -> str | None:
+        if value is not INITIAL:
+            return rule(value)
+        return composeRejection(
+            f"The {name} initial", "is not supported",
             "Leave the property unstated so the text beneath decides, or give "
-            "text a transparent color", nothingWritten,
-        ))
+            "text a transparent color",
+        )
+    return findRejection
+
+
+def findLineHeightRejection(value: object) -> str | None:
+    """Return why a line height is not one Numbers draws, or None.
+
+    Numbers drops an exact height of zero or less (findings-04-text.md).
+    """
+    if not isinstance(value, TextLineHeight):
+        return buildKindRule("line height", TextLineHeight)(value)
+    exact = value.mode in (TextLineHeightMode.LINES, TextLineHeightMode.EXACTLY)
+    return buildNumberRule(
+        "line height", Decimal(0), exclusive=exact,
+        fix=None if exact else "Provide 0pt or a greater length",
+    )(value.amount)
+
+
+def buildIndentRule(name: str) -> ValueRule:
+    """Return the rule of an indent, which Numbers draws as none when negative."""
+    return buildNumberRule(
+        f"{name} indent", Decimal(0), fix="Provide 0pt or a greater length"
+    )
 
 
 def findFontFlags(
@@ -525,15 +546,16 @@ def findFontFlags(
     ):
         if stated is not None and stated != trait:
             raise TextStyleError(composeRejection(
-                f"The {name} {stated}", f"contradicts the font {font.postScriptName}, "
-                f"whose own {name} is {trait}, so Numbers would draw another font",
+                f"The {name} {stated}",
+                f"contradicts the font {font.postScriptName}, whose own {name} is "
+                f"{trait}",
                 "Choose the font with that trait, or omit the flag",
             ))
     return font.postScriptName, weight, slant
 
 
 @dataclass(frozen=True, slots=True, init=False)
-class TextStyleBase:
+class TextStyleBase(Validated):
     """The character properties paragraph and character styles share.
 
     `font` holds a PostScript name, given directly or as a `TypefaceFont`. A
@@ -557,6 +579,19 @@ class TextStyleBase:
     archiveFields: frozendict[str, str] = field(default_factory=frozendict)
     _boldGuessed: bool = field(default=False, init=False, repr=False, compare=False)
     _fontGiven: TypefaceFont | None = field(default=None, repr=False, compare=False)
+
+    rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
+        "font": buildStatedRule("font", buildKindRule("font", str)),
+        "fontWeight": buildKindRule("font weight", TypefaceWeight),
+        "fontSlant": buildKindRule("font slant", TypefaceSlant),
+        "fontSize": buildNumberRule("font size", Decimal(0), exclusive=True),
+        "textColor": buildStatedRule("text-color", buildKindRule("text color", Color)),
+        "textTransform": buildKindRule("text transform", TextTransform),
+        "fontVariant": findNoRejection,
+        "letterSpacing": buildNumberRule("letter spacing"),
+        "baselineShift": buildNumberRule("baseline shift"),
+        "archiveFields": findNoRejection,
+    })
 
     def _characterSet(
         self, font: TextStyleFont | INITIAL | None,
@@ -659,6 +694,15 @@ class ParagraphStyle(TextStyleBase):
     indentRight: Decimal | None = None
     archiveParagraphFields: frozendict[str, str] = field(default_factory=frozendict)
 
+    rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
+        **TextStyleBase.rules,
+        "textAlign": buildKindRule("text alignment", TextAlign),
+        "lineHeight": buildStatedRule("line-height", findLineHeightRejection),
+        "indentFirstLine": buildIndentRule("first line"),
+        "indentLeft": buildIndentRule("left"), "indentRight": buildIndentRule("right"),
+        "archiveParagraphFields": findNoRejection,
+    })
+
     def __init__(
         self, *, font: TextStyleFont | INITIAL | None = None,
         fontWeight: TypefaceWeight | None = None,
@@ -712,7 +756,7 @@ class ParagraphStyleNamed:
 
 
 @dataclass(frozen=True, slots=True)
-class ParagraphStyleApplied:
+class ParagraphStyleApplied(Validated):
     """The named paragraph style a part follows, and the variation set on it alone.
 
     `variation` states only what overrides the named style, None where nothing
@@ -723,6 +767,11 @@ class ParagraphStyleApplied:
     name: str
     variation: ParagraphStyle | None = None
     _identifier: int | None = field(default=None, repr=False, compare=False)
+
+    rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
+        "name": buildKindRule("named style", str),
+        "variation": buildKindRule("variation", ParagraphStyle),
+    })
 
 
 # The character fields that both character and paragraph styles hold.
@@ -861,7 +910,7 @@ class CharacterStyleNamed:
 
 
 @dataclass(frozen=True, slots=True)
-class CharacterStyleApplied:
+class CharacterStyleApplied(Validated):
     """The named character style a span follows, and the variation applied to it alone.
 
     Formatting with no named style is stored as a variation of the style named
@@ -871,6 +920,11 @@ class CharacterStyleApplied:
     name: str
     variation: CharacterStyle | None = None
     _identifier: int | None = field(default=None, repr=False, compare=False)
+
+    rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
+        "name": buildKindRule("named style", str),
+        "variation": buildKindRule("variation", CharacterStyle),
+    })
 
 
 def listPropertyNames(style: TextStyleBase) -> list[str]:
@@ -1086,8 +1140,10 @@ def findStyleNamed[NamedT: (ParagraphStyleNamed, CharacterStyleNamed)](
     ]
     if len(found) > 1:
         raise WriteError(composeRejection(
-            f"The name {name!r}", f"is carried by {len(found)} {kind} styles, so it "
-            "specifies none of them", notDone=nothingWritten,
+            f"The name {name!r}",
+            f"is shared by {len(found)} {kind} styles",
+            "Rename them in Numbers so each name is unique",
+            nothingWritten,
         ))
     if found:
         return found[0]
@@ -1122,7 +1178,6 @@ __all__ = [
     "TextLineHeightMode", "TextStyleBase", "TextTransform", "TextStyleError",
     "TypefaceWeight",
     "boldWeight", "isFollowingNamedStyle", "validateFontVariant",
-    "validateExplicitNone",
     "findFontVariantConflict", "validateNumeralsDrawn", "numeralTags",
     "FontVariantIncluded", "findStyleFont", "fontVariantOffValues",
     "resolveFeaturesIncluded",

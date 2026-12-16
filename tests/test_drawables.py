@@ -338,10 +338,9 @@ def testABoxPropertyReadsAsACellStyleDoes() -> None:
 
 
 @pytest.mark.parametrize(("text", "cause"), [
-    ("scale: 2", "is not a flip"),
     ("rotate: 15", "is not an angle in degrees"),
     ("opacity: 1.5", "is not a percent"),
-    ("z-index: 0", "is not a place counted from one"),
+    ("z-index: first", "is not a whole number"),
     ("lock: maybe", "is not a lock value"),
     ("left: auto", "is not a length in points"),
     ("colour: red", "is not a drawable style property"),

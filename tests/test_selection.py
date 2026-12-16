@@ -320,7 +320,7 @@ def testACellSomeTablesLackIsReturnedFromThoseHoldingIt(
                     "pattern."),
     ("[kind]:emty", "':emty' is not a selector condition. The closest is :empty."),
     ("[conditional=yes]", "`[conditional=yes]`, column 1, gives `[conditional]` a "
-                          "value, and it takes none."),
+                          "value. It takes none."),
 ])
 def testAMalformedSelectorIsRejectedNamingThePartAndWhereItSits(
     text: str, message: str

@@ -129,8 +129,8 @@ def testACreatedTableStartsFromTheResetAndKeepsWhatIsSet(
 
 @pytest.mark.parametrize(("lines", "message"), [
     ({"tableBorder": TableLine(True, dashed)}, "is not a table style field"),
-    ({"tableOutline": "1pt solid black"}, "is not a TableLine"),
-    ({"tableOutlineTitle": "yes"}, "'yes' is not a bool"),
+    ({"tableOutline": "1pt solid black"}, "is not a `TableLine`"),
+    ({"tableOutlineTitle": "yes"}, "'yes' is not a `bool`"),
 ])
 def testALinePybersCannotHoldIsRejected(
     lines: dict[str, object], message: str
@@ -261,7 +261,7 @@ def testAnEdgeBetweenTwoLinesOfABandShowsThatBandsLine(
 ])
 def testALineNoControlHidesTakesAStrokeButNotNone(field: str) -> None:
     table = pybers.create("en_US").sheet().tableAdd("Lines", rows=4, cols=4)
-    with pytest.raises(TableStyleError, match="cannot be hidden, since they show"):
+    with pytest.raises(TableStyleError, match="cannot be hidden"):
         table.tableStyleSet(None, **{field: TableLine(False, gridline)})
     assert table.tableStyleSet(None, **{field: TableLine(True, redLine)}).changed
 

@@ -364,8 +364,8 @@ itself, with no variation. Its `owned_storage` and `deprecated_storage` referenc
 storage.
 
 **The preset decides the paragraph style too.** Its `shape_properties.paragraph_style` is
-`Body`, and all three texts take it. The preset of a document pybers creates states no
-property at all, neither a look nor a paragraph style.
+`Body`, and all three texts take it. Of the 265 documents measured on 16 December 2026, the
+preset states a paragraph style in 254, `Body` in 245 of them, and none in 11.
 
 **Numbers knows its text box preset by its key, `textbox-0-shapestyle`.** In a document
 whose preset styles had no key, every text box inserted on 16 December 2026, by hand, by
@@ -375,6 +375,14 @@ stores both of its text boxes as text boxes.
 
 **Numbers itself saves a stale `naturalSize`.** The box reading "sized to its text" stores
 a width of 29.163 points, far narrower than that text, and the empty box stores 0 by 0.
+pybers stores the width given, or 0, and a height of 0. Numbers laid each box of
+`00-created-text-boxes-by-pybers` out on opening it, 24 points high for one line of
+`pybers-prose`, and its own save on 16 December 2026 left every stored size as pybers
+wrote it. pybers therefore measures no text.
+
+**A text box's storage states a drop cap run, and a cell's does not.** Each field of the
+shape and of the text pybers writes equals the one Numbers wrote for the box made through
+scripting in `126`, the cached size alone excepted.
 
 ## Shapes: five kinds of path
 

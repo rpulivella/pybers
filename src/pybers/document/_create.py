@@ -352,13 +352,17 @@ def buildModelPackage(document: Document) -> NumbersPackage:
     locale = document.localeIdentifier
     if locale is None:
         raise WriteError(composeRejection(
-            "This document", "specifies no language and region, so it cannot be "
-            "created", "Set one, such as en_US", nothingWritten,
+            "This document",
+            "has no language and region",
+            "Set one, such as en_US",
+            nothingWritten,
         ))
     if not document.sheets:
         raise WriteError(composeRejection(
-            "This document", "holds no sheet, and a document holds at least one",
-            "Add one first", nothingWritten,
+            "A document",
+            "requires at least one sheet",
+            "Add one first",
+            nothingWritten,
         ))
     findLocaleSymbols(locale)
     first = document.sheets[0]

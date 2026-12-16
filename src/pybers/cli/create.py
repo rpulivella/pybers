@@ -42,7 +42,9 @@ def runCreate(
     """Make a new document of one empty sheet."""
     if file.exists():
         raise composeUsageRejection(
-            str(file), "exists, and create never replaces a file", "Give a new path",
+            str(file),
+            "already exists",
+            "Provide a new path",
             pybers.nothingWritten,
         )
     with showPybersErrors(context), showProgress() as onProgress:

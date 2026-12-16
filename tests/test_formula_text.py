@@ -519,7 +519,7 @@ def testAnOperatorInAnUnknownTableNameIsRejectedByTheColumnBound(text: str) -> N
     document = pybers.open(findDocumentPath("20-formula-shapes"))
     document.sheet("Sheet 2").table("Table 1").name = "Two"
 
-    with pytest.raises(FormulaSyntaxError, match="past column 1000"):
+    with pytest.raises(FormulaSyntaxError, match="Column 1000 is the last column"):
         parseFormula(text, "B5", tables=document.sheet("Sheet 1").tableIdentities)
 
 
@@ -567,7 +567,7 @@ def testAnAddressBelowTheOriginRejectsInTheAddressingLayersOwnWords() -> None:
     which one it was rather than summarize both away.
     """
     for text, offset in (("=A0", 0), ("=SUM(A0:A5)", 4), ("=A1+B0", 3)):
-        with pytest.raises(FormulaSyntaxError, match="rows count from one") as raised:
+        with pytest.raises(FormulaSyntaxError, match="Row 1 is the first") as raised:
             parseFormula(text, "B2")
         assert raised.value.position == offset
 

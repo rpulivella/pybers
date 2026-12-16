@@ -114,20 +114,20 @@ def findNoListStyle(index: ArchiveIndex) -> int:
     return found
 
 
-def buildCellStorage(
+def createTextStorage(
     index: ArchiveIndex, registry: PackageRegistry, componentId: int,
-    richText: RichText, cache: StyleCache,
+    richText: RichText, cache: StyleCache, storage: tswp.StorageArchive,
 ) -> int:
-    """Create a cell's storage holding its text and runs, and return its payload's id.
+    """Fill a storage with text and runs, add it, and return its id.
 
-    Its kind is set to `CELL`, since an absent kind means a text box. It does not list
-    its stylesheet among the records it depends on, as Numbers does not.
+    `storage` states what differs between a cell's and a drawable's, such as its kind.
+    It does not list its stylesheet among the records it depends on, as Numbers does
+    not.
     """
     stylesheetId = int(findRoot(index).stylesheet.identifier)
-    storage = tswp.StorageArchive(
-        kind=tswp.StorageArchive.CELL, text=[richText.text], in_document=True,
-        style_sheet=tsp.Reference(identifier=stylesheetId),
-    )
+    storage.text.append(richText.text)
+    storage.in_document = True
+    storage.style_sheet.identifier = stylesheetId
     for table in (storage.table_para_data, storage.table_para_starts,
                   storage.table_para_bidi):
         table.entries.add(character_index=0, first=0, second=0)
@@ -138,6 +138,21 @@ def buildCellStorage(
     storageId = registry.identifierBuild()
     registry.archiveAdd(
         componentId, buildArchive(storageId, storage, weak={stylesheetId}), storage
+    )
+    return storageId
+
+
+def buildCellStorage(
+    index: ArchiveIndex, registry: PackageRegistry, componentId: int,
+    richText: RichText, cache: StyleCache,
+) -> int:
+    """Create a cell's storage holding its text and runs, and return its payload's id.
+
+    Its kind is set to `CELL`, since an absent kind means a text box.
+    """
+    storageId = createTextStorage(
+        index, registry, componentId, richText, cache,
+        tswp.StorageArchive(kind=tswp.StorageArchive.CELL),
     )
     payload = tst.RichTextPayloadArchive(storage=tsp.Reference(identifier=storageId))
     # All 134 payloads in the tests carry this value, which means no cell.
@@ -254,6 +269,7 @@ class RichTextWrite:
 
 __all__ = [
     "RichTextWrite", "StyleCache", "applyStorageRuns", "buildCellStorage",
+    "createTextStorage",
     "findStoredStyle",
     "findNoListStyle", "writeRunTables",
 ]

@@ -280,8 +280,8 @@ def testGrowingATableTakesOneCellAndIsRejectedBeforeWriting(working: Path) -> No
     result = runSetCommand(str(working), "::Table 1::Z99", "1", "--extend")
     assert result.exit_code == 1
     assert result.stderr.splitlines() == [
-        "pybers set: `::Table 1::Z99` matches `Sheet 1::Table 1`, `Sheet 2::Table 1`, "
-        "and growing a table to hold a cell grows one table. Select one table. "
+        "pybers set: `::Table 1::Z99` matches `Sheet 1::Table 1`, `Sheet 2::Table 1`. "
+        "Only one table can grow to hold a cell. Select one table. "
         "Nothing was written.",
     ]
     assert working.read_bytes() == before

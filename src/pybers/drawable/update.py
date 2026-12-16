@@ -29,13 +29,12 @@ from pybers.drawable.drawables import (
     iterateDrawables,
     noFlip,
 )
-from pybers.drawable.text import drawableProperties, formatOpacity
+from pybers.drawable.text import drawableProperties
 from pybers.errors import WriteError, composeRejection, formatChoiceList, nothingWritten
 from pybers.format.text import parseSettingName
 from pybers.selection.drawables import findDrawableType
 from pybers.selection.selector import SelectorLike
 from pybers.status import PartSkip
-from pybers.style.cells import findCellStyleRejection
 from pybers.style.strokes import formatStroke
 
 if TYPE_CHECKING:
@@ -88,7 +87,8 @@ fullTurn: Decimal = Decimal(360)
 
 
 def validateDrawableStyle(drawableStyle: DrawableStyle) -> None:
-    """Reject a style that states nothing, or an opacity Numbers would not store."""
+    """Reject anything an edit cannot apply: no style, an empty one, or an invalid one.
+    """
     if not isinstance(drawableStyle, DrawableStyle):
         raise WriteError(composeRejection(
             f"A {type(drawableStyle).__name__}", "is not a drawable style",
@@ -96,20 +96,12 @@ def validateDrawableStyle(drawableStyle: DrawableStyle) -> None:
         ))
     if drawableStyle == DrawableStyle():
         raise WriteError(composeRejection(
-            "The drawable style given", "states no property, so it changes nothing",
-            "State at least one property", nothingWritten,
+            "The drawable style given",
+            "states no property",
+            "State at least one property",
+            nothingWritten,
         ))
-    rejection = findCellStyleRejection(drawableStyle.box, nothingWritten)
-    if rejection is not None:
-        raise WriteError(rejection)
-    opacity = drawableStyle.opacity
-    if opacity is not None and not (0 <= opacity <= 1 and (opacity * 100) % 1 == 0):
-        nearest = min(max(round(opacity * 100), 0), 100)
-        raise WriteError(composeRejection(
-            f"An opacity of {formatOpacity(opacity)}", "is not a whole percent from 0% "
-            "to 100%, and Numbers stores no other",
-            f"Give {nearest}%, the nearest it stores", nothingWritten,
-        ))
+    drawableStyle.validate()
 
 
 def applyFlip(style: DrawableStyle) -> DrawableStyle:
@@ -146,12 +138,13 @@ def findReordered(
     The others keep their order, as Numbers' Arrange buttons keep it
     (findings-07-drawables.md).
     """
-    if isinstance(zIndex, bool) or not isinstance(zIndex, int) or not (
-        1 <= zIndex <= len(siblings)
-    ):
+    if zIndex > len(siblings):
+        alone = len(siblings) == 1
         raise WriteError(composeRejection(
-            f"`{reference}`", f"cannot take z-index {zIndex}, since {len(siblings)} "
-            "drawables share its order", f"Give one from 1 to {len(siblings)}",
+            f"`{reference}`", f"cannot be ordered at z-index {zIndex} since "
+            + ("it is the only drawable" if alone
+               else f"only {len(siblings)} drawables share its order"),
+            f"Specify z-index 1{'' if alone else f' to {len(siblings)}'} instead",
             nothingWritten,
         ))
     ordered = [each for each in sorted(siblings, key=findZIndex) if each is not moved]
@@ -179,6 +172,20 @@ def buildReplacedDrawables(
     return tuple(sorted(found, key=findZIndex))
 
 
+def validateTextBoxSize(reference: str, stated: DrawableStyle) -> None:
+    """Reject a height, which Numbers always fits to the text, or a width of nothing."""
+    if isinstance(stated.height, Decimal):
+        raise WriteError(composeRejection(
+            f"`{reference}`", "is a text box. Its height is always automatic",
+            "Omit `height`, or provide `auto`", nothingWritten,
+        ))
+    if stated.width == 0:
+        raise WriteError(composeRejection(
+            f"`{reference}`", "is a text box. Its width cannot be zero",
+            "Provide a length greater than 0pt, or `auto`", nothingWritten,
+        ))
+
+
 def findUpdate(
     reference: str, drawable: Drawable, stated: DrawableStyle, groupLocked: bool
 ) -> tuple[DrawableStyle, list[str]]:
@@ -189,6 +196,8 @@ def findUpdate(
     """
     kind = findDrawableType(drawable)
     before = drawable.drawableStyle
+    if kind is DrawableType.TEXT_BOX:
+        validateTextBoxSize(reference, stated)
     given = {
         field: getattr(stated, field) for field in cssNames
         if getattr(stated, field) is not None
@@ -208,9 +217,11 @@ def findUpdate(
     if (groupLocked or before.lock) and [each for each in changed if each != "lock"]:
         cause = "sits in a locked group" if groupLocked else "is locked"
         raise WriteError(composeRejection(
-            f"`{reference}`", f"{cause}, so pybers changes nothing on it",
-            "Unlock it first with `lock: no`" if not groupLocked
-            else "Unlock its group first with `lock: no`", nothingWritten,
+            f"`{reference}`",
+            cause,
+            "Unlock it first with `lock: no`' if not groupLocked else 'Unlock its "
+            "group first with `lock: no`",
+            nothingWritten,
         ))
     unwritten = [
         each for each in changed
@@ -220,8 +231,8 @@ def findUpdate(
     if unwritten:
         names = formatChoiceList([f"`{cssNames[each]}`" for each in unwritten])
         raise WriteError(composeRejection(
-            f"`{reference}`", f"would change its {names}, which pybers reads and does "
-            "not write yet", notDone=nothingWritten,
+            f"Changing {names} on `{reference}`", "is not supported",
+            notDone=nothingWritten,
         ))
     return after, lacking
 
@@ -244,8 +255,8 @@ def updateDrawableStyles(
     parts = [each for each in matched if isDrawableMatch(each)]
     if matched and not parts:
         raise SelectionError(composeRejection(
-            f"`{selector}`", "selects no drawable, and a drawable style applies to "
-            "drawables alone",
+            f"`{selector}`",
+            "selects no drawable",
             "Select drawables, such as `Sheet 1::@shape` or `Sheet 1::@table`",
             nothingWritten,
         ))
@@ -294,9 +305,11 @@ def applyDrawableStyle(
             holder: Sheet | DrawableGroup = groups[-1] if groups else sheet
             if id(holder) in reordered:
                 raise WriteError(composeRejection(
-                    f"`{selected}`", "selects several drawables of one order, and only "
-                    f"one of them can take z-index {drawableStyle.zIndex}",
-                    "Select one drawable in each sheet or group", nothingWritten,
+                    f"`{selected}`",
+                    "selects several drawables. Only one can take z-index "
+                    f"{drawableStyle.zIndex}",
+                    "Select one drawable in each sheet or group",
+                    nothingWritten,
                 ))
             reordered[id(holder)] = findReordered(
                 reference, drawable,

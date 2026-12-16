@@ -449,7 +449,7 @@ def testWritingOverAFormulaIsRejected(tmp_path: Path) -> None:
 
     cell = pybers.open(working).sheets[0].tables[0].cell("A1")
 
-    with pytest.raises(WriteError, match="holds a formula, so a value written there"):
+    with pytest.raises(WriteError, match="holds a formula. A value written there"):
         cell.value = Decimal("999")
 
 

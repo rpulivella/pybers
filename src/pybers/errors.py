@@ -93,17 +93,19 @@ def composeChoiceRejection[ErrorType: PybersError](
     choices: Sequence[str],
     notDone: str | None = None,
     inDocument: bool = False,
+    listedAlways: bool = False,
 ) -> ErrorType:
     """Return the rejection of a value not among its choices, stating the closest.
 
     Where none is close and too many to list, the error carries its choices and what
-    was not done, so a consumer can say where the choices are before that.
+    was not done, so a consumer can say where the choices are before that. Choices
+    that no help lists are `listedAlways`.
     """
     shown = given if isinstance(given, str) else repr(given)
     closest = difflib.get_close_matches(str(given), choices, n=1)
     if closest:
         fix: str | None = f"The closest is {closest[0]}"
-    elif len(choices) <= choicesListedMost:
+    elif listedAlways or len(choices) <= choicesListedMost:
         fix = f"The choices are {formatChoiceList(choices)}"
     else:
         fix = None

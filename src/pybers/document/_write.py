@@ -33,16 +33,20 @@ from .._persistence import (
 )
 from .._persistence.index import ArchiveIndex, findRoot
 from .._persistence.types import findArchiveTypeId
+from ..drawable._create import listUnsavedIdentifiers
 from ..drawable._write import writeDrawables
+from ..drawable.drawables import DrawableOther, listDrawableTexts
 from ..errors import WriteError, composeRejection, nothingWritten
+from ..richtext.edits import listStylesApplied
 from ..status import ProgressListener, composeProgressCount, removeProgress
 from ..style._read import readDocumentStyles
 from ..style._write import writeNamedStyles
-from ..style.typography import DocumentStyles
+from ..style.typography import DocumentStyles, ParagraphStyleApplied
 from ..table._write import TableSave, openTableSave
 from ..table.cells import Table
 from ._create import buildModelPackage, createSheets
 from ._locale import writeLocale
+from ._validate import validateDocument
 from .sheets import Document, Sheet
 
 
@@ -57,6 +61,13 @@ def isNewStyleApplied(document: Document, index: ArchiveIndex) -> bool:
     ) or any(
         applied.name not in characters
         for _, _, applied in document._characterStylesIterate()
+    ) or any(
+        applied.name not in (
+            paragraphs if isinstance(applied, ParagraphStyleApplied) else characters
+        )
+        for sheet in document.sheets
+        for _, richText in listDrawableTexts(sheet.name, sheet.drawables)
+        for applied in listStylesApplied(richText)
     )
 
 
@@ -71,6 +82,8 @@ def applyDocumentEdits(
     """
     index = ArchiveIndex(package)
     registry = PackageRegistry(index)
+    registry.identifiersAdd(listUnsavedIdentifiers(document, index))
+    validateDocument(document, index)
     createSheets(document, registry)
     if isNewStyleApplied(document, index):
         # A cell names a style by its archive, so one created in this save comes first.
@@ -122,8 +135,10 @@ def resolveSaveTarget(document: Document, path: Path | str | None) -> Path:
         return Path(path)
     if document._sourcePath is None:
         raise WriteError(composeRejection(
-            "This document", "was not read from a file, so it has no place to be "
-            "saved in", "Give a path to save it to", nothingWritten,
+            "This document",
+            "was not read from a file",
+            "Give a path to save it to",
+            nothingWritten,
         ))
     return document._sourcePath
 
@@ -141,8 +156,10 @@ def writeAtomically(
     directory = target.parent
     if not directory.is_dir():
         raise WriteError(composeRejection(
-            str(directory), f"is not a directory, so {target.name} cannot be saved in "
-            "it", "Give a path in a directory that exists", nothingWritten,
+            str(directory),
+            "is not a directory",
+            "Give a path in a directory that exists",
+            nothingWritten,
         ))
 
     # Opened only to reserve a unique name in the target's own directory, so that
@@ -194,6 +211,10 @@ def writeDocument(
     identified = {
         id(item) for item in listIdentifiable(document) if item._identifier is not None
     }
+    # A new text box given no place takes one as it is saved.
+    placed: list[tuple[Sheet, tuple[DrawableOther, ...]]] = [
+        (sheet, sheet.drawables) for sheet in document.sheets
+    ]
     try:
         tables, styles = applyDocumentEdits(document, package, onProgress)
         writeAtomically(package, target, onProgress)
@@ -202,6 +223,8 @@ def writeDocument(
         for item in listIdentifiable(document):
             if id(item) not in identified:
                 item._identifier = None
+        for sheet, drawables in placed:
+            sheet.drawables = drawables
         if created:
             document._package = None
             document.sheets[0]._identifier = None

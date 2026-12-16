@@ -1177,6 +1177,33 @@ def moveCreatedTable(document: pybers.Document) -> None:
     )
 
 
+def addTextBoxes(document: pybers.Document) -> None:
+    """Add text boxes of each width and look, each stating its own, and one unplaced."""
+    sheet = document.sheet()
+    for text, style, paragraphStyle in (
+        ("Automatic width, left 20pt, top 20pt", "left: 20pt; top: 20pt", None),
+        (
+            "Width 160pt, left 20pt, top 80pt. Lorem ipsum dolor sit amet, consectetur "
+            "adipiscing elit.", "left: 20pt; top: 80pt; width: 160pt", None,
+        ),
+        (
+            "pybers-heading, two paragraphs\nLorem ipsum 1234567890",
+            "left: 320pt; top: 20pt", "pybers-heading",
+        ),
+        (
+            "Yellow, padding 12pt, width 200pt",
+            "left: 320pt; top: 80pt; width: 200pt; background: #ffd60aff; "
+            "padding: 12pt", None,
+        ),
+        ("Turned 30deg counterclockwise", "left: 320pt; top: 200pt; rotate: 30deg",
+         None),
+    ):
+        sheet.textBoxAdd(text, pybers.parseDrawableStyle(style), paragraphStyle)
+    table = sheet.tableAdd("Below", rows=2, cols=2, drawableStyle=buildPlace(20, 260))
+    table.cell("A1").value = "top 260pt"
+    sheet.textBoxAdd("No place given, so below the table")
+
+
 def moveTableToFront(document: pybers.Document) -> None:
     """Overlap three filled tables and bring the backmost to the front."""
     sheet = document.sheet()
@@ -1976,6 +2003,7 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   labeled=True),
     GoldenBuilder("00-created-table-moved-by-pybers", None, moveCreatedTable),
     GoldenBuilder("00-created-tables-reordered-by-pybers", None, moveTableToFront),
+    GoldenBuilder("00-created-text-boxes-by-pybers", None, addTextBoxes),
 )
 
 # No golden joins this tuple, since one added from a measurement states its own reason.

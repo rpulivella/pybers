@@ -44,6 +44,20 @@ def buildPlainRichText(text: str, paragraphStyle: ParagraphStyleApplied) -> Rich
     ))
 
 
+def listStylesApplied(
+    richText: RichText,
+) -> list[ParagraphStyleApplied | CharacterStyleApplied]:
+    """Return each paragraph's style and each span's, in the text's order."""
+    found: list[ParagraphStyleApplied | CharacterStyleApplied] = []
+    for paragraph in richText.paragraphs:
+        found.append(paragraph.paragraphStyle)
+        found += [
+            each.characterStyle for each in paragraph.spans
+            if each.characterStyle is not None
+        ]
+    return found
+
+
 def applySpanStyles(
     richText: RichText, within: slice, build: SpanStyleBuilder
 ) -> RichText:
@@ -101,5 +115,5 @@ def isTextPlain(richText: RichText) -> bool:
 
 __all__ = [
     "SpanStyleBuilder", "applyParagraphStyles", "applySpanStyles",
-    "buildPlainRichText", "isTextPlain",
+    "buildPlainRichText", "isTextPlain", "listStylesApplied",
 ]

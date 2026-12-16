@@ -755,6 +755,22 @@ For a rich-text cell the two can disagree: `37`'s character-style cell has `kExa
 on its paragraph style inside the payload while its own cell-level style sets no
 `line_spacing` at all. The paragraph style is the one that describes the paragraph.
 
+### The values Numbers keeps and does not draw
+
+pybers wrote a style at each limit on 16 December 2026, and Numbers 15.4 opened it, exported
+it as a PDF and saved it:
+
+| Value | Drawn | Saved |
+| --- | --- | --- |
+| a first line, left or right indent of -20 pt | as 0 | kept |
+| a font size of 0 or -5 | at another size | kept |
+| an exact line height of 0 or -5 | every line on top of the last | the property dropped |
+| an at-least line height of 0, or 0 pt between lines | as stated | kept |
+| -5 pt between lines | the lines overlapping | kept |
+
+pybers therefore rejects a negative indent, a font size, an exact line height or a multiple
+of lines that is not greater than 0, and a negative at-least or between height.
+
 ## `character_index` counts UTF-16 CODE UNITS, not Python characters
 
 **Settled by `36-unicode-text`, and it was the last open question in the object model.**

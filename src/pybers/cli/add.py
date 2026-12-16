@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-`pybers add`: create the sheet, table or named style a selector specifies.
+`pybers add`: create the sheet, table, text box or named style a selector specifies.
 
-The selector states the kind of part and its name, `Budget::@table::Q3`. A paragraph
+The selector states the kind of part and its name, `Budget::@table::Q3`, and a text box,
+which has no name, its kind alone, `Budget::@text-box`. A paragraph
 style copies each property its text leaves unstated from `--source`, and a character
 style states only what its text states. The part prints as `pybers show` prints it, and
 the document is saved unless the call is a preview.
@@ -30,21 +31,33 @@ from pybers.cli._formats import (
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import openParsingTypefaces, typefacesOption
 from pybers.cli._report import composeOutcome, formatSkip
-from pybers.cli.show import ShownPart, showParts
+from pybers.cli.show import ShownDrawable, ShownPart, showParts
+
+type NewPart = (
+    pybers.SheetReference | pybers.TableReference | pybers.NamedStyleReference
+    | pybers.DrawableTypeReference
+)
 
 
 def parseNewPart(
     selector: str,
-) -> pybers.SheetReference | pybers.TableReference | pybers.NamedStyleReference:
+) -> NewPart:
     """Return the one part a selector states by its kind and name."""
     if selector.startswith(("@paragraph-style", "@character-style")):
         return pybers.NamedStyleReference.parse(selector)
     stated = pybers.findStatedPart(selector)
+    if isinstance(stated, pybers.DrawableTypeReference) and (
+        stated.drawableType is not pybers.DrawableType.TEXT_BOX
+    ):
+        raise composeUsageRejection(
+            f"Creating a drawable of type `{stated.drawableType}`", "is not supported",
+            "Specify `@table` or `@text-box` instead", pybers.nothingWritten,
+        )
     if stated is not None:
         return stated
     raise composeUsageRejection(
         selector, "states no kind of part to create with its name",
-        "Write it as `@sheet::Summary`, `Budget::@table::Q3` or "
+        "Write it as `@sheet::Summary`, `Budget::@table::Q3`, `Budget::@text-box` or "
         "`@paragraph-style::Heading`", pybers.nothingWritten,
     )
 
@@ -57,7 +70,11 @@ def parseNewPart(
 @click.argument(
     "selector", cls=PybersArgument,
     help="The kind of part to create and its name: `@sheet::Summary`, "
-    "`Budget::@table::Q3` or `@paragraph-style::Heading Fira`.",
+    "`Budget::@table::Q3` or `@paragraph-style::Heading Fira`. A text box has no "
+    "name: `Budget::@text-box`.",
+)
+@click.argument(
+    "text", cls=PybersArgument, required=False, help="The text a new text box holds.",
 )
 @click.option(
     "--rows", type=click.IntRange(min=1), metavar="COUNT",
@@ -69,12 +86,15 @@ def parseNewPart(
 )
 @click.option(
     "--drawable-style", "drawableStyle", metavar="STYLE",
-    help="Where a new table sits, such as `left: 360pt; top: 180pt`. A `left` not "
-    "given is 0, and a `top` not given is below everything on the sheet.",
+    help="Where a new table or text box sits, such as `left: 360pt; top: 180pt`. A "
+    "`left` not given is 0, and a `top` not given is below everything on the sheet. A "
+    "text box also takes a `width`, `auto` to fit its text, and a look, such as "
+    "`background: #ffd60aff`.",
 )
 @click.option(
     "--paragraph-style", "paragraphStyle", metavar="STYLE",
-    help="The declarations a new paragraph style states, such as `font-weight: 600`.",
+    help="The declarations a new paragraph style states, such as "
+    "`font-weight: 600`, or the name of the paragraph style a new text box takes.",
 )
 @click.option(
     "--character-style", "characterStyle", metavar="STYLE",
@@ -92,31 +112,35 @@ def parseNewPart(
 @outputFormatOption
 @click.pass_context
 def runAdd(
-    context: click.Context, file: Path, selector: str, rows: int | None,
-    columns: int | None, drawableStyle: str | None, paragraphStyle: str | None,
-    characterStyle: str | None, source: str | None, typefacesPath: Path | None,
-    output: Path | None, preview: bool, outputFormat: OutputFormat,
+    context: click.Context, file: Path, selector: str, text: str | None,
+    rows: int | None, columns: int | None, drawableStyle: str | None,
+    paragraphStyle: str | None, characterStyle: str | None, source: str | None,
+    typefacesPath: Path | None, output: Path | None, preview: bool,
+    outputFormat: OutputFormat,
 ) -> None:
-    """Create the sheet, table or named style SELECTOR specifies."""
+    """Create the sheet, table, text box or named style SELECTOR specifies."""
     with showPybersErrors(context):
         reference = parseNewPart(selector)
-    tableOptions = {
-        "--rows": rows, "--columns": columns, "--drawable-style": drawableStyle,
-    }
-    styleOptions = {
-        "--paragraph-style": paragraphStyle, "--character-style": characterStyle,
-        "--source": source,
-    }
     isTable = isinstance(reference, pybers.TableReference)
-    isStyle = isinstance(reference, pybers.NamedStyleReference)
-    made = "table" if isTable else "named style" if isStyle else "sheet"
-    for options, taken, kind in (
-        (tableOptions, isTable, "table"), (styleOptions, isStyle, "named style"),
+    made = {
+        pybers.SheetReference: "sheet", pybers.TableReference: "table",
+        pybers.NamedStyleReference: "named style",
+        pybers.DrawableTypeReference: "text box",
+    }[type(reference)]
+    for name, value, kinds in (
+        ("TEXT", text, ("text box",)),
+        ("--rows", rows, ("table",)),
+        ("--columns", columns, ("table",)),
+        ("--drawable-style", drawableStyle, ("table", "text box")),
+        ("--paragraph-style", paragraphStyle, ("named style", "text box")),
+        ("--character-style", characterStyle, ("named style",)),
+        ("--source", source, ("named style",)),
     ):
-        given = [name for name, value in options.items() if value is not None]
-        if given and not taken:
+        if value is not None and made not in kinds:
             raise composeUsageRejection(
-                given[0], f"applies to a {kind}, and {selector} is a {made}", "Omit it",
+                name,
+                f"applies only to a {' or a '.join(kinds)}",
+                "Omit it",
                 pybers.nothingWritten,
             )
     if isinstance(reference, pybers.NamedStyleReference):
@@ -127,13 +151,20 @@ def runAdd(
         return
     if isTable and (rows is None or columns is None):
         raise composeUsageRejection(
-            selector, "is a table, and its rows and columns are not given",
-            "Give --rows and --columns",
+            "A table",
+            "requires rows and columns",
+            "Provide --rows and --columns",
+            pybers.nothingWritten,
+        )
+    if isinstance(reference, pybers.DrawableTypeReference) and text is None:
+        raise composeUsageRejection(
+            "A text box", "requires text", "Provide it after the selector",
             pybers.nothingWritten,
         )
     target = findSaveTarget(file, output, preview)
     with showPybersErrors(context), showProgress() as onProgress:
         document = pybers.open(file, onProgress=onProgress)
+        textBox: pybers.DrawableTextBox | None = None
         shown: ShownPart
         if isinstance(reference, pybers.TableReference):
             assert rows is not None and columns is not None
@@ -142,16 +173,31 @@ def runAdd(
                 None if drawableStyle is None
                 else pybers.parseDrawableStyle(drawableStyle),
             )
+        elif isinstance(reference, pybers.DrawableTypeReference):
+            assert text is not None
+            textBox = document.sheet(reference.sheet).textBoxAdd(
+                text,
+                None if drawableStyle is None
+                else pybers.parseDrawableStyle(drawableStyle),
+                paragraphStyle,
+            )
+            shown = ShownDrawable(reference.sheet.name, textBox)
         else:
             if any(each.name == reference.name for each in document.sheets):
                 raise pybers.SelectionError(pybers.composeRejection(
-                    f"The sheet '{reference}'", "is already in this document, and a "
-                    "selector could not tell two of one name apart",
-                    "Give another name", pybers.nothingWritten,
+                    f"The sheet '{reference}'",
+                    "already exists",
+                    "Provide another name",
+                    pybers.nothingWritten,
                 ))
             shown = document.sheetAdd(reference.name)
         if target is not None:
             document.save(target, onProgress=onProgress)
+        if textBox is not None and isinstance(reference, pybers.DrawableTypeReference):
+            # Read again, since the save places a text box given no place.
+            shown = ShownDrawable(reference.sheet.name, document.sheet(
+                reference.sheet
+            ).drawable(f"#{textBox.identifier}"))
     showParts([shown], document, outputFormat)
     showStatus(composeOutcome(True, target, ""))
 
@@ -172,13 +218,17 @@ def addNamedStyle(
         )
     if paragraph and source is None:
         raise composeUsageRejection(
-            str(reference), "is a paragraph style, which copies every property it "
-            "leaves unstated", "Give --source NAME", pybers.nothingWritten,
+            "A new paragraph style",
+            "requires a source",
+            "Provide --source NAME",
+            pybers.nothingWritten,
         )
     if not paragraph and source is not None:
         raise composeUsageRejection(
-            "--source", "applies to a paragraph style, and a character style "
-            "states only what it changes", "Omit it", pybers.nothingWritten,
+            "--source",
+            "applies only to a paragraph style",
+            "Omit it",
+            pybers.nothingWritten,
         )
     target = findSaveTarget(file, output, preview)
     with showPybersErrors(context), showProgress() as onProgress:

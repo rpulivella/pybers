@@ -252,8 +252,10 @@ def runSet(
     if locale is not None:
         if selector is not None or any(part is not None for part in everyPart):
             raise composeUsageRejection(
-                "--locale", "sets the whole document, so it takes no SELECTOR and "
-                "nothing else to set", "Give --locale alone", pybers.nothingWritten,
+                "--locale",
+                "applies to the whole document",
+                "Provide --locale alone",
+                pybers.nothingWritten,
             )
         setLocale(context, file, locale, output, preview, outputFormat)
         return
@@ -266,8 +268,9 @@ def runSet(
         part is not None for part in (borderStyle, borderWidth, borderColor)
     ):
         raise composeUsageRejection(
-            "--border-style, --border-width and --border-color", "describe a "
-            "--border, and none is given", "Give --border POSITION",
+            "--border-style, --border-width and --border-color",
+            "require a --border",
+            "Provide --border POSITION",
             pybers.nothingWritten,
         )
     if all(part is None for part in everyPart):

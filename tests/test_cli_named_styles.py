@@ -49,7 +49,7 @@ def testAddingAParagraphStyleWithoutASourceIsRejected(working: Path) -> None:
     result = runCommand("add", working, "@paragraph-style::X", "--paragraph-style",
                        "font-size: 9pt")
     assert result.exit_code == 2
-    assert "Give --source NAME" in result.stderr
+    assert "Provide --source NAME" in result.stderr
 
 
 def testUpdateChangesEveryStyleAPatternMatchesSkippingAnAmbiguousName(

@@ -8,14 +8,17 @@ property is None while the cell inherits it from its table. Frozen, because Numb
 shares one style among every cell styled alike.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from enum import StrEnum
+from typing import ClassVar
 
 from pybers.color.colors import Color
 from pybers.errors import composeRejection
 from pybers.format.text import parseSettingName
 from pybers.style.fills import Fill, FillGradient, FillImage, FillNone
+from pybers.validation import Validated, ValueRule, buildKindRule, buildNumberRule
 
 # One length per side, in CSS order: top, right, bottom, left.
 type CellStylePaddingSides = tuple[Decimal, Decimal, Decimal, Decimal]
@@ -50,8 +53,30 @@ class CellStyleProperty(StrEnum):
         return parseSettingName(self.value)
 
 
+def findFillRejection(fill: object) -> str | None:
+    """Return why a fill cannot be a background pybers writes, or None."""
+    if isinstance(fill, FillGradient | FillImage):
+        return composeRejection(
+            f"A background of type `{fill.fillType}`", "is not supported",
+            "Provide a `Color` or `FillNone`",
+        )
+    return buildKindRule("background", Color, FillNone)(fill)
+
+
+def findPaddingRejection(padding: object) -> str | None:
+    """Return why a padding is not one length Numbers offers, or None."""
+    if isinstance(padding, tuple):
+        return composeRejection(
+            f"A padding of {len(padding)} sides", "is not supported",
+            "Provide one length for every side",
+        )
+    return buildNumberRule(
+        "padding", Decimal(0), fix="Provide 0pt or a greater length"
+    )(padding)
+
+
 @dataclass(frozen=True, slots=True, init=False)
-class CellStyle:
+class CellStyle(Validated):
     """What a cell's own style states about its box, each property None when inherited.
 
     `padding` is points on every side, or one per side for a table imported uneven.
@@ -61,6 +86,13 @@ class CellStyle:
     padding: Decimal | CellStylePaddingSides | None = None
     verticalAlign: CellStyleVerticalAlign | None = None
     textWrap: CellStyleTextWrap | None = None
+
+    rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
+        "background": findFillRejection,
+        "padding": findPaddingRejection,
+        "verticalAlign": buildKindRule("vertical alignment", CellStyleVerticalAlign),
+        "textWrap": buildKindRule("text wrap", CellStyleTextWrap),
+    })
 
     def __init__(
         self,
@@ -107,51 +139,6 @@ def findUnwritablePart(cellStyle: CellStyle) -> str | None:
     return "uneven padding" if isinstance(cellStyle.padding, tuple) else None
 
 
-def findCellStyleRejection(
-    cellStyle: CellStyle, notDone: str | None = None
-) -> str | None:
-    """Return why pybers cannot write a cell style, or None when it can."""
-    background = cellStyle.background
-    if isinstance(background, FillGradient | FillImage):
-        return composeRejection(
-            f"A {background.fillType} fill", "is read and carried, and writing one is "
-            "not supported", notDone=notDone,
-        )
-    if background is not None and not isinstance(background, Color | FillNone):
-        return composeRejection(
-            f"The background {type(background).__name__}", "is not a Color or FillNone",
-            notDone=notDone,
-        )
-    padding = cellStyle.padding
-    if isinstance(padding, tuple):
-        return composeRejection(
-            f"A padding of {len(padding)} sides", "is not supported, since Numbers "
-            "offers one length for every side", "Give one length", notDone,
-        )
-    if padding is not None and (
-        isinstance(padding, bool) or not isinstance(padding, Decimal | int)
-    ):
-        return composeRejection(
-            f"The padding {type(padding).__name__}",
-            "is not a Decimal or an int number of points", notDone=notDone,
-        )
-    if padding is not None and padding < 0:
-        return composeRejection(
-            f"A padding of {padding}", "is negative, and a padding is 0 or more",
-            notDone=notDone,
-        )
-    for name, kind in (("verticalAlign", CellStyleVerticalAlign),
-                       ("textWrap", CellStyleTextWrap)):
-        value = getattr(cellStyle, name)
-        if value is not None and not isinstance(value, kind):
-            choices = ", ".join(each.value for each in kind)
-            return composeRejection(
-                f"The {name} {value!r}", f"is not a {kind.__name__}",
-                f"Give one of {choices}", notDone,
-            )
-    return None
-
-
 def findOverrides(
     cellStyle: CellStyle | None, inherited: CellStyle
 ) -> CellStyle | None:
@@ -177,6 +164,6 @@ def findOverrides(
 
 __all__ = [
     "CellStyle", "CellStylePaddingSides", "CellStyleProperty", "CellStyleTextWrap",
-    "CellStyleVerticalAlign", "createdCellStyle", "findCellStyleRejection",
+    "CellStyleVerticalAlign", "createdCellStyle",
     "findOverrides", "findUnwritablePart", "numbersCellStyle", "resetCellStyle",
 ]

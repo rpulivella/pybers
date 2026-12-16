@@ -331,8 +331,8 @@ def matchAtRule(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     assert atRule is not None
     if not isinstance(owner, Document):
         raise SelectionError(composeRejection(
-            f"`{group}`", f"selects what a document holds, and a "
-            f"{type(owner).__name__.lower()} holds none of it",
+            f"`{group}`",
+            f"selects from a document, not from a {type(owner).__name__.lower()}",
             "Select from the document",
         ))
     component = group.components[0] if group.components else None
@@ -385,7 +385,8 @@ def findDrawableSheets(owner: SelectionOwner, group: SelectorGroup) -> list[Shee
     )
     if isinstance(owner, Table):
         raise SelectionError(composeRejection(
-            f"`{group}`", "selects drawables, and a table holds none",
+            f"`{group}`",
+            "selects drawables. A table holds none",
             "Select from its sheet",
         ))
     named = isinstance(owner, Document) and not group.fromRight
@@ -498,8 +499,8 @@ def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
         if depth == 0:
             if group.textSlice is not None:
                 raise SelectionError(composeRejection(
-                    f"`{group}`", f"narrows text with `{group.textSlice}`, and "
-                    "selects sheets rather than cells",
+                    f"`{group}`",
+                    f"narrows text with `{group.textSlice}`, but selects sheets",
                     f"Select cells first, such as `::B4{group.textSlice}`",
                 ))
             return [PartMatch(sheet) for sheet in sheets]
@@ -521,8 +522,8 @@ def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     if depth == 1:
         if group.textSlice is not None:
             raise SelectionError(composeRejection(
-                f"`{group}`", f"narrows text with `{group.textSlice}`, and selects "
-                "tables rather than cells",
+                f"`{group}`",
+                f"narrows text with `{group.textSlice}`, but selects tables",
                 f"Select cells first, such as `::B4{group.textSlice}`",
             ))
         return [PartMatch(sheet, table) for sheet, table in tables]
@@ -588,8 +589,9 @@ def findSheet(document: Document, name: str | SheetReference | None) -> Sheet:
     if name is None:
         present = [str(SheetReference(each.name)) for each in document.sheets]
         raise SelectionError(composeRejection(
-            "This document", f"holds {len(sheets)} sheets, and no sheet was named",
-            f"Name one of the sheets, {formatQuotedChoices(present)}",
+            "This document",
+            f"holds {len(sheets)} sheets",
+            f"Name one of them, {formatQuotedChoices(present)}",
         ))
     raiseSharedSheetName(document, sheets, "Reach one by its position instead")
 
@@ -644,8 +646,9 @@ def findTable(owner: Document | Sheet, name: str | TableReference | None) -> Tab
                 composeRejection(within, "holds no table", "Add one first")
             )
         raise SelectionError(composeRejection(
-            within, f"holds {len(found)} tables, and no table was named",
-            f"Name one of the tables, {formatQuotedChoices(qualified)}",
+            within,
+            f"holds {len(found)} tables",
+            f"Name one of them, {formatQuotedChoices(qualified)}",
         ))
     raise SelectionError(composeRejection(
         formatQuotedReferenceText(str(name)), "selects a table on more than one sheet",
@@ -673,8 +676,8 @@ def findDrawable(sheet: Sheet, reference: str | DrawableReference) -> DrawableOt
         return found[0].drawable
     raise SelectionError(composeRejection(
         formatQuotedReferenceText(str(reference)),
-        f"selects {formatMatches([each.reference for each in found])}, and a lookup "
-        "returns one drawable",
+        f"selects {formatMatches([each.reference for each in found])}. A lookup "
+        "returns only one drawable",
         "Select one drawable, such as `#907404`",
     ))
 
@@ -754,9 +757,10 @@ def findBlockTarget(
     ):
         raise SelectionError(composeRejection(
             f"`{selector}`",
-            f"matches {formatMatches([part.reference for part in parts])}, and a "
-            f"{action} is drawn on one block of cells in one table",
-            "Select one block, such as `Q3::B2:D9`", nothingWritten,
+            f"matches {formatMatches([part.reference for part in parts])}. A {action} "
+            "applies to only one block of cells",
+            "Select one block, such as `Q3::B2:D9`",
+            nothingWritten,
         ))
     table, cells = parts[0].table, parts[0].cells
     block = (
@@ -777,9 +781,10 @@ def findExtendTarget(
     group = found.groups[0]
     if group.atRule is not None:
         raise SelectionError(composeRejection(
-            f"`{found}`", "selects what a document holds, and growing a table takes "
-            "one cell",
-            "Select one cell, such as `Sheet 1::Table 1::B30`", nothingWritten,
+            f"`{found}`",
+            "selects no cell",
+            "Select one cell, such as `Sheet 1::Table 1::B30`",
+            nothingWritten,
         ))
     placed, depth = setComponents(
         group, positionNames, len(positionNames), "document"
@@ -792,8 +797,9 @@ def findExtendTarget(
     )
     if not isinstance(address, CellAddress):
         raise SelectionError(composeRejection(
-            f"`{found}`", "selects more than one cell, and growing a table to hold "
-            "a cell takes one", "Select one cell, such as `Sheet 1::Table 1::B30`",
+            f"`{found}`",
+            "selects more than one cell",
+            "Select one cell, such as `Sheet 1::Table 1::B30`",
             nothingWritten,
         ))
     tables = matchGroup(document, SelectorGroup(
@@ -803,8 +809,10 @@ def findExtendTarget(
     if table is None:
         matched = formatMatches([each.reference for each in tables])
         raise SelectionError(composeRejection(
-            f"`{found}`", f"matches {matched}, and growing a table to hold a cell "
-            "grows one table", "Select one table", nothingWritten,
+            f"`{found}`",
+            f"matches {matched}. Only one table can grow to hold a cell",
+            "Select one table",
+            nothingWritten,
         ))
     if not table.isAddressable(address):
         raise ReferenceError(str(findCellsMiss(table, address)))

@@ -42,8 +42,10 @@ def findBlockCorners(extent: CellRange) -> tuple[int, int, int, int]:
     endRow, endCol = extent.endRow, extent.endCol
     if startRow is None or startCol is None or endRow is None or endCol is None:
         raise ReferenceError(composeRejection(
-            str(extent), "is open on an axis, so it is no block",
-            "Bound its rows and its columns", nothingWritten,
+            str(extent),
+            "is open on an axis",
+            "Bound its rows and its columns",
+            nothingWritten,
         ))
     return (startRow, startCol, endRow, endCol)
 
@@ -105,13 +107,16 @@ def validateMergesWhole(table: Table, move: CellsMove, action: str) -> None:
         inside = sum(1 for reference in covered if source.covers(reference))
         if 0 < inside < len(covered):
             raise ReferenceError(composeRejection(
-                str(source), f"cuts the merge {merge.extent} in two, and a {action} "
-                "takes the whole merge or none of it", notDone=nothingWritten,
+                str(source),
+                f"cuts the merge {merge.extent} in two. A {action} takes only a whole "
+                "merge",
+                notDone=nothingWritten,
             ))
         if inside == 0 and any(destination.covers(reference) for reference in covered):
             raise ReferenceError(composeRejection(
-                str(destination), f"lands on the merge {merge.extent}, which the "
-                f"{action} would overwrite", notDone=nothingWritten,
+                str(destination),
+                f"overlaps the merge {merge.extent}. The {action} would overwrite it",
+                notDone=nothingWritten,
             ))
 
 
@@ -123,8 +128,10 @@ def validateDestinationEmpty(table: Table, move: CellsMove, action: str) -> None
         cell = table.cells.get(reference)
         if cell is not None and isCellOccupied(cell):
             raise ReferenceError(composeRejection(
-                str(reference), f"is occupied, and a {action} of {move.source} onto "
-                f"{move.destination} would overwrite it", notDone=nothingWritten,
+                str(reference),
+                f"is occupied. A {action} of {move.source} onto {move.destination} "
+                "would overwrite it",
+                notDone=nothingWritten,
             ))
 
 

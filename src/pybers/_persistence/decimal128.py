@@ -82,8 +82,8 @@ class Decimal128:
         sign, digits, exponent = self.value.as_tuple()
         if not isinstance(exponent, int):
             raise Decimal128Error(composeRejection(
-                str(self.value), "is not a finite number, and Numbers stores only "
-                "finite numbers",
+                str(self.value),
+                "is not a finite number",
             ))
         return sign, digits, exponent
 
@@ -92,15 +92,16 @@ class Decimal128:
         _, digits, exponent = self.finitePartsSplit()
         if len(digits) > maximumSignificantDigits:
             raise Decimal128Error(composeRejection(
-                str(self.value), f"carries {len(digits)} significant digits, and "
-                f"Numbers stores at most {maximumSignificantDigits}",
+                str(self.value),
+                f"has {len(digits)} significant digits. Numbers stores at most "
+                f"{maximumSignificantDigits}",
                 f"Round it to {maximumSignificantDigits} significant digits first",
             ))
         if not 0 <= exponent + exponentBias <= maximumBiasedExponent:
             raise Decimal128Error(composeRejection(
-                str(self.value), f"has exponent {exponent}, and Numbers stores "
-                f"exponents from {-exponentBias} to "
-                f"{maximumBiasedExponent - exponentBias}",
+                str(self.value),
+                f"has exponent {exponent}. Numbers stores exponents from "
+                f"{-exponentBias} to {maximumBiasedExponent - exponentBias}",
             ))
 
     @classmethod

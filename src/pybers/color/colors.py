@@ -10,7 +10,6 @@ chose the color, so a stored CMYK or grayscale color reads and survives but pybe
 creates none in a document. See findings-06-styles.md and `docs/decisions.md`.
 """
 
-import math
 import re
 import struct
 from collections.abc import Sequence
@@ -18,9 +17,10 @@ from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 from functools import cache
-from typing import ClassVar, override
+from typing import ClassVar, cast, override
 
 from pybers.errors import PybersError, composeChoiceRejection, composeRejection
+from pybers.validation import findNumberRejection
 
 # The fewest significant digits that always read back to the same float32.
 float32Digits: int = 9
@@ -114,15 +114,10 @@ def findHexChannels() -> frozendict[Decimal, int]:
 
 def readChannel(name: str, number: object) -> Decimal:
     """Return one number as the Decimal specifying its float32, or reject it."""
-    if isinstance(number, bool) or not isinstance(number, int | float | Decimal):
-        raise ColorError(
-            composeRejection(f"The {name} {number!r}", "is not a number")
-        )
-    if (isinstance(number, Decimal) and not number.is_finite()) or not math.isfinite(
-        number
-    ):
-        raise ColorError(composeRejection(f"The {name} {number}", "is not finite"))
-    return findShortestDecimal(findNearestFloat32(float(number)))
+    rejection = findNumberRejection(name, number, (int, float, Decimal))
+    if rejection is not None:
+        raise ColorError(rejection)
+    return findShortestDecimal(findNearestFloat32(float(cast(Decimal, number))))
 
 
 def parseNumbers(text: str, count: int, form: str) -> tuple[Decimal, ...]:
@@ -194,8 +189,9 @@ def parseFunctionColor(name: str, body: str, text: str) -> Color:
 def composeUnstoredRejection(text: str, space: str) -> ColorError:
     """Return the rejection of a color in a model or space Numbers does not store."""
     return ColorError(composeRejection(
-        repr(text), f"is in {space}, which Numbers does not store and pybers does "
-        "not convert", "Write it in RGB, as srgb or display-p3",
+        repr(text),
+        f"is in {space}, which is not supported",
+        "Write it in RGB, as srgb or display-p3",
     ))
 
 
@@ -251,19 +247,25 @@ class Color:
         alpha = readChannel("alpha", alpha)
         if not 0 <= alpha <= 1:
             raise ColorError(
-                composeRejection(f"An alpha of {alpha}", "is outside 0 to 1")
+                composeRejection(
+                    f"An alpha of {alpha}",
+                    "is not between 0-1",
+                )
             )
         headroom = readChannel("headroom", headroom)
         if headroom <= 0:
             raise ColorError(
-                composeRejection(f"A headroom of {headroom}", "is not above 0")
+                composeRejection(
+                    "A headroom",
+                    "must be greater than 0",
+                )
             )
         held = tuple(readChannel("component", each) for each in components)
         if not all(0 <= each <= headroom for each in held):
             shown = ", ".join(map(str, held))
             raise ColorError(composeRejection(
-                f"The components {shown}", "fall outside 0 to the headroom of "
-                f"{headroom}",
+                f"The components {shown}",
+                f"are not between 0-{headroom}, the headroom",
             ))
         object.__setattr__(self, "colorSpace", colorSpace)
         object.__setattr__(self, "components", held)

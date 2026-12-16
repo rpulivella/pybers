@@ -83,7 +83,7 @@ def testAnUpdateStatingNoPropertyIsRejected(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(("given", "reason"), [
-    (CellStyle(background=FillGradient()), "gradient fill is read and carried"),
+    (CellStyle(background=FillGradient()), "of type `gradient` is not supported"),
     ("background: #0a84ffff", "A str is not a cell style"),
 ])
 def testAnUpdatePybersCannotWriteIsRejectedChangingNothing(
@@ -285,5 +285,5 @@ def testACommandRejectsNoneAsAnUpdateWritingNothing(tmp_path: Path) -> None:
     before = path.read_bytes()
     result = runCommand("update", str(path), cells, "--cell-style", "none")
     assert result.exit_code == 1
-    assert "Give it to pybers set to remove the whole box" in result.stderr
+    assert "Use `pybers set` to remove the whole style" in result.stderr
     assert path.read_bytes() == before

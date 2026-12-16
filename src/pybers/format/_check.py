@@ -129,8 +129,10 @@ def findFormatRejection(
         return None
     if cell is not None and cell.formula is not None and cellFormat == CellFormatText():
         return composeRejection(
-            str(where), "is backed by a formula, and Numbers keeps no chosen text "
-            "format on one", "Give it automatic", nothingWritten,
+            str(where),
+            "holds a formula. Numbers keeps no chosen text format on one",
+            "Give it automatic",
+            nothingWritten,
         )
     if cellFormat == CellFormatBoolean():
         return composeRejection(

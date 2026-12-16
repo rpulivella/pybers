@@ -77,7 +77,7 @@ def testASliceReachingOutsideACellsTextIsRejected(document: pybers.Document) -> 
 def testASliceOfATableRatherThanItsCellsIsRejected(
     document: pybers.Document,
 ) -> None:
-    with pytest.raises(pybers.SelectionError, match="selects tables rather than cells"):
+    with pytest.raises(pybers.SelectionError, match="but selects tables"):
         document.select('Sheet 1::Table 1:text("a")')
 
 

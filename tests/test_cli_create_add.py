@@ -37,7 +37,7 @@ def testCreateNeverReplacesAFile(budget: Path) -> None:
     before = budget.read_bytes()
     result = runCommand("create", budget)
     assert result.exit_code != 0
-    assert "never replaces a file" in result.stderr
+    assert "already exists" in result.stderr
     assert budget.read_bytes() == before
 
 
@@ -69,18 +69,46 @@ def testANameHoldingASeparatorIsReadEscaped(budget: Path) -> None:
     assert "Sheet: a::b" in runCommand("show", budget, "@sheet::a\\:\\:b").stdout
 
 
+def testATextBoxIsAddedWithItsTextPlaceAndStyle(budget: Path) -> None:
+    result = runCommand(
+        "add", budget, "Budget::@text-box", "Lorem ipsum", "--drawable-style",
+        "left: 72pt; top: 72pt; width: 160pt", "--paragraph-style", "pybers-heading",
+    )
+    (box,) = pybers.open(budget).sheet(2).drawables
+    assert isinstance(box, pybers.DrawableTextBox)
+    assert removeGutter(result.stdout).splitlines()[:2] == [
+        "▌Drawables", f"Text box: Budget::#{box.identifier}  z-index 1",
+    ]
+    style = box.drawableStyle
+    assert box.text == "Lorem ipsum"
+    assert (style.left, style.top, style.width) == (
+        Decimal(72), Decimal(72), Decimal(160)
+    )
+    assert box.richText.paragraphs[0].paragraphStyle.name == "pybers-heading"
+
+
+def testATextBoxGivenNoPlacePrintsTheOneItTook(budget: Path) -> None:
+    result = runCommand("add", budget, "Budget::@text-box", "Lorem ipsum")
+    assert "left: 0pt; top: 0pt; width: auto" in result.stdout
+
+
 @pytest.mark.parametrize(("arguments", "cause"), [
-    (("Budget::@table::Q3",), "Give --rows and --columns"),
+    (("Budget::@text-box",), "A text box requires text"),
+    (("Budget::@text-box", "Lorem", "--rows", "1"), "--rows applies only to a table"),
+    (("@sheet::New", "Lorem"), "TEXT applies only to a text box"),
+    (("Budget::@image", "Lorem"), "type `image` is not supported"),
+    (("Budget::@oval", "Lorem"), "The choices are @table, @text-box"),
+    (("Budget::@table::Q3",), "Provide --rows and --columns"),
     (("Budget::Q3", "--rows", "1", "--columns", "1"), "states no kind of part"),
     (("Budget::@table::Q*", "--rows", "1", "--columns", "1"), "states no kind of part"),
     (("Budget::@table::Q3::A1",), "states no kind of part"),
-    (("@sheet::Budget",), "is already in this document"),
-    (("@sheet::New", "--rows", "1"), "--rows applies to a table"),
-    (("@sheet::New", "--source", "Body"), "--source applies to a named style"),
+    (("@sheet::Budget",), "already exists"),
+    (("@sheet::New", "--rows", "1"), "--rows applies only to a table"),
+    (("@sheet::New", "--source", "Body"), "--source applies only to a named style"),
     (("No::@table::Q3", "--rows", "1", "--columns", "1"), "No"),
     (("Budget::@table::Q3", "--rows", "0", "--columns", "1"), "--rows"),
     (("Budget::@table::Q3", "--rows", "1", "--columns", "1", "--drawable-style",
-      "width: 300pt"), "does not write yet"),
+      "width: 300pt"), "is not supported"),
 ])
 def testAPartThatCannotBeAddedIsRejected(
     budget: Path, arguments: tuple[str, ...], cause: str
