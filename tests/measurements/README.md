@@ -228,6 +228,16 @@ edit names that golden below.
 | `124b-image-faded` | `124-images-described` | the first image set to 40% opacity through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `125-text-boxes-inserted` | `00-baseline` | three text boxes: one sized to its text at 300, 40, one 160 points wide at 300, 120, both through Numbers' scripting, and one from Insert, Text, left empty, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `126-drawables-in-a-created-document` | `00-created-tables-added-by-pybers`, the golden, so Numbers inserts into a document pybers created | a text box through scripting, then a text box, an oval and a line from the Insert menu, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `34c-shape-deleted` | `34-shape` | the shape at 72% opacity deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35b-image-sharing-data-deleted` | `35-image` | one of the twelve images sharing one file deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35c-image-alone-deleted` | `35-image` | the only image using the tile pattern deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `44b-connected-shape-deleted` | `44-line-ends` | the shape five connection lines join deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121q-drawables-group-deleted` | `121f-drawables-grouped` | the group of B, C and D deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121r-drawables-group-member-deleted` | `121f-drawables-grouped` | D deleted from the group, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121s-drawables-group-left-with-one` | `121f-drawables-grouped` | D and C deleted from the group, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121t-drawables-group-emptied` | `121f-drawables-grouped` | D, C and B deleted from the group, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `70b-chart-deleted` | `70-retirement-template-15-4` | its one chart deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `70c-text-box-own-style-deleted` | `70-retirement-template-15-4` | the text box whose character style nothing else uses deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121l-drawables-rotated` | `121-drawables-base` | D's rotation set to 30 degrees through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121m-drawables-locked` | `121-drawables-base` | E locked through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121n-drawables-table-resized` | `121-drawables-base` | `Table 1`'s width set to 600 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |

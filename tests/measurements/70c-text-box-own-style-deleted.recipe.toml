@@ -1,0 +1,10 @@
+# How Numbers makes 70c-text-box-own-style-deleted: the text box whose character style nothing else uses deleted.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 70c-text-box-own-style-deleted`.
+
+base = "70-retirement-template-15-4"
+document = 0
+sheet = "Retirement"
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "text item", index = 2, text = "HOW TO USE" }]

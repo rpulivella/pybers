@@ -117,6 +117,7 @@ drawableAdd      add a drawable to sheet: text item, shape, line, chart, or an i
 drawableSet      give the one drawable in items any left and top, width, height,
                  rotation, opacity, an image's description and locked given, each
                  read back
+drawableDelete   delete the one drawable in items
 sheetAdd         add the sheet named by sheet, its table holding no header
 dataFormatSet    set one Data Format control, named by setting, to value
 customFormatEdit build a custom format, one part per step, named by setting
@@ -140,7 +141,8 @@ textType         type value at the end of the cell in range, \n as a paragraph
 A drawable in `items` is `{ drawable = "shape", index = 2, text = "B" }`: its AppleScript
 class, `text item`, `shape`, `line`, `chart`, `image`, `group`, `table`, `movie` or
 `audio clip`, its position among that class counted from one, and the text its object text
-must begin with, which stops the run on any other drawable. A table is named instead,
+must begin with, which stops the run on any other drawable. `group = 1` finds it inside
+the sheet's first group instead. A table is named instead,
 `{ drawable = "table", name = "Table 1" }`. A frame is in points, a rotation in degrees and
 an opacity in percent, and Numbers' scripting rounds a frame to whole points, so a frame
 reads back within one point. Numbers Creator Studio 15.4 fails both reading and setting a

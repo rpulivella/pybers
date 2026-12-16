@@ -296,6 +296,39 @@ Numbers declines to group a table: with `Table 1` and a shape selected, Arrange 
 its own tab, Size and Position disabled and Group disabled. Two shapes selected offer
 Group, and Unite, Intersect, Subtract and Exclude, which combine shapes into one path.
 
+## Deleting a drawable takes what only it uses
+
+Ten documents each had drawables deleted through Numbers' scripting. Beside the view
+state, the metadata and the sidebar's nodes, which every save replaces, each lost:
+
+```
+34c   a shape at 72% opacity        the shape, its captions, its text, its style variation
+35b   one of 12 images on one file  the image, its captions, its mask
+35c   the only image on a file      the image, its captions, the file and its thumbnail
+44b   a shape with five lines       the shape, its captions, its text
+121q  a group of three              the group, and each member's archives
+121r  one member of three           the member's archives
+121s  two members of three          both members' archives
+121t  all three members             each member's archives, and the group
+70c   a text box in its own style   the text box, its captions, its text, its character style
+70b   a chart                       the chart, its captions, its own styles, its formulas
+```
+
+- **An image's file leaves the package with its last user.** Each component lists the
+  archives using a file in `data_references`, and Numbers removes the entry, the `datas`
+  record and the `Data/` member together, for the image and its thumbnail.
+- **A connected line stays.** `44b` clears `connected_from` or `connected_to`, and its UUID,
+  on each of the five lines. Numbers also drew four of the five along a new route, which
+  pybers does not compute, so it keeps the stored one.
+- **A group keeps its frame when it loses a member.** `121r` and `121s` still store
+  `360 x 140`, though the members left span less, and a group of one stays a group.
+- **A style variation nothing else uses goes too**, its identifier kept in the
+  stylesheet's `styles`, as when an edit replaces one.
+
+- **A chart is registered with the calculation engine.** `70b` removes its
+  `TSCE.FormulaOwnerDependenciesArchive` and that archive's two record tiles, and rewrites
+  three other owners' dependencies. pybers does not write that, so it rejects removing one.
+
 ## A table's stored frame is not kept current
 
 `00-baseline`'s `Table 1`, one 98 point column and one row, stores a frame of `494 x 233`,

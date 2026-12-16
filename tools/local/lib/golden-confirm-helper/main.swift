@@ -111,6 +111,8 @@ struct EditItem: Codable {
     var index: Int?
     var name: String?
     var text: String?
+    // The group holding it, by its position among the sheet's groups, counted from one.
+    var group: Int?
 }
 
 enum EditAction: String, Codable {
@@ -125,6 +127,7 @@ enum EditAction: String, Codable {
     case tableDelete
     case drawableAdd
     case drawableSet
+    case drawableDelete
     case menuPathPress
     case sheetAdd
     case customFormatEdit
@@ -160,7 +163,7 @@ struct EditStep: Codable {
     var textLength: Int?
     // The characters the slice covers, which a copy of the selection must match.
     var text: String?
-    // The one drawable a drawableSet step acts on.
+    // The one drawable a drawableSet or drawableDelete step acts on.
     var items: [EditItem]?
     // A drawable's frame in points, rotation in degrees, opacity in percent and lock.
     var left: Double?
@@ -2125,7 +2128,8 @@ func formatItemReference(_ item: EditItem, step: EditStep, documentId: String) t
             kind: "request", detail: "a \(step.action.rawValue) step needs a sheet",
             remedy: "name the sheet the drawables sit on"))
     }
-    let target = "sheet \(quoteAppleScript(sheet)) of document id \(quoteAppleScript(documentId))"
+    let holder = item.group.map { "group \($0) of " } ?? ""
+    let target = "\(holder)sheet \(quoteAppleScript(sheet)) of document id \(quoteAppleScript(documentId))"
     if item.drawable == .table, let name = item.name {
         return "table \(quoteAppleScript(name)) of \(target)"
     }
@@ -2391,6 +2395,15 @@ func runEditStep(_ step: EditStep, documentId: String, numbers: NSRunningApplica
         _ = try runAppleScript(
             "set d to \(specifier)\n" + settings.map { "set \($0.name) of d to \($0.value)" }.joined(separator: "\n"))
         try checkDrawableProperties(step, item: specifier, named: item)
+    case .drawableDelete:
+        guard let item = step.items?.first, step.items?.count == 1 else {
+            throw HelperFailure(problem: HelperProblem(
+                kind: "request", detail: "a drawableDelete step needs exactly one item",
+                remedy: "name the drawable as items = [{ drawable = \"shape\", index = 1 }]"))
+        }
+        let specifier = try formatItemReference(item, step: step, documentId: documentId)
+        try checkItemText(item, specifier: specifier)
+        _ = try runAppleScript("delete \(specifier)")
     case .tableDelete:
         guard let sheet = step.sheet, let table = step.table else {
             throw HelperFailure(problem: HelperProblem(

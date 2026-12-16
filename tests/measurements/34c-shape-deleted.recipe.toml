@@ -1,0 +1,10 @@
+# How Numbers makes 34c-shape-deleted: the one shape at 72 percent opacity deleted.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 34c-shape-deleted`.
+
+base = "34-shape"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "shape", index = 12, text = "z brought to front" }]
