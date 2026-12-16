@@ -88,6 +88,11 @@ lookFields: tuple[str, ...] = (
     "opacity", "background", "padding", "verticalAlign", "border",
 )
 
+# Each outline a shape can have whose size is its `naturalSize`.
+outlineClasses = (
+    tsd.BezierPathSourceArchive, tsd.EditableBezierPathSourceArchive,
+    tsd.PointPathSourceArchive, tsd.ScalarPathSourceArchive,
+)
 # The width Numbers states on a drawable's hidden border, where a cell's is 0.
 hiddenStrokeWidth: float = 1.0
 
@@ -169,6 +174,34 @@ def applyFrame(drawable: tsd.DrawableArchive, style: DrawableStyle) -> None:
     setChanged(drawable, "aspect_ratio_locked", bool(style.aspectRatioLock))
 
 
+def applyPathSize(
+    source: tsd.PathSourceArchive, size: tsp.Size, isTextBox: bool
+) -> None:
+    """Write a shape's size onto its outline too, scaling a path's points (`122c`).
+
+    A text box's height is 0 until Numbers lays its text out, its path never scaled.
+    """
+    for _, outline in source.ListFields():
+        if isinstance(outline, tsd.CalloutPathSourceArchive):
+            natural = outline.natural_size
+            if outline.center_tail:
+                # A quote bubble's tail hangs below it, and its ends stay round.
+                outline.tail_position.y += size.height - natural.height
+                outline.corner_radius += (
+                    min(size.width, size.height) - min(natural.width, natural.height)
+                ) / 2
+        elif isinstance(outline, outlineClasses):
+            natural = outline.naturalSize
+        else:
+            continue
+        if isinstance(outline, tsd.BezierPathSourceArchive) and not isTextBox:
+            for element in outline.path.elements:
+                for point in element.points:
+                    point.x *= size.width / natural.width if natural.width else 1
+                    point.y *= size.height / natural.height if natural.height else 1
+        natural.width, natural.height = size.width, size.height
+
+
 def writeFrame(
     index: ArchiveIndex, identifier: int, style: DrawableStyle, fields: Sequence[str]
 ) -> None:
@@ -187,11 +220,11 @@ def writeFrame(
     ):
         return
     applyFrame(drawable, replace(stored, **stated))
-    if isinstance(root, tswp.ShapeInfoArchive) and root.is_text_box:
-        # Numbers stores a text box's width here too, 0 until it lays the text out.
-        size = root.super.pathsource.bezier_path_source.naturalSize
-        if not isStoredEqual(stored.width, style.width):
-            size.width, size.height = drawable.geometry.size.width, 0
+    if isinstance(root, tswp.ShapeInfoArchive) and any(
+        each in stated and not isStoredEqual(getattr(stored, each), stated[each])
+        for each in ("width", "height")
+    ):
+        applyPathSize(root.super.pathsource, drawable.geometry.size, root.is_text_box)
     index.archiveWrite(identifier, root)
 
 

@@ -13,6 +13,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from google.protobuf.message import Message
 
 import pybers
 from conftest import findDocumentPath
@@ -440,3 +441,47 @@ def testSavingABorderTwiceCreatesNoFurtherStyle(tmp_path: Path) -> None:
         document.save(tmp_path / name)
         held.append(set(ArchiveIndex(readPackage(tmp_path / name)).byIdentifier))
     assert held[0] == held[1]
+
+
+def listNumbers(message: Message) -> list[float]:
+    """Return every number a message holds, at any depth, in the order of its fields."""
+    found: list[float] = []
+    for field, value in message.ListFields():
+        for each in value if field.is_repeated else (value,):
+            found += listNumbers(each) if isinstance(each, Message) else [float(each)]
+    return found
+
+
+def testAResizedShapeIsStoredAsNumbersStoresIt(tmp_path: Path) -> None:
+    document = pybers.open(findDocumentPath("122-shapes-inserted"))
+    document.drawableStyleUpdate("Sheet 1::@shape", DrawableStyle(width=150, height=60))
+    document.save(tmp_path / "resized.numbers")
+    written, numbers = (ArchiveIndex(readPackage(each)) for each in (
+        tmp_path / "resized.numbers", findDocumentPath("122c-shapes-resized")
+    ))
+    shapes = [
+        each for each in document.sheet().drawables
+        if isinstance(each, pybers.DrawableShape)
+    ]
+    assert len(shapes) == 12
+    for shape in shapes:
+        assert shape.identifier is not None
+        ours, theirs = (
+            each.identifierResolve(shape.identifier, tswp.ShapeInfoArchive).super
+            for each in (written, numbers)
+        )
+        assert ours.super.geometry == theirs.super.geometry
+        assert listNumbers(ours.pathsource) == pytest.approx(
+            listNumbers(theirs.pathsource), abs=0.001
+        )
+
+
+def testANewTextBoxSitsBelowATurnedShapeAsDrawn(tmp_path: Path) -> None:
+    document = pybers.open(findDocumentPath("121l-drawables-rotated"))
+    document.drawableStyleUpdate(
+        "Sheet 1::@shape:nth-of-type(4)", DrawableStyle(top=400, rotate=90)
+    )
+    document.sheet().textBoxAdd("Lorem")
+    added = saveAndReopen(document, tmp_path).drawables[-1].drawableStyle
+    # Turned, the 120 by 80 shape at 400 reaches 500 rather than 480.
+    assert added.top is not None and added.top > 500

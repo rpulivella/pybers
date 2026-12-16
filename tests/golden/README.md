@@ -140,6 +140,7 @@ over what, and `test_goldens.py` fails when a label no longer says so.
 | `44-connected-shape-removed-by-pybers.numbers` | `44-line-ends` | the shape five connection lines join removed, each line keeping its route and its other connection | 2026-12-16, Numbers 15.4: `/golden-confirm` passed every check, and the maintainer confirmed it in Numbers |
 | `121-group-member-removed-by-pybers.numbers` | `121f-drawables-grouped` | shape D removed from the group of B, C and D, which Numbers shows at the size of B and C | 2026-12-16, Numbers 15.4: `/golden-confirm` passed every check, and the maintainer confirmed it in Numbers |
 | `121-group-placed-by-pybers.numbers` | `121f-drawables-grouped` | shape D removed from the group of B, C and D, then the group's right edge placed at 1000 points by its own width, and its top at 360 | 2026-12-16, Numbers 15.4: `/golden-confirm` passed every check, and the maintainer confirmed it in Numbers |
+| `122-shapes-resized-by-pybers.numbers` | `122-shapes-inserted` | each of the twelve library shapes set to 150 by 60 points | 2026-12-16, Numbers 15.4: `/golden-confirm` passed every check, and the maintainer confirmed it in Numbers |
 
 `20-formulas-in-created-tables` is the golden that found two defects no test could have.
 A created table carried a `table_id` unrelated to its formula-owner identity, so Numbers

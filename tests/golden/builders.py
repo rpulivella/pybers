@@ -1277,6 +1277,13 @@ def buildRemoval(selector: str) -> Callable[[pybers.Document], None]:
     return removeMatches
 
 
+def updateShapeSizes(document: pybers.Document) -> None:
+    """Set each of the twelve library shapes to 150 by 60 points."""
+    document.drawableStyleUpdate(
+        "Sheet 1::@shape", pybers.DrawableStyle(width=150, height=60)
+    )
+
+
 def moveGroupWithoutMember(document: pybers.Document) -> None:
     """Remove D from its group, then place the group's right edge at 1000 points."""
     document.drawableRemove("Sheet 1::#907821")
@@ -1392,6 +1399,9 @@ enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
                   sourceReason="No ticket yet enables pybers to create a line."),
     GoldenBuilder("121-group-member-removed-by-pybers", "121f-drawables-grouped",
                   buildRemoval("Sheet 1::#907821"),
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("122-shapes-resized-by-pybers", "122-shapes-inserted",
+                  updateShapeSizes,
                   sourceReason="No ticket yet enables pybers to create a shape."),
     GoldenBuilder("121-group-placed-by-pybers", "121f-drawables-grouped",
                   moveGroupWithoutMember,
