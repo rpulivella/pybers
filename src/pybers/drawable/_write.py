@@ -30,7 +30,7 @@ from pybers._persistence.index import ArchiveIndex
 from pybers._persistence.metadata import PackageRegistry
 from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
 from pybers.addressing.reference import DrawableReference, SheetReference
-from pybers.color.colors import findNearestFloat32, findShortestDecimal
+from pybers.color.colors import findStoredNumber
 from pybers.document.sheets import Document, Sheet
 from pybers.drawable._create import createTextBoxes
 from pybers.drawable._read import (
@@ -40,6 +40,7 @@ from pybers.drawable._read import (
     readDrawableStyle,
     readMediaLook,
     readShapeLook,
+    readStoredGroup,
     widthStatedFlag,
 )
 from pybers.drawable._remove import (
@@ -52,10 +53,16 @@ from pybers.drawable._remove import (
 from pybers.drawable.drawables import (
     Drawable,
     DrawableGroup,
+    DrawableOther,
     DrawableShape,
     DrawableStyle,
     DrawableTextBox,
     iterateDrawables,
+)
+from pybers.drawable.geometry import (
+    findMembersBounds,
+    resolveGroupFrame,
+    shiftFrame,
 )
 from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.richtext._write import StyleCache, applyStorageRuns, buildTextStorage
@@ -115,11 +122,6 @@ def findDrawableArchive(
         table = index.identifierResolve(identifier, tst.TableInfoArchive)
         return table, table.super
     return None
-
-
-def findStoredNumber(value: Decimal) -> Decimal:
-    """Return a number as it reads back once Numbers stores it as a float32."""
-    return findShortestDecimal(findNearestFloat32(float(value)))
 
 
 def isStoredEqual(stored: object, value: object) -> bool:
@@ -191,6 +193,67 @@ def writeFrame(
         if not isStoredEqual(stored.width, style.width):
             size.width, size.height = drawable.geometry.size.width, 0
     index.archiveWrite(identifier, root)
+
+
+def isFrameStored(stored: DrawableStyle | None, style: DrawableStyle) -> bool:
+    """Report whether a member's place, size and rotation equal the stored ones."""
+    return stored is not None and all(
+        isStoredEqual(getattr(stored, each), getattr(style, each))
+        for each in ("left", "top", "width", "height", "rotate")
+    )
+
+
+def writeGroupFrame(
+    reading: DrawableReading, group: DrawableGroup, style: DrawableStyle
+) -> None:
+    """Write a group's frame, and its members' where one of theirs changed.
+
+    While the members keep their places, the stored frame moves as far as the fitted one
+    does and keeps its size, as Numbers writes a move (`121w`).
+    """
+    assert group.identifier is not None
+    archive = reading.index.identifierResolve(group.identifier, tsd.GroupArchive)
+    stored = readStoredGroup(reading, archive, group.identifier)
+    held = {
+        each.identifier: each.drawableStyle
+        for each in resolveGroupFrame(stored).members
+    }
+    x = y = Decimal(0)
+    if all(
+        isFrameStored(held.get(each.identifier), each.drawableStyle)
+        for each in group.members
+    ):
+        before = replace(
+            stored.drawableStyle, rotate=style.rotate, scale=style.scale
+        )
+        fitted = resolveGroupFrame(replace(stored, drawableStyle=before)).drawableStyle
+        assert isinstance(style.left, Decimal) and isinstance(style.top, Decimal)
+        assert fitted.left is not None and fitted.top is not None
+        moved = shiftFrame(before, style.left - fitted.left, style.top - fitted.top)
+        style = replace(
+            style, left=moved.left, top=moved.top, width=before.width,
+            height=before.height,
+        )
+        bounds = findMembersBounds(stored.members)
+        if bounds is not None and fitted != before:
+            x, y = bounds.left, bounds.top
+    writeFrame(reading.index, group.identifier, style, drawableFields)
+    writeFrames(reading, group.members, x, y)
+
+
+def writeFrames(
+    reading: DrawableReading, drawables: Sequence[DrawableOther],
+    x: Decimal = Decimal(0), y: Decimal = Decimal(0),
+) -> None:
+    """Write each changed frame, `x` and `y` the place its group's members start at."""
+    for each in drawables:
+        if each.identifier is None:
+            continue
+        style = shiftFrame(each.drawableStyle, x, y)
+        if isinstance(each, DrawableGroup):
+            writeGroupFrame(reading, each, style)
+        else:
+            writeFrame(reading.index, each.identifier, style, drawableFields)
 
 
 def readStoredLook(index: ArchiveIndex, root: Message) -> DrawableStyle:
@@ -384,11 +447,9 @@ def writeDrawables(
         for table in sheet.tables:
             if table._identifier is not None:
                 writeFrame(index, table._identifier, table.drawableStyle, tableFields)
+        writeFrames(reading, sheet.drawables)
         for drawable, _ in iterateDrawables(sheet.drawables):
             if drawable.identifier is not None:
-                writeFrame(
-                    index, drawable.identifier, drawable.drawableStyle, drawableFields
-                )
                 writeLook(
                     index, registry, drawable.identifier, drawable.drawableStyle
                 )

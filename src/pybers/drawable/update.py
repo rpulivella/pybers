@@ -30,6 +30,7 @@ from pybers.drawable.drawables import (
     iterateDrawables,
     noFlip,
 )
+from pybers.drawable.geometry import resolveGroupFrame
 from pybers.drawable.text import drawableProperties
 from pybers.errors import WriteError, composeRejection, formatChoiceList, nothingWritten
 from pybers.format.text import parseSettingName
@@ -161,7 +162,8 @@ def buildReplacedDrawables(
 
     `replacements` is keyed by the `id` of the drawable replaced, at any depth. A group
     is rebuilt only when one of its members is, so every other drawable keeps its
-    identity, and one left with no member is removed. Each level is back to front.
+    identity. One left with no member is removed, and any other is fitted to its members
+    again. Each level is back to front.
     """
     found: list[DrawableOther] = []
     for each in drawables:
@@ -173,7 +175,7 @@ def buildReplacedDrawables(
             if kept.members and not members:
                 continue
             if [*map(id, members)] != [*map(id, kept.members)]:
-                kept = replace(kept, members=members)
+                kept = resolveGroupFrame(replace(kept, members=members))
         found.append(kept)
     return tuple(sorted(found, key=findZIndex))
 

@@ -103,6 +103,11 @@ def findShortestDecimal(number: float, steps: int = 0) -> Decimal:
     return Decimal(format(Decimal(f"{number:.{float32Digits}g}"), "f"))
 
 
+def findStoredNumber(value: Decimal | float) -> Decimal:
+    """Return a number as it reads back once Numbers stores it as a float32."""
+    return findShortestDecimal(findNearestFloat32(float(value)))
+
+
 @cache
 def findHexChannels() -> frozendict[Decimal, int]:
     """Return each float32 a whole number of 255ths rounds to, and that whole number."""
@@ -117,7 +122,7 @@ def readChannel(name: str, number: object) -> Decimal:
     rejection = findNumberRejection(name, number, (int, float, Decimal))
     if rejection is not None:
         raise ColorError(rejection)
-    return findShortestDecimal(findNearestFloat32(float(cast(Decimal, number))))
+    return findStoredNumber(cast(Decimal, number))
 
 
 def parseNumbers(text: str, count: int, form: str) -> tuple[Decimal, ...]:

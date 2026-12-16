@@ -29,6 +29,7 @@ from pybers.drawable.drawables import (
     DrawableTextBox,
     iterateDrawables,
 )
+from pybers.drawable.geometry import findStyleBounds
 from pybers.richtext._write import StyleCache, createTextStorage
 from pybers.table.placement import resetRowHeight
 
@@ -57,21 +58,29 @@ def applyExteriorWrap(drawable: tsd.DrawableArchive) -> None:
     wrap.alpha_threshold = wrapAlphaThreshold
 
 
-def findHeight(drawable: Drawable) -> float:
-    """Return a drawable's height, estimated from its lines where it is automatic."""
-    height = drawable.drawableStyle.height
-    if isinstance(height, Decimal):
-        return float(height)
-    if height is AUTO and isinstance(drawable, DrawableTextBox):
-        return paddingHeight + lineHeight * len(drawable.richText.paragraphs)
-    return 0.0
+def findBottom(drawable: Drawable) -> float | None:
+    """Return a drawable's bottom edge, estimated from its lines if sized to its text.
+
+    None is returned for one given no place yet.
+    """
+    style = drawable.drawableStyle
+    bounds = findStyleBounds(style)
+    if bounds is not None:
+        return float(bounds.bottom)
+    if style.top is None:
+        return None
+    if style.height is AUTO and isinstance(drawable, DrawableTextBox):
+        return float(style.top) + paddingHeight + lineHeight * len(
+            drawable.richText.paragraphs
+        )
+    return float(style.top)
 
 
 def findFreeTop(drawables: Iterable[Drawable]) -> float:
     """Return the first top below every drawable already placed, 0 below none."""
     return max((
-        float(each.drawableStyle.top) + findHeight(each) + drawableGap
-        for each in drawables if each.drawableStyle.top is not None
+        bottom + drawableGap for each in drawables
+        if (bottom := findBottom(each)) is not None
     ), default=0.0)
 
 

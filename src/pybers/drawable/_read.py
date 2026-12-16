@@ -39,6 +39,7 @@ from pybers.drawable.drawables import (
     iterateDrawables,
     noFlip,
 )
+from pybers.drawable.geometry import resolveGroupFrame
 from pybers.errors import (
     ReadError,
     WriteError,
@@ -402,13 +403,20 @@ def readDrawable(
         )
     if typeId == findArchiveTypeId(tsd.GroupArchive):
         group = index.resolve(reference, tsd.GroupArchive)
-        return DrawableGroup(
-            readDrawableStyle(group.super, zIndex),
-            readDrawables(reading, group.children),
-            identifier=identifier,
-        )
+        return resolveGroupFrame(readStoredGroup(reading, group, identifier, zIndex))
     return DrawableUnknown(
         DrawableStyle(zIndex=zIndex), archiveType=typeId, identifier=identifier
+    )
+
+
+def readStoredGroup(
+    reading: DrawableReading, group: tsd.GroupArchive, identifier: int, zIndex: int = 0
+) -> DrawableGroup:
+    """Return a group as stored, its frame and its members' not yet fitted."""
+    return DrawableGroup(
+        readDrawableStyle(group.super, zIndex),
+        readDrawables(reading, group.children),
+        identifier=identifier,
     )
 
 
@@ -444,5 +452,5 @@ def readStoredDrawables(
 __all__ = [
     "DrawableReading", "findTextBoxPreset", "isPathOpen", "readChainLook",
     "readTextBoxPreset", "readDrawable", "readDrawableStyle",
-    "readDrawables", "readStoredDrawables",
+    "readDrawables", "readStoredDrawables", "readStoredGroup",
 ]

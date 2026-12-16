@@ -3,8 +3,7 @@
 """\
 Removing drawables from the model: each one matched, and a group left with no member.
 
-A group that keeps a member also keeps its stored frame, as Numbers keeps it
-(findings-07-drawables.md).
+A group that keeps a member is fitted to those left (findings-07-drawables.md).
 """
 
 from dataclasses import replace

@@ -292,7 +292,7 @@ class DrawableLine(DrawableBase):
 class DrawableGroup(DrawableBase):
     """Drawables joined to move, turn and lock as one, its members in their own order.
 
-    Each member's frame is relative to the group's.
+    Its frame is the box around its members, and each member's is relative to it.
     """
 
     drawableType: ClassVar[DrawableType] = DrawableType.GROUP

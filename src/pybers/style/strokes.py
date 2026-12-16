@@ -20,8 +20,7 @@ from pybers._family import FamilyMember, validateFamily
 from pybers.color.colors import (
     Color,
     ColorError,
-    findNearestFloat32,
-    findShortestDecimal,
+    findStoredNumber,
 )
 from pybers.errors import PybersError, composeRejection
 from pybers.validation import (
@@ -45,7 +44,7 @@ def readStrokeNumber(name: str, number: object) -> Decimal:
     if rejection is not None:
         raise StrokeError(rejection)
     try:
-        return findShortestDecimal(findNearestFloat32(float(cast(Decimal, number))))
+        return findStoredNumber(cast(Decimal, number))
     except ColorError as exc:
         raise StrokeError(composeRejection(
             f"The stroke {name} {number}", "is too large for Numbers to store"
