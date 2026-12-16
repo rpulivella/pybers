@@ -350,3 +350,9 @@ def testABoxPropertyReadsAsACellStyleDoes() -> None:
 def testAMalformedDrawableStyleIsRejected(text: str, cause: str) -> None:
     with pytest.raises(pybers.PybersError, match=cause):
         pybers.parseDrawableStyle(text)
+
+
+def testNumbersStoresATextBoxInsertedInACreatedDocumentAsOne() -> None:
+    assert [each.drawableType.value for each in readDrawables(
+        "126-drawables-in-a-created-document"
+    )] == ["text-box", "text-box", "shape", "line"]

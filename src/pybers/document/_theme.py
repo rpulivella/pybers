@@ -75,6 +75,13 @@ from ..table.tablestyle import resetTableStyle
 
 # Numbers looks each up by name, and cannot read a document missing either.
 drawingLineStyle: str = "drawingline-0-drawinglineStyle"
+# The key Numbers knows each drawable preset's style by. A text box inserted into a
+# theme whose style lacks one is stored as a shape (findings-07-drawables.md).
+presetStyleKeys: dict[str, str] = {
+    "textbox": "textbox-0-shapestyle", "shape": "shape-0-shapestyle",
+    "line": "line-0-shapestyle", "image": "image-0-imageStyle",
+    "movie": "movie-0-movieStyle", "drawingLine": drawingLineStyle,
+}
 svgImportStyle: str = "svgimport-0-shapestyle"
 # Keyed styles a created theme's presets name, from the generated `keyedStyles`.
 listStyleKey: str = "text-0-liststyle-None"
@@ -203,9 +210,11 @@ def buildPresetStyle(
     """Return the style a new drawable of a kind follows, as in the Blank theme."""
     if name in ("image", "movie"):
         media = buildStyle(tsd.MediaStyleArchive, stylesheet)
+        media.super.style_identifier = presetStyleKeys[name]
         applyStyleValues(media, presetStyles[name])
         return media
     style = buildStyle(tswp.ShapeStyleArchive, stylesheet)
+    style.super.super.style_identifier = presetStyleKeys[name]
     applyStyleValues(style, presetStyles[name])
     if name in presetTextStyles:
         style.shape_properties.paragraph_style.identifier = textStyles[
@@ -434,15 +443,15 @@ def buildTheme(identifiers: Iterator[int]) -> CreatedTheme:
     # Numbers keeps the list in identifier order and the maps in key order.
     for identifier, _ in sorted(created.styles, key=lambda each: each[0]):
         sheet.styles.add(identifier=identifier)
-    styleIds |= {drawingLineStyle: styleIds["drawingLine"],
-                 svgImportStyle: styleIds["svgImport"]}
+    styleIds |= {key: styleIds[name] for name, key in presetStyleKeys.items()}
+    styleIds[svgImportStyle] = styleIds["svgImport"]
     styleIds |= {
         paragraphStyleKey.format(number): identifier
         for number, identifier in enumerate(paragraphs)
     }
     paragraphKeys = [paragraphStyleKey.format(each) for each in range(len(paragraphs))]
     maps = {key: "identifier_to_style_map"
-            for key in (drawingLineStyle, svgImportStyle, noneKey, linkKey,
+            for key in (*presetStyleKeys.values(), svgImportStyle, noneKey, linkKey,
                         *paragraphKeys)}
     maps |= {key: cast(str, entry["map"])
              for key, entry in keyedStyles.items() if entry["map"] is not None}

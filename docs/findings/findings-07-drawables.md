@@ -367,6 +367,12 @@ storage.
 `Body`, and all three texts take it. The preset of a document pybers creates states no
 property at all, neither a look nor a paragraph style.
 
+**Numbers knows its text box preset by its key, `textbox-0-shapestyle`.** In a document
+whose preset styles had no key, every text box inserted on 16 December 2026, by hand, by
+menu and through scripting, was stored with `is_text_box` false, as a shape. With each
+preset's style keyed as the Blank theme keys it, `126-drawables-in-a-created-document`
+stores both of its text boxes as text boxes.
+
 **Numbers itself saves a stale `naturalSize`.** The box reading "sized to its text" stores
 a width of 29.163 points, far narrower than that text, and the empty box stores 0 by 0.
 
