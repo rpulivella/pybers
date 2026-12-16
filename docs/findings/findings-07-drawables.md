@@ -320,8 +320,11 @@ state, the metadata and the sidebar's nodes, which every save replaces, each los
 - **A connected line stays.** `44b` clears `connected_from` or `connected_to`, and its UUID,
   on each of the five lines. Numbers also drew four of the five along a new route, which
   pybers does not compute, so it keeps the stored one.
-- **A group keeps its frame when it loses a member.** `121r` and `121s` still store
-  `360 x 140`, though the members left span less, and a group of one stays a group.
+- **A group's stored frame is not kept current.** `121r` and `121s` still store
+  `360 x 140` at `(580, 40)` with a member gone, and a group of one stays a group. Numbers
+  shows the box around the members instead: for B and C, stored the same way in
+  `121-group-member-removed-by-pybers`, its Arrange tab reads 2.22 by 1.53 inches at 8.06,
+  0.97, which is `160 x 110` at `(580, 70)`.
 - **A style variation nothing else uses goes too**, its identifier kept in the
   stylesheet's `styles`, as when an edit replaces one.
 
