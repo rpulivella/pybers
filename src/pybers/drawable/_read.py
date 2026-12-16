@@ -10,6 +10,7 @@ counts toward the place of every drawable after it.
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSCHArchives_pb2 as tsch
@@ -21,7 +22,6 @@ from pybers._persistence.index import ArchiveIndex, findRoot
 from pybers._persistence.metadata import PackageRegistry
 from pybers._persistence.types import findArchiveTypeId
 from pybers.color.colors import findShortestDecimal
-from pybers.document.sheets import Sheet
 from pybers.drawable.drawables import (
     AUTO,
     DrawableChart,
@@ -59,6 +59,9 @@ from pybers.style._read import (
 from pybers.style.cells import CellStyle, CellStyleTextWrap
 from pybers.style.merging import updateStyles
 from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
+
+if TYPE_CHECKING:
+    from pybers.document.sheets import Sheet
 
 # `geometry.flags` bits: a width stated, a height stated, a horizontal flip.
 widthStatedFlag: int = 1

@@ -10,6 +10,8 @@ reaches the library through `import pybers` alone.
 
 import ast
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -138,3 +140,19 @@ def testNoLibraryMessageNamesACommandOrAnOption() -> None:
             if isinstance(each.value, str) and commandPattern.search(each.value)
         ]
     assert found == []
+
+
+@pytest.mark.parametrize(
+    "path", findModulePaths(),
+    ids=lambda path: path.relative_to(pybersDirectory).as_posix(),
+)
+def testAModuleImportsFirst(path: Path) -> None:
+    """A circular import fails only from the module that happens to load first."""
+    name = ".".join(
+        path.relative_to(pybersDirectory.parent).with_suffix("").parts
+    ).removesuffix(".__init__")
+    loaded = subprocess.run(
+        [sys.executable, "-c", f"import importlib; importlib.import_module({name!r})"],
+        capture_output=True, text=True, check=False,
+    )
+    assert loaded.returncode == 0, loaded.stderr.splitlines()[-1]
