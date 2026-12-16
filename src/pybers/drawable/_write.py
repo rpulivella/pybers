@@ -7,8 +7,8 @@ The save compares a drawable's style against its stored archive and writes only 
 difference, so an unchanged drawable keeps its archive byte for byte. A table's
 size is the sum of its lines, so only its place and lock reach its archive here.
 
-Drawables share style archives, so an opacity or a box is never written into one. It
-becomes a new variation of the shared style, as Numbers writes it
+Drawables share style archives, so an opacity, a box or a border is never written into
+one. It becomes a new variation of the shared style, as Numbers writes it
 (findings-07-drawables.md).
 
 Private. The archive half of the drawable feature.
@@ -60,9 +60,11 @@ from pybers.style._write import (
     applyFill,
     applyPadding,
     applyStyleHeader,
+    buildStroke,
     verticalAlignValues,
 )
 from pybers.style.cells import CellStyleTextWrap
+from pybers.style.strokes import Stroke, StrokeEmpty, formatStroke
 from pybers.table.cells import Table
 
 # The fields this module writes for a drawable, and for a table.
@@ -71,7 +73,12 @@ drawableFields: tuple[str, ...] = (
 )
 tableFields: tuple[str, ...] = ("left", "top", "lock")
 # The fields a drawable's style archive states rather than its own.
-lookFields: tuple[str, ...] = ("opacity", "background", "padding", "verticalAlign")
+lookFields: tuple[str, ...] = (
+    "opacity", "background", "padding", "verticalAlign", "border",
+)
+
+# The width Numbers states on a drawable's hidden border, where a cell's is 0.
+hiddenStrokeWidth: float = 1.0
 
 # The fields of a storage that contains only text.
 textFields: frozenset[str] = frozenset({
@@ -115,9 +122,14 @@ def findStoredNumber(value: Decimal) -> Decimal:
 
 
 def isStoredEqual(stored: object, value: object) -> bool:
-    """Report whether a value equals the stored one, comparing numbers as float32."""
+    """Report whether a value equals the stored one, comparing numbers as float32.
+
+    Two borders are equal when they print alike, since a hidden one's width varies.
+    """
     if isinstance(stored, Decimal) and isinstance(value, Decimal):
         return stored == findStoredNumber(value)
+    if isinstance(stored, Stroke) and isinstance(value, Stroke):
+        return formatStroke(stored) == formatStroke(value)
     return stored == value
 
 
@@ -143,6 +155,8 @@ def applyFrame(drawable: tsd.DrawableArchive, style: DrawableStyle) -> None:
         if isinstance(length, Decimal):
             setChanged(geometry.size, name, float(length))
             flags |= flag
+        elif geometry.flags & flag:
+            setChanged(geometry.size, name, 0)
     if style.scale is not None and style.scale[0] == -1:
         flags |= flipFlag
     setChanged(geometry, "flags", flags)
@@ -170,6 +184,11 @@ def writeFrame(
     ):
         return
     applyFrame(drawable, replace(stored, **stated))
+    if isinstance(root, tswp.ShapeInfoArchive) and root.is_text_box:
+        # Numbers stores a text box's width here too, 0 until it lays the text out.
+        size = root.super.pathsource.bezier_path_source.naturalSize
+        if not isStoredEqual(stored.width, style.width):
+            size.width, size.height = drawable.geometry.size.width, 0
     index.archiveWrite(identifier, root)
 
 
@@ -184,7 +203,7 @@ def findStyleReference(root: Message) -> tsp.Reference | None:
 
 
 def readStoredLook(index: ArchiveIndex, root: Message) -> DrawableStyle:
-    """Return the opacity and box a drawable's style archives state."""
+    """Return the opacity, box and border a drawable's style archives state."""
     if isinstance(root, tsd.ImageArchive):
         return readMediaLook(index, root.style)
     assert isinstance(root, tswp.ShapeInfoArchive | tsd.ConnectionLineArchive)
@@ -192,15 +211,21 @@ def readStoredLook(index: ArchiveIndex, root: Message) -> DrawableStyle:
 
 
 def applyLook(archive: LookArchive, look: DrawableStyle) -> None:
-    """Write each opacity and box property `look` states over a variation's own."""
+    """Write each opacity, border and box property of `look` over a variation's own."""
+    drawn = (
+        archive.media_properties if isinstance(archive, tsd.MediaStyleArchive)
+        else archive.super.shape_properties
+    )
+    if look.opacity is not None:
+        drawn.opacity = float(look.opacity)
+    if look.border is not None:
+        drawn.stroke.CopyFrom(buildStroke(look.border))
+        if isinstance(look.border.pattern, StrokeEmpty):
+            drawn.stroke.width = hiddenStrokeWidth
     if isinstance(archive, tsd.MediaStyleArchive):
-        if look.opacity is not None:
-            archive.media_properties.opacity = float(look.opacity)
         archive.override_count = len(archive.media_properties.ListFields())
         return
     drawn, text = archive.super.shape_properties, archive.shape_properties
-    if look.opacity is not None:
-        drawn.opacity = float(look.opacity)
     if look.background is not None:
         applyFill(drawn.fill, look.background)
     if look.padding is not None:
@@ -270,7 +295,7 @@ def writeLook(
     index: ArchiveIndex, registry: PackageRegistry, identifier: int,
     style: DrawableStyle,
 ) -> None:
-    """Give a drawable a new style variation where its opacity or box changed."""
+    """Give a drawable a new style variation where its look changed."""
     found = findDrawableArchive(index, identifier)
     reference = None if found is None else findStyleReference(found[0])
     if found is None or reference is None:

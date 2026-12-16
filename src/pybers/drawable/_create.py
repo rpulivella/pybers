@@ -20,17 +20,15 @@ from pybers._generated import TSPMessages_pb2 as tsp
 from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence.index import ArchiveIndex, buildUuid
 from pybers._persistence.metadata import PackageRegistry, buildArchive
-from pybers.addressing.reference import DrawableReference
 from pybers.color.colors import findShortestDecimal
 from pybers.document.sheets import Document, Sheet
-from pybers.drawable._read import findTextBoxPreset, readTextBoxPreset
+from pybers.drawable._read import findTextBoxPreset
 from pybers.drawable.drawables import (
     AUTO,
     Drawable,
     DrawableTextBox,
     iterateDrawables,
 )
-from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.richtext._write import StyleCache, createTextStorage
 from pybers.table.placement import resetRowHeight
 
@@ -150,20 +148,13 @@ def createTextBoxes(
         ]
         if not created:
             continue
-        preset, offered = findTextBoxPreset(index), readTextBoxPreset(index)
+        preset = findTextBoxPreset(index)
         assert sheet._identifier is not None
         archive = index.identifierResolve(sheet._identifier, tn.SheetArchive)
         references = registry.strongReferencesRead(sheet._identifier)
         applyDrawablePlaces(sheet, created)
         for textBox in created:
             assert textBox.identifier is not None
-            border = textBox.drawableStyle.border
-            if border is not None and border != offered.drawableStyle.border:
-                raise WriteError(composeRejection(
-                    "Creating `border` on "
-                    f"`{DrawableReference(sheet.name, textBox.identifier)}`",
-                    "is not supported", notDone=nothingWritten,
-                ))
             createTextBox(index, registry, sheet._identifier, textBox, preset, cache)
             archive.drawable_infos.add(identifier=textBox.identifier)
             references.append(textBox.identifier)

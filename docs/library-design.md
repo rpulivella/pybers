@@ -240,10 +240,10 @@ document.drawableCharacterStyleSet(f'{note.reference}:text("ipsum")', "pybers-sm
 | `zIndex` | Its position in its sheet's or group's order | Every drawable |
 | `lock`, `aspectRatioLock` | Whether Numbers keeps it from being edited, and from being resized out of proportion | Every drawable, `aspectRatioLock` but a table |
 | `background`, `padding`, `verticalAlign`, `textWrap` | Its box, as `CellStyle` states a cell's | A cell, a text box and a shape |
-| `border` | The stroke along its edge | A cell, each side apart, and a shape and a line, as one stroke |
+| `border` | The stroke along its edge | A cell, each side apart, and a text box, a shape, an image and a line, as one stroke. `border: hidden` removes it |
 
 - **A length is in points and an angle in degrees, each a `Decimal`**, as every length a style states is, and an opacity is a `Decimal` from 0 to 1.
-- **A text box sized to its text reads its width or height as `AUTO`**, never as zero, and its `textWrap` reads `NOWRAP` while its width is `AUTO`. Setting either one sets the other, and changes nothing else. A shape always wraps its text, so its `textWrap` reads `WRAP` and rejects `NOWRAP`.
+- **A text box sized to its text reads its width or height as `AUTO`**, never as zero, and its `textWrap` reads `NOWRAP` while its width is `AUTO`. Setting either one sets the other, and changes nothing else. `WRAP` on an automatic text box must come with a `width`, since the layout Numbers stores can be older than the text (findings-07-drawables.md). A shape always wraps its text, so its `textWrap` reads `WRAP` and rejects `NOWRAP`.
 - **The frame is the drawable's before rotation**, turned about its center, as CSS's `left`, `top`, `width` and `height` describe a box before its `rotate`, and as Numbers stores it. Numbers' Arrange tab shows a rotated drawable's X and Y as its bounding box's corner instead (findings-07-drawables.md).
 - **A table's `width` and `height` are the sums of its columns' widths and rows' heights**, since Numbers does not keep the frame it stores current (findings-07-drawables.md). Setting either one scales its columns or rows in proportion, as dragging a table's corner does, and moves no other drawable, though Numbers' drag pushes the drawables beside the table along.
 - **A flip is `scale`**, and a vertical flip reads as a horizontal one turned 180 degrees further, as Numbers stores it.

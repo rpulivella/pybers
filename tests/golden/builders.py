@@ -1204,6 +1204,64 @@ def addTextBoxes(document: pybers.Document) -> None:
     sheet.textBoxAdd("No place given, so below the table")
 
 
+def updateTextBoxWidths(document: pybers.Document) -> None:
+    """Switch text boxes between automatic and fixed widths, each stating its edit."""
+    sheet = document.sheet()
+    for top, width, edit in (
+        (20, "auto", "width: 160pt"), (100, "160pt", "width: auto"),
+        (180, "160pt", "text-wrap: nowrap"), (260, "160pt", "width: 240pt"),
+    ):
+        box = sheet.textBoxAdd(
+            f"Added with width {width}, then {edit}. Lorem ipsum dolor sit amet",
+            pybers.parseDrawableStyle(f"left: 20pt; top: {top}pt; width: {width}"),
+        )
+        document.drawableStyleUpdate(
+            f"Sheet 1::#{box.identifier}", pybers.parseDrawableStyle(edit)
+        )
+
+
+def setTextBoxBorders(document: pybers.Document) -> None:
+    """Set, change and hide the borders of text boxes, each stating its edit."""
+    sheet = document.sheet()
+    for top, first, then in (
+        (20, "1pt solid #000000ff", None), (80, "2pt dashed #ff0000ff", None),
+        (140, "4pt dotted #0000ffff", None),
+        (200, "1pt solid #000000ff", "5pt solid #34c759ff"),
+        (260, "5pt solid #ff0000ff", "hidden"),
+    ):
+        box = sheet.textBoxAdd(
+            f"border: {first}" + ("" if then is None else f", then {then}"),
+            pybers.parseDrawableStyle(f"left: 20pt; top: {top}pt; border: {first}"),
+        )
+        if then is not None:
+            document.drawableStyleUpdate(
+                f"Sheet 1::#{box.identifier}",
+                pybers.parseDrawableStyle(f"border: {then}"),
+            )
+
+
+def buildBorderEdit(
+    drawableType: str, borders: tuple[str, ...]
+) -> Callable[[pybers.Document], None]:
+    """Build the edit giving the drawables of one type a border each, back to front."""
+    def setBorders(document: pybers.Document) -> None:
+        for position, border in enumerate(borders, start=1):
+            document.drawableStyleUpdate(
+                f"Sheet 1::@{drawableType}:nth-of-type({position})",
+                pybers.parseDrawableStyle(f"border: {border}"),
+            )
+
+    return setBorders
+
+
+def setShapeWraps(document: pybers.Document) -> None:
+    """Fill all six shapes yellow, stating the wrap each already has."""
+    document.drawableStyleUpdate(
+        "Sheet 1::@shape",
+        pybers.parseDrawableStyle("text-wrap: wrap; background: #ffd60aff"),
+    )
+
+
 def setTextBoxTexts(document: pybers.Document) -> None:
     """Replace and style the text of three text boxes, each stating its own edit."""
     sheet = document.sheet()
@@ -1292,6 +1350,23 @@ enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
                   updateDrawableStyles,
                   sourceReason="PYB-271 enables pybers to create a text box."),
     GoldenBuilder("121-shape-texts-by-pybers", "121-drawables-base", setShapeTexts,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("121-shape-borders-by-pybers", "121-drawables-base",
+                  buildBorderEdit("shape", (
+                      "1pt solid #ff0000ff", "3pt dashed #ff0000ff",
+                      "5pt dotted #ff0000ff",
+                  )),
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("123-line-strokes-by-pybers", "123-lines-inserted",
+                  buildBorderEdit("line", (
+                      "5pt solid #ff0000ff", "3pt dashed #0000ffff",
+                      "4pt dotted #34c759ff",
+                  )),
+                  sourceReason="No ticket yet enables pybers to create a line."),
+    GoldenBuilder("124-image-bordered-by-pybers", "124-images-described",
+                  buildBorderEdit("image", ("5pt dashed #ff0000ff",)),
+                  sourceReason="No ticket yet enables pybers to create an image."),
+    GoldenBuilder("121-shapes-wrapped-by-pybers", "121-drawables-base", setShapeWraps,
                   sourceReason="No ticket yet enables pybers to create a shape."),
     GoldenBuilder("124-image-faded-by-pybers", "124-images-described",
                   updateImageOpacity,
@@ -2042,6 +2117,8 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-tables-reordered-by-pybers", None, moveTableToFront),
     GoldenBuilder("00-created-text-boxes-by-pybers", None, addTextBoxes),
     GoldenBuilder("00-created-text-box-texts-by-pybers", None, setTextBoxTexts),
+    GoldenBuilder("00-created-text-box-widths-by-pybers", None, updateTextBoxWidths),
+    GoldenBuilder("00-created-text-box-borders-by-pybers", None, setTextBoxBorders),
 )
 
 # No golden joins this tuple, since one added from a measurement states its own reason.

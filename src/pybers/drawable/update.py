@@ -24,6 +24,7 @@ from pybers.drawable.drawables import (
     DrawableGroup,
     DrawableOther,
     DrawableStyle,
+    DrawableTextBox,
     DrawableType,
     horizontalFlip,
     iterateDrawables,
@@ -35,6 +36,7 @@ from pybers.format.text import parseSettingName
 from pybers.selection.drawables import findDrawableType
 from pybers.selection.selector import SelectorLike
 from pybers.status import PartSkip
+from pybers.style.cells import CellStyleTextWrap
 from pybers.style.strokes import formatStroke
 
 if TYPE_CHECKING:
@@ -74,13 +76,10 @@ writtenFields: dict[DrawableType, frozenset[str]] = {
     DrawableType.TABLE: frozenset({"left", "top"}) | placeFields,
     DrawableType.GROUP: frozenset({"left", "top"}) | turnFields | placeFields,
 } | {
-    each: shapeFields - {"textWrap", "border"}
-    for each in (DrawableType.SHAPE, DrawableType.TEXT_BOX)
-} | {
-    DrawableType.IMAGE: frameFields | turnFields | placeFields | {"opacity"},
-    DrawableType.LINE: frozenset({
-        "left", "top", "rotate", "scale", "opacity",
-    }) | placeFields,
+    DrawableType.SHAPE: shapeFields - {"textWrap"},
+    DrawableType.TEXT_BOX: shapeFields,
+    DrawableType.IMAGE: offeredFields[DrawableType.IMAGE],
+    DrawableType.LINE: offeredFields[DrawableType.LINE] - {"markerStart", "markerEnd"},
 }
 halfTurn: Decimal = Decimal(180)
 fullTurn: Decimal = Decimal(360)
@@ -172,8 +171,17 @@ def buildReplacedDrawables(
     return tuple(sorted(found, key=findZIndex))
 
 
+def validateShapeWrap(reference: str, stated: DrawableStyle) -> None:
+    """Reject `text-wrap: nowrap` on a shape, whose text Numbers always wraps."""
+    if stated.textWrap is CellStyleTextWrap.NOWRAP:
+        raise WriteError(composeRejection(
+            f"`{reference}`", "is a shape. Its text always wraps",
+            "Omit `text-wrap`, or provide `wrap`", nothingWritten,
+        ))
+
+
 def validateTextBoxSize(reference: str, stated: DrawableStyle) -> None:
-    """Reject a height, which Numbers always fits to the text, or a width of nothing."""
+    """Reject a height, a width of zero, or a width and `text-wrap` that disagree."""
     if isinstance(stated.height, Decimal):
         raise WriteError(composeRejection(
             f"`{reference}`", "is a text box. Its height is always automatic",
@@ -184,6 +192,36 @@ def validateTextBoxSize(reference: str, stated: DrawableStyle) -> None:
             f"`{reference}`", "is a text box. Its width cannot be zero",
             "Provide a length greater than 0pt, or `auto`", nothingWritten,
         ))
+    if None not in (stated.width, stated.textWrap) and (
+        (stated.width is AUTO) is not (stated.textWrap is CellStyleTextWrap.NOWRAP)
+    ):
+        raise WriteError(composeRejection(
+            f"`{reference}`", "is a text box. Its text wraps at a fixed width, and "
+            "never at an automatic one", "Provide `width` or `text-wrap` alone",
+            nothingWritten,
+        ))
+
+
+def matchTextWrap(
+    reference: str, textBox: DrawableTextBox, stated: DrawableStyle
+) -> DrawableStyle:
+    """Return a style stating both a text box's width and its wrap if it states either.
+
+    Numbers' stored layout can be older than the text (findings-07-drawables.md), so
+    no width is taken from it.
+    """
+    if stated.width is not None:
+        return replace(stated, textWrap=(
+            CellStyleTextWrap.NOWRAP if stated.width is AUTO else CellStyleTextWrap.WRAP
+        ))
+    if stated.textWrap in (None, textBox.drawableStyle.textWrap):
+        return stated
+    if stated.textWrap is CellStyleTextWrap.NOWRAP:
+        return replace(stated, width=AUTO)
+    raise WriteError(composeRejection(
+        f"`{reference}`", "is sized to its text. Text wraps only at a fixed width",
+        "Provide a length for `width` instead", nothingWritten,
+    ))
 
 
 def validateUnlocked(reference: str, drawable: Drawable, groupLocked: bool) -> None:
@@ -233,8 +271,11 @@ def findUpdate(
     """
     kind = findDrawableType(drawable)
     before = drawable.drawableStyle
-    if kind is DrawableType.TEXT_BOX:
+    if isinstance(drawable, DrawableTextBox):
         validateTextBoxSize(reference, stated)
+        stated = matchTextWrap(reference, drawable, stated)
+    elif kind is DrawableType.SHAPE:
+        validateShapeWrap(reference, stated)
     given = {
         field: getattr(stated, field) for field in cssNames
         if getattr(stated, field) is not None
@@ -256,7 +297,8 @@ def findUpdate(
     unwritten = [
         each for each in changed
         if each not in writtenFields.get(kind, frozenset())
-        or AUTO in (getattr(before, each), getattr(after, each))
+        or kind is not DrawableType.TEXT_BOX
+        and AUTO in (getattr(before, each), getattr(after, each))
     ]
     if unwritten:
         names = formatChoiceList([f"`{cssNames[each]}`" for each in unwritten])
@@ -264,6 +306,12 @@ def findUpdate(
             f"Changing {names} on `{reference}`", "is not supported",
             notDone=nothingWritten,
         ))
+    if "border" in changed and after.border is not None:
+        # Imported here, as `save` imports the writer, so the model loads alone.
+        from pybers.style._write import buildStroke
+
+        # Rejects a brush, frame or patterned stroke before anything changes.
+        buildStroke(after.border)
     return after, lacking
 
 

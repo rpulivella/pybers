@@ -8,6 +8,7 @@ boxes yet. `121f-drawables-grouped` holds `Table 1`, shapes A, E and F on the sh
 and a group of B, C and D, each by the identifier its file gives it.
 """
 
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -16,6 +17,7 @@ import pytest
 import pybers
 from conftest import findDocumentPath
 from pybers import DrawableStyle
+from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence import PackageRegistry, readPackage
 from pybers._persistence.index import ArchiveIndex
 
@@ -130,7 +132,9 @@ def testARejectedUpdateChangesNoDrawable() -> None:
     with pytest.raises(pybers.WriteError, match="is not supported"):
         document.drawableStyleUpdate(
             f"Sheet 1::{shapeA}, Sheet 1::{shapeE}",
-            pybers.parseDrawableStyle("left: 0pt; border: 1pt solid #000000ff"),
+            pybers.parseDrawableStyle(
+                "left: 0pt; border: 6pt brush(Chalk2) cap(round) join(miter) #000000ff"
+            ),
         )
     assert document.sheet().drawable(shapeA) == openGrouped().sheet().drawable(shapeA)
 
@@ -297,3 +301,142 @@ def testAWholeNumberIsALength(tmp_path: Path) -> None:
     document.drawableStyleUpdate(target, DrawableStyle(left=72, top=-8))
     read = saveAndReopen(document, tmp_path).drawable(shapeA).drawableStyle
     assert (read.left, read.top) == (Decimal(72), Decimal(-8))
+
+
+laidOut = "125-text-boxes-inserted"
+
+
+@pytest.mark.parametrize(("given", "shown"), [
+    ("width: 90pt", "width: 90pt; text-wrap: wrap"),
+    ("width: 90pt; text-wrap: wrap", "width: 90pt; text-wrap: wrap"),
+    ("text-wrap: nowrap", "width: auto; text-wrap: nowrap"),
+])
+def testAnAutomaticTextBoxKeepsItsWidthAndWrapInAgreement(
+    tmp_path: Path, given: str, shown: str
+) -> None:
+    document = pybers.open(findDocumentPath(laidOut))
+    before = document.sheet().drawable("#907253").drawableStyle
+    document.drawableStyleUpdate("Sheet 1::#907253", pybers.parseDrawableStyle(given))
+    style = saveAndReopen(document, tmp_path).drawable("#907253").drawableStyle
+    wanted = pybers.parseDrawableStyle(shown)
+    assert style.textWrap is wanted.textWrap
+    assert style.width == wanted.width
+    assert replace(style, width=before.width, textWrap=before.textWrap) == before
+
+
+@pytest.mark.parametrize("given", ["width: auto", "text-wrap: nowrap"])
+def testAFixedTextBoxMadeAutomaticIsStoredAsNumbersStoresOne(
+    tmp_path: Path, given: str
+) -> None:
+    document = pybers.open(findDocumentPath(laidOut))
+    document.drawableStyleUpdate("Sheet 1::#907268", pybers.parseDrawableStyle(given))
+    style = saveAndReopen(document, tmp_path).drawable("#907268").drawableStyle
+    assert (style.width, style.textWrap) == (
+        pybers.AUTO, pybers.CellStyleTextWrap.NOWRAP
+    )
+    index = ArchiveIndex(readPackage(tmp_path / "updated.numbers"))
+    geometry = index.identifierResolve(
+        907268, tswp.ShapeInfoArchive
+    ).super.super.geometry
+    assert (geometry.flags, geometry.size.width, geometry.size.height) == (0, 0, 0)
+
+
+@pytest.mark.parametrize("given", ["width: auto; text-wrap: wrap",
+                                   "width: 90pt; text-wrap: nowrap"])
+def testAWidthAndAWrapThatDisagreeAreRejected(given: str) -> None:
+    document = pybers.open(findDocumentPath(laidOut))
+    with pytest.raises(pybers.WriteError, match="`width` or `text-wrap` alone"):
+        document.drawableStyleUpdate(
+            "Sheet 1::#907253", pybers.parseDrawableStyle(given)
+        )
+
+
+def testAWrapWithNoWidthIsRejectedOnAnAutomaticTextBox() -> None:
+    document = pybers.open(findDocumentPath(laidOut))
+    with pytest.raises(pybers.WriteError, match="Provide a length for `width`"):
+        document.drawableStyleUpdate(
+            "Sheet 1::#907253", pybers.parseDrawableStyle("text-wrap: wrap")
+        )
+
+
+def testAShapeRejectsNowrapAndTakesWrapAsNoChange() -> None:
+    document = openGrouped()
+    with pytest.raises(pybers.WriteError, match="Its text always wraps"):
+        document.drawableStyleUpdate(
+            target, pybers.parseDrawableStyle("text-wrap: nowrap")
+        )
+    assert not document.drawableStyleUpdate(
+        target, pybers.parseDrawableStyle("text-wrap: wrap")
+    ).changed
+
+
+def testAWrapGivenWithAnotherEditKeepsAShapesGeometryAndPath(tmp_path: Path) -> None:
+    document = openGrouped()
+    document.drawableStyleUpdate(
+        target, pybers.parseDrawableStyle("text-wrap: wrap; background: #ffd60aff")
+    )
+    document.save(tmp_path / "wrapped.numbers")
+    written, stored = (
+        ArchiveIndex(readPackage(path)).identifierResolve(
+            907404, tswp.ShapeInfoArchive
+        ).super for path in (
+            tmp_path / "wrapped.numbers", findDocumentPath("121f-drawables-grouped")
+        )
+    )
+    assert (written.super.geometry, written.pathsource) == (
+        stored.super.geometry, stored.pathsource
+    )
+
+
+@pytest.mark.parametrize(("name", "reference"), [
+    ("121f-drawables-grouped", shapeA), ("125-text-boxes-inserted", "#907268"),
+    ("124-images-described", "#907253"), ("123-lines-inserted", "@line:nth-of-type(2)"),
+])
+def testABorderIsSetChangedAndHiddenOnOneDrawableAlone(
+    tmp_path: Path, name: str, reference: str
+) -> None:
+    document = pybers.open(findDocumentPath(name))
+    before = {each.identifier: each for each in document.sheet().drawables}
+    for border in ("2pt dashed #ff0000ff", "5pt solid #0000ffff", "hidden"):
+        changes = document.drawableStyleUpdate(
+            f"Sheet 1::{reference}", pybers.parseDrawableStyle(f"border: {border}")
+        )
+        (edited,) = (each.reference for each in changes.changes)
+        assert isinstance(edited, pybers.DrawableReference)
+        sheet = saveAndReopen(document, tmp_path)
+        style = sheet.drawable(edited).drawableStyle
+        assert style.border is not None
+        assert pybers.formatStroke(style.border) == border
+        assert replace(style, border=None) == replace(
+            before[edited.identifier].drawableStyle, border=None
+        )
+        for each in sheet.drawables:
+            if each.identifier != edited.identifier:
+                assert each == before[each.identifier]
+        document = pybers.open(tmp_path / "updated.numbers")
+
+
+def testAHiddenBorderIsStoredAtTheWidthNumbersStatesOnADrawable(tmp_path: Path) -> None:
+    document = pybers.create("en_US")
+    box = document.sheet().textBoxAdd(
+        "Lorem", pybers.parseDrawableStyle("border: 2pt solid #ff0000ff")
+    )
+    document.save(tmp_path / "shown.numbers")
+    document.drawableStyleUpdate(
+        f"Sheet 1::#{box.identifier}", pybers.parseDrawableStyle("border: hidden")
+    )
+    stroke = saveAndReopen(document, tmp_path).drawables[0].drawableStyle.border
+    assert stroke is not None
+    assert (stroke.width, stroke.pattern) == (Decimal(1), pybers.StrokeEmpty())
+
+
+def testSavingABorderTwiceCreatesNoFurtherStyle(tmp_path: Path) -> None:
+    document = pybers.create("en_US")
+    document.sheet().textBoxAdd(
+        "Lorem", pybers.parseDrawableStyle("border: 0.35pt dotted #3a7bd5ff")
+    )
+    held = []
+    for name in ("first.numbers", "second.numbers"):
+        document.save(tmp_path / name)
+        held.append(set(ArchiveIndex(readPackage(tmp_path / name)).byIdentifier))
+    assert held[0] == held[1]

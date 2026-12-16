@@ -127,10 +127,18 @@ agree exactly, so the explicit width is stored twice. The height, which `geometr
 carries for a text box, is here, growing in 12.0 point steps per wrapped line from a
 one-line height of 19.692.
 
-**Reporting a text box's footprint does not require laying out its text**: Numbers has
-already cached the answer. It does mean a writer that changes text, font or width leaves a
-stale `naturalSize` behind unless it re-derives one, which is a layout problem this library
-cannot solve from the archive alone.
+**The stored size can be older than the text, and nothing in the file says so.** `125`
+sets the text of two boxes through Numbers' scripting, and neither stored size fits it:
+
+```
+907253  "sized to its text"       29.163 x 19.692    about the width of one word
+907268  160 points, two lines    160.000 x 19.692    the height of one line
+```
+
+Opening a document and saving it does not refresh the size either. Numbers 15.4 saved the
+four text boxes of `00-created-text-box-widths-by-pybers` with the height pybers wrote, 0.
+Fixing `907253` at its stored width draws its text on four lines, so pybers takes no width
+from `naturalSize`.
 
 The path itself is a plain rectangle, stored in the path's own coordinate space rather than
 in points, see the next section for what that space is.

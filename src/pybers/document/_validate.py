@@ -23,7 +23,7 @@ from pybers.addressing.reference import (
 from pybers.document.sheets import Document
 from pybers.drawable._read import DrawableReading, readDrawables
 from pybers.drawable.drawables import DrawableShape, DrawableTextBox, iterateDrawables
-from pybers.drawable.update import validateTextBoxSize
+from pybers.drawable.update import validateShapeWrap, validateTextBoxSize
 from pybers.richtext.edits import listStylesApplied
 from pybers.style._read import readDocumentStyles
 from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
@@ -113,6 +113,8 @@ def validateDrawables(document: Document, index: ArchiveIndex) -> None:
             )
             if isinstance(drawable, DrawableTextBox):
                 validateTextBoxSize(f"{reference}", drawable.drawableStyle)
+            elif isinstance(drawable, DrawableShape):
+                validateShapeWrap(f"{reference}", drawable.drawableStyle)
             if isinstance(drawable, DrawableTextBox | DrawableShape):
                 held = listStylesApplied(was.richText) if isinstance(
                     was, DrawableTextBox | DrawableShape

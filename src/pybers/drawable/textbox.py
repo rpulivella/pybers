@@ -3,7 +3,6 @@
 """Adding a text box to a sheet, in the look and text style its document gives one."""
 
 from dataclasses import replace
-from decimal import Decimal
 
 from pybers.addressing.reference import DrawableReference
 from pybers.document.sheets import Document, Sheet
@@ -15,7 +14,6 @@ from pybers.drawable.drawables import (
 from pybers.drawable.update import applyDrawableStyle, validateDrawableStyle
 from pybers.errors import PybersError, WriteError, composeRejection, nothingWritten
 from pybers.richtext.edits import buildPlainRichText
-from pybers.style.cells import CellStyleTextWrap
 from pybers.style.typography import (
     ParagraphStyleApplied,
     findStyleNamed,
@@ -102,11 +100,6 @@ def addTextBox(
     )
     if drawableStyle is not None:
         validateDrawableStyle(drawableStyle)
-        if isinstance(drawableStyle.width, Decimal):
-            # A fixed width wraps the text, so neither is a change to a new box.
-            style = replace(
-                style, width=drawableStyle.width, textWrap=CellStyleTextWrap.WRAP
-            )
     textBox = DrawableTextBox(
         style,
         buildPlainRichText(text, findTextStyle(document, preset, paragraphStyle)),

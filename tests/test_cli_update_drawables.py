@@ -42,6 +42,14 @@ def testAnUpdatedDrawablePrintsAsShowPrintsItAndIsSaved(grouped: Path) -> None:
     assert "left: 72pt" in lines[2] and "opacity: 72%" in lines[2]
 
 
+def testABorderPrintsAsGivenAndIsSaved(grouped: Path) -> None:
+    result = runStyleUpdate(grouped, shapeA, "border: 2pt dashed #ff0000ff")
+    assert "border: 2pt dashed #ff0000ff" in removeGutter(result.stdout)
+    assert "Nothing written" in runStyleUpdate(
+        grouped, shapeA, "border: 2pt dashed #ff0000ff"
+    ).stderr
+
+
 def testAPrintedStylePastedBackWritesNothing(grouped: Path) -> None:
     before = grouped.read_bytes()
     document = pybers.open(grouped)
