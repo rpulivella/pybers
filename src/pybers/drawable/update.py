@@ -15,6 +15,7 @@ from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
+from pybers.addressing.reference import DrawableReference, TableReference
 from pybers.document.sheets import SelectionError, Sheet
 from pybers.drawable.changes import DrawableChange, DrawableChanges
 from pybers.drawable.drawables import (
@@ -40,6 +41,9 @@ from pybers.style.strokes import formatStroke
 if TYPE_CHECKING:
     from pybers.document.sheets import Document
     from pybers.selection.matching import PartMatch
+
+# A drawable to change, with its sheet and the reference its change reports.
+type DrawableTarget = tuple[Sheet, Drawable, DrawableReference | TableReference]
 
 # Each property by its field name and its CSS name, in the order `show` prints them.
 cssNames: dict[str, str] = {parseSettingName(each): each for each in drawableProperties}
@@ -232,10 +236,7 @@ def isDrawableMatch(part: PartMatch) -> bool:
 def updateDrawableStyles(
     document: Document, selector: SelectorLike, drawableStyle: DrawableStyle
 ) -> DrawableChanges:
-    """Change each property a style states on every drawable a selector matches.
-
-    Every match is checked before any is changed, so a rejection changes nothing.
-    """
+    """Change each property a style states on every drawable a selector matches."""
     from pybers.selection.matching import selectParts
 
     validateDrawableStyle(drawableStyle)
@@ -248,33 +249,52 @@ def updateDrawableStyles(
             "Select drawables, such as `Sheet 1::@shape` or `Sheet 1::@table`",
             nothingWritten,
         ))
+    targets: list[DrawableTarget] = []
+    for part in parts:
+        drawable: Drawable | None = part.drawable or part.table
+        assert part.sheet is not None and drawable is not None
+        assert isinstance(part.reference, DrawableReference | TableReference)
+        targets.append((part.sheet, drawable, part.reference))
+    changes = applyDrawableStyle(
+        document.sheets, targets, drawableStyle, str(selector)
+    )
+    return replace(changes, skipped=(
+        *(PartSkip(str(each.reference), "is not a drawable")
+          for each in matched if not isDrawableMatch(each)),
+        *changes.skipped,
+    ))
+
+
+def applyDrawableStyle(
+    sheets: Sequence[Sheet], targets: Sequence[DrawableTarget],
+    drawableStyle: DrawableStyle, selected: str,
+) -> DrawableChanges:
+    """Change each property a style states on each target.
+
+    A rejection of them all quotes `selected`. Every target is checked before any is
+    changed, so a rejection changes nothing.
+    """
     holders = {
-        id(each): groups for sheet in document.sheets
+        id(each): groups for sheet in sheets
         for each, groups in iterateDrawables(sheet.drawables)
     }
     planned: list[tuple[Drawable, DrawableStyle]] = []
     changes: list[DrawableChange] = []
-    skipped = [
-        PartSkip(str(each.reference), "is not a drawable")
-        for each in matched if not isDrawableMatch(each)
-    ]
+    skipped: list[PartSkip] = []
     lackingParts = 0
     reordered: dict[int, list[Drawable]] = {}
-    for part in parts:
-        assert part.sheet is not None
-        drawable: Drawable | None = part.drawable or part.table
-        assert drawable is not None
-        reference = str(part.reference)
+    for sheet, drawable, target in targets:
+        reference = str(target)
         groups = holders.get(id(drawable), ())
         after, lacking = findUpdate(
             reference, drawable, drawableStyle,
             any(group.drawableStyle.lock for group in groups),
         )
         if drawableStyle.zIndex is not None and "z-index" not in lacking:
-            holder: Sheet | DrawableGroup = groups[-1] if groups else part.sheet
+            holder: Sheet | DrawableGroup = groups[-1] if groups else sheet
             if id(holder) in reordered:
                 raise WriteError(composeRejection(
-                    f"`{selector}`", "selects several drawables of one order, and only "
+                    f"`{selected}`", "selects several drawables of one order, and only "
                     f"one of them can take z-index {drawableStyle.zIndex}",
                     "Select one drawable in each sheet or group", nothingWritten,
                 ))
@@ -290,14 +310,13 @@ def updateDrawableStyles(
                 PartSkip(reference, f"offers no {formatChoiceList(lacking)}")
             )
         planned.append((drawable, after))
-        changes.append(DrawableChange(
-            part.reference, drawable.drawableStyle, after  # type: ignore[arg-type]
-        ))
-    if parts and lackingParts == len(parts) and not any(
+        changes.append(DrawableChange(target, drawable.drawableStyle, after))
+    if targets and lackingParts == len(targets) and not any(
         each.changed for each in changes
     ):
         raise WriteError(composeRejection(
-            f"`{selector}`", "selects drawables offering none of the properties given",
+            f"`{selected}`", skipped[0].reason if len(targets) == 1
+            else "selects drawables offering none of the properties given",
             notDone=nothingWritten,
         ))
     styles = {id(drawable): after for drawable, after in planned}
@@ -306,7 +325,7 @@ def updateDrawableStyles(
             styles[id(each)] = replace(
                 styles.get(id(each), each.drawableStyle), zIndex=zIndex
             )
-    for sheet in document.sheets:
+    for sheet in sheets:
         for table in sheet.tables:
             if (restyled := styles.get(id(table))) is not None:
                 table._placement.drawableStyle = replace(
@@ -322,4 +341,4 @@ def updateDrawableStyles(
     return DrawableChanges(tuple(changes), tuple(skipped))
 
 
-__all__ = ["updateDrawableStyles"]
+__all__ = ["applyDrawableStyle", "updateDrawableStyles"]

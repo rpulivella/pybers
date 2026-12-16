@@ -141,7 +141,7 @@ def testASelectorReachingCellsIsRejected() -> None:
 
 
 def testDrawablesOfferingNoPropertyGivenAreRejected() -> None:
-    with pytest.raises(pybers.WriteError, match="offering none of the properties"):
+    with pytest.raises(pybers.WriteError, match="offers no opacity"):
         openGrouped().drawableStyleUpdate(
             f"Sheet 1::{group}", pybers.DrawableStyle(opacity=Decimal("0.5"))
         )

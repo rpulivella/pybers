@@ -53,7 +53,11 @@ def formatRejectionText(error: pybers.PybersError, command: str) -> str:
     """Return a rejection as a command shows it, saying where choices it omits are."""
     if not error.choices:
         return str(error)
-    pointer = f"`pybers {command} --help` lists every one."
+    pointer = (
+        "Write a language and a region, such as `de_DE`."
+        if isinstance(error, pybers.LocaleError)
+        else f"`pybers {command} --help` lists every one."
+    )
     if error.notDone is None:
         return f"{error} {pointer}"
     notDone = f" {error.notDone}."

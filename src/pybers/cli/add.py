@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-`pybers add`: create the named style a reference specifies.
+`pybers add`: create the sheet, table or named style a selector specifies.
 
-A paragraph style copies each property its text leaves unstated from `--source`, and
-a character style states only what its text states. The style prints as `pybers
-show` prints it, and the document is saved unless the call is a preview.
+The selector states the kind of part and its name, `Budget::@table::Q3`. A paragraph
+style copies each property its text leaves unstated from `--source`, and a character
+style states only what its text states. The part prints as `pybers show` prints it, and
+the document is saved unless the call is a preview.
 """
 
 from pathlib import Path
@@ -24,13 +25,28 @@ from pybers.cli._console import showProgress
 from pybers.cli._formats import (
     OutputFormat,
     outputFormatOption,
-    showResult,
     showStatus,
 )
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import openParsingTypefaces, typefacesOption
 from pybers.cli._report import composeOutcome, formatSkip
-from pybers.cli.show import ShownPart, formatShownParts
+from pybers.cli.show import ShownPart, showParts
+
+
+def parseNewPart(
+    selector: str,
+) -> pybers.SheetReference | pybers.TableReference | pybers.NamedStyleReference:
+    """Return the one part a selector states by its kind and name."""
+    if selector.startswith(("@paragraph-style", "@character-style")):
+        return pybers.NamedStyleReference.parse(selector)
+    stated = pybers.findStatedPart(selector)
+    if stated is not None:
+        return stated
+    raise composeUsageRejection(
+        selector, "states no kind of part to create with its name",
+        "Write it as `@sheet::Summary`, `Budget::@table::Q3` or "
+        "`@paragraph-style::Heading`", pybers.nothingWritten,
+    )
 
 
 @click.command("add", cls=PybersCommand)
@@ -40,7 +56,21 @@ from pybers.cli.show import ShownPart, formatShownParts
 )
 @click.argument(
     "selector", cls=PybersArgument,
-    help="The one named style to create, such as `@paragraph-style::Heading Fira`.",
+    help="The kind of part to create and its name: `@sheet::Summary`, "
+    "`Budget::@table::Q3` or `@paragraph-style::Heading Fira`.",
+)
+@click.option(
+    "--rows", type=click.IntRange(min=1), metavar="COUNT",
+    help="How many rows a new table holds.",
+)
+@click.option(
+    "--columns", type=click.IntRange(min=1), metavar="COUNT",
+    help="How many columns a new table holds.",
+)
+@click.option(
+    "--drawable-style", "drawableStyle", metavar="STYLE",
+    help="Where a new table sits, such as `left: 360pt; top: 180pt`. A `left` not "
+    "given is 0, and a `top` not given is below everything on the sheet.",
 )
 @click.option(
     "--paragraph-style", "paragraphStyle", metavar="STYLE",
@@ -62,13 +92,77 @@ from pybers.cli.show import ShownPart, formatShownParts
 @outputFormatOption
 @click.pass_context
 def runAdd(
-    context: click.Context, file: Path, selector: str, paragraphStyle: str | None,
+    context: click.Context, file: Path, selector: str, rows: int | None,
+    columns: int | None, drawableStyle: str | None, paragraphStyle: str | None,
     characterStyle: str | None, source: str | None, typefacesPath: Path | None,
     output: Path | None, preview: bool, outputFormat: OutputFormat,
 ) -> None:
-    """Create the named style SELECTOR specifies."""
+    """Create the sheet, table or named style SELECTOR specifies."""
     with showPybersErrors(context):
-        reference = pybers.NamedStyleReference.parse(selector)
+        reference = parseNewPart(selector)
+    tableOptions = {
+        "--rows": rows, "--columns": columns, "--drawable-style": drawableStyle,
+    }
+    styleOptions = {
+        "--paragraph-style": paragraphStyle, "--character-style": characterStyle,
+        "--source": source,
+    }
+    isTable = isinstance(reference, pybers.TableReference)
+    isStyle = isinstance(reference, pybers.NamedStyleReference)
+    made = "table" if isTable else "named style" if isStyle else "sheet"
+    for options, taken, kind in (
+        (tableOptions, isTable, "table"), (styleOptions, isStyle, "named style"),
+    ):
+        given = [name for name, value in options.items() if value is not None]
+        if given and not taken:
+            raise composeUsageRejection(
+                given[0], f"applies to a {kind}, and {selector} is a {made}", "Omit it",
+                pybers.nothingWritten,
+            )
+    if isinstance(reference, pybers.NamedStyleReference):
+        addNamedStyle(
+            context, file, reference, paragraphStyle, characterStyle, source,
+            typefacesPath, output, preview, outputFormat,
+        )
+        return
+    if isTable and (rows is None or columns is None):
+        raise composeUsageRejection(
+            selector, "is a table, and its rows and columns are not given",
+            "Give --rows and --columns",
+            pybers.nothingWritten,
+        )
+    target = findSaveTarget(file, output, preview)
+    with showPybersErrors(context), showProgress() as onProgress:
+        document = pybers.open(file, onProgress=onProgress)
+        shown: ShownPart
+        if isinstance(reference, pybers.TableReference):
+            assert rows is not None and columns is not None
+            shown = document.sheet(reference.sheet).tableAdd(
+                reference.name, rows, columns,
+                None if drawableStyle is None
+                else pybers.parseDrawableStyle(drawableStyle),
+            )
+        else:
+            if any(each.name == reference.name for each in document.sheets):
+                raise pybers.SelectionError(pybers.composeRejection(
+                    f"The sheet '{reference}'", "is already in this document, and a "
+                    "selector could not tell two of one name apart",
+                    "Give another name", pybers.nothingWritten,
+                ))
+            shown = document.sheetAdd(reference.name)
+        if target is not None:
+            document.save(target, onProgress=onProgress)
+    showParts([shown], document, outputFormat)
+    showStatus(composeOutcome(True, target, ""))
+
+
+def addNamedStyle(
+    context: click.Context, file: Path, reference: pybers.NamedStyleReference,
+    paragraphStyle: str | None, characterStyle: str | None, source: str | None,
+    typefacesPath: Path | None, output: Path | None, preview: bool,
+    outputFormat: OutputFormat,
+) -> None:
+    """Create a named style, print it, and save the document unless previewing."""
     paragraph = reference.kind is pybers.NamedStyleKind.PARAGRAPH
     if (characterStyle if paragraph else paragraphStyle) is not None:
         option = "--character-style" if paragraph else "--paragraph-style"
@@ -105,9 +199,7 @@ def runAdd(
             ))
         if target is not None:
             document.save(target, onProgress=onProgress)
-    shown: list[ShownPart] = [added.after]
-    showResult(shown, outputFormat,
-                lambda each: formatShownParts(each, document))
+    showParts([added.after], document, outputFormat)
     for skip in added.skipped:
         showStatus(formatSkip(skip))
     showStatus(composeOutcome(True, target, ""))

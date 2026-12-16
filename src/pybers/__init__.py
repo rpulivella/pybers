@@ -64,6 +64,7 @@ lazy from pybers.document import (
     SelectionError,
     Sheet,
     create,
+    findMachineLocale,
     locales,
     open,
 )
@@ -162,7 +163,6 @@ lazy from pybers.formula import (
     formatFormula,
     parseFormula,
 )
-lazy from pybers.geometry import Position
 lazy from pybers.interchange import (
     JsonFormError,
     formatJsonForm,
@@ -187,6 +187,7 @@ lazy from pybers.selection import (
     Selector,
     SelectorError,
     SelectorLike,
+    findStatedPart,
 )
 lazy from pybers.status import PartSkip, ProgressStep
 lazy from pybers.style import (
@@ -512,12 +513,12 @@ __all__ = [
     "toCellRanges",
     "toCellReference",
     "MergeRange",
-    "Position",
     "SelectionError",
     "SelectionMatch",
     "Selector",
     "SelectorError",
     "SelectorLike",
+    "findStatedPart",
     "escapeSelectorName",
     "TableHeaders",
     "TableBand",
@@ -551,6 +552,7 @@ __all__ = [
     "parseDrawableStyle",
     "LocaleChange",
     "LocaleError",
+    "findMachineLocale",
     "locales",
     "ReferenceLocation",
     "MachineTimeZone",

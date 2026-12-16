@@ -31,7 +31,7 @@ pybers/
   format/         a cell's format and its control, one closed family each, both halves
   formula/        the node model, the function table, the text, and both archive halves
   table/          Cell, Table and merges, and both archive halves
-  drawable.py     things that float on a sheet   style.py  text.py  geometry.py
+  drawable.py     things that float on a sheet   style.py  text.py
   errors.py       PybersError roots every error this library raises
   status.py       a step a long call reports, and a part a call skipped
   _engine/        the calculation engine     _persistence/  the container and its index

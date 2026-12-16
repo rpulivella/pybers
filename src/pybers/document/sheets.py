@@ -45,7 +45,7 @@ from pybers.addressing.reference import (
     lastRow,
 )
 from pybers.addressing.text import formatQuotedReferenceText
-from pybers.color.colors import Color, findShortestDecimal
+from pybers.color.colors import Color
 from pybers.drawable.drawables import (
     DrawableOther,
     DrawableStyle,
@@ -68,7 +68,6 @@ from pybers.format._check import (
 from pybers.format.controls import CellControl
 from pybers.format.formats import CellFormat, CellFormatAutomatic, CellFormatConflict
 from pybers.formula.syntax import formulaQualifierSeparator
-from pybers.geometry import Position
 from pybers.richtext.edits import (
     SpanStyleBuilder,
     applyParagraphStyles,
@@ -384,12 +383,13 @@ class Sheet:
         return findTableIdentities(sheets, self)
 
     def tableAdd(
-        self, name: str, rows: int, cols: int, position: Position | None = None
+        self, name: str, rows: int, cols: int,
+        drawableStyle: DrawableStyle | None = None,
     ) -> Table:
-        """Add an empty table of a size, its top-left corner at a point, and return it.
+        """Add an empty table of a size at the front, and return it.
 
-        With no position it lands below the tables already on the sheet. A name the
-        sheet carries, ignoring case, takes the first free `-1`, `-2` suffix.
+        A `left` or `top` its style leaves unset is 0 or below everything on the sheet.
+        A name the sheet carries, ignoring case, takes the first free `-1`, `-2` suffix.
         """
         if not isinstance(name, str) or not name:
             raise SelectionError(composeRejection(
@@ -408,11 +408,6 @@ class Sheet:
                     f"A count of {count!r} {axis}", f"is outside the one to {limit} "
                     "a table holds", notDone=nothingWritten,
                 ))
-        if position is not None and not isinstance(position, Position):
-            raise SelectionError(composeRejection(
-                repr(position), "is not a place on a sheet",
-                "Give a `pybers.Position`", nothingWritten,
-            ))
         taken = {table.name.casefold() for table in self.tables}
         unique = name
         suffix = 0
@@ -425,17 +420,27 @@ class Sheet:
             colCount=cols,
             identifier=buildOwnerIdentity(),
             document=self.document,
-            _placement=TablePlacement(DrawableStyle(
-                left=None if position is None else findShortestDecimal(position.x),
-                top=None if position is None else findShortestDecimal(position.y),
-                zIndex=len(self.tables) + len(self.drawables) + 1,
-            )),
+            _placement=TablePlacement(
+                DrawableStyle(zIndex=len(self.tables) + len(self.drawables) + 1)
+            ),
             _tableStyle=applyTableReset(
                 blankTableStyle if self.document is None
                 else self.document._tableStyleTheme
             ),
         )
         self.tables.append(table)
+        if drawableStyle is not None:
+            from pybers.drawable.update import applyDrawableStyle, validateDrawableStyle
+
+            try:
+                validateDrawableStyle(drawableStyle)
+                applyDrawableStyle(
+                    [self], [(self, table, table.reference)], drawableStyle,
+                    str(table.reference),
+                )
+            except PybersError:
+                self.tables.remove(table)
+                raise
         return table
 
 
@@ -534,13 +539,16 @@ class Document:
         """Set that zone, as a `tzinfo` or a name `zoneinfo.ZoneInfo` knows."""
         self._timeZone = toTimeZone(zone)
 
-    def sheet(self, nameOrPosition: str | int | None = None) -> Sheet:
+    def sheet(
+        self, nameOrPosition: str | int | SheetReference | None = None
+    ) -> Sheet:
         """Return a sheet by its name or position, or this document's only sheet.
 
         Position is the sheet's place in the document's own list, the tab order a
         person sees.
         """
-        validateNameOrPosition(nameOrPosition, "sheet")
+        if not isinstance(nameOrPosition, SheetReference):
+            validateNameOrPosition(nameOrPosition, "sheet")
         if isinstance(nameOrPosition, int):
             return selectByPosition(
                 self.sheets, nameOrPosition, "sheet", "this document"

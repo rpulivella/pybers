@@ -58,6 +58,11 @@ class GoldenBuilder:
     sourceReason: str = ""
 
 
+def buildPlace(left: float, top: float) -> pybers.DrawableStyle:
+    """Return the style placing a table's top-left corner at a point."""
+    return pybers.DrawableStyle(left=Decimal(str(left)), top=Decimal(str(top)))
+
+
 @contextmanager
 def holdSeededIdentities(name: str) -> Iterator[None]:
     """Make every identity pybers creates follow from a golden's name, while it builds.
@@ -108,7 +113,7 @@ def writeLabel(document: pybers.Document, reference: str, text: str) -> None:
 
 def buildCaseTable(
     document: pybers.Document, tableName: str, cases: tuple[GoldenCase, ...],
-    position: pybers.Position | None = None,
+    drawableStyle: pybers.DrawableStyle | None = None,
 ) -> None:
     """Lay out one case per column, its label beneath, then a column left empty.
 
@@ -117,7 +122,7 @@ def buildCaseTable(
     """
     columns = len(cases) + 1
     document.sheet().tableAdd(
-        tableName, rows=labelRow, cols=columns, position=position
+        tableName, rows=labelRow, cols=columns, drawableStyle=drawableStyle
     )
     labels = [*(case.label for case in cases), "empty"]
     for column, case in enumerate(cases, start=1):
@@ -164,7 +169,7 @@ def buildTableCases(
     for at, case in enumerate(cases):
         top = at * tableCasePitch
         table = document.sheet().tableAdd(
-            case.label, rows=4, cols=3, position=pybers.Position(0.0, top)
+            case.label, rows=4, cols=3, drawableStyle=buildPlace(0.0, top)
         )
         table.headersSet(headerRows=1, headerColumns=1, footerRows=1)
         for address, text in sectionTexts:
@@ -172,7 +177,7 @@ def buildTableCases(
         case.apply(document, table)
         label = document.sheet().tableAdd(
             f"{case.label} label", rows=1, cols=3,
-            position=pybers.Position(tableCaseLabelOffset, top),
+            drawableStyle=buildPlace(tableCaseLabelOffset, top),
         )
         label.mergeAdd("A1:C1")
         writeLabel(
@@ -1179,7 +1184,7 @@ def moveTableToFront(document: pybers.Document) -> None:
         ("Red", "#ff3b30ff", 0, 0), ("Green", "#34c759ff", 60, 30),
         ("Blue", "#0a84ffff", 120, 60),
     ):
-        sheet.tableAdd(name, rows=4, cols=2, position=pybers.Position(left, top))
+        sheet.tableAdd(name, rows=4, cols=2, drawableStyle=buildPlace(left, top))
         document.cellSet(
             f"Sheet 1::{name}::A1:B4", name,
             cellStyle=pybers.parseCellStyle(f"background: {color}"),
@@ -1685,7 +1690,7 @@ def setNumeralRanges(document: pybers.Document) -> None:
     """Set oldstyle numerals on a range of every kind of cell in one call."""
     buildCaseTable(document, "Oldstyle", buildNumeralCases(numeralStyle))
     buildCaseTable(document, "Base", buildNumeralCases("pybers-base"),
-                   position=pybers.Position(0.0, tableCasePitch))
+                   drawableStyle=buildPlace(0.0, tableCasePitch))
     last = pybers.toColumnLetter(len(numeralWrites) + 1)
     document.cellSet(
         f"::Oldstyle::A{measuredRow}:{last}{measuredRow}",

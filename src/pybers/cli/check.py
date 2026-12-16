@@ -145,6 +145,16 @@ def formatFonts(
     )]
 
 
+def formatCheckContents(check: pybers.Check) -> Group:
+    """Return the sections of a check listing a document's sheets, styles and fonts."""
+    return Group(
+        *formatSheets(check.sheets),
+        *formatStyles("Paragraph styles", check.paragraphStyles),
+        *formatStyles("Character styles", check.characterStyles),
+        *formatFonts(check.fonts),
+    )
+
+
 def formatCheck(check: pybers.Check) -> Group:
     """Return a check as the lines a bug report pastes."""
     environment = check.environment
@@ -162,11 +172,7 @@ def formatCheck(check: pybers.Check) -> Group:
             "Unrecognized cell types", *formatTypeCounts(check.unrecognizedCellTypes)
         ),
     ]
-    shown += formatSheets(check.sheets)
-    shown += formatStyles("Paragraph styles", check.paragraphStyles)
-    shown += formatStyles("Character styles", check.characterStyles)
-    shown += formatFonts(check.fonts)
-    return Group(*shown)
+    return Group(*shown, formatCheckContents(check))
 
 
 @click.command("check", cls=PybersCommand)
@@ -195,4 +201,4 @@ def runCheck(
         raise click.exceptions.Exit(1)
 
 
-__all__ = ["formatCheck", "runCheck"]
+__all__ = ["formatCheck", "formatCheckContents", "runCheck"]

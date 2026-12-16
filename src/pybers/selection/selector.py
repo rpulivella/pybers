@@ -18,12 +18,18 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, override
 
-from pybers.addressing.reference import NamedStyleKind
+from pybers.addressing.reference import (
+    NamedStyleKind,
+    NamedStyleReference,
+    SheetReference,
+    TableReference,
+)
 from pybers.addressing.text import (
     atMarker,
     escapeMarker,
     idMarker,
     normalizeWrittenText,
+    readEscapedText,
     referenceSeparator,
 )
 from pybers.errors import (
@@ -57,6 +63,9 @@ from pybers.selection.conditions import (
 from pybers.selection.scheme import SelectorScheme
 
 groupSeparator: str = ","
+# What states that a name is a sheet's or a table's, as `@paragraph-style::` does.
+sheetKind: str = f"{atMarker}sheet{referenceSeparator}"
+tableKind: str = f"{atMarker}table{referenceSeparator}"
 wildcards: str = "*?"
 pseudoName: re.Pattern[str] = re.compile(r"[a-z][a-z-]*")
 # `[name]`, `[name=value]`, `[weight>=600]`, or a quoted value an `s` flag ends.
@@ -188,7 +197,8 @@ class SelectorGroup:
     `atRule` is the kind of part an `@paragraph-style::Body` or `@font::Avenir-Book`
     group selects, a kind of named style or a font, and None for a sheet, table or
     cell. Such a group has one component, the name. `textSlice` narrows each matched
-    cell to part of its text.
+    cell to part of its text. `kindStated` is the `sheet` or `table` written as
+    `@sheet::Budget` or `Budget::@table::Q3`, with the index of the component it names.
     """
 
     components: tuple[SelectorComponent, ...]
@@ -196,10 +206,15 @@ class SelectorGroup:
     conditions: tuple[SelectorCondition, ...] = ()
     atRule: NamedStyleKind | Literal["font"] | None = None
     textSlice: SelectorTextSlice | None = None
+    kindStated: tuple[str, int] | None = None
 
     @override
     def __str__(self) -> str:
-        written = referenceSeparator.join(str(each) for each in self.components)
+        shown = [str(each) for each in self.components]
+        if self.kindStated is not None:
+            kind, index = self.kindStated
+            shown.insert(index, f"{atMarker}{kind}")
+        written = referenceSeparator.join(shown)
         if self.atRule is not None:
             written = referenceSeparator.join(
                 [f"{atMarker}{self.atRule}", *([written] if written else [])]
@@ -277,6 +292,32 @@ def toSelector(
             "Give it as text",
         ))
     return selector
+
+
+def findStatedPart(
+    selector: SelectorLike
+) -> SheetReference | TableReference | NamedStyleReference | None:
+    """Return the one part a selector states by kind and name, `Budget::@table::Q3`.
+
+    None for any other selector, such as one with a wildcard, a condition or no kind.
+    """
+    groups = toSelector(selector).groups
+    group = groups[0]
+    if (
+        len(groups) > 1 or group.conditions or group.textSlice is not None
+        or not group.components or not all(each.exact for each in group.components)
+    ):
+        return None
+    *holders, name = [readEscapedText(each.pattern) for each in group.components]
+    if isinstance(group.atRule, NamedStyleKind):
+        return NamedStyleReference(group.atRule, name)
+    if group.kindStated == ("sheet", 0) and not holders:
+        return SheetReference(name)
+    if group.kindStated == ("table", len(holders)):
+        return TableReference(
+            name=name, sheet=SheetReference(holders[0]) if holders else None
+        )
+    return None
 
 
 def isDrawablePattern(pattern: str) -> bool:
@@ -374,7 +415,7 @@ class SelectorParser:
         if self.index >= self.end:
             raise self.fault("is an empty group", "Remove the extra comma")
         if self.scheme is documentScheme and self.matchesToken(atMarker) and (
-            not self.isDrawableTypeHere()
+            not self.isDrawableTypeHere() and not self.matchesToken(sheetKind)
         ):
             return self.atRuleGroupParse()
         fromRight = self.matchesToken(referenceSeparator)
@@ -383,6 +424,12 @@ class SelectorParser:
         components: list[SelectorComponent] = []
         conditions: tuple[SelectorCondition, ...] = ()
         positions = self.scheme.positions
+        kindStated: tuple[str, int] | None = None
+        if self.baseScheme is documentScheme and not fromRight and self.matchesToken(
+            sheetKind
+        ):
+            self.index += len(sheetKind)
+            kindStated = ("sheet", 0)
         while True:
             if len(components) == len(positions) and self.scheme is not drawableScheme:
                 raise self.fault(
@@ -391,8 +438,24 @@ class SelectorParser:
                     f"Write it as `{referenceSeparator.join(positions)}`",
                 )
             start = self.index
+            if self.baseScheme is documentScheme and not self.drawableSeen and (
+                kindStated is None and self.matchesToken(tableKind)
+            ):
+                self.index += len(tableKind)
+                if fromRight and not components:
+                    # `::@table::Q3` is Q3 of every sheet, so the sheet is any.
+                    components, fromRight = [SelectorComponent("*")], False
+                kindStated = ("table", len(components))
+                start = self.index
             component = self.componentParse()
             self.drawableComponentValidate(component, start)
+            if kindStated is not None and kindStated[1] == len(components) and (
+                not component.pattern or self.drawableSeen
+            ):
+                raise self.fault(
+                    f"states no {kindStated[0]}'s name", "Write it after the `::`, or "
+                    "omit the `::` to select every one", start,
+                )
             components.append(component)
             if self.matchesToken(referenceSeparator):
                 self.index += len(referenceSeparator)
@@ -409,7 +472,8 @@ class SelectorParser:
                 f"`::{self.scheme.groupExample.rsplit(referenceSeparator)[-1]}`",
             )
         return SelectorGroup(
-            tuple(components), fromRight, conditions, textSlice=self.textSlice
+            tuple(components), fromRight, conditions, textSlice=self.textSlice,
+            kindStated=kindStated,
         )
 
     def isDrawableTypeHere(self) -> bool:
@@ -784,6 +848,7 @@ __all__ = [
     "SelectorNegation",
     "SelectorPseudoClass",
     "SelectorTextSlice",
+    "findStatedPart",
     "findWildcard",
     "isDrawablePattern",
     "toSelector",

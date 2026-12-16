@@ -21,7 +21,8 @@ Workflows are top-level verbs, each one the [vocabulary](vocabulary.md) defines,
 | `export FILE [SELECTOR]` | JSON, YAML, CSV or a new `.numbers` document, to stdout or `-o`, never changing FILE |
 | `set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--paragraph-style STYLE] [--character-style STYLE] [--border POSITION ...]` | Replaces the value, the format, the control, the cell style, the paragraph style, the character style and the borders of every cell a selector matches, and the text and paragraph style of every text box and shape. Each part is optional, and each given is replaced whole. The character style also applies to a slice of a cell's or a drawable's text. `set FILE --locale LOCALE` changes a document's language and region instead |
 | `update FILE SELECTOR [--cell-style STYLE] [--table-style STYLE] [--paragraph-style STYLE] [--character-style STYLE] [--drawable-style STYLE]` | Changes each property given on every part a selector matches and keeps every other |
-| `add FILE SELECTOR [VALUE] [--paragraph-style STYLE --source NAME] [--character-style STYLE] [--drawable-style STYLE] [--members SELECTOR]` | Creates the part a selector specifies |
+| `create FILE [--locale LOCALE]` | Makes a new document of one empty sheet in LOCALE, the machine's when not given, and never replaces a file |
+| `add FILE SELECTOR [VALUE] [--rows COUNT --columns COUNT] [--paragraph-style STYLE --source NAME] [--character-style STYLE] [--drawable-style STYLE] [--members SELECTOR]` | Creates the part a selector specifies |
 | `rename FILE SELECTOR NEW-NAME` | Gives the one part a selector matches a new name and keeps everything else |
 | `remove FILE SELECTOR [--cell-style-property PROPERTY] [--paragraph-style-property PROPERTY] [--character-style-property PROPERTY] [--replacement NAME] [--keep-members]` | Removes every part a selector matches, or one property of each |
 | `import [FILE] DATA` | Data brought into FILE in place, into a changed copy at `-o`, or into a new document when no FILE is given |
@@ -159,6 +160,8 @@ A drawable is selected by its identifier, `SHEET::#ID`, or filtered by its type 
 
 ```
 pybers show   FILE 'Sheet 1::@drawable'                                         every drawable, back to front
+pybers add    FILE '@sheet::Budget'
+pybers add    FILE 'Budget::@table::Q3' --rows 4 --columns 3 --drawable-style 'left: 360pt; top: 180pt'
 pybers add    FILE 'Sheet 1::@text-box' 'Lorem ipsum' --drawable-style 'left: 72pt; top: 72pt; width: auto'
 pybers set    FILE 'Sheet 1::#907404' 'Dolor sit amet' --paragraph-style pybers-prose
 pybers set    FILE 'Sheet 1::#907404:text("amet")' --character-style pybers-small-caps

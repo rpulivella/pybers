@@ -106,6 +106,7 @@ A selector has three positions, sheet, table and cells, joined by `::`, and an e
 - **A condition selects by a field pybers models, never by a cell's value.** `[kind=duration]`, `[format=currency]`, `[control=slider]` and `[conditional]` each read one field, named once in one table in `pybers.selection.conditions`, and a bare `[kind]` matches any value. `:empty`, `:formula`, `:merged`, `:header` and `:footer` read a cell's state, and `:nth-row(an+b)` and `:nth-column(an+b)` its place, counted from one.
 - **A named style is selected outside the three positions**, after `@paragraph-style` or `@character-style`, as CSS marks its own named definitions with an at-rule such as `@counter-style`. `::` then separates the name as it separates every position, since a style's name may hold spaces, and `[listed=no]` is a condition on whether Numbers' menu lists it. A match is a `NamedStyleReference`, its kind and its name, and a sheet whose name starts with `@` is escaped as `\@`. A style's name matches with its case, as a sheet's does, since Numbers holds `Body` and `body` as two styles (findings-06-styles.md).
 - **Part of a cell's text is selected by adding `:text("…")` or `:slice(START:END)` after the cells.** Each match is a `TextSliceReference`: the cell's reference plus a start and an end in characters. It always prints as `:slice(START:END)`, whichever form selected it. A slice reaching past the end of a cell's text is rejected rather than shortened.
+- **`@` and a kind state what a name is**, `@sheet::Budget`, `Budget::@table::Q3` and `@paragraph-style::Body`, as CSS's `@counter-style` states what it names. A sheet's or a table's name needs none to be selected, since its place says which it is. Creating one does, since nothing exists yet to tell them apart, and `pybers.findStatedPart` returns the part a selector states.
 - **A drawable is selected in the table position by its type after `@`**: `@table`, `@text-box`, `@shape`, `@image`, `@line`, `@group`, or `@chart`, as Numbers' Insert menu labels them, and `@drawable` for every type. A table is still selected by its name too.
 - **A drawable's identifier is its archive's, a plain number after `#`**, `Budget::#907404`, as CSS selects one element by its id. Numbers gives no drawable a name, and the identifier survives every save by pybers and by Numbers, and every edit but grouping, which replaces a member's (findings-07-drawables.md). A match is a `DrawableReference`, which always prints in that form and so pastes back. CSS rejects an id opening with a digit, and pybers accepts one, since the file stores nothing else. `:nth-of-type(an+b)` filters by position among the drawables of one type in one sheet or group, counted from one at the back.
 - **`:has(:text("…"))` keeps each drawable whose text holds a phrase**, as CSS's `:has()` keeps each element holding a match, while `:text("…")` and `:slice(START:END)` after a drawable narrow to part of its text, as after a cell.
@@ -223,7 +224,7 @@ RichText
 ```python
 document = pybers.create("en_US")
 sheet = document.sheet()
-note = sheet.textBoxAdd("Lorem ipsum", Position(72, 72))
+note = sheet.textBoxAdd("Lorem ipsum", DrawableStyle(left=Decimal(72), top=Decimal(72)))
 document.drawableStyleUpdate("Sheet 1::@text-box", DrawableStyle(rotate=Decimal(15), lock=True))
 document.drawableCharacterStyleSet(f'{note.reference}:text("ipsum")', "pybers-small-caps")
 ```
@@ -264,7 +265,7 @@ document.drawableStyleUpdate(
 
 Each edit is one call, named as a cell's is, returning `DrawableChanges`, and `sheet.textBoxAdd` returns the text box it added, as `sheet.tableAdd` returns its table:
 
-- **`sheet.textBoxAdd(text, position=None, width=AUTO, paragraphStyle="pybers-prose")`** adds a text box at the front.
+- **`sheet.textBoxAdd(text, drawableStyle=None, paragraphStyle="pybers-prose")`** adds a text box at the front.
 - **`document.drawableSet(selector, text, paragraphStyle=...)`** replaces the text and its paragraph style in each text box and shape matched, as `cellSet` replaces a cell's.
 - **`document.drawableStyleUpdate(selector, drawableStyle)`** changes each property given on every drawable matched and keeps every other.
 - **`document.drawableParagraphStyleUpdate`, `drawableParagraphStylePropertyRemove`, `drawableCharacterStyleSet`, `drawableCharacterStyleUpdate` and `drawableCharacterStylePropertyRemove`** style a drawable's text and its slices, as their `cell` counterparts style a cell's, through the one implementation both share. `sheet.drawableParagraphStyleComputed(reference)` and `sheet.drawableCharacterStyleComputed(reference)` return what a slice of it shows.

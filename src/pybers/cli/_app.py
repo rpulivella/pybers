@@ -12,6 +12,7 @@ from pybers.cli._common import CommandSettings
 from pybers.cli._help import writeHelp
 from pybers.cli.add import runAdd
 from pybers.cli.check import runCheck
+from pybers.cli.create import runCreate
 from pybers.cli.remove import runRemove
 from pybers.cli.rename import runRename
 from pybers.cli.set import runSet
@@ -56,7 +57,9 @@ app: PybersGroup = PybersGroup(
         ["--debug"], is_flag=True, envvar="PYBERS_DEBUG", show_envvar=True,
         help="Print the full traceback of any error instead of one line.",
     )],
-    commands=[runAdd, runCheck, runRemove, runRename, runSet, runShow, runUpdate],
+    commands=[
+        runAdd, runCheck, runCreate, runRemove, runRename, runSet, runShow, runUpdate,
+    ],
     help="Read and write Apple Numbers documents.",
 )
 

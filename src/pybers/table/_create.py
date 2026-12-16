@@ -31,7 +31,6 @@ from .._persistence.metadata import PackageRegistry, buildArchive
 from .._persistence.types import bncDataListVersion, findArchiveTypeId
 from ..color.colors import findShortestDecimal
 from ..errors import WriteError, composeFault, composeRejection, nothingWritten
-from ..geometry import Position
 from ._lines import setUids
 from ._reset import (
     DocumentStyles,
@@ -124,14 +123,15 @@ def findEngineState(index: ArchiveIndex, registry: PackageRegistry) -> EngineSta
 
 
 def buildInfo(
-    table: Table, sheetId: int, modelId: int, origin: Position
+    table: Table, sheetId: int, modelId: int
 ) -> tst.TableInfoArchive:
     """Return the drawable a table sits on its sheet as, at its place and size."""
     info = tst.TableInfoArchive()
     drawable = info.super
-    drawable.geometry.position.x = origin.x
-    drawable.geometry.position.y = origin.y
     style = table.drawableStyle
+    assert style.left is not None and style.top is not None
+    drawable.geometry.position.x = float(style.left)
+    drawable.geometry.position.y = float(style.top)
     assert isinstance(style.width, Decimal) and isinstance(style.height, Decimal)
     drawable.geometry.size.width = float(style.width) + geometryFrame
     drawable.geometry.size.height = float(style.height) + geometryFrame
@@ -215,7 +215,6 @@ def createTable(
     registry: PackageRegistry,
     table: Table,
     sheetId: int,
-    origin: Position,
     styles: DocumentStyles,
     reset: ResetStyles,
     state: EngineState,
@@ -255,7 +254,7 @@ def createTable(
     uids = tst.ColumnRowUIDMapArchive()
     setUids(uids, table)
     model = buildModel(table, styles, reset, parts)
-    info = buildInfo(table, sheetId, modelId, origin)
+    info = buildInfo(table, sheetId, modelId)
     tracker = state.engine.dependency_tracker
     internalId = 1 + max(
         (entry.internal_owner_id for entry in tracker.owner_id_map.map_entry),
@@ -343,13 +342,13 @@ def createTables(document: Document, registry: PackageRegistry) -> None:
     state = findEngineState(index, registry)
     for sheet, sheetArchive, created in pending:
         sheetId = readSheetIdentifier(sheet)
-        # Below every saved table, each as tall as its rows rather than its stale frame.
+        # Below everything saved, a table as tall as its rows, not its stale frame.
         top = max(
             (
                 float(style.top) + float(style.height) + tableGap
                 for style in (
-                    table.drawableStyle for table in sheet.tables
-                    if not any(table is each for each in created)
+                    each.drawableStyle for each in (*sheet.tables, *sheet.drawables)
+                    if not any(each is table for table in created)
                 )
                 if isinstance(style.top, Decimal) and isinstance(style.height, Decimal)
             ),
@@ -368,12 +367,7 @@ def createTables(document: Document, registry: PackageRegistry) -> None:
                 assert isinstance(height, Decimal)
                 if placed.top is None:
                     top += float(height) + tableGap
-            style = table._placement.drawableStyle
-            assert style.left is not None and style.top is not None
-            origin = Position(float(style.left), float(style.top))
-            identifier = createTable(
-                registry, table, sheetId, origin, styles, reset, state
-            )
+            identifier = createTable(registry, table, sheetId, styles, reset, state)
             table._identifier = identifier
             tableIds.append(identifier)
             sheetArchive.drawable_infos.add(identifier=identifier)

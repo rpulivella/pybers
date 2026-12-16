@@ -147,7 +147,7 @@ def findSlicePart(
     """Return the cell or the drawable holding a slice a selector matched."""
     part = reference.part
     if isinstance(part, pybers.DrawableReference):
-        drawable = document.sheet(part.sheetName).drawable(part)
+        drawable = document.sheet(pybers.SheetReference(part.sheetName)).drawable(part)
         assert isinstance(drawable, pybers.DrawableTextBox | pybers.DrawableShape)
         return drawable
     assert part.table is not None
@@ -518,7 +518,7 @@ def findPart(document: pybers.Document, match: pybers.SelectionMatch) -> ShownPa
     """
     match match:
         case pybers.SheetReference():
-            return document.sheet(match.name)
+            return document.sheet(match)
         case pybers.TableReference():
             return document.table(match)
         case pybers.CellReference(table=table) if table is not None:
@@ -537,7 +537,9 @@ def findPart(document: pybers.Document, match: pybers.SelectionMatch) -> ShownPa
         case pybers.TextSliceReference():
             return match
         case pybers.DrawableReference(sheetName=sheetName):
-            return ShownDrawable(sheetName, document.sheet(sheetName).drawable(match))
+            return ShownDrawable(sheetName, document.sheet(
+                pybers.SheetReference(sheetName)
+            ).drawable(match))
         case _:
             pass
     raise AssertionError(f"The match {match!r} belongs to no table.")

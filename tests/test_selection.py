@@ -489,3 +489,42 @@ def testARichCellIsSelectedByEachOfItsParagraphsStyles() -> None:
         assert pybers.CellReference.parse("Sheet 1::Table 1::D1") in document.select(
             f'Sheet 1::Table 1::[paragraph-style="{each.name}"]'
         )
+
+
+@pytest.mark.parametrize(("selector", "plain"), [
+    ("@sheet::Budget", "Budget"),
+    ("Budget::@table::Q3", "Budget::Q3"),
+    ("Budget::@table::Q*", "Budget::Q*"),
+    ("Budget::@table::Q3::B2", "Budget::Q3::B2"),
+])
+def testAStatedKindSelectsWhatItsNameAloneSelects(selector: str, plain: str) -> None:
+    document = buildLedger()
+    assert document.select(selector) == document.select(plain)
+    assert str(Selector.parse(selector)) == selector
+
+
+def testATableStatedAfterASeparatorIsSoughtOnEverySheet() -> None:
+    assert [str(each) for each in buildLedger().select("::@table::Q3")] == [
+        "Budget::Q3", "Summary::Q3",
+    ]
+
+
+def testAStatedKindIsReadFromTheSheetItIsGiven() -> None:
+    sheet = buildLedger().sheet("Budget")
+    assert [str(each) for each in sheet.select("@table::Q3")] == ["Budget::Q3"]
+    with pytest.raises(pybers.SelectionError, match="a sheet holds none"):
+        sheet.select("@sheet::Budget")
+
+
+@pytest.mark.parametrize("selector", ["@sheet::", "Budget::@table::"])
+def testAStatedKindWithNoNameIsRejected(selector: str) -> None:
+    with pytest.raises(pybers.SelectorError, match="states no"):
+        Selector.parse(selector)
+
+
+def testASheetIsFoundByAReferenceWhateverItsName() -> None:
+    document = pybers.create("en_US")
+    document.sheetAdd("a::b, c")
+    reference = pybers.SheetReference("a::b, c")
+    assert document.sheet(reference).name == "a::b, c"
+    assert document.sheet(str(reference)).name == "a::b, c"

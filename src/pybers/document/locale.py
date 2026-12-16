@@ -8,6 +8,7 @@ macOS's own ICU by `tools/local/locales_extract.py`, so a region pybers offers i
 it can write as Numbers writes it. See findings-12-language-and-region.md.
 """
 
+import os
 from dataclasses import dataclass
 
 from pybers._generated.locales import locales as localeTable
@@ -33,6 +34,10 @@ class LocaleChange:
         return self.localeBefore != self.localeAfter
 
 
+# The region of a machine whose environment states none, such as a server set to `C`.
+fallbackLocale: str = "en_US"
+
+
 def findLocaleSymbols(identifier: object) -> frozendict[str, object]:
     """Return a region's formatting symbols, rejecting one pybers does not offer."""
     if not isinstance(identifier, str) or identifier not in localeTable:
@@ -47,4 +52,19 @@ def findLocaleSymbols(identifier: object) -> frozendict[str, object]:
     return symbols
 
 
-__all__ = ["LocaleChange", "LocaleError", "findLocaleSymbols", "locales"]
+def findMachineLocale() -> str:
+    """Return the region this machine's environment states, or `en_US` for none.
+
+    Read from `LC_ALL`, `LC_NUMERIC` and `LANG` in turn, as POSIX orders them.
+    """
+    stated = next((
+        value for name in ("LC_ALL", "LC_NUMERIC", "LANG")
+        if (value := os.environ.get(name))
+    ), "")
+    region = stated.partition(".")[0].partition("@")[0]
+    return region if region in localeTable else fallbackLocale
+
+
+__all__ = [
+    "LocaleChange", "LocaleError", "findLocaleSymbols", "findMachineLocale", "locales",
+]
