@@ -355,6 +355,21 @@ Its existence is its whole payload, a placeholder saying "there is a caption slo
 nothing is in it". Every drawable therefore costs two extra archives that carry no data, and
 a writer that omits them is not producing an equivalent document.
 
+## A text box is four archives, and its theme's preset gives its look
+
+`125-text-boxes-inserted` inserts three text boxes, and each adds the same four archives:
+a `TSWP.ShapeInfoArchive`, two `TSD.StandinCaptionArchive` and a `TSWP.StorageArchive`.
+The shape's `parent` is its sheet, and its `style` is the theme's one text box preset
+itself, with no variation. Its `owned_storage` and `deprecated_storage` reference the one
+storage.
+
+**The preset decides the paragraph style too.** Its `shape_properties.paragraph_style` is
+`Body`, and all three texts take it. The preset of a document pybers creates states no
+property at all, neither a look nor a paragraph style.
+
+**Numbers itself saves a stale `naturalSize`.** The box reading "sized to its text" stores
+a width of 29.163 points, far narrower than that text, and the empty box stores 0 by 0.
+
 ## Shapes: five kinds of path
 
 `pathsource` is a union, and `34` exercises all five:

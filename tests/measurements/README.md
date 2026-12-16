@@ -226,6 +226,7 @@ edit names that golden below.
 | `123-lines-inserted` | `00-baseline` | each of the six lines Insert, Line offers inserted once in its order and moved onto a grid of four columns, made by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `124-images-described` | `00-baseline` | `orientation-test.png` and `tile-pattern.png` inserted and placed apart, the first given the description `Orientation test, described by recipe` through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `124b-image-faded` | `124-images-described` | the first image set to 40% opacity through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `125-text-boxes-inserted` | `00-baseline` | three text boxes: one sized to its text at 300, 40, one 160 points wide at 300, 120, both through Numbers' scripting, and one from Insert, Text, left empty, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121l-drawables-rotated` | `121-drawables-base` | D's rotation set to 30 degrees through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121m-drawables-locked` | `121-drawables-base` | E locked through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121n-drawables-table-resized` | `121-drawables-base` | `Table 1`'s width set to 600 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
