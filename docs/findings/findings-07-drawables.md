@@ -331,8 +331,9 @@ text box   position and size   yes            yes           yes    yes       yes
 
 **A group has no Style tab at all**, so a group offers no opacity, and a person fades a
 group by fading each member. **A line offers no size**, only its start and end points,
-and no proportion lock. A table's Arrange tab shows its rotation and flip disabled. An
-image's border is one of No Border, Line or Picture Frame, and its Image tab adds its
+and no proportion lock. Its stroke menu includes a no-stroke choice, which hides the line
+while its end points remain. A table's Arrange tab shows its rotation and flip disabled.
+An image's border is one of No Border, Line or Picture Frame, and its Image tab adds its
 file name, adjustments and its description.
 
 ## Opacity is quantized to whole percent
