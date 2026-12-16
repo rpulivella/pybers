@@ -26,10 +26,19 @@ typefacesOption = click.option(
 )
 
 
-def isTextPart(match: pybers.SelectionMatch) -> bool:
+def isCellPart(match: pybers.SelectionMatch) -> bool:
     """Report whether a match is a cell, a range or a slice of a cell's text."""
-    return isinstance(
-        match, pybers.CellReference | pybers.CellRange | pybers.TextSliceReference
+    return isinstance(match, pybers.CellReference | pybers.CellRange) or (
+        isinstance(match, pybers.TextSliceReference)
+        and isinstance(match.part, pybers.CellReference)
+    )
+
+
+def isDrawableTextPart(match: pybers.SelectionMatch) -> bool:
+    """Report whether a match is a drawable other than a table, or part of its text."""
+    return isinstance(match, pybers.DrawableReference) or (
+        isinstance(match, pybers.TextSliceReference)
+        and isinstance(match.part, pybers.DrawableReference)
     )
 
 

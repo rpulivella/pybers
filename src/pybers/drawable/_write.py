@@ -35,6 +35,7 @@ from pybers.color.colors import findNearestFloat32, findShortestDecimal
 from pybers.document.sheets import Document, Sheet
 from pybers.drawable._create import createTextBoxes
 from pybers.drawable._read import (
+    DrawableReading,
     flipFlag,
     heightStatedFlag,
     readDrawableStyle,
@@ -45,10 +46,13 @@ from pybers.drawable._read import (
 from pybers.drawable.drawables import (
     Drawable,
     DrawableGroup,
+    DrawableShape,
     DrawableStyle,
+    DrawableTextBox,
     iterateDrawables,
 )
 from pybers.errors import WriteError, composeRejection, nothingWritten
+from pybers.richtext._write import StyleCache, applyStorageRuns, buildTextStorage
 from pybers.style._dependents import findHolders
 from pybers.style._remove import removeStyle
 from pybers.style._write import (
@@ -68,6 +72,13 @@ drawableFields: tuple[str, ...] = (
 tableFields: tuple[str, ...] = ("left", "top", "lock")
 # The fields a drawable's style archive states rather than its own.
 lookFields: tuple[str, ...] = ("opacity", "background", "padding", "verticalAlign")
+
+# The fields of a storage that contains only text.
+textFields: frozenset[str] = frozenset({
+    "style_sheet", "text", "in_document", "table_para_style",
+    "table_char_style", "table_para_data", "table_para_starts", "table_para_bidi",
+    "table_list_style", "table_drop_cap_style", "table_language", "table_dictation",
+})
 
 type LookArchive = tswp.ShapeStyleArchive | tsd.MediaStyleArchive
 
@@ -288,6 +299,33 @@ def writeLook(
     removeUnusedVariation(index, registry, before)
 
 
+def writeText(
+    index: ArchiveIndex, registry: PackageRegistry, reading: DrawableReading,
+    drawable: DrawableTextBox | DrawableShape, cache: StyleCache,
+) -> None:
+    """Write a drawable's text if it changed.
+
+    New text replaces the whole storage, since its tables count characters.
+    """
+    assert drawable.identifier is not None
+    info = index.identifierResolve(drawable.identifier, tswp.ShapeInfoArchive)
+    stored, wanted = reading.richTextRead(info), drawable.richText
+    if stored == wanted:
+        return
+    identifier = int(info.owned_storage.identifier)
+    if stored.text == wanted.text:
+        applyStorageRuns(index, registry, identifier, wanted, cache)
+        return
+    storage = index.identifierResolve(identifier, tswp.StorageArchive)
+    if any(field.name not in textFields for field, _ in storage.ListFields()):
+        raise WriteError(composeRejection(
+            f"The text of drawable {drawable.identifier}", "contains an object. "
+            "Replacing it is not supported", notDone=nothingWritten,
+        ))
+    storage.CopyFrom(buildTextStorage(index, registry, None, wanted, cache))
+    registry.archiveReferencesSet(identifier, storage)
+
+
 def writeOrder(
     index: ArchiveIndex, registry: PackageRegistry, sheet: Sheet
 ) -> None:
@@ -348,6 +386,8 @@ def writeDrawables(
 ) -> None:
     """Create each text box gained, then write each style the model changed."""
     createTextBoxes(document, index, registry)
+    reading = DrawableReading(index, {}, {})
+    cache: StyleCache = {}
     validateDrawablesHeld(document, index)
     for sheet in document.sheets:
         for table in sheet.tables:
@@ -361,6 +401,8 @@ def writeDrawables(
                 writeLook(
                     index, registry, drawable.identifier, drawable.drawableStyle
                 )
+                if isinstance(drawable, DrawableTextBox | DrawableShape):
+                    writeText(index, registry, reading, drawable, cache)
         writeOrder(index, registry, sheet)
 
 

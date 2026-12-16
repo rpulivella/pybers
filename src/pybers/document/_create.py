@@ -37,6 +37,7 @@ from .._persistence.metadata import (
 )
 from .._persistence.types import findArchiveTypeId
 from ..errors import WriteError, composeFault, composeRejection, nothingWritten
+from ..richtext._write import buildEmptyStorage
 from ._locale import setRootLocale
 from ._theme import buildTheme, readCreatedStyles
 from .locale import findLocaleSymbols
@@ -103,18 +104,12 @@ def buildStorage(styles: SheetStyles) -> tswp.StorageArchive:
 
     Every one is of kind HEADER, footers included, as Numbers writes them.
     """
-    storage = tswp.StorageArchive(kind=tswp.StorageArchive.HEADER, in_document=True)
-    storage.style_sheet.identifier = styles.stylesheet
+    storage = buildEmptyStorage(
+        tswp.StorageArchive.HEADER, styles.stylesheet, styles.listStyle
+    )
     storage.table_para_style.entries.add(character_index=0).object.identifier = (
         styles.paragraph
     )
-    storage.table_list_style.entries.add(character_index=0).object.identifier = (
-        styles.listStyle
-    )
-    for table in (
-        storage.table_para_data, storage.table_para_starts, storage.table_para_bidi
-    ):
-        table.entries.add(character_index=0, first=0, second=0)
     return storage
 
 

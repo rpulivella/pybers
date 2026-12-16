@@ -114,31 +114,58 @@ def findNoListStyle(index: ArchiveIndex) -> int:
     return found
 
 
-def createTextStorage(
-    index: ArchiveIndex, registry: PackageRegistry, componentId: int,
-    richText: RichText, cache: StyleCache, storage: tswp.StorageArchive,
-) -> int:
-    """Fill a storage with text and runs, add it, and return its id.
+def buildEmptyStorage(
+    kind: tswp.StorageArchive.KindType.ValueType | None, stylesheetId: int,
+    listStyleId: int,
+) -> tswp.StorageArchive:
+    """Return a storage with no text, for a cell, a header or footer, or a drawable.
 
-    `storage` states what differs between a cell's and a drawable's, such as its kind.
-    It does not list its stylesheet among the records it depends on, as Numbers does
-    not.
+    A drawable's has no kind, and is the only one with a drop cap entry.
     """
-    stylesheetId = int(findRoot(index).stylesheet.identifier)
-    storage.text.append(richText.text)
-    storage.in_document = True
+    storage = tswp.StorageArchive(in_document=True)
     storage.style_sheet.identifier = stylesheetId
+    storage.table_list_style.entries.add(character_index=0).object.identifier = (
+        listStyleId
+    )
     for table in (storage.table_para_data, storage.table_para_starts,
                   storage.table_para_bidi):
         table.entries.add(character_index=0, first=0, second=0)
-    storage.table_list_style.entries.add(
-        character_index=0, object=tsp.Reference(identifier=findNoListStyle(index))
+    if kind is None:
+        storage.table_drop_cap_style.entries.add(character_index=0)
+    else:
+        storage.kind = kind
+    return storage
+
+
+def buildTextStorage(
+    index: ArchiveIndex, registry: PackageRegistry,
+    kind: tswp.StorageArchive.KindType.ValueType | None, richText: RichText,
+    cache: StyleCache,
+) -> tswp.StorageArchive:
+    """Return a storage with the given text and styles."""
+    storage = buildEmptyStorage(
+        kind, int(findRoot(index).stylesheet.identifier), findNoListStyle(index)
     )
+    if richText.text:
+        storage.text.append(richText.text)
     writeRunTables(index, registry, storage, richText, cache)
+    return storage
+
+
+def createTextStorage(
+    index: ArchiveIndex, registry: PackageRegistry, componentId: int,
+    kind: tswp.StorageArchive.KindType.ValueType | None, richText: RichText,
+    cache: StyleCache,
+) -> int:
+    """Add a storage with the given text and styles, and return its id.
+
+    As in Numbers, it does not list its stylesheet among the records it depends on.
+    """
+    storage = buildTextStorage(index, registry, kind, richText, cache)
     storageId = registry.identifierBuild()
-    registry.archiveAdd(
-        componentId, buildArchive(storageId, storage, weak={stylesheetId}), storage
-    )
+    registry.archiveAdd(componentId, buildArchive(
+        storageId, storage, weak={int(storage.style_sheet.identifier)}
+    ), storage)
     return storageId
 
 
@@ -151,8 +178,7 @@ def buildCellStorage(
     Its kind is set to `CELL`, since an absent kind means a text box.
     """
     storageId = createTextStorage(
-        index, registry, componentId, richText, cache,
-        tswp.StorageArchive(kind=tswp.StorageArchive.CELL),
+        index, registry, componentId, tswp.StorageArchive.CELL, richText, cache
     )
     payload = tst.RichTextPayloadArchive(storage=tsp.Reference(identifier=storageId))
     # All 134 payloads in the tests carry this value, which means no cell.
@@ -165,12 +191,10 @@ def buildCellStorage(
 
 
 def applyStorageRuns(
-    index: ArchiveIndex, registry: PackageRegistry, payloadId: int,
+    index: ArchiveIndex, registry: PackageRegistry, storageId: int,
     richText: RichText, cache: StyleCache,
 ) -> None:
-    """Rewrite the runs of a payload's storage, and leave its other tables alone."""
-    payload = index.identifierResolve(payloadId, tst.RichTextPayloadArchive)
-    storageId = int(payload.storage.identifier)
+    """Rewrite a storage's styles, and leave its text and other tables unchanged."""
     storage = index.identifierResolve(storageId, tswp.StorageArchive)
     writeRunTables(index, registry, storage, richText, cache)
     registry.archiveReferencesSet(storageId, storage)
@@ -249,9 +273,12 @@ class RichTextWrite:
         if richKey is not None:
             payload = pool.entryFind(richKey)
             assert payload is not None
+            stored = self.index.resolve(
+                payload.rich_text_payload, tst.RichTextPayloadArchive
+            )
             applyStorageRuns(
-                self.index, self.registry, int(payload.rich_text_payload.identifier),
-                asked, self.cache,
+                self.index, self.registry, int(stored.storage.identifier), asked,
+                self.cache,
             )
             return raw
         payloadId = buildCellStorage(
@@ -269,7 +296,7 @@ class RichTextWrite:
 
 __all__ = [
     "RichTextWrite", "StyleCache", "applyStorageRuns", "buildCellStorage",
-    "createTextStorage",
+    "buildEmptyStorage", "buildTextStorage", "createTextStorage",
     "findStoredStyle",
     "findNoListStyle", "writeRunTables",
 ]

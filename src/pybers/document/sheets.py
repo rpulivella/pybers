@@ -224,6 +224,34 @@ def validateStyleStated(
     properties.validate()
 
 
+def buildParagraphPropertyRemoval(styleProperty: object) -> ParagraphStyleBuilder:
+    """Return the edit that clears one property from a paragraph's overrides."""
+    if not isinstance(styleProperty, ParagraphStyleProperty):
+        raise composeChoiceRejection(
+            WriteError, styleProperty, "a paragraph style property",
+            [each.value for each in ParagraphStyleProperty], nothingWritten,
+        )
+    return lambda own, section: removeStyleAppliedProperty(own, styleProperty)
+
+
+def buildCharacterPropertyRemoval(
+    styleProperty: object,
+) -> tuple[SpanStyleBuilder, ParagraphStyleBuilder]:
+    """Return the edits that clear a character property from a span and a paragraph."""
+    if not isinstance(styleProperty, ParagraphStyleProperty) or (
+        not styleProperty.isCharacterProperty
+    ):
+        raise composeChoiceRejection(
+            WriteError, styleProperty, "a character style property",
+            [each.value for each in ParagraphStyleProperty
+             if each.isCharacterProperty], nothingWritten,
+        )
+    return (
+        lambda paragraph, style: removeStyleAppliedProperty(style, styleProperty),
+        lambda own, section: removeStyleAppliedProperty(own, styleProperty),
+    )
+
+
 class SelectionError(PybersError, LookupError):
     """A name or a position selecting no sheet or table, or selecting more than one.
 
@@ -366,6 +394,30 @@ class Sheet:
         from pybers.selection.matching import findDrawable
 
         return findDrawable(self, reference)
+
+    def drawableParagraphStyleComputed(
+        self, reference: str | DrawableReference | TextSliceReference
+    ) -> ParagraphStyle:
+        """Return the paragraph style of a drawable's text, every property resolved.
+
+        Without a slice, the style is the first character's. A slice whose paragraphs
+        have different styles is rejected.
+        """
+        from pybers.drawable.textedits import findDrawableParagraphStyle
+
+        return findDrawableParagraphStyle(self, reference)
+
+    def drawableCharacterStyleComputed(
+        self, reference: str | DrawableReference | TextSliceReference
+    ) -> CharacterStyle:
+        """Return the character style of a drawable's text, every property resolved.
+
+        Without a slice, the style is the first character's. A slice whose spans have
+        different styles is rejected.
+        """
+        from pybers.drawable.textedits import findDrawableCharacterStyle
+
+        return findDrawableCharacterStyle(self, reference)
 
     def drawablesIterate(self) -> Iterator[tuple[DrawableReference, DrawableOther]]:
         """Yield each drawable but a table with its reference, groups before members."""
@@ -654,8 +706,8 @@ class Document:
                 given.validate()
         if all(part is UNCHANGED for part in parts):
             raise WriteError(composeRejection(
-                "The write", "sets no value, format, control, cell style or "
-                "paragraph style", "Give at least one", nothingWritten,
+                "No value, format, control, cell style or paragraph style",
+                "was given", "Provide at least one", nothingWritten,
             ))
         if cellStyle is not UNCHANGED and cellStyle is not None:
             if not isinstance(cellStyle, CellStyle):
@@ -1009,6 +1061,80 @@ class Document:
 
         return updateDrawableStyles(self, selector, drawableStyle)
 
+    def drawableSet(
+        self, selector: SelectorLike, text: str | UNCHANGED = UNCHANGED, *,
+        paragraphStyle: (
+            str | ParagraphStyle | ParagraphStyleApplied | UNCHANGED
+        ) = UNCHANGED,
+    ) -> DrawableChanges:
+        """Set the text or paragraph style, or both, of matching text boxes and shapes.
+
+        New text keeps the style of the first paragraph it replaces. Give a paragraph
+        style by name, or as properties that override each paragraph's named style.
+        """
+        from pybers.drawable.textedits import setDrawables
+
+        return setDrawables(self, selector, text, paragraphStyle)
+
+    def drawableParagraphStyleUpdate(
+        self, selector: SelectorLike, properties: ParagraphStyle
+    ) -> DrawableChanges:
+        """Change the given properties on every matching paragraph.
+
+        Each property overrides the paragraph's named style.
+        """
+        from pybers.drawable.textedits import applyTextStyles
+
+        build, stated = self._paragraphUpdateBuild(properties)
+        return applyTextStyles(
+            self, selector, buildParagraphStyle=build, paragraphStated=stated
+        )
+
+    def drawableParagraphStylePropertyRemove(
+        self, selector: SelectorLike, styleProperty: ParagraphStyleProperty
+    ) -> DrawableChanges:
+        """Clear one overridden property from every matching paragraph."""
+        from pybers.drawable.textedits import applyTextStyles
+
+        return applyTextStyles(
+            self, selector,
+            buildParagraphStyle=buildParagraphPropertyRemoval(styleProperty),
+        )
+
+    def drawableCharacterStyleSet(
+        self, selector: SelectorLike,
+        characterStyle: str | CharacterStyle | CharacterStyleApplied | None,
+    ) -> DrawableChanges:
+        """Replace the character style of the matching text, or remove it with None."""
+        from pybers.drawable.textedits import applyTextStyles
+
+        return applyTextStyles(
+            self, selector, buildSpan=self._characterSetBuild(characterStyle)
+        )
+
+    def drawableCharacterStyleUpdate(
+        self, selector: SelectorLike, properties: CharacterStyle
+    ) -> DrawableChanges:
+        """Change the given character properties on the matching text."""
+        from pybers.drawable.textedits import applyTextStyles
+
+        span, paragraph, stated = self._characterUpdateBuild(properties)
+        return applyTextStyles(
+            self, selector, buildSpan=span, buildWholeStyle=paragraph,
+            characterStated=stated,
+        )
+
+    def drawableCharacterStylePropertyRemove(
+        self, selector: SelectorLike, styleProperty: ParagraphStyleProperty
+    ) -> DrawableChanges:
+        """Clear one character property from the matching text."""
+        from pybers.drawable.textedits import applyTextStyles
+
+        span, paragraph = buildCharacterPropertyRemoval(styleProperty)
+        return applyTextStyles(
+            self, selector, buildSpan=span, buildWholeStyle=paragraph
+        )
+
     def cellStyleUpdate(
         self, selector: SelectorLike, cellStyle: CellStyle, *, extend: bool = False
     ) -> CellChanges:
@@ -1114,17 +1240,21 @@ class Document:
         Each becomes an override of the named style the cell follows, its own or its
         section's, and every other property still follows that style.
         """
-        validateStyleStated(properties, ParagraphStyle, "paragraph")
-        stated = self._variationFontResolve(properties)
+        build, stated = self._paragraphUpdateBuild(properties)
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
-            cellStyleBuilder=UNCHANGED,
-            paragraphStyleBuilder=lambda own, section: updateStyleApplied(
-                own or section, stated
-            ),
+            cellStyleBuilder=UNCHANGED, paragraphStyleBuilder=build,
             paragraphStated=stated,
             conflict=CellFormatConflict.REJECT, extend=extend,
         )
+
+    def _paragraphUpdateBuild(
+        self, properties: ParagraphStyle
+    ) -> tuple[ParagraphStyleBuilder, ParagraphStyle]:
+        """Return the edit that changes the given properties, and those properties."""
+        validateStyleStated(properties, ParagraphStyle, "paragraph")
+        stated = self._variationFontResolve(properties)
+        return lambda own, section: updateStyleApplied(own or section, stated), stated
 
     def cellParagraphStylePropertyRemove(
         self, selector: SelectorLike, styleProperty: ParagraphStyleProperty,
@@ -1134,17 +1264,10 @@ class Document:
 
         The cell then shows what its named style states for that property.
         """
-        if not isinstance(styleProperty, ParagraphStyleProperty):
-            raise composeChoiceRejection(
-                WriteError, styleProperty, "a paragraph style property",
-                [each.value for each in ParagraphStyleProperty], nothingWritten,
-            )
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
             cellStyleBuilder=UNCHANGED,
-            paragraphStyleBuilder=lambda own, section: removeStyleAppliedProperty(
-                own, styleProperty
-            ),
+            paragraphStyleBuilder=buildParagraphPropertyRemoval(styleProperty),
             conflict=CellFormatConflict.REJECT, extend=extend,
         )
 
@@ -1158,6 +1281,10 @@ class Document:
         as a variation of the style `None`. None returns the text to its paragraph's
         style.
         """
+        return self._textWrite(selector, self._characterSetBuild(characterStyle))
+
+    def _characterSetBuild(self, characterStyle: object) -> SpanStyleBuilder:
+        """Return the edit that applies a character style to a span."""
         match characterStyle:
             case None:
                 applied = None
@@ -1183,7 +1310,7 @@ class Document:
                 ))
         if applied is not None:
             findStyleNamed(self.styles.characterStyles, applied.name, "character")
-        return self._textWrite(selector, lambda paragraph, style: applied)
+        return lambda paragraph, style: applied
 
     def cellCharacterStyleUpdate(
         self, selector: SelectorLike, properties: CharacterStyle
@@ -1193,10 +1320,15 @@ class Document:
         Set over a cell's whole text, a property changes its paragraphs' variation,
         as Numbers stores it (findings-04-text.md).
         """
+        return self._textWrite(selector, *self._characterUpdateBuild(properties))
+
+    def _characterUpdateBuild(
+        self, properties: CharacterStyle
+    ) -> tuple[SpanStyleBuilder, ParagraphStyleBuilder, CharacterStyle]:
+        """Return the edits for a span and a paragraph, and the resolved properties."""
         validateStyleStated(properties, CharacterStyle, "character")
         stated = self._variationFontResolve(properties)
-        return self._textWrite(
-            selector,
+        return (
             lambda paragraph, style: updateStyleApplied(
                 style or CharacterStyleApplied(noStyleName), stated
             ),
@@ -1213,18 +1345,8 @@ class Document:
 
         The text then shows its named styles' value for that property.
         """
-        if not isinstance(styleProperty, ParagraphStyleProperty) or (
-            not styleProperty.isCharacterProperty
-        ):
-            raise composeChoiceRejection(
-                WriteError, styleProperty, "a character style property",
-                [each.value for each in ParagraphStyleProperty
-                 if each.isCharacterProperty], nothingWritten,
-            )
         return self._textWrite(
-            selector,
-            lambda paragraph, style: removeStyleAppliedProperty(style, styleProperty),
-            lambda own, section: removeStyleAppliedProperty(own, styleProperty),
+            selector, *buildCharacterPropertyRemoval(styleProperty)
         )
 
     def _textWrite(
@@ -1290,23 +1412,43 @@ class Document:
         richText = cell.richText or buildPlainRichText(
             text, cell.paragraphStyle or section
         )
-        span = within or slice(0, len(text))
-        if buildParagraphStyle is not None:
-            build = buildParagraphStyle
-            richText = applyParagraphStyles(
-                richText, span, lambda style: self._paragraphStyleReduce(
-                    build(style, section), None, section
-                ) or section,
-            )
-        if buildSpan is not None:
-            richText = applySpanStyles(richText, span, buildSpan)
-        styled = self._spansReduce(richText)
+        styled = self._richTextStylesApply(
+            richText, within, buildParagraphStyle, buildSpan, section
+        )
         if isTextPlain(styled):
             cell._richTextRequest(None, self._paragraphStyleReduce(
                 styled.paragraphs[0].paragraphStyle, cell.paragraphStyle, section
             ))
         else:
             cell._richTextRequest(styled, None)
+
+    def _richTextStylesApply(
+        self, richText: RichText, within: slice | None,
+        buildParagraphStyle: ParagraphStyleBuilder | None,
+        buildSpan: SpanStyleBuilder | None,
+        section: ParagraphStyleApplied | None = None,
+    ) -> RichText:
+        """Return rich text with new styles for the paragraphs and spans in a slice.
+
+        Cells and drawables share this implementation. `section` is the style a cell
+        inherits from its table, and is omitted for a drawable, which inherits none.
+        With no slice, all of the text is styled.
+        """
+        if buildParagraphStyle is not None:
+            build = buildParagraphStyle
+
+            def applyStyle(style: ParagraphStyleApplied) -> ParagraphStyleApplied:
+                base = section or replace(style, variation=None)
+                return self._paragraphStyleReduce(
+                    build(style, base), None, base
+                ) or base
+
+            richText = applyParagraphStyles(richText, within, applyStyle)
+        if buildSpan is not None:
+            richText = applySpanStyles(
+                richText, within or slice(0, len(richText.text)), buildSpan
+            )
+        return self._spansReduce(richText)
 
     def _spansReduce(self, richText: RichText) -> RichText:
         """Return rich text in which each span keeps only the overrides that change it.

@@ -28,8 +28,9 @@ from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import (
     composeMatchSkip,
     findAmbiguousSkip,
+    isCellPart,
     isDrawablePart,
-    isTextPart,
+    isDrawableTextPart,
     openParsingTypefaces,
     typefacesOption,
     updateNamedStyle,
@@ -78,13 +79,15 @@ from pybers.cli.show import ShownPart, findPart
 @click.option(
     "--paragraph-style", "paragraphStyle", metavar="STYLE",
     help="The declarations to change on each named paragraph style SELECTOR "
-    "matches, or on each cell's own paragraph style, such as `font-size: 13pt`, "
+    "matches, or on the paragraph style each cell's, text box's or shape's text "
+    "follows, such as `font-size: 13pt`, "
     "every property not given kept.",
 )
 @click.option(
     "--character-style", "characterStyle", metavar="STYLE",
     help="The declarations to change on each named character style SELECTOR "
-    "matches, or on the text of each cell or :slice() it matches, such as "
+    "matches, or on the text of each cell, text box, shape or :slice() it matches, "
+    "such as "
     "`font-weight: bold`, every property not given kept.",
 )
 @click.option(
@@ -137,21 +140,27 @@ def runUpdate(
                     pybers.nothingWritten,
                 ))
             changes = document.cellStyleUpdate(selector, stated, extend=extend)
+        celled = any(isCellPart(each) for each in matches)
+        texts = {str(each) for each in matches if isDrawableTextPart(each)}
+        written = pybers.DrawableChanges(())
         if paragraphStyle is not None:
-            text = document.cellParagraphStyleUpdate(
-                selector, pybers.parseParagraphStyle(
-                    paragraphStyle, openParsingTypefaces(typefacesPath)
-                ), extend=extend,
+            paragraph = pybers.parseParagraphStyle(
+                paragraphStyle, openParsingTypefaces(typefacesPath)
             )
-            changes += text
-        if characterStyle is not None and any(
-            isTextPart(each) for each in matches
-        ):
-            changes += document.cellCharacterStyleUpdate(
-                selector, pybers.parseCharacterStyle(
-                    characterStyle, openParsingTypefaces(typefacesPath)
-                ),
+            if celled or not texts:
+                changes += document.cellParagraphStyleUpdate(
+                    selector, paragraph, extend=extend
+                )
+            if texts:
+                written += document.drawableParagraphStyleUpdate(selector, paragraph)
+        if characterStyle is not None and (celled or texts):
+            character = pybers.parseCharacterStyle(
+                characterStyle, openParsingTypefaces(typefacesPath)
             )
+            if celled:
+                changes += document.cellCharacterStyleUpdate(selector, character)
+            if texts:
+                written += document.drawableCharacterStyleUpdate(selector, character)
         shown: list[ShownPart] = []
         skipped: list[pybers.PartSkip] = []
         placed: set[str] = set()
@@ -162,6 +171,15 @@ def runUpdate(
             )
             placed = {str(each.reference) for each in found.changes if each.changed}
             skipped += [each for each in found.skipped if each.place in drawables]
+        placed |= {str(each.reference) for each in written.changes if each.changed}
+        skipped += [each for each in written.skipped if each.place in texts]
+        # A change to part of a drawable's text prints the whole drawable.
+        sliced = {
+            str(each.part): each.part for each in matches
+            if isinstance(each, pybers.TextSliceReference) and str(each) in texts
+            and str(each.part) in placed
+        }
+        shown += [findPart(document, each) for each in sliced.values()]
         for match in matches:
             match match:
                 case pybers.TableReference() if (
@@ -176,7 +194,9 @@ def runUpdate(
                     ).changed
                     if restyled or str(match) in placed:
                         shown.append(table)
-                case pybers.DrawableReference() if drawableStyle is not None:
+                case pybers.DrawableReference() if any(each is not None for each in (
+                    drawableStyle, paragraphStyle, characterStyle
+                )):
                     if str(match) in placed:
                         shown.append(findPart(document, match))
                 case pybers.NamedStyleReference(kind=kind) if styleTexts[kind]:
@@ -196,13 +216,15 @@ def runUpdate(
                     or characterStyle is not None
                 ):
                     pass
-                case pybers.TextSliceReference() if characterStyle is not None:
+                case pybers.TextSliceReference() if characterStyle is not None or (
+                    paragraphStyle is not None
+                ):
                     pass
                 case _:
                     skipped.append(composeMatchSkip(match))
         # A part the cell call skipped for not being a cell is reported above.
         uncelled = {
-            str(each) for each in matches if not isTextPart(each)
+            str(each) for each in matches if not isCellPart(each)
         }
         skipped += [each for each in changes.skipped if each.place not in uncelled]
         changed = changes.changed or bool(shown)

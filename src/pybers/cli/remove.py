@@ -24,9 +24,14 @@ from pybers.cli._common import (
 from pybers.cli._console import showProgress
 from pybers.cli._formats import OutputFormat, outputFormatOption, showStatus
 from pybers.cli._help import PybersArgument, PybersCommand
-from pybers.cli._named import composeMatchSkip, findAmbiguousSkip, isTextPart
+from pybers.cli._named import (
+    composeMatchSkip,
+    findAmbiguousSkip,
+    isCellPart,
+    isDrawableTextPart,
+)
 from pybers.cli._report import composeOutcome, findUnchangedReason
-from pybers.cli.set import showCellChanges
+from pybers.cli.set import listDrawablesChanged, showCellChanges
 from pybers.cli.show import ShownPart
 
 
@@ -38,7 +43,8 @@ from pybers.cli.show import ShownPart
 @click.argument(
     "selector", cls=PybersArgument, shell_complete=listSelectorCompletions,
     help="The named styles to remove, such as `@paragraph-style::Old Body`, or the "
-    "cells to remove a property from, such as `Budget::Q3::B2:B9`.",
+    "cells, text boxes and shapes to remove a property from, such as "
+    "`Budget::Q3::B2:B9`.",
 )
 @click.option(
     "--cell-style-property", "cellStyleProperty", metavar="PROPERTY",
@@ -116,17 +122,30 @@ def runRemove(
             changes = document.cellStylePropertyRemove(
                 selector, pybers.CellStyleProperty(cellStyleProperty), extend=extend
             )
+        celled = any(isCellPart(each) for each in matches)
+        texts = {str(each) for each in matches if isDrawableTextPart(each)}
+        written = pybers.DrawableChanges(())
         if paragraphStyleProperty is not None:
-            text = document.cellParagraphStylePropertyRemove(
-                selector, pybers.ParagraphStyleProperty(paragraphStyleProperty),
-                extend=extend,
-            )
-            changes += text
+            paragraph = pybers.ParagraphStyleProperty(paragraphStyleProperty)
+            if celled or not texts:
+                changes += document.cellParagraphStylePropertyRemove(
+                    selector, paragraph, extend=extend
+                )
+            if texts:
+                written += document.drawableParagraphStylePropertyRemove(
+                    selector, paragraph
+                )
         if characterStyleProperty is not None:
-            changes += document.cellCharacterStylePropertyRemove(
-                selector, pybers.ParagraphStyleProperty(characterStyleProperty)
-            )
-        removed: list[ShownPart] = []
+            character = pybers.ParagraphStyleProperty(characterStyleProperty)
+            if celled or not texts:
+                changes += document.cellCharacterStylePropertyRemove(
+                    selector, character
+                )
+            if texts:
+                written += document.drawableCharacterStylePropertyRemove(
+                    selector, character
+                )
+        removed: list[ShownPart] = listDrawablesChanged(document, written)
         reassigned: dict[str, tuple[pybers.PartDependent, ...]] = {}
         skipped: list[pybers.PartSkip] = []
         for match in matches:
@@ -147,14 +166,18 @@ def runRemove(
                         )
                 case pybers.CellReference() | pybers.CellRange() if cellProperty:
                     pass
-                case pybers.TextSliceReference() if characterStyleProperty is not None:
+                case pybers.TextSliceReference() | pybers.DrawableReference() if (
+                    paragraphStyleProperty is not None
+                    or characterStyleProperty is not None
+                ):
                     pass
                 case _:
                     skipped.append(composeMatchSkip(match))
         # A part the cell call skipped for not being a cell is reported above.
         uncelled = {
-            str(each) for each in matches if not isTextPart(each)
+            str(each) for each in matches if not isCellPart(each)
         }
+        skipped += [each for each in written.skipped if each.place in texts]
         skipped += [each for each in changes.skipped if each.place not in uncelled]
         changed = changes.changed or bool(removed)
         if target is not None and changed:

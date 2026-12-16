@@ -124,11 +124,8 @@ def createTextBox(
     for identifier in (title, caption):
         empty = tsd.StandinCaptionArchive()
         registry.archiveAdd(componentId, buildArchive(identifier, empty), empty)
-    text = tswp.StorageArchive()
-    # Numbers states a drop cap run on a text box's text, and none on a cell's.
-    text.table_drop_cap_style.entries.add(character_index=0)
     storage = createTextStorage(
-        index, registry, componentId, textBox.richText, cache, text
+        index, registry, componentId, None, textBox.richText, cache
     )
     width = textBox.drawableStyle.width
     info = buildTextBox(
@@ -200,6 +197,7 @@ def listUnsavedIdentifiers(document: Document, index: ArchiveIndex) -> list[int]
 
 
 __all__ = [
-    "applyExteriorWrap", "createTextBoxes", "drawableGap", "findFreeTop",
+    "applyExteriorWrap", "createTextBoxes",
+    "drawableGap", "findFreeTop",
     "listUnsavedIdentifiers",
 ]

@@ -230,6 +230,9 @@ functions over explanation.
   or a format trap that would otherwise be rediscovered the hard way.
 - **Longer than that belongs in `docs/findings/findings-*.md`** with a one-line pointer.
   A docstring is the wrong container for a survey across the documents.
+- **A docstring is plain English, in the order a person would say it**: `An edit's change
+  to any drawable, including tables, and its text if present.`, never `An edit's change to
+  one drawable, a table included, its text where it holds any.`
 - **Comments are one line, and say why.** Never narrate code, restate a name, describe
   the current patch, leave removal breadcrumbs, or comment out code.
 - **A module docstring opens with one line stating what the module is**, followed only

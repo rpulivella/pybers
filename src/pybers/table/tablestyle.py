@@ -25,7 +25,11 @@ from pybers.errors import (
     composeRejection,
     nothingWritten,
 )
-from pybers.richtext.tree import findParagraphSlices, findSpanSlices, isPartReached
+from pybers.richtext.shown import (
+    findOneShownStyle,
+    listShownStyles,
+    resolveShownParagraph,
+)
 from pybers.style.cells import (
     CellStyle,
     CellStyleProperty,
@@ -47,10 +51,6 @@ from pybers.style.typography import (
     ParagraphStyle,
     ParagraphStyleApplied,
     TextStyleError,
-    findAppliedNamed,
-    findStyleNamed,
-    resolveParagraphStyle,
-    resolveRunStyle,
     toCharacterStyle,
 )
 from pybers.table.headers import TableHeaders, TableSection, formatHeaderName
@@ -325,56 +325,16 @@ def listShownTextStyles(
             "belongs to no document",
             "Add it to a document first",
         ))
-    styles = document.styles
-
-    def resolveParagraph(applied: ParagraphStyleApplied) -> ParagraphStyle:
-        return resolveParagraphStyle(
-            findAppliedNamed(styles, applied).properties, applied.variation
-        )
-
     where = findShownAddress(table, where)
     cell = table.cells.get(where)
     richText = None if cell is None else cell.richText
     if cell is None or richText is None or not isinstance(cell.value, str):
-        paragraph = resolveParagraph(
-            (None if cell is None else cell.paragraphStyle)
+        paragraph = resolveShownParagraph(
+            document.styles, (None if cell is None else cell.paragraphStyle)
             or table.cellParagraphStyleInheritedFind(where)
         )
         return [(paragraph, toCharacterStyle(paragraph))]
-    span = within or slice(0, 1)
-    shown = []
-    for node, place in findParagraphSlices(richText):
-        if not isPartReached(place, span):
-            continue
-        paragraphShown = resolveParagraph(node.paragraphStyle)
-        for each, spanPlace in findSpanSlices(node, place.start):
-            if not isPartReached(spanPlace, span):
-                continue
-            style = each.characterStyle
-            named = None if style is None else findStyleNamed(
-                styles.characterStyles, style.name, "character"
-            )[1].properties
-            shown.append((paragraphShown, resolveRunStyle(
-                paragraphShown, named, None if style is None else style.variation
-            )))
-    return shown
-
-
-def findOneShownStyle[StyleT: (ParagraphStyle, CharacterStyle)](
-    styles: list[StyleT], place: str, kind: str, part: str
-) -> StyleT:
-    """Return the one style every stretch shows, or reject a slice showing several."""
-    if not styles:
-        raise TextStyleError(composeRejection(
-            place, "reaches no character of its cell's text",
-            "Give a slice holding a character",
-        ))
-    if any(each != styles[0] for each in styles):
-        raise TextStyleError(composeRejection(
-            place, f"shows text in more than one {kind} style",
-            f"Give a slice within one {part}",
-        ))
-    return styles[0]
+    return listShownStyles(document.styles, richText, within)
 
 
 def findComputedParagraphStyle(

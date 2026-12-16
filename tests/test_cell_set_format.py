@@ -193,7 +193,7 @@ def testAFormulaWithNoResultRejectsAFormatPybersCannotWriteForIt(
 
 def testACallGivenNeitherPartIsRejected(working: Path) -> None:
     with pytest.raises(
-        pybers.WriteError, match="no value, format, control, cell style or paragraph"
+        pybers.WriteError, match="No value, format, control, cell style or paragraph"
     ):
         pybers.open(working).cellSet("::Table 1::A1")
 

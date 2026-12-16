@@ -186,6 +186,43 @@ def validateTextBoxSize(reference: str, stated: DrawableStyle) -> None:
         ))
 
 
+def validateUnlocked(reference: str, drawable: Drawable, groupLocked: bool) -> None:
+    """Reject an edit to a drawable that is locked or in a locked group."""
+    if groupLocked:
+        raise WriteError(composeRejection(
+            f"`{reference}`", "sits in a locked group",
+            "Unlock its group first with `lock: no`", nothingWritten,
+        ))
+    if drawable.drawableStyle.lock:
+        raise WriteError(composeRejection(
+            f"`{reference}`", "is locked", "Unlock it first with `lock: no`",
+            nothingWritten,
+        ))
+
+
+def selectDrawables(
+    document: Document, selector: SelectorLike
+) -> tuple[list[PartMatch], list[PartMatch]]:
+    """Return the matching drawables and text slices, then all other matches.
+
+    A selector that matches parts but no drawable is rejected.
+    """
+    from pybers.selection.matching import selectParts
+
+    matched = selectParts(document, selector)
+    parts = [
+        each for each in matched
+        if each.drawable is not None or isDrawableMatch(each)
+    ]
+    if matched and not parts:
+        raise SelectionError(composeRejection(
+            f"`{selector}`", "selects no drawable",
+            "Select drawables, such as `Sheet 1::@shape` or `Sheet 1::@table`",
+            nothingWritten,
+        ))
+    return parts, [each for each in matched if each not in parts]
+
+
 def findUpdate(
     reference: str, drawable: Drawable, stated: DrawableStyle, groupLocked: bool
 ) -> tuple[DrawableStyle, list[str]]:
@@ -214,15 +251,8 @@ def findUpdate(
         field for field in cssNames
         if not isSameProperty(field, getattr(before, field), getattr(after, field))
     ]
-    if (groupLocked or before.lock) and [each for each in changed if each != "lock"]:
-        cause = "sits in a locked group" if groupLocked else "is locked"
-        raise WriteError(composeRejection(
-            f"`{reference}`",
-            cause,
-            "Unlock it first with `lock: no`' if not groupLocked else 'Unlock its "
-            "group first with `lock: no`",
-            nothingWritten,
-        ))
+    if [each for each in changed if each != "lock"]:
+        validateUnlocked(reference, drawable, groupLocked)
     unwritten = [
         each for each in changed
         if each not in writtenFields.get(kind, frozenset())
@@ -248,21 +278,14 @@ def updateDrawableStyles(
     document: Document, selector: SelectorLike, drawableStyle: DrawableStyle
 ) -> DrawableChanges:
     """Change each property a style states on every drawable a selector matches."""
-    from pybers.selection.matching import selectParts
-
     validateDrawableStyle(drawableStyle)
-    matched = selectParts(document, selector)
-    parts = [each for each in matched if isDrawableMatch(each)]
-    if matched and not parts:
-        raise SelectionError(composeRejection(
-            f"`{selector}`",
-            "selects no drawable",
-            "Select drawables, such as `Sheet 1::@shape` or `Sheet 1::@table`",
-            nothingWritten,
-        ))
+    parts, others = selectDrawables(document, selector)
     targets: list[DrawableTarget] = []
     for part in parts:
         drawable: Drawable | None = part.drawable or part.table
+        if part.textSlice is not None:
+            others.append(part)
+            continue
         assert part.sheet is not None and drawable is not None
         assert isinstance(part.reference, DrawableReference | TableReference)
         targets.append((part.sheet, drawable, part.reference))
@@ -270,8 +293,7 @@ def updateDrawableStyles(
         document.sheets, targets, drawableStyle, str(selector)
     )
     return replace(changes, skipped=(
-        *(PartSkip(str(each.reference), "is not a drawable")
-          for each in matched if not isDrawableMatch(each)),
+        *(PartSkip(str(each.reference), "is not a drawable") for each in others),
         *changes.skipped,
     ))
 

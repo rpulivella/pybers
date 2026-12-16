@@ -13,6 +13,7 @@ stderr.
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 import click
 from rich.text import Text
@@ -35,14 +36,20 @@ from pybers.cli._formats import (
     showStatus,
 )
 from pybers.cli._help import ChoiceOfValues, PybersArgument, PybersCommand
-from pybers.cli._named import openParsingTypefaces, typefacesOption
+from pybers.cli._named import (
+    composeMatchSkip,
+    isCellPart,
+    isDrawableTextPart,
+    openParsingTypefaces,
+    typefacesOption,
+)
 from pybers.cli._report import (
     composeOutcome,
     findUnchangedReason,
     formatLine,
     formatSkip,
 )
-from pybers.cli.show import ShownPart, showParts
+from pybers.cli.show import ShownPart, findPart, showParts
 
 # Spelled out rather than read from the enums, so `--help` never loads the model;
 # `test_cli_set_borders` holds each equal to its enum.
@@ -69,6 +76,32 @@ def showCellChanges(
         showStatus(formatSkip(skip))
 
 
+def listDrawablesChanged(
+    document: pybers.Document, changes: pybers.DrawableChanges
+) -> list[ShownPart]:
+    """Return the drawables that changed, ready to print."""
+    return [
+        findPart(document, each)
+        for each in dict.fromkeys(
+            each.reference for each in changes.changes if each.changed
+        )
+    ]
+
+
+def mergeSkips(
+    matches: Sequence[pybers.SelectionMatch], cells: pybers.CellChanges,
+    drawables: pybers.DrawableChanges,
+) -> tuple[pybers.PartSkip, ...]:
+    """Return the parts skipped by both edits, except those the other edit handled."""
+    celled = {str(each) for each in matches if isCellPart(each)}
+    drawn = {str(each) for each in matches if isDrawableTextPart(each)}
+    return tuple(dict.fromkeys((
+        *(each for each in cells.skipped if each.place not in drawn),
+        *(each for each in drawables.skipped if each.place not in celled
+          or not cells.changes and not cells.skipped),
+    )))
+
+
 @dataclass(frozen=True, slots=True)
 class DocumentLocale:
     """A document's language and region, under the key its JSON form gives it."""
@@ -92,15 +125,16 @@ def formatLocale(locale: DocumentLocale) -> Text:
     shell_complete=listSelectorCompletions,
     help=(
         "The cells to set, such as `Budget::Q3::B4`, `::Q3::B4` for B4 of "
-        "every table named Q3, or `Budget::Q*::B2:B9[kind=number]`, left "
-        "out with --locale."
+        "every table named Q3, or `Budget::Q*::B2:B9[kind=number]`, or the text "
+        "boxes and shapes, such as `Budget::@text-box`, left out with --locale."
     ),
 )
 @click.argument(
     "value", cls=PybersArgument, required=False,
     help=(
         "The value as text, such as 42, 42 EUR, TRUE, 2026-10-20 09:00, 1h 30m "
-        "or any text, each cell keeping its value when it is left out."
+        "or any text, each cell keeping its value when it is left out. A text box "
+        "or a shape takes it as its text."
     ),
 )
 @click.option(
@@ -151,7 +185,8 @@ def formatLocale(locale: DocumentLocale) -> Text:
         "The paragraph style each cell's text follows, replacing its own, as "
         "`pybers show` prints one: a named style, then any declarations "
         "overriding it, such as `Heading; font-weight: bold`; declarations "
-        "alone over the section's style; or none to remove it."
+        "alone over the section's style; or none to remove it. A text box's or a "
+        "shape's text takes one too, and always follows a named style."
     ),
 )
 @click.option(
@@ -295,8 +330,15 @@ def runSet(
             pybers.open(file, onProgress=onProgress) if timeZone is None
             else pybers.open(file, timeZone=timeZone, onProgress=onProgress)
         )
+        # A cell added by --extend does not exist yet, so nothing matches it.
+        matches = () if extend else document.select(selector)
+        texts = [each for each in matches if isDrawableTextPart(each)]
+        written = setDrawableTexts(
+            document, selector, value, paragraphStyle, characterStyle, typefacesPath
+        ) if texts else pybers.DrawableChanges(())
         changes = pybers.CellChanges(())
-        if any(part is not None for part in cellParts):
+        celled = not texts or any(isCellPart(each) for each in matches)
+        if celled and any(part is not None for part in cellParts):
             changes = document.cellSet(
                 selector,
                 pybers.UNCHANGED if value is None
@@ -322,13 +364,13 @@ def runSet(
                 conflict=conflict,
                 extend=extend,
             )
-        if characterStyle is not None:
+        if celled and characterStyle is not None:
             changes += document.cellCharacterStyleSet(
                 selector, pybers.parseCharacterStyleApplied(
                     characterStyle, openParsingTypefaces(typefacesPath)
                 ),
             )
-        if border is not None:
+        if celled and border is not None:
             drawn = document.cellBordersSet(
                 selector, pybers.CellBorderPosition(border),
                 style=(
@@ -343,12 +385,48 @@ def runSet(
                 color=None if borderColor is None else pybers.Color.parse(borderColor),
             )
             changes += drawn
-        if target is not None and changes.changed:
+        if texts and value is paragraphStyle is characterStyle is None:
+            written = pybers.DrawableChanges(
+                (), tuple(composeMatchSkip(each) for each in texts)
+            )
+        skipped = mergeSkips(matches, changes, written)
+        changed = changes.changed or written.changed
+        if target is not None and changed:
             document.save(target, onProgress=onProgress)
-    showCellChanges(document, changes, [], outputFormat)
-    showStatus(composeOutcome(changes.changed, target, findUnchangedReason(
-        (), changes, changes.skipped, "already set"
+        shown = listDrawablesChanged(document, written)
+    showCellChanges(
+        document, pybers.CellChanges(changes.changes, skipped), shown, outputFormat
+    )
+    showStatus(composeOutcome(changed, target, findUnchangedReason(
+        texts, changes, skipped, "already set"
     )))
+
+
+def setDrawableTexts(
+    document: pybers.Document, selector: str, value: str | None,
+    paragraphStyle: str | None, characterStyle: str | None,
+    typefacesPath: Path | None,
+) -> pybers.DrawableChanges:
+    """Set the text and styles of every matching drawable."""
+    written = pybers.DrawableChanges(())
+    if value is not None or paragraphStyle is not None:
+        stated = pybers.UNCHANGED if paragraphStyle is None else (
+            pybers.parseParagraphStyleApplied(
+                paragraphStyle, openParsingTypefaces(typefacesPath)
+            )
+        )
+        written += document.drawableSet(
+            selector, pybers.UNCHANGED if value is None else value,
+            # `none` reaches the call, which rejects it in its own words.
+            paragraphStyle=cast("pybers.ParagraphStyleApplied", stated),
+        )
+    if characterStyle is not None:
+        written += document.drawableCharacterStyleSet(
+            selector, pybers.parseCharacterStyleApplied(
+                characterStyle, openParsingTypefaces(typefacesPath)
+            ),
+        )
+    return written
 
 
 def setLocale(

@@ -88,13 +88,16 @@ def applySpanStyles(
 
 
 def applyParagraphStyles(
-    richText: RichText, within: slice,
+    richText: RichText, within: slice | None,
     build: Callable[[ParagraphStyleApplied], ParagraphStyleApplied],
 ) -> RichText:
-    """Return rich text in which `build` styles each paragraph a slice reaches."""
+    """Return rich text in which `build` styles each paragraph a slice reaches.
+
+    With no slice, every paragraph is styled, even in empty text.
+    """
     return RichText(tuple(
         replace(paragraph, paragraphStyle=build(paragraph.paragraphStyle))
-        if isPartReached(place, within) else paragraph
+        if within is None or isPartReached(place, within) else paragraph
         for paragraph, place in findParagraphSlices(richText)
     ))
 

@@ -1204,6 +1204,41 @@ def addTextBoxes(document: pybers.Document) -> None:
     sheet.textBoxAdd("No place given, so below the table")
 
 
+def setTextBoxTexts(document: pybers.Document) -> None:
+    """Replace and style the text of three text boxes, each stating its own edit."""
+    sheet = document.sheet()
+    replaced, styled, whole = (
+        f"Sheet 1::#{sheet.textBoxAdd(
+            'Lorem ipsum', buildPlace(20, top)
+        ).identifier}" for top in (20, 80, 160)
+    )
+    document.drawableSet(replaced, "Replaced by drawableSet")
+    document.drawableSet(
+        styled, "\U0001f600 small caps, red and 18pt\nThis paragraph is a heading"
+    )
+    document.drawableCharacterStyleSet(
+        f'{styled}:text("small caps")', "pybers-small-caps"
+    )
+    for text, style in (("red", "text-color: #ff0000ff"), ("18pt", "font-size: 18pt")):
+        document.drawableCharacterStyleUpdate(
+            f'{styled}:text("{text}")', pybers.parseCharacterStyle(style)
+        )
+    document.drawableSet(f'{styled}:text("This")', paragraphStyle="pybers-heading")
+    document.drawableSet(whole, "The whole box is 16pt and blue")
+    document.drawableParagraphStyleUpdate(
+        whole, pybers.parseParagraphStyle("font-size: 16pt; text-color: #0a84ffff")
+    )
+
+
+def setShapeTexts(document: pybers.Document) -> None:
+    """Replace one shape's text and style part of another's in `121-drawables-base`."""
+    document.drawableSet("Sheet 1::@shape:nth-of-type(4)", "Replaced by drawableSet")
+    document.drawableCharacterStyleUpdate(
+        'Sheet 1::@shape:nth-of-type(5):slice(0:1)',
+        pybers.parseCharacterStyle("font-size: 24pt; text-color: #ff0000ff"),
+    )
+
+
 def moveTableToFront(document: pybers.Document) -> None:
     """Overlap three filled tables and bring the backmost to the front."""
     sheet = document.sheet()
@@ -1256,6 +1291,8 @@ enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("121-drawables-styled-by-pybers", "121-drawables-base",
                   updateDrawableStyles,
                   sourceReason="PYB-271 enables pybers to create a text box."),
+    GoldenBuilder("121-shape-texts-by-pybers", "121-drawables-base", setShapeTexts,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
     GoldenBuilder("124-image-faded-by-pybers", "124-images-described",
                   updateImageOpacity,
                   sourceReason="No ticket yet enables pybers to create an image."),
@@ -2004,6 +2041,7 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-table-moved-by-pybers", None, moveCreatedTable),
     GoldenBuilder("00-created-tables-reordered-by-pybers", None, moveTableToFront),
     GoldenBuilder("00-created-text-boxes-by-pybers", None, addTextBoxes),
+    GoldenBuilder("00-created-text-box-texts-by-pybers", None, setTextBoxTexts),
 )
 
 # No golden joins this tuple, since one added from a measurement states its own reason.
