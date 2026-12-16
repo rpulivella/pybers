@@ -56,6 +56,8 @@ def formatRejectionText(error: pybers.PybersError, command: str) -> str:
     pointer = (
         "Write a language and a region, such as `de_DE`."
         if isinstance(error, pybers.LocaleError)
+        else "`pybers check FILE --names` lists every one."
+        if error.choicesInDocument
         else f"`pybers {command} --help` lists every one."
     )
     if error.notDone is None:

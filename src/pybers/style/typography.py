@@ -1094,7 +1094,7 @@ def findStyleNamed[NamedT: (ParagraphStyleNamed, CharacterStyleNamed)](
     raise composeChoiceRejection(
         WriteError, name, f"a named {kind} style", list(dict.fromkeys(
             each.name for each in held
-        )), nothingWritten,
+        )), nothingWritten, inDocument=True,
     )
 
 

@@ -81,6 +81,8 @@ class PybersError(Exception):
     """Anything this library raises, and the one name a caller can always catch."""
 
     choices: tuple[str, ...] = ()
+    # Whether the document holds the choices, rather than pybers.
+    choicesInDocument: bool = False
     notDone: str | None = None
 
 
@@ -90,6 +92,7 @@ def composeChoiceRejection[ErrorType: PybersError](
     noun: str,
     choices: Sequence[str],
     notDone: str | None = None,
+    inDocument: bool = False,
 ) -> ErrorType:
     """Return the rejection of a value not among its choices, stating the closest.
 
@@ -108,6 +111,7 @@ def composeChoiceRejection[ErrorType: PybersError](
     if fix is None:
         error.choices = tuple(choices)
         error.notDone = notDone
+        error.choicesInDocument = inDocument
     return error
 
 
