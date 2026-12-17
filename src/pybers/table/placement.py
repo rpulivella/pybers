@@ -3,19 +3,21 @@
 """\
 Where a table sits on its sheet, and each of its rows' heights and columns' widths.
 
-A size is keyed by its line's identity rather than its position, so a structural edit
-carries every size with its line, and a line with no size takes the table's default,
-as a header storing 0 does. A table's width and height are its lines' sums, since
-Numbers keeps the frame it stores stale (findings-07-drawables.md).
+A size is keyed by its row's or column's identity rather than its position, so a
+structural edit carries every size with its track, and a track with no size takes the
+table's default, as a header storing 0 does. A table's width and height are its visible
+tracks' sums, since Numbers keeps the frame it stores stale and draws nothing hidden
+(findings-07-drawables.md).
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from pybers.addressing.ranges import CellRange, CellRangeLike, toCellRanges
 from pybers.addressing.text import ReferenceError
+from pybers.color.colors import findStoredNumber
 from pybers.drawable.drawables import DrawableStyle
 from pybers.drawable.geometry import findPosition
 from pybers.errors import composeRejection
@@ -26,17 +28,21 @@ if TYPE_CHECKING:
 # The row height and column width of Numbers' reset, which a created table takes.
 resetRowHeight: float = 24.0
 resetColumnWidth: float = 72.0
+# The narrowest row or column Numbers draws, measured in 41b, 41c and 56k.
+leastTrackSize: Decimal = findStoredNumber(Decimal("8.35"))
 
 
 @dataclass(slots=True)
 class TablePlacement:
-    """A table's place, locks and order as read, and each sized line by identity."""
+    """A table's place, locks and order as read, and each sized track by identity."""
 
     drawableStyle: DrawableStyle = field(default_factory=DrawableStyle)
     rowHeights: dict[int, Decimal] = field(default_factory=dict)
     columnWidths: dict[int, Decimal] = field(default_factory=dict)
     defaultRowHeight: Decimal = Decimal(resetRowHeight)
     defaultColumnWidth: Decimal = Decimal(resetColumnWidth)
+    hiddenRows: frozenset[int] = frozenset()
+    hiddenColumns: frozenset[int] = frozenset()
 
     def styleFind(
         self, rows: Iterable[int], columns: Iterable[int]
@@ -46,11 +52,12 @@ class TablePlacement:
             self.drawableStyle,
             width=sum(
                 (self.columnWidths.get(each, self.defaultColumnWidth)
-                 for each in columns),
+                 for each in columns if each not in self.hiddenColumns),
                 Decimal(0),
             ),
             height=sum(
-                (self.rowHeights.get(each, self.defaultRowHeight) for each in rows),
+                (self.rowHeights.get(each, self.defaultRowHeight)
+                 for each in rows if each not in self.hiddenRows),
                 Decimal(0),
             ),
         )
@@ -81,6 +88,48 @@ class TablePlacement:
         return replace(frame, **position)
 
 
+def findTrackSizes(
+    sizes: Mapping[int, Decimal], default: Decimal, tracks: Sequence[int],
+    total: Decimal,
+) -> dict[int, Decimal]:
+    """Return every size once the rows or columns given scale to a total, as in Numbers.
+
+    Each scales on its own and stops at `leastTrackSize`, so they can sum to more than
+    the total (findings-07-drawables.md).
+    """
+    current = sum((sizes.get(track, default) for track in tracks), Decimal(0))
+    return {**sizes} | {
+        track: findStoredNumber(
+            max(leastTrackSize, sizes.get(track, default) * total / current)
+        )
+        for track in tracks
+    }
+
+
+def applyTableSize(
+    placement: TablePlacement, rows: Sequence[int], columns: Sequence[int],
+    drawableStyle: DrawableStyle,
+) -> TablePlacement:
+    """Return a placement whose visible tracks take any new width and height."""
+    current = placement.styleFind(rows, columns)
+    sized = placement
+    if drawableStyle.width is not None and drawableStyle.width != current.width:
+        assert isinstance(drawableStyle.width, Decimal)
+        sized = replace(sized, columnWidths=findTrackSizes(
+            sized.columnWidths, sized.defaultColumnWidth,
+            [each for each in columns if each not in sized.hiddenColumns],
+            drawableStyle.width,
+        ))
+    if drawableStyle.height is not None and drawableStyle.height != current.height:
+        assert isinstance(drawableStyle.height, Decimal)
+        sized = replace(sized, rowHeights=findTrackSizes(
+            sized.rowHeights, sized.defaultRowHeight,
+            [each for each in rows if each not in sized.hiddenRows],
+            drawableStyle.height,
+        ))
+    return sized
+
+
 def findRangeStyle(table: Table, address: CellRangeLike) -> DrawableStyle:
     """Return the frame of one range of a table, and where its sheet shows it.
 
@@ -104,4 +153,7 @@ def findRangeStyle(table: Table, address: CellRangeLike) -> DrawableStyle:
     )
 
 
-__all__ = ["TablePlacement", "findRangeStyle", "resetColumnWidth", "resetRowHeight"]
+__all__ = [
+    "TablePlacement", "applyTableSize", "findTrackSizes", "findRangeStyle",
+    "leastTrackSize", "resetColumnWidth", "resetRowHeight",
+]

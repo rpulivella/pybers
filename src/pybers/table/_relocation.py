@@ -43,6 +43,7 @@ from .._persistence.index import ArchiveIndex
 from .._persistence.metadata import PackageRegistry
 from .._persistence.rows import readStoredTiles
 from ..addressing.reference import CellAddress, originOffset
+from ..color.colors import findNearestFloat32
 from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ..formula._read import readFormula
 from ._conditions import readConditionalPlan, writeConditionalCounts
@@ -398,6 +399,44 @@ def updateHeaderCounts(
             bucket.headers.remove(header)
     for bucket in buckets:
         bucket.headers.sort(key=lambda held: held.index)
+
+
+def writeTrackSizes(index: ArchiveIndex, store: tst.DataStore, table: Table) -> None:
+    """Store each row's and column's size where it differs from the file's, default 0.
+
+    One given a size gains a header counting its cells, as Numbers writes one.
+    """
+    placement = table._placement
+    counts: tuple[Counter[int], Counter[int]] | None = None
+    for axis, references, identities, sizes in (
+        (0, list(store.rowHeaders.buckets), table._rowIdentities, placement.rowHeights),
+        (1, [store.columnHeaders], table._columnIdentities, placement.columnWidths),
+    ):
+        buckets = [
+            index.resolve(reference, tst.HeaderStorageBucket)
+            for reference in references
+        ]
+        held = {header.index: header for bucket in buckets for header in bucket.headers}
+        changed: set[int] = set()
+        for track, identity in enumerate(identities):
+            size = findNearestFloat32(float(sizes.get(identity, 0)))
+            header = held.get(track)
+            if (0.0 if header is None else header.size) == size:
+                continue
+            position = min(track // rowsPerBucket, len(buckets) - 1)
+            changed.add(position)
+            if header is not None:
+                header.size = size
+                if isCountOnly(header) and not header.numberOfCells:
+                    buckets[position].headers.remove(header)
+                continue
+            counts = counts or countLineRecords(index, store)
+            buckets[position].headers.add(
+                index=track, size=size, hidingState=0, numberOfCells=counts[axis][track]
+            )
+        for position in changed:
+            buckets[position].headers.sort(key=lambda held: held.index)
+            index.archiveWrite(references[position].identifier, buckets[position])
 
 
 def countLineHeaders(

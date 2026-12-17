@@ -877,7 +877,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 24
+          "const": 25
         },
         "sheetName": {
           "anyOf": [
@@ -1249,7 +1249,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 24
+          "const": 25
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1315,7 +1315,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 24
+          "const": 25
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1405,7 +1405,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 24
+          "const": 25
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -2075,7 +2075,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 24
+          "const": 25
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -2685,7 +2685,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 24
+          "const": 25
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -2807,7 +2807,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 24
+          "const": 25
         },
         "sheetName": {
           "anyOf": [
@@ -2956,7 +2956,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 24
+          "const": 25
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -3300,6 +3300,18 @@
         "defaultColumnWidth": {
           "type": "number"
         },
+        "hiddenRows": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "hiddenColumns": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
         "drawableStyle": {
           "anyOf": [
             {
@@ -3347,7 +3359,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 24
+          "const": 25
         },
         "sheetName": {
           "anyOf": [
@@ -3794,7 +3806,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 24
+          "const": 25
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

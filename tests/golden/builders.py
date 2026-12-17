@@ -1277,6 +1277,29 @@ def buildRemoval(selector: str) -> Callable[[pybers.Document], None]:
     return removeMatches
 
 
+def setTableSizes(document: pybers.Document) -> None:
+    """Add a table at a width, then heighten one and shrink another below the floor."""
+    sheet = document.sheet("Sheet 1")
+    widened = sheet.tableAdd(
+        "Widened", rows=3, cols=3, drawableStyle=pybers.DrawableStyle(
+            left=Decimal(0), top=Decimal(200), width=Decimal(600),
+        ),
+    )
+    widened.cell("A1").value = "each column 200pt"
+    heightened = sheet.tableAdd(
+        "Heightened", rows=4, cols=3, drawableStyle=buildPlace(0, 320)
+    )
+    heightened.cell("A1").value = "each row 50pt"
+    shrunk = sheet.tableAdd("Shrunk", rows=4, cols=3, drawableStyle=buildPlace(0, 560))
+    shrunk.cell("A1").value = "each row 8.35pt"
+    document.drawableStyleUpdate(
+        "Sheet 1::Heightened", pybers.DrawableStyle(height=Decimal(200))
+    )
+    document.drawableStyleUpdate(
+        "Sheet 1::Shrunk", pybers.DrawableStyle(height=Decimal(10))
+    )
+
+
 def setPositions(document: pybers.Document) -> None:
     """Place a table and three text boxes by where the sheet shows them."""
     sheet = document.sheet()
@@ -2219,6 +2242,7 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-text-box-borders-by-pybers", None, setTextBoxBorders),
     GoldenBuilder("00-created-text-boxes-removed-by-pybers", None, removeTextBoxes),
     GoldenBuilder("00-created-drawables-placed-by-edges-by-pybers", None, setPositions),
+    GoldenBuilder("00-created-tables-resized-by-pybers", None, setTableSizes),
 )
 
 # No golden joins this tuple, since one added from a measurement states its own reason.

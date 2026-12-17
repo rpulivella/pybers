@@ -93,6 +93,7 @@ Each noun below keeps one meaning across the library, the command line and the d
 | kind | The sort of value a cell holds, such as number, text or date | Numbers' cell types |
 | fill | What paints an area: a color, a gradient or an image | CSS `background` |
 | stroke | How a line is drawn: its width, color and pattern | SVG `stroke` |
+| track | A row or a column of a table, either one | CSS Grid track |
 | line | A stroke a table draws for itself, a gridline, a separator or its outline, or a drawable that is only a stroke, a line on a sheet | SVG `line` |
 | border | A stroke a part draws along its edge: a cell on each of its sides apart, and a shape or a line as one stroke | CSS `border` |
 | band | A color painted on every second body row | Numbers' Alternating Row Color |

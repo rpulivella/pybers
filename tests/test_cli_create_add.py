@@ -107,8 +107,6 @@ def testATextBoxGivenNoPlacePrintsTheOneItTook(budget: Path) -> None:
     (("@sheet::New", "--source", "Body"), "--source applies only to a named style"),
     (("No::@table::Q3", "--rows", "1", "--columns", "1"), "No"),
     (("Budget::@table::Q3", "--rows", "0", "--columns", "1"), "--rows"),
-    (("Budget::@table::Q3", "--rows", "1", "--columns", "1", "--drawable-style",
-      "width: 300pt"), "is not supported"),
 ])
 def testAPartThatCannotBeAddedIsRejected(
     budget: Path, arguments: tuple[str, ...], cause: str

@@ -61,6 +61,8 @@ from pybers.style.strokes import (
     StrokePatterned,
     formatStroke,
 )
+from pybers.table.cells import Table
+from pybers.table.placement import TablePlacement, applyTableSize
 
 if TYPE_CHECKING:
     from pybers.document.sheets import Document
@@ -102,9 +104,9 @@ offeredFields: dict[DrawableType, frozenset[str]] = {
     DrawableType.CHART: frozenset({"left", "top", *positionFields}),
     DrawableType.UNKNOWN: frozenset(),
 }
-# The subset pybers writes, without the size of a group or a table, set by its parts.
+# The subset pybers writes, without the size of a group, set by its members.
 writtenFields: dict[DrawableType, frozenset[str]] = {
-    DrawableType.TABLE: frozenset({"left", "top"}) | placeFields,
+    DrawableType.TABLE: frozenset({"left", "top", "width", "height"}) | placeFields,
     DrawableType.GROUP: frozenset({"left", "top"}) | turnFields | placeFields,
 } | {
     DrawableType.SHAPE: shapeFields - {"textWrap"},
@@ -522,6 +524,8 @@ def findUpdate(
         or kind is not DrawableType.TEXT_BOX
         and AUTO in (getattr(before, each), getattr(after, each))
     ]
+    if isinstance(drawable, Table):
+        validateTableSize(reference, drawable, changed)
     if unwritten:
         names = formatChoiceList([f"`{cssNames[each]}`" for each in unwritten])
         raise WriteError(composeRejection(
@@ -538,6 +542,21 @@ def findUpdate(
             nothingWritten,
         ))
     return after, lacking
+
+
+def validateTableSize(reference: str, table: Table, changed: Sequence[str]) -> None:
+    """Reject a new width for a table showing no column, or height showing no row."""
+    placement = table._placement
+    for field, lines, hidden, kind in (
+        ("width", table._columnIdentities, placement.hiddenColumns, "column"),
+        ("height", table._rowIdentities, placement.hiddenRows, "row"),
+    ):
+        if field in changed and set(lines) <= hidden:
+            raise WriteError(composeRejection(
+                f"Changing `{field}` on `{reference}`",
+                f"is not supported, since every {kind} is hidden",
+                notDone=nothingWritten,
+            ))
 
 
 def isDrawableMatch(part: PartMatch) -> bool:
@@ -574,10 +593,18 @@ def applyDrawableStyle(
     skipped: list[PartSkip] = []
     lackingParts = 0
     reordered: dict[int, list[Drawable]] = {}
+    sized: dict[int, TablePlacement] = {}
     for sheet, drawable, target in targets:
         reference = str(target)
         groups = holders.get(id(drawable), ())
         after, lacking = findUpdate(reference, drawable, drawableStyle, groups)
+        if isinstance(drawable, Table):
+            rows, columns = drawable._rowIdentities, drawable._columnIdentities
+            sized[id(drawable)] = applyTableSize(
+                drawable._placement, rows, columns, after
+            )
+            drawn = sized[id(drawable)].styleFind(rows, columns)
+            after = replace(after, width=drawn.width, height=drawn.height)
         if drawableStyle.zIndex is not None and "z-index" not in lacking:
             holder: Sheet | DrawableGroup = groups[-1] if groups else sheet
             if id(holder) in reordered:
@@ -615,15 +642,22 @@ def applyDrawableStyle(
             styles[id(each)] = replace(
                 styles.get(id(each), each.drawableStyle), zIndex=zIndex
             )
-    applyStyles(sheets, styles)
+    applyStyles(sheets, styles, sized)
     return DrawableChanges(tuple(changes), tuple(skipped))
 
 
-def applyStyles(sheets: Sequence[Sheet], styles: dict[int, DrawableStyle]) -> None:
-    """Give each drawable the style keyed by its `id`, at any depth."""
+def applyStyles(
+    sheets: Sequence[Sheet], styles: dict[int, DrawableStyle],
+    sized: Mapping[int, TablePlacement] | None = None,
+) -> None:
+    """Give each drawable, at any depth, the style keyed by its `id`.
+
+    A table also takes the sizes `sized` keys by its `id`.
+    """
     for sheet in sheets:
         for table in sheet.tables:
             if (restyled := styles.get(id(table))) is not None:
+                table._placement = (sized or {}).get(id(table), table._placement)
                 table._placement.drawableStyle = replace(
                     table._placement.drawableStyle,
                     left=restyled.left, top=restyled.top,

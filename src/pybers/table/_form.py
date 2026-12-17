@@ -104,12 +104,14 @@ class TableForm:
     tableStyle: TableStyle
     mergeRanges: tuple[MergeRange, ...]
     cells: tuple[CellForm, ...]
-    # Each sized line by its number from one, every other line taking its default.
+    # Each sized row or column by its number from one, every other taking its default.
     rowHeights: frozendict[int, Decimal] = frozendict()
     columnWidths: frozendict[int, Decimal] = frozendict()
     defaultRowHeight: Decimal = Decimal(resetRowHeight)
     defaultColumnWidth: Decimal = Decimal(resetColumnWidth)
-    # Its width and height are its lines' sums, which the form computes on writing.
+    hiddenRows: tuple[int, ...] = ()
+    hiddenColumns: tuple[int, ...] = ()
+    # Its width and height are its visible tracks' sums, computed on writing.
     drawableStyle: DrawableStyle | None = field(
         default=None, metadata={jsonFormReadOnly: True}
     )
@@ -135,6 +137,12 @@ def buildTableForm(table: Table, extent: CellRange | None = None) -> TableForm:
         ),
         defaultRowHeight=placement.defaultRowHeight,
         defaultColumnWidth=placement.defaultColumnWidth,
+        hiddenRows=findHiddenNumbers(
+            placement.hiddenRows, table._rowIdentities, firstRow
+        ),
+        hiddenColumns=findHiddenNumbers(
+            placement.hiddenColumns, table._columnIdentities, firstColumn
+        ),
         drawableStyle=table.drawableStyle,
     )
 
@@ -142,12 +150,22 @@ def buildTableForm(table: Table, extent: CellRange | None = None) -> TableForm:
 def findSizesByNumber(
     sizes: dict[int, Decimal], identities: list[int], first: int
 ) -> frozendict[int, Decimal]:
-    """Return each sized line's size keyed by its number, the first line `first`."""
+    """Return each sized row's or column's size by its number, the first `first`."""
     return frozendict({
         number: sizes[identity]
         for number, identity in enumerate(identities, start=first)
         if identity in sizes
     })
+
+
+def findHiddenNumbers(
+    hidden: frozenset[int], identities: list[int], first: int
+) -> tuple[int, ...]:
+    """Return each hidden row's or column's number, the first one `first`."""
+    return tuple(
+        number for number, identity in enumerate(identities, start=first)
+        if identity in hidden
+    )
 
 
 def buildCellForm(cell: Cell) -> CellForm:
@@ -209,6 +227,13 @@ def buildTable(form: TableForm, path: str) -> Table:
         {table._columnIdentities[number - firstColumn]: size
          for number, size in form.columnWidths.items()},
         form.defaultRowHeight, form.defaultColumnWidth,
+        frozenset(
+            table._rowIdentities[number - firstRow] for number in form.hiddenRows
+        ),
+        frozenset(
+            table._columnIdentities[number - firstColumn]
+            for number in form.hiddenColumns
+        ),
     )
     for index, cellForm in enumerate(form.cells):
         addCell(table, cellForm, f"{path}.cells[{index}]")

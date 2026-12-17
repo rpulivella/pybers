@@ -54,6 +54,7 @@ from ._records import validateCellCreatable
 from ._relocation import (
     findCellCopies,
     findCellMoves,
+    writeTrackSizes,
 )
 from ._structure import applyGridStructure, listModelFormulas
 from ._tablestyle import readTableStyle, writeSectionParagraphStyles, writeTableStyle
@@ -175,6 +176,8 @@ class TableSave:
         edits = applyTableEdits(
             index, table, model, swallowed, maps, self.registry, plan, moves, copies
         )
+        # After the edits, so a header a size adds counts the cells written.
+        writeTrackSizes(index, model.base_data_store, table)
         # After the edits, which leave the sidecar's size and layers as stored.
         writeTableBorders(index, self.registry, modelIdentifier, model, table)
         writeTableStyle(index, self.registry, modelIdentifier, model, table.tableStyle)

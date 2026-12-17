@@ -298,6 +298,25 @@ def readLineSizes(
     }
 
 
+def readHiddenTracks(
+    model: tst.TableModelArchive,
+) -> tuple[frozenset[int], frozenset[int]]:
+    """Return each hidden row's identity, then each hidden column's, whatever hid it."""
+    rows: set[int] = set()
+    columns: set[int] = set()
+    for states in model.hidden_states_owner.hidden_states:
+        for hidden, extent in (
+            (rows, states.row_hidden_state_extent),
+            (columns, states.column_hidden_state_extent),
+        ):
+            hidden.update(
+                readUuidValue(state.row_or_column_uid)
+                for state in extent.base_hidden_states
+                if state.user_hidden or state.filtered or state.pivot_hidden
+            )
+    return frozenset(rows), frozenset(columns)
+
+
 def readTable(
     index: ArchiveIndex,
     tableInfo: tst.TableInfoArchive,
@@ -345,6 +364,7 @@ def readTable(
             readLineSizes(index, [dataStore.columnHeaders], columnIdentities),
             findShortestDecimal(model.default_row_height),
             findShortestDecimal(model.default_column_width),
+            *readHiddenTracks(model),
         ),
     )
     paragraphStyles = readCellParagraphStyles(index, dataStore, read)

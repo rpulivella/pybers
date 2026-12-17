@@ -13,6 +13,7 @@ Private. `pybers.document._write` is its one caller.
 from collections.abc import Iterator
 
 from pybers._generated import TSDArchives_pb2 as tsd
+from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence.index import ArchiveIndex
 from pybers.absence import UNCHANGED
 from pybers.addressing.reference import (
@@ -38,10 +39,16 @@ from pybers.drawable.update import (
     validateShapeWrap,
     validateTextBoxSize,
 )
-from pybers.errors import WriteError, composeUnsupportedRejection, nothingWritten
+from pybers.errors import (
+    WriteError,
+    composeRejection,
+    composeUnsupportedRejection,
+    nothingWritten,
+)
 from pybers.richtext.edits import listStylesApplied
 from pybers.style._read import readDocumentStyles
 from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
+from pybers.table._read import readHiddenTracks
 from pybers.table.cell import Cell
 from pybers.table.tablestyle import sectionFields
 from pybers.validation import validateSaved
@@ -153,12 +160,34 @@ def validateDrawables(document: Document, index: ArchiveIndex) -> None:
                     validateSaved(reference, applied, *held)
 
 
+def validateHiddenTracks(document: Document, index: ArchiveIndex) -> None:
+    """Reject a table hiding a row or column its file shows, or showing one it hides."""
+    for sheet in document.sheets:
+        for table in sheet.tables:
+            stored: tuple[frozenset[int], frozenset[int]] = (frozenset(), frozenset())
+            if table._identifier is not None:
+                info = index.identifierResolve(table._identifier, tst.TableInfoArchive)
+                stored = readHiddenTracks(
+                    index.resolve(info.tableModel, tst.TableModelArchive)
+                )
+            placement = table._placement
+            rows, columns = set(table._rowIdentities), set(table._columnIdentities)
+            if (placement.hiddenRows & rows, placement.hiddenColumns & columns) != (
+                stored[0] & rows, stored[1] & columns
+            ):
+                raise WriteError(composeRejection(
+                    f"Hiding or showing a row or column of `{table.reference}`",
+                    "is not supported", notDone=nothingWritten,
+                ))
+
+
 def validateDocument(document: Document, index: ArchiveIndex) -> None:
     """Validate every style the save would change but a table's, judged as it is read.
     """
     validateNamedStyles(document, index)
     validateCells(document)
     validateDrawables(document, index)
+    validateHiddenTracks(document, index)
 
 
 __all__ = ["validateDocument"]
