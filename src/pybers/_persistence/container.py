@@ -82,6 +82,12 @@ class StoredMember:
     data: bytes
 
 
+# The pictures of a document Finder and Quick Look show, which only Numbers draws.
+previewMembers: tuple[str, ...] = (
+    "preview.jpg", "preview-web.jpg", "preview-micro.jpg",
+)
+
+
 @dataclass(frozen=True)
 class PackageSnapshot:
     """The member lists and archive lists of a package at one moment."""

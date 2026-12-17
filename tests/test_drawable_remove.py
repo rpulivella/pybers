@@ -16,6 +16,7 @@ from conftest import findDocumentPath, readArchiveBodies, runCommand
 from pybers import DrawableStyle
 from pybers._generated import TSDArchives_pb2 as tsd
 from pybers._persistence import PackageRegistry, readPackage
+from pybers._persistence.container import previewMembers
 from pybers._persistence.difference import listPackageDifferences
 from pybers._persistence.index import ArchiveIndex
 
@@ -26,15 +27,15 @@ sharedImage, loneImage = "#933694", "#937444"
 def listRemoved(origin: Path, edited: Path) -> set[str]:
     """Return what an edit removed: archives, members, UUIDs and data records.
 
-    Numbers replaces its view, its metadata and its sidebar's nodes on every save, and
-    recalculates, so those are omitted.
+    Numbers replaces its view, its metadata, its pictures and its sidebar's nodes on
+    every save, and recalculates, so those are omitted.
     """
     packages = [readPackage(each) for each in (origin, edited)]
     removed = {
         str(each) for each in listPackageDifferences(*packages)
         if each.change == "removed" and not any(
             name in each.member for name in ("ViewState", "Metadata", "Calculation")
-        ) and each.typeName != "TSK.TreeNode"
+        ) and each.typeName != "TSK.TreeNode" and each.member not in previewMembers
     }
     recorded = [
         {f"UUID of {entry.identifier}" for component in registry.components.values()

@@ -31,6 +31,7 @@ from .._persistence import (
     PackageRegistry,
     writePackage,
 )
+from .._persistence.container import PackageSnapshot, previewMembers
 from .._persistence.index import ArchiveIndex, findRoot
 from .._persistence.types import findArchiveTypeId
 from ..drawable._create import listUnsavedIdentifiers
@@ -186,6 +187,20 @@ def listIdentifiable(document: Document) -> list[Sheet | Table]:
     return items
 
 
+def removeStalePreviews(package: NumbersPackage, snapshot: PackageSnapshot) -> None:
+    """Remove the pictures of a document an edit changed, which pybers cannot draw.
+
+    Numbers draws them again on its next save, and a save that changed nothing keeps
+    them, so it writes the document back byte for byte.
+    """
+    changed = package.members != snapshot.members or any(
+        each.modified for each in package.iwaFiles
+    )
+    if changed:
+        for name in previewMembers:
+            package.otherMemberRemove(name)
+
+
 def writeDocument(
     document: Document,
     path: Path | str | None = None,
@@ -217,6 +232,7 @@ def writeDocument(
     ]
     try:
         tables, styles = applyDocumentEdits(document, package, onProgress)
+        removeStalePreviews(package, snapshot)
         writeAtomically(package, target, onProgress)
     except Exception:
         package.restore(snapshot)
