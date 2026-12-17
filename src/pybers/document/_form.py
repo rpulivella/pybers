@@ -18,6 +18,7 @@ from dataclasses import dataclass
 
 from pybers.document.sheets import Document, Sheet, firstPosition
 from pybers.drawable.drawables import DrawableOther
+from pybers.drawable.update import listComputedDrawables, removePositions
 from pybers.style.typography import DocumentStyles
 from pybers.table._form import TableForm, buildTable, buildTableForm, setFormulas
 from pybers.table.cells import Table
@@ -75,7 +76,7 @@ def buildSheetForm(sheet: Sheet) -> SheetForm:
     """Return a sheet's form."""
     return SheetForm(
         name=sheet.name, tables=tuple(buildTableForm(table) for table in sheet.tables),
-        drawables=sheet.drawables,
+        drawables=listComputedDrawables(sheet),
     )
 
 
@@ -126,7 +127,7 @@ def buildPart(
 
 def buildSheetTables(form: SheetForm, path: str) -> BuiltSheet:
     """Return a new sheet and the tables a sheet's form describes, not yet on it."""
-    return Sheet(name=form.name, drawables=form.drawables), [
+    return Sheet(name=form.name, drawables=removePositions(form.drawables)), [
         (buildTable(table, f"{path}.tables[{index}]"), table, f"{path}.tables[{index}]")
         for index, table in enumerate(form.tables)
     ]

@@ -3,8 +3,8 @@
 """\
 Where drawables show: the edges of each as drawn, and a group fitted to its members.
 
-Numbers turns and flips a group about its stored frame, and leaves that frame as it was
-when a member goes. The frame it shows is the box around the members instead
+Numbers rotates and flips a group about its stored frame, and leaves that frame as it
+was when a member goes. The frame it shows is the box around the members instead
 (findings-07-drawables.md).
 """
 
@@ -13,16 +13,22 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
+from pybers.absence import UNDETERMINED
 from pybers.color.colors import findStoredNumber
 from pybers.drawable.drawables import (
+    Drawable,
     DrawableGroup,
     DrawableOther,
     DrawableStyle,
     horizontalFlip,
+    positionFields,
 )
 
 # A stored frame this near its members' box fits it, float32 rounding aside.
 fitTolerance: Decimal = Decimal("0.01")
+# What a position is reported to, in points: a float32 holds no more than about four
+# decimals at a sheet's scale, and Numbers shows a place to 0.01 inch, 0.72 of a point.
+positionStep: Decimal = Decimal("0.01")
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,8 +65,37 @@ def applyRotation(
     return x * cosine + y * sine, y * cosine - x * sine
 
 
-def findStyleBounds(style: DrawableStyle) -> DrawableBounds | None:
-    """Return the edges of a frame after its rotation, None where a size is automatic.
+type Point = tuple[Decimal, Decimal]
+
+
+def isTransformed(style: DrawableStyle) -> bool:
+    """Report whether a frame shows rotated or flipped."""
+    return bool(style.rotate) or style.scale == horizontalFlip
+
+
+def applyTransform(style: DrawableStyle, x: Decimal, y: Decimal) -> Point:
+    """Return an offset from a frame's center as drawn, flipped and then rotated."""
+    if style.scale == horizontalFlip:
+        x = -x
+    return applyRotation(x, y, style.rotate)
+
+
+def removeTransforms(groups: Sequence[DrawableGroup], x: Decimal, y: Decimal) -> Point:
+    """Return a distance on the sheet as one within the innermost of nested groups."""
+    for group in groups:
+        style = group.drawableStyle
+        x, y = applyRotation(x, y, -(style.rotate or Decimal(0)))
+        if style.scale == horizontalFlip:
+            x = -x
+    return x, y
+
+
+def listCorners(
+    style: DrawableStyle, groups: Sequence[DrawableGroup] = ()
+) -> list[Point] | None:
+    """Return a frame's corners where its sheet shows them, its own top left first.
+
+    `groups` are those holding it, outermost first. None means a size is automatic.
     """
     left, top, width, height = style.left, style.top, style.width, style.height
     if not (
@@ -68,19 +103,120 @@ def findStyleBounds(style: DrawableStyle) -> DrawableBounds | None:
         and isinstance(width, Decimal) and isinstance(height, Decimal)
     ):
         return None
-    if not style.rotate:
-        return DrawableBounds(left, top, left + width, top + height)
-    # Opposite corners mirror each other about the center, so two give the extent.
-    corners = [
-        applyRotation(width / 2, each, style.rotate)
-        for each in (height / 2, -height / 2)
-    ]
-    halfWidth = max(abs(x) for x, _ in corners)
-    halfHeight = max(abs(y) for _, y in corners)
-    x, y = left + width / 2, top + height / 2
-    return DrawableBounds(*(findStoredNumber(each) for each in (
-        x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight,
-    )))
+    halfWidth, halfHeight = width / 2, height / 2
+    found: list[Point] = []
+    for x, y in ((-halfWidth, -halfHeight), (halfWidth, -halfHeight),
+                 (halfWidth, halfHeight), (-halfWidth, halfHeight)):
+        x, y = applyRotation(x, y, style.rotate)
+        x, y = left + halfWidth + x, top + halfHeight + y
+        for group in reversed(groups):
+            x, y = findPlaceOutside(group.drawableStyle, x, y)
+        found.append((x, y))
+    return found
+
+
+def applyStoredRounding(
+    values: Sequence[Decimal], style: DrawableStyle, groups: Sequence[DrawableGroup]
+) -> list[Decimal]:
+    """Return values as a float32 holds them where a turn computed them."""
+    if style.rotate or any(isTransformed(each.drawableStyle) for each in groups):
+        return [findStoredNumber(each) for each in values]
+    return list(values)
+
+
+def findPlaceOutside(style: DrawableStyle, x: Decimal, y: Decimal) -> Point:
+    """Return a place within a group's frame as one where the group itself sits."""
+    left, top = style.left or Decimal(0), style.top or Decimal(0)
+    if not isTransformed(style):
+        return left + x, top + y
+    assert isinstance(style.width, Decimal) and isinstance(style.height, Decimal)
+    centerX, centerY = style.width / 2, style.height / 2
+    x, y = applyTransform(style, x - centerX, y - centerY)
+    return left + centerX + x, top + centerY + y
+
+
+def findStyleBounds(
+    style: DrawableStyle, groups: Sequence[DrawableGroup] = ()
+) -> DrawableBounds | None:
+    """Return the edges of a frame as drawn, None where a size is automatic."""
+    corners = listCorners(style, groups)
+    if corners is None:
+        return None
+    across, down = [x for x, _ in corners], [y for _, y in corners]
+    return DrawableBounds(*applyStoredRounding(
+        (min(across), min(down), max(across), max(down)), style, groups
+    ))
+
+
+def findExactPosition(
+    style: DrawableStyle, groups: Sequence[DrawableGroup] = ()
+) -> dict[str, Decimal | UNDETERMINED]:
+    """Return each edge and the center of a frame as drawn, every digit kept.
+
+    One that depends on an automatic size is `UNDETERMINED`.
+    """
+    bounds, corners = findStyleBounds(style, groups), listCorners(style, groups)
+    if bounds is not None and corners is not None:
+        # The center is between opposite corners, which a rotation leaves in place.
+        (x, y), (oppositeX, oppositeY) = corners[0], corners[2]
+        centerX, centerY = applyStoredRounding(
+            ((x + oppositeX) / 2, (y + oppositeY) / 2), style, groups
+        )
+        return {
+            "leftEdge": bounds.left, "topEdge": bounds.top,
+            "rightEdge": bounds.right, "bottomEdge": bounds.bottom,
+            "centerX": centerX, "centerY": centerY,
+        }
+    found: dict[str, Decimal | UNDETERMINED] = dict.fromkeys(
+        positionFields, UNDETERMINED
+    )
+    if isTransformed(replace(style, scale=None)) or any(
+        isTransformed(each.drawableStyle) for each in groups
+    ):
+        return found
+    for start, size, near, middle, far in (
+        ("left", "width", "leftEdge", "centerX", "rightEdge"),
+        ("top", "height", "topEdge", "centerY", "bottomEdge"),
+    ):
+        place, length = getattr(style, start), getattr(style, size)
+        if place is None:
+            continue
+        place += sum(
+            (getattr(each.drawableStyle, start) or Decimal(0) for each in groups),
+            Decimal(0),
+        )
+        found[near] = place
+        if isinstance(length, Decimal):
+            found[middle], found[far] = place + length / 2, place + length
+    return found
+
+
+def findPosition(
+    style: DrawableStyle, groups: Sequence[DrawableGroup] = ()
+) -> dict[str, Decimal | UNDETERMINED]:
+    """Return each edge and the center of a frame as its sheet shows it, by field.
+
+    The one place a position takes its precision, `positionStep`.
+    """
+    return {
+        field: each if each is UNDETERMINED
+        else each.quantize(positionStep) + Decimal(0)
+        for field, each in findExactPosition(style, groups).items()
+    }
+
+
+def findDrawablePosition(
+    drawable: Drawable, style: DrawableStyle, groups: Sequence[DrawableGroup] = ()
+) -> dict[str, Decimal | UNDETERMINED]:
+    """Return where a drawable shows once it takes a style, by field.
+
+    A group holding a text box sized to its text has no size pybers can rely on.
+    """
+    if isinstance(drawable, DrawableGroup) and (
+        findMembersBounds(drawable.members) is None
+    ):
+        return dict.fromkeys(positionFields, UNDETERMINED)
+    return findPosition(style, groups)
 
 
 def findMembersBounds(members: Sequence[DrawableOther]) -> DrawableBounds | None:
@@ -102,41 +238,51 @@ def shiftFrame(style: DrawableStyle, x: Decimal, y: Decimal) -> DrawableStyle:
     return replace(style, left=style.left + x, top=style.top + y)
 
 
+def resolveInnerFrame(style: DrawableStyle, box: DrawableBounds) -> DrawableStyle:
+    """Return the frame of a box within a frame that turns about its own center.
+
+    The box is a group's members or an image's visible part, drawn in the same place. A
+    frame the box already fits is returned as is.
+    """
+    left, top, width, height = style.left, style.top, style.width, style.height
+    if not (
+        isinstance(left, Decimal) and isinstance(top, Decimal)
+        and isinstance(width, Decimal) and isinstance(height, Decimal)
+    ) or all(abs(each) <= fitTolerance for each in (
+        box.left, box.top, box.width - width, box.height - height
+    )):
+        return style
+    x, y = findPlaceOutside(
+        style, box.left + box.width / 2, box.top + box.height / 2
+    )
+    return replace(
+        style, left=findStoredNumber(x - box.width / 2),
+        top=findStoredNumber(y - box.height / 2), width=box.width, height=box.height,
+    )
+
+
 def resolveGroupFrame(group: DrawableGroup) -> DrawableGroup:
     """Return a group whose frame is the box around its members, drawn in one place.
 
     A group already fitting, or holding a text box sized to its text, is returned as is.
     """
-    style, bounds = group.drawableStyle, findMembersBounds(group.members)
-    left, top, width, height = style.left, style.top, style.width, style.height
-    if bounds is None or not (
-        isinstance(left, Decimal) and isinstance(top, Decimal)
-        and isinstance(width, Decimal) and isinstance(height, Decimal)
-    ) or all(abs(each) <= fitTolerance for each in (
-        bounds.left, bounds.top, bounds.width - width, bounds.height - height
-    )):
+    box = findMembersBounds(group.members)
+    if box is None:
         return group
-    # The box's center, from the center the group turns and flips about.
-    x = bounds.left + bounds.width / 2 - width / 2
-    y = bounds.top + bounds.height / 2 - height / 2
-    if style.scale == horizontalFlip:
-        x = -x
-    x, y = applyRotation(x, y, style.rotate)
-    return replace(
-        group,
-        drawableStyle=replace(
-            style,
-            left=findStoredNumber(left + width / 2 + x - bounds.width / 2),
-            top=findStoredNumber(top + height / 2 + y - bounds.height / 2),
-            width=bounds.width, height=bounds.height,
-        ),
-        members=tuple(replace(each, drawableStyle=shiftFrame(
-            each.drawableStyle, -bounds.left, -bounds.top
-        )) for each in group.members),
-    )
+    style = resolveInnerFrame(group.drawableStyle, box)
+    if style is group.drawableStyle:
+        return group
+    return replace(group, drawableStyle=style, members=tuple(
+        replace(each, drawableStyle=shiftFrame(
+            each.drawableStyle, -box.left, -box.top
+        )) for each in group.members
+    ))
 
 
 __all__ = [
-    "DrawableBounds", "findMembersBounds", "findStyleBounds",
-    "resolveGroupFrame", "shiftFrame",
+    "DrawableBounds", "findDrawablePosition", "findExactPosition",
+    "findMembersBounds", "findPosition",
+    "findStyleBounds", "isTransformed", "listCorners", "removeTransforms",
+    "resolveGroupFrame",
+    "resolveInnerFrame", "shiftFrame",
 ]

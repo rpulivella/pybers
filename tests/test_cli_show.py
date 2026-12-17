@@ -95,6 +95,9 @@ def testACellFoldsItsFieldsOntoLinesUnderIt() -> None:
         "  Rich text: none",
         "  Borders: none",
         "  Unrecognized type code: none",
+        "  Drawable style computed: left-edge: 0pt; top-edge: 199.3pt; "
+        "right-edge: 98pt; bottom-edge: 219.23pt; center-x: 49pt; "
+        "center-y: 209.26pt",
     ]
 
 
@@ -143,7 +146,10 @@ def testACellsFieldsFollowTheNamesAndOrderOfItsJsonForm(tmp_path: Path) -> None:
         for key in keys if key not in shortLabels or form[key] is not None
     ]
     shown = runShowCommand(path, "Sheet 1::T::A1").stdout.split("\n\n")[0]
-    assert [label for label, _ in listShownFields(shown)[1:]] == expected
+    # Where the cell shows comes from its table's rows and columns, not the cell.
+    assert [label for label, _ in listShownFields(shown)[1:]] == [
+        *expected, "Drawable style computed"
+    ]
 
 
 @pytest.mark.parametrize(("address", "control"), [
@@ -283,7 +289,10 @@ def testARangeShowsOnlyTheCellsWithinIt() -> None:
 def testARangeHoldingNothingShowsItsNameAlone() -> None:
     result = runShowCommand(shapesPath, "::Table 2::B2:C4")
     assert removeGutter(result.stdout).splitlines() == [
-        "▌Ranges", "Range: Sheet 1::Table 2::B2:C4"
+        "▌Ranges", "Range: Sheet 1::Table 2::B2:C4",
+        "  Drawable style computed: left-edge: 98pt; top-edge: 382.77pt; "
+        "right-edge: 294pt; bottom-edge: 442.56pt; center-x: 196pt; "
+        "center-y: 412.66pt",
     ]
 
 
@@ -437,7 +446,7 @@ def testAGroupShowsItsMembersBeneathItByTheirOwnReferences() -> None:
     assert isinstance(group, pybers.DrawableGroup)
     lines = readSheetLines("121f-drawables-grouped")
     shown = lines.index(f"  Group: Sheet 1::#{group.identifier}  z-index 3  3 members")
-    assert lines[shown + 3] == (
+    assert lines[shown + 4] == (
         f"    Shape: Sheet 1::#{group.members[0].identifier}  z-index 1  rectangle"
     )
 

@@ -4,7 +4,7 @@
 A group's frame, which Numbers shows as the box around its members.
 
 Each document here is one Numbers saved: `121r` to `121x` deleted D from a group of B,
-C and D, whose stored frame then no longer fits, and `121y` grouped a turned shape.
+C and D, whose stored frame then no longer fits, and `121y` grouped a rotated shape.
 """
 
 import math

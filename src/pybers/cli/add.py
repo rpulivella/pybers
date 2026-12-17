@@ -31,7 +31,7 @@ from pybers.cli._formats import (
 from pybers.cli._help import PybersArgument, PybersCommand
 from pybers.cli._named import openParsingTypefaces, typefacesOption
 from pybers.cli._report import composeOutcome, formatSkip
-from pybers.cli.show import ShownDrawable, ShownPart, showParts
+from pybers.cli.show import ShownPart, findShownDrawable, showParts
 
 type NewPart = (
     pybers.SheetReference | pybers.TableReference | pybers.NamedStyleReference
@@ -181,7 +181,9 @@ def runAdd(
                 else pybers.parseDrawableStyle(drawableStyle),
                 paragraphStyle,
             )
-            shown = ShownDrawable(reference.sheet.name, textBox)
+            shown = findShownDrawable(
+                document.sheet(reference.sheet), f"#{textBox.identifier}"
+            )
         else:
             if any(each.name == reference.name for each in document.sheets):
                 raise pybers.SelectionError(pybers.composeRejection(
@@ -195,9 +197,9 @@ def runAdd(
             document.save(target, onProgress=onProgress)
         if textBox is not None and isinstance(reference, pybers.DrawableTypeReference):
             # Read again, since the save places a text box given no place.
-            shown = ShownDrawable(reference.sheet.name, document.sheet(
-                reference.sheet
-            ).drawable(f"#{textBox.identifier}"))
+            shown = findShownDrawable(
+                document.sheet(reference.sheet), f"#{textBox.identifier}"
+            )
     showParts([shown], document, outputFormat)
     showStatus(composeOutcome(True, target, ""))
 

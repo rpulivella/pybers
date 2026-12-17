@@ -12,6 +12,7 @@ Private. `pybers.document._write` is its one caller.
 
 from collections.abc import Iterator
 
+from pybers._generated import TSDArchives_pb2 as tsd
 from pybers._persistence.index import ArchiveIndex
 from pybers.absence import UNCHANGED
 from pybers.addressing.reference import (
@@ -20,9 +21,24 @@ from pybers.addressing.reference import (
     NamedStyleReference,
 )
 from pybers.document.sheets import Document
-from pybers.drawable._read import DrawableReading, readStoredDrawables
-from pybers.drawable.drawables import DrawableShape, DrawableTextBox, iterateDrawables
-from pybers.drawable.update import validateShapeWrap, validateTextBoxSize
+from pybers.drawable._read import (
+    DrawableReading,
+    readCropWindow,
+    readStoredDrawables,
+)
+from pybers.drawable.drawables import (
+    DrawableImage,
+    DrawableOther,
+    DrawableShape,
+    DrawableTextBox,
+    iterateDrawables,
+)
+from pybers.drawable.update import (
+    validatePlaceResolved,
+    validateShapeWrap,
+    validateTextBoxSize,
+)
+from pybers.errors import WriteError, composeUnsupportedRejection, nothingWritten
 from pybers.richtext.edits import listStylesApplied
 from pybers.style._read import readDocumentStyles
 from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
@@ -89,6 +105,23 @@ def validateCells(document: Document) -> None:
             passed.add(id(applied))
 
 
+def validateImageSize(
+    index: ArchiveIndex, reference: DrawableReference, image: DrawableImage,
+    was: DrawableOther | None,
+) -> None:
+    """Reject a new size for a cropped image, whose crop would no longer fit it."""
+    if was is None or image.identifier is None or all(
+        getattr(image.drawableStyle, each) == getattr(was.drawableStyle, each)
+        for each in ("width", "height")
+    ):
+        return
+    archive = index.identifierResolve(image.identifier, tsd.ImageArchive)
+    if readCropWindow(index, archive) is not None:
+        raise WriteError(composeUnsupportedRejection(
+            f"`{reference}`", "is a cropped image", "Resizing", nothingWritten,
+        ))
+
+
 def validateDrawables(document: Document, index: ArchiveIndex) -> None:
     """Validate each drawable against the one its archive holds, its text included."""
     reading = DrawableReading(index, {}, {})
@@ -101,10 +134,13 @@ def validateDrawables(document: Document, index: ArchiveIndex) -> None:
             if was == drawable or drawable.identifier is None:
                 continue
             reference = DrawableReference(sheet.name, drawable.identifier)
+            validatePlaceResolved(f"{reference}", drawable.drawableStyle)
             validateSaved(
                 reference, drawable.drawableStyle,
                 None if was is None else was.drawableStyle,
             )
+            if isinstance(drawable, DrawableImage):
+                validateImageSize(index, reference, drawable, was)
             if isinstance(drawable, DrawableTextBox):
                 validateTextBoxSize(f"{reference}", drawable.drawableStyle)
             elif isinstance(drawable, DrawableShape):

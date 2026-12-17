@@ -18,7 +18,7 @@ A method ends in its verb, `rowAdd`, and a module-level function begins with it,
 | Fill | Repeat a block across a range | Numbers' Autofill | `table.cellsFill` |
 | Find | Return the part, or every part, a key identifies | ECMAScript `Array.prototype.find`, Python `re.findall` | `findCurrency` |
 | Iterate | Yield each part in order | Python `iter` | `document.cellsIterate` |
-| Computed | Return a part's value with every layer applied: its style through its named styles, section and band, and its frame through its rotation and flip | CSS `getComputedStyle` and `getBoundingClientRect` | `table.cellFillComputed`, `sheet.drawableBoundsComputed` |
+| Computed | Return a part's value with every layer applied: its style through its named styles, section and band, and its frame through its rotation and flip | CSS `getComputedStyle` and `getBoundingClientRect` | `table.cellFillComputed`, `sheet.drawableStyleComputed` |
 | select | Return every part a selector matches | DOM `querySelectorAll` | `document.select` |
 | parse | Read a value from its text form | ECMAScript `JSON.parse` | `parseCellValue` |
 | format | Write a value as the text that `parse` reads back | `Intl.NumberFormat.format` | `formatFormula` |
@@ -109,10 +109,10 @@ Each noun below keeps one meaning across the library, the command line and the d
 | type | Which member of a closed family a value or a part is, such as a control's type or a drawable's, which a drawable's selector states after `@` | CSS element type, as `:nth-of-type` counts it |
 | drawable style | The properties a drawable shows by their CSS names: its frame, rotation, flip, opacity, locks, place in the z-order, box and border, each meaning what it means on a cell | CSS style |
 | text box | A drawable holding only text, sized to its text unless given a width | Numbers' Text Box |
-| group | Drawables joined so they move, turn and lock as one, its members keeping their own order | Numbers' Arrange > Group |
+| group | Drawables joined so they move, rotate and lock as one, its members keeping their own order | Numbers' Arrange > Group |
 | member | A drawable inside a group | Numbers' grouped objects |
 | auto | A width or height a text box takes from its text rather than states | CSS `auto` |
-| bounds | A part's edges as drawn on its sheet, the result of its frame's rotation and flip, in sheet points | `DOMRect`, as `getBoundingClientRect()` returns it |
+| edge, center | Where a drawable or a range shows on its sheet, from the sheet's origin, its rotation and its groups' included | `DOMRect`, as `getBoundingClientRect()` returns it |
 | crop | The part of an image its drawable shows, stated by `object-view-box` as a rectangle in the placed image's points. The rest of the image stays in the file. PDF calls the same rectangle a CropBox | CSS `object-view-box` |
 | clip | A path cutting a drawable's visible area, `clip-path`, such as the shape an image is masked with | CSS `clip-path` |
 | natural size | An image's own size in pixels, `naturalWidth` and `naturalHeight`, which pybers reads and never sets | DOM `HTMLImageElement.naturalWidth` |

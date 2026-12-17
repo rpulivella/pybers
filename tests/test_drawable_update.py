@@ -346,7 +346,7 @@ def testAFixedTextBoxMadeAutomaticIsStoredAsNumbersStoresOne(
                                    "width: 90pt; text-wrap: nowrap"])
 def testAWidthAndAWrapThatDisagreeAreRejected(given: str) -> None:
     document = pybers.open(findDocumentPath(laidOut))
-    with pytest.raises(pybers.WriteError, match="`width` or `text-wrap` alone"):
+    with pytest.raises(pybers.WriteError, match="text wraps only at a fixed width"):
         document.drawableStyleUpdate(
             "Sheet 1::#907253", pybers.parseDrawableStyle(given)
         )
@@ -354,7 +354,7 @@ def testAWidthAndAWrapThatDisagreeAreRejected(given: str) -> None:
 
 def testAWrapWithNoWidthIsRejectedOnAnAutomaticTextBox() -> None:
     document = pybers.open(findDocumentPath(laidOut))
-    with pytest.raises(pybers.WriteError, match="Provide a length for `width`"):
+    with pytest.raises(pybers.WriteError, match="Provide `width` instead"):
         document.drawableStyleUpdate(
             "Sheet 1::#907253", pybers.parseDrawableStyle("text-wrap: wrap")
         )
@@ -483,5 +483,5 @@ def testANewTextBoxSitsBelowATurnedShapeAsDrawn(tmp_path: Path) -> None:
     )
     document.sheet().textBoxAdd("Lorem")
     added = saveAndReopen(document, tmp_path).drawables[-1].drawableStyle
-    # Turned, the 120 by 80 shape at 400 reaches 500 rather than 480.
+    # Rotated, the 120 by 80 shape at 400 reaches 500 rather than 480.
     assert added.top is not None and added.top > 500

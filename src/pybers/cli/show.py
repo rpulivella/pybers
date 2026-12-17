@@ -14,7 +14,7 @@ JSON is always an array of those forms, which `parseJsonForm` reads back.
 
 import functools
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import groupby
 from pathlib import Path
 
@@ -278,6 +278,11 @@ def formatTable(table: pybers.Table, indent: int = 0) -> Group:
             indent + childIndent,
             ("Drawable style", pybers.formatDrawableStyle(table.drawableStyle)),
         ),
+        formatPosition(
+            None if table.sheet is None
+            else table.sheet.drawableStyleComputed(table.reference),
+            indent + childIndent,
+        ),
         formatTableStyleLines(table.tableStyle, indent + childIndent),
         *listChildren([formatCell(cell, indent + childIndent) for cell in cells]),
     )
@@ -291,17 +296,32 @@ def formatTableStyleLines(tableStyle: pybers.TableStyle, indent: int) -> Group:
     return formatListed("Table style", pybers.formatTableStyle(tableStyle), indent)
 
 
+def formatPosition(computed: pybers.DrawableStyle | None, indent: int) -> Group:
+    """Return the line saying where a part shows on its sheet, each edge by name."""
+    if computed is None or computed.leftEdge is None:
+        return Group()
+    return Group(formatFields(indent, ("Drawable style computed", (
+        pybers.formatDrawableStyle(pybers.DrawableStyle(
+            leftEdge=computed.leftEdge, topEdge=computed.topEdge,
+            rightEdge=computed.rightEdge, bottomEdge=computed.bottomEdge,
+            centerX=computed.centerX, centerY=computed.centerY,
+        ))
+    ))))
+
+
 def formatRange(table: pybers.Table, extent: pybers.CellRange) -> Group:
     """Return a range, qualified by its table, then each cell stored within it."""
     cells = listCells(table, extent)
     return Group(
         formatSegments(0, "Range", str(extent), formatCountShown(len(cells), "cell")),
+        formatPosition(table.rangePositionComputed(extent), childIndent),
         *listChildren([formatCell(cell, childIndent) for cell in cells]),
     )
 
 
 def formatDrawable(
-    sheetName: str, drawable: pybers.DrawableOther, indent: int
+    sheetName: str, drawable: pybers.DrawableOther, indent: int,
+    computed: Mapping[int, pybers.DrawableStyle],
 ) -> Group:
     """Return one drawable as a part, its style, its text, and a group's members."""
     assert drawable.identifier is not None
@@ -331,10 +351,39 @@ def formatDrawable(
             inner,
             ("Drawable style", pybers.formatDrawableStyle(drawable.drawableStyle)),
         ),
+        formatPosition(computed.get(drawable.identifier), inner),
         *description,
         *text,
-        *listChildren([formatDrawable(sheetName, each, inner) for each in members]),
+        *listChildren([
+            formatDrawable(sheetName, each, inner, computed) for each in members
+        ]),
     )
+
+
+def readPositions(
+    sheet: pybers.Sheet, drawable: pybers.DrawableOther
+) -> dict[int, pybers.DrawableStyle]:
+    """Return where a drawable and each of its members show, by identifier."""
+    members = (
+        drawable.membersIterate() if isinstance(drawable, pybers.DrawableGroup) else ()
+    )
+    return {
+        each.identifier: sheet.drawableStyleComputed(f"#{each.identifier}")
+        for each in (drawable, *members) if each.identifier is not None
+    }
+
+
+def applyPositions(
+    drawable: pybers.DrawableOther, computed: Mapping[int, pybers.DrawableStyle]
+) -> pybers.DrawableOther:
+    """Return a drawable and its members with where each shows in its style."""
+    if drawable.identifier is not None and drawable.identifier in computed:
+        drawable = replace(drawable, drawableStyle=computed[drawable.identifier])
+    if isinstance(drawable, pybers.DrawableGroup):
+        return replace(drawable, members=tuple(
+            applyPositions(each, computed) for each in drawable.members
+        ))
+    return drawable
 
 
 def formatSheet(sheet: pybers.Sheet) -> Group:
@@ -343,7 +392,9 @@ def formatSheet(sheet: pybers.Sheet) -> Group:
         *((table.drawableStyle.zIndex or 0, formatTable(table, childIndent))
           for table in sheet.tables),
         *((drawable.drawableStyle.zIndex or 0,
-           formatDrawable(sheet.name, drawable, childIndent))
+           formatDrawable(
+               sheet.name, drawable, childIndent, readPositions(sheet, drawable)
+           ))
           for drawable in sheet.drawables if drawable.identifier is not None),
     ]
     return Group(
@@ -499,10 +550,22 @@ def formatPart(part: DocumentPart) -> RenderableType:
 
 @dataclass(frozen=True, slots=True)
 class ShownDrawable:
-    """A drawable a selector matched, and the name of its sheet."""
+    """A drawable a selector matched, its sheet's name, and where it shows.
+
+    Its position is read as it is found, since a removed drawable is on no sheet.
+    """
 
     sheetName: str
     drawable: pybers.DrawableOther
+    computed: Mapping[int, pybers.DrawableStyle]
+
+
+def findShownDrawable(
+    sheet: pybers.Sheet, reference: str | pybers.DrawableReference
+) -> ShownDrawable:
+    """Return the drawable a reference selects on a sheet, ready to print."""
+    drawable = sheet.drawable(reference)
+    return ShownDrawable(sheet.name, drawable, readPositions(sheet, drawable))
 
 
 type ShownPart = (
@@ -537,9 +600,9 @@ def findPart(document: pybers.Document, match: pybers.SelectionMatch) -> ShownPa
         case pybers.TextSliceReference():
             return match
         case pybers.DrawableReference(sheetName=sheetName):
-            return ShownDrawable(sheetName, document.sheet(
-                pybers.SheetReference(sheetName)
-            ).drawable(match))
+            return findShownDrawable(
+                document.sheet(pybers.SheetReference(sheetName)), match
+            )
         case _:
             pass
     raise AssertionError(f"The match {match!r} belongs to no table.")
@@ -561,7 +624,11 @@ def formatShownPart(
     if isinstance(part, pybers.TextSliceReference):
         return formatShownSlice(document, part)
     if isinstance(part, ShownDrawable):
-        return formatDrawable(part.sheetName, part.drawable, 0)
+        return formatDrawable(part.sheetName, part.drawable, 0, part.computed)
+    if isinstance(part, pybers.Cell) and part.table is not None:
+        return Group(formatPart(part), formatPosition(
+            part.table.rangePositionComputed(str(part.address)), childIndent
+        ))
     return formatPart(part)
 
 
@@ -684,7 +751,8 @@ def showParts(
     """Print parts as text or as JSON, which writes a slice as its whole part."""
     written: Sequence[object] = parts if outputFormat is not OutputFormat.JSON else [
         findSlicePart(document, each) if isinstance(each, pybers.TextSliceReference)
-        else each.drawable if isinstance(each, ShownDrawable) else each
+        else applyPositions(each.drawable, each.computed)
+        if isinstance(each, ShownDrawable) else each
         for each in parts
     ]
     showResult(

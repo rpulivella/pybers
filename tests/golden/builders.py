@@ -1277,6 +1277,43 @@ def buildRemoval(selector: str) -> Callable[[pybers.Document], None]:
     return removeMatches
 
 
+def setPositions(document: pybers.Document) -> None:
+    """Place a table and three text boxes by where the sheet shows them."""
+    sheet = document.sheet()
+    table = sheet.tableAdd("Placed", rows=3, cols=3, drawableStyle=buildPlace(0, 0))
+    table.cell("A1").value = "right edge 600pt"
+    document.drawableStyleUpdate("Sheet 1::Placed", pybers.DrawableStyle(rightEdge=600))
+    row = table.rangePositionComputed("2")
+    for text, style in (
+        ("left edge 20pt, top at the bottom of row 2",
+         pybers.DrawableStyle(width=160, leftEdge=20, topEdge=row.bottomEdge)),
+        ("right edge 600pt, as the table's",
+         pybers.DrawableStyle(width=160, rightEdge=600, topEdge=120)),
+        ("center 300pt", pybers.DrawableStyle(width=160, centerX=300, topEdge=200)),
+    ):
+        sheet.textBoxAdd(text, style)
+
+
+def setShapePositions(document: pybers.Document) -> None:
+    """Place D, rotated 30 degrees, and A by their edges, and double D."""
+    document.drawableStyleUpdate(
+        "Sheet 1::@shape:nth-of-type(4)",
+        pybers.DrawableStyle(width=240, height=160, rightEdge=1000, bottomEdge=500),
+    )
+    document.drawableStyleUpdate(
+        "Sheet 1::@shape:nth-of-type(1)",
+        pybers.DrawableStyle(rotate=45, centerX=300, centerY=300),
+    )
+
+
+def buildUpdate(selector: str, style: str) -> Callable[[pybers.Document], None]:
+    """Build the edit giving every drawable a selector matches one style."""
+    def updateMatches(document: pybers.Document) -> None:
+        document.drawableStyleUpdate(selector, pybers.parseDrawableStyle(style))
+
+    return updateMatches
+
+
 def updateShapeSizes(document: pybers.Document) -> None:
     """Set each of the twelve library shapes to 150 by 60 points."""
     document.drawableStyleUpdate(
@@ -1399,6 +1436,12 @@ enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
                   sourceReason="No ticket yet enables pybers to create a line."),
     GoldenBuilder("121-group-member-removed-by-pybers", "121f-drawables-grouped",
                   buildRemoval("Sheet 1::#907821"),
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("35-cropped-image-rotated-by-pybers", "35-image",
+                  buildUpdate("Sheet 1::#939464", "rotate: 30deg"),
+                  sourceReason="No ticket yet enables pybers to create an image."),
+    GoldenBuilder("121-shapes-placed-by-edges-by-pybers", "121l-drawables-rotated",
+                  setShapePositions,
                   sourceReason="No ticket yet enables pybers to create a shape."),
     GoldenBuilder("122-shapes-resized-by-pybers", "122-shapes-inserted",
                   updateShapeSizes,
@@ -2175,6 +2218,7 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-text-box-widths-by-pybers", None, updateTextBoxWidths),
     GoldenBuilder("00-created-text-box-borders-by-pybers", None, setTextBoxBorders),
     GoldenBuilder("00-created-text-boxes-removed-by-pybers", None, removeTextBoxes),
+    GoldenBuilder("00-created-drawables-placed-by-edges-by-pybers", None, setPositions),
 )
 
 # No golden joins this tuple, since one added from a measurement states its own reason.

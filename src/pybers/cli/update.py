@@ -94,7 +94,9 @@ from pybers.cli.show import ShownPart, findPart
     "--drawable-style", "drawableStyle", metavar="STYLE",
     help="The declarations to change on each drawable or table SELECTOR matches, as "
     "`pybers show` prints them, such as `left: 72pt; rotate: 15deg; opacity: 72%`, "
-    "every property not given kept. An angle turns counterclockwise.",
+    "every property not given kept. An edge or a center, such as "
+    "`right-edge: 600pt` or `center-y: 300pt`, places it relative to the "
+    "sheet's coordinates. An angle rotates counterclockwise.",
 )
 @typefacesOption
 @outputOption

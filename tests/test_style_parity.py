@@ -95,6 +95,9 @@ kinds: dict[str, StyleKind] = {
         # A border checks its own width as it is built, on every path.
         colorsAndWords | {
             "lock", "aspect-ratio-lock", "marker-start", "marker-end", "border",
+            # A position may lie anywhere, off the sheet's origin included.
+            "left-edge", "top-edge", "right-edge", "bottom-edge", "center-x",
+            "center-y",
         },
     ),
 }

@@ -22,6 +22,7 @@ from typing import Any
 from google.protobuf.message import Message
 
 from pybers._generated import TNArchives_pb2 as tn
+from pybers._generated import TSCHArchives_pb2 as tsch
 from pybers._generated import TSDArchives_pb2 as tsd
 from pybers._generated import TSPMessages_pb2 as tsp
 from pybers._generated import TSTArchives_pb2 as tst
@@ -37,6 +38,7 @@ from pybers.drawable._read import (
     DrawableReading,
     flipFlag,
     heightStatedFlag,
+    readCropWindow,
     readDrawableStyle,
     readMediaLook,
     readShapeLook,
@@ -53,6 +55,7 @@ from pybers.drawable._remove import (
 from pybers.drawable.drawables import (
     Drawable,
     DrawableGroup,
+    DrawableImage,
     DrawableOther,
     DrawableShape,
     DrawableStyle,
@@ -60,8 +63,10 @@ from pybers.drawable.drawables import (
     iterateDrawables,
 )
 from pybers.drawable.geometry import (
+    DrawableBounds,
     findMembersBounds,
     resolveGroupFrame,
+    resolveInnerFrame,
     shiftFrame,
 )
 from pybers.errors import WriteError, composeRejection, nothingWritten
@@ -108,7 +113,7 @@ def findDrawableArchive(
 ) -> tuple[Message, tsd.DrawableArchive] | None:
     """Return a drawable's own archive and the `TSD.DrawableArchive` inside it.
 
-    Returns None for a chart or an unknown type, which pybers never edits.
+    Returns None for an unknown type, which pybers never edits.
     """
     typeId = readArchiveTypeId(index.archive(identifier))
     if typeId == findArchiveTypeId(tswp.ShapeInfoArchive):
@@ -123,6 +128,9 @@ def findDrawableArchive(
     if typeId == findArchiveTypeId(tsd.GroupArchive):
         group = index.identifierResolve(identifier, tsd.GroupArchive)
         return group, group.super
+    if typeId == findArchiveTypeId(tsch.ChartDrawableArchive):
+        chart = index.identifierResolve(identifier, tsch.ChartDrawableArchive)
+        return chart, chart.super
     if typeId == findArchiveTypeId(tst.TableInfoArchive):
         table = index.identifierResolve(identifier, tst.TableInfoArchive)
         return table, table.super
@@ -236,6 +244,39 @@ def isFrameStored(stored: DrawableStyle | None, style: DrawableStyle) -> bool:
     )
 
 
+def moveInnerFrame(
+    stored: DrawableStyle, box: DrawableBounds, style: DrawableStyle
+) -> DrawableStyle:
+    """Return the style to store so that a box within its frame shows as `style` does.
+
+    `style` itself is returned where the box fits its frame.
+    The stored frame moves as far as the box and keeps its size, as Numbers moves a
+    group that lost a member (`121w`) and rotates a cropped image (`35d`).
+    """
+    before = replace(stored, rotate=style.rotate, scale=style.scale)
+    shown = resolveInnerFrame(before, box)
+    if shown is before:
+        return style
+    assert style.left is not None and style.top is not None
+    assert shown.left is not None and shown.top is not None
+    moved = shiftFrame(before, style.left - shown.left, style.top - shown.top)
+    return replace(
+        style, left=moved.left, top=moved.top, width=before.width, height=before.height
+    )
+
+
+def writeImageFrame(
+    index: ArchiveIndex, identifier: int, style: DrawableStyle
+) -> None:
+    """Write an image's frame, moving the whole image with the part its crop shows."""
+    image = index.identifierResolve(identifier, tsd.ImageArchive)
+    window = readCropWindow(index, image)
+    if window is not None:
+        stored = readDrawableStyle(image.super, 0)
+        style = moveInnerFrame(stored, window, style)
+    writeFrame(index, identifier, style, drawableFields)
+
+
 def writeGroupFrame(
     reading: DrawableReading, group: DrawableGroup, style: DrawableStyle
 ) -> None:
@@ -256,20 +297,12 @@ def writeGroupFrame(
         isFrameStored(held.get(each.identifier), each.drawableStyle)
         for each in group.members
     ):
-        before = replace(
-            stored.drawableStyle, rotate=style.rotate, scale=style.scale
+        box = findMembersBounds(stored.members)
+        moved = style if box is None else moveInnerFrame(
+            stored.drawableStyle, box, style
         )
-        fitted = resolveGroupFrame(replace(stored, drawableStyle=before)).drawableStyle
-        assert isinstance(style.left, Decimal) and isinstance(style.top, Decimal)
-        assert fitted.left is not None and fitted.top is not None
-        moved = shiftFrame(before, style.left - fitted.left, style.top - fitted.top)
-        style = replace(
-            style, left=moved.left, top=moved.top, width=before.width,
-            height=before.height,
-        )
-        bounds = findMembersBounds(stored.members)
-        if bounds is not None and fitted != before:
-            x, y = bounds.left, bounds.top
+        if box is not None and moved is not style:
+            style, x, y = moved, box.left, box.top
     writeFrame(reading.index, group.identifier, style, drawableFields)
     writeFrames(reading, group.members, x, y)
 
@@ -285,6 +318,8 @@ def writeFrames(
         style = shiftFrame(each.drawableStyle, x, y)
         if isinstance(each, DrawableGroup):
             writeGroupFrame(reading, each, style)
+        elif isinstance(each, DrawableImage):
+            writeImageFrame(reading.index, each.identifier, style)
         else:
             writeFrame(reading.index, each.identifier, style, drawableFields)
 

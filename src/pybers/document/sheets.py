@@ -395,6 +395,18 @@ class Sheet:
 
         return findDrawable(self, reference)
 
+    def drawableStyleComputed(
+        self, reference: str | DrawableReference | TableReference
+    ) -> DrawableStyle:
+        """Return a drawable's or a table's style, with where its sheet shows it.
+
+        Its edges and center include its rotation and its groups'. One that depends on
+        an automatic size is `UNDETERMINED`.
+        """
+        from pybers.drawable.update import findComputedStyle
+
+        return findComputedStyle(self, reference)
+
     def drawableParagraphStyleComputed(
         self, reference: str | DrawableReference | TextSliceReference
     ) -> ParagraphStyle:

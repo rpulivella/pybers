@@ -57,6 +57,7 @@ archiveTypes: frozendict[int, type[Message]] = frozendict({
     2011: tswp.ShapeInfoArchive,   # a shape, a line or a text box on a sheet
     2025: tswp.ShapeStyleArchive,  # a shape's, line's or text box's style
     3005: tsd.ImageArchive,         # an image on a sheet
+    3006: tsd.MaskArchive,          # the part of an image its crop shows
     3008: tsd.GroupArchive,         # a group and its members
     3009: tsd.ConnectionLineArchive,  # a connection line between two drawables
     3016: tsd.MediaStyleArchive,    # an image's or movie's style

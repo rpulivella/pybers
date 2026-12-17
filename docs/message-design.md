@@ -38,6 +38,9 @@ Nothing precedes the place, so a reader scanning a column of rejections sees the
 - **One fact per sentence.** A part and its limit are two: `` `Sheet 1::#155` is a text box. Its width cannot be zero. ``
 - **A comparison reads `greater than` or `less than`**, never `above` or `below`, which state a place on the sheet.
 - **A message quotes the value at fault, never the whole input around it.** The reader searches their own input for that value, so a long selector or style is not repeated, and a short message stays helpful however long the input is: `'wavy' is not a line style.`
+- **A fix says `Provide`**, never `Give` or `Specify`, and repeats each property by its name, `` Provide `left` instead, or `left` with a `width` ``, never `with it`.
+- **A state takes the word of the property that sets it**: a drawable is `rotated`, after `rotate`, never `turned`.
+- **A position is relative to the sheet's coordinates**, and an axis is named as one: `since each sets the same axis`.
 - **A part is selected or specified, and only a sheet, a table or a named style is named**, as [the vocabulary](vocabulary.md#name-select-and-specify) defines each word: `'Q3::B3' selects a table`, never `names a table`.
 
 ## Both consumers
@@ -49,6 +52,8 @@ A message both consumers show names no call, argument or option that only one of
 | Shape | When | Composer |
 | ----- | ---- | -------- |
 | Rejection | A call or a command declines what it was given | `composeRejection` |
+| Values that exclude each other | One call gives two values of which only one can hold | `composeTogetherRejection` |
+| Unsupported action | pybers does not support an action on a kind of part | `composeUnsupportedRejection` |
 | Rejected choice | A value given is not among a closed set of choices | `composeChoiceRejection` |
 | Malformed text | Text pybers parses, a selector, a formula, a format or a color, does not read | `composeTextRejection` |
 | Unreadable document | A file is not a Numbers document pybers can read | `composeReadRejection` |

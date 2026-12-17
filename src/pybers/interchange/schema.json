@@ -877,7 +877,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 23
+          "const": 24
         },
         "sheetName": {
           "anyOf": [
@@ -1249,7 +1249,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 23
+          "const": 24
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1315,7 +1315,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 23
+          "const": 24
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1405,7 +1405,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 23
+          "const": 24
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1466,7 +1466,7 @@
     },
     "DrawableGroup": {
       "type": "object",
-      "description": "Drawables joined to move, turn and lock as one, its members in their own order.",
+      "description": "Drawables joined to move, rotate and lock as one, its members in their own order.",
       "properties": {
         "drawableType": {
           "const": "group"
@@ -1665,7 +1665,7 @@
     },
     "DrawableStyle": {
       "type": "object",
-      "description": "A drawable's frame, rotation, flip, order, locks, box and border, None if unset.",
+      "description": "A drawable's place, size and look, None for each property not stated.",
       "properties": {
         "left": {
           "anyOf": [
@@ -1712,6 +1712,90 @@
               "type": "null"
             }
           ]
+        },
+        "leftEdge": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "rightEdge": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "topEdge": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "bottomEdge": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "centerX": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "centerY": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
         },
         "rotate": {
           "anyOf": [
@@ -1991,7 +2075,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 23
+          "const": 24
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -2601,7 +2685,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 23
+          "const": 24
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -2723,7 +2807,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 23
+          "const": 24
         },
         "sheetName": {
           "anyOf": [
@@ -2872,7 +2956,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 23
+          "const": 24
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -3263,7 +3347,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 23
+          "const": 24
         },
         "sheetName": {
           "anyOf": [
@@ -3710,7 +3794,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 23
+          "const": 24
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

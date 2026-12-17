@@ -39,7 +39,12 @@ from pybers.drawable.drawables import (
     iterateDrawables,
     noFlip,
 )
-from pybers.drawable.geometry import resolveGroupFrame
+from pybers.drawable.geometry import (
+    DrawableBounds,
+    findStyleBounds,
+    resolveGroupFrame,
+    resolveInnerFrame,
+)
 from pybers.errors import (
     ReadError,
     WriteError,
@@ -391,8 +396,12 @@ def readDrawable(
         )
     if typeId == findArchiveTypeId(tsd.ImageArchive):
         image = index.resolve(reference, tsd.ImageArchive)
+        stored = readDrawableStyle(
+            image.super, zIndex, readMediaLook(index, image.style)
+        )
+        window = readCropWindow(index, image)
         return DrawableImage(
-            readDrawableStyle(image.super, zIndex, readMediaLook(index, image.style)),
+            stored if window is None else resolveInnerFrame(stored, window),
             reading.imageFileFind(image),
             image.super.accessibility_description or None, identifier=identifier,
         )
@@ -407,6 +416,16 @@ def readDrawable(
     return DrawableUnknown(
         DrawableStyle(zIndex=zIndex), archiveType=typeId, identifier=identifier
     )
+
+
+def readCropWindow(
+    index: ArchiveIndex, image: tsd.ImageArchive
+) -> DrawableBounds | None:
+    """Return the part of an image its crop shows, from the image's own top left."""
+    if not image.HasField("mask"):
+        return None
+    mask = index.resolve(image.mask, tsd.MaskArchive)
+    return findStyleBounds(readDrawableStyle(mask.super, 0))
 
 
 def readStoredGroup(
@@ -451,6 +470,6 @@ def readStoredDrawables(
 
 __all__ = [
     "DrawableReading", "findTextBoxPreset", "isPathOpen", "readChainLook",
-    "readTextBoxPreset", "readDrawable", "readDrawableStyle",
+    "readCropWindow", "readTextBoxPreset", "readDrawable", "readDrawableStyle",
     "readDrawables", "readStoredDrawables", "readStoredGroup",
 ]

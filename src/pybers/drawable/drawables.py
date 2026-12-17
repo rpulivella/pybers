@@ -3,7 +3,7 @@
 """\
 The drawable model: a table, or a frozen value of each other type a sheet places.
 
-A drawable's frame is its frame before rotation, turned about its center, as CSS states
+A drawable's frame is its frame before rotation, rotated about its center, as CSS states
 a box before its `rotate` and as Numbers stores it. Its `zIndex` counts the sheet's or
 the group's whole order from one at the back, tables included
 (findings-07-drawables.md).
@@ -17,9 +17,11 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, ClassVar, cast, final, override
 
 from pybers._family import FamilyMember, validateFamily
+from pybers.absence import UNDETERMINED
 from pybers.addressing.reference import DrawableReference, SheetReference
 from pybers.addressing.text import atMarker, formatReferenceText
 from pybers.errors import composeRejection
+from pybers.interchange._tree import jsonFormReadOnly
 from pybers.richtext.tree import RichText
 from pybers.style.cells import (
     CellStyle,
@@ -84,9 +86,20 @@ class DrawableShapeType(StrEnum):
 
 
 # The two scales Numbers stores, unflipped and flipped horizontally.
+# A line's markers are its ends as SVG names them, `simple-arrow`, and a vertical flip
+# reads as a horizontal one rotated 180 degrees further.
 noFlip: tuple[Decimal, Decimal] = (Decimal(1), Decimal(1))
 horizontalFlip: tuple[Decimal, Decimal] = (Decimal(-1), Decimal(1))
 flipScales: frozenset[Decimal] = frozenset({Decimal(1), Decimal(-1)})
+
+
+# Where a drawable shows on its sheet, taken by an update and reported when computed.
+positionFields: tuple[str, ...] = (
+    "leftEdge", "topEdge", "rightEdge", "bottomEdge", "centerX", "centerY",
+)
+numberFields: frozenset[str] = frozenset({
+    "left", "top", "width", "height", "rotate", "opacity", *positionFields,
+})
 
 
 def buildSizeRule(name: str) -> ValueRule:
@@ -134,19 +147,35 @@ def findOpacityRejection(opacity: object) -> str | None:
 
 @dataclass(frozen=True, slots=True, init=False)
 class DrawableStyle(Validated):
-    """A drawable's frame, rotation, flip, order, locks, box and border, None if unset.
+    """A drawable's place, size and look, None for each property not stated.
 
-    A length is in points. An angle is in degrees and turns counterclockwise, as in
-    Numbers and unlike CSS. `scale` is `(-1, 1)` for a horizontal flip, and a vertical
-    flip reads as that turned 180 degrees further. The box and the border take the types
-    a cell's take. A line's `markerStart` and `markerEnd` are its line ends, as SVG's
-    markers name them, `simple-arrow` for Numbers' `simple arrow`.
+    `left` and `top` place its frame before its rotation, in points. The edges and
+    center are where its sheet shows it: an update takes them, and a computed style
+    reports them. A rotation is in degrees, counterclockwise as in Numbers, unlike CSS.
     """
 
     left: Decimal | None = None
     top: Decimal | None = None
     width: Decimal | AUTO | None = None
     height: Decimal | AUTO | None = None
+    leftEdge: Decimal | UNDETERMINED | None = field(
+        default=None, metadata={jsonFormReadOnly: True}
+    )
+    rightEdge: Decimal | UNDETERMINED | None = field(
+        default=None, metadata={jsonFormReadOnly: True}
+    )
+    topEdge: Decimal | UNDETERMINED | None = field(
+        default=None, metadata={jsonFormReadOnly: True}
+    )
+    bottomEdge: Decimal | UNDETERMINED | None = field(
+        default=None, metadata={jsonFormReadOnly: True}
+    )
+    centerX: Decimal | UNDETERMINED | None = field(
+        default=None, metadata={jsonFormReadOnly: True}
+    )
+    centerY: Decimal | UNDETERMINED | None = field(
+        default=None, metadata={jsonFormReadOnly: True}
+    )
     rotate: Decimal | None = None
     scale: tuple[Decimal, Decimal] | None = None
     zIndex: int | None = None
@@ -165,6 +194,11 @@ class DrawableStyle(Validated):
         **CellStyle.rules,
         "left": buildNumberRule("left"), "top": buildNumberRule("top"),
         "width": buildSizeRule("width"), "height": buildSizeRule("height"),
+        "leftEdge": buildNumberRule("left edge"),
+        "rightEdge": buildNumberRule("right edge"),
+        "topEdge": buildNumberRule("top edge"),
+        "bottomEdge": buildNumberRule("bottom edge"),
+        "centerX": buildNumberRule("center x"), "centerY": buildNumberRule("center y"),
         "rotate": buildNumberRule("rotation"),
         "scale": findScaleRejection, "zIndex": findZIndexRejection,
         "lock": buildKindRule("lock", bool),
@@ -187,6 +221,12 @@ class DrawableStyle(Validated):
         verticalAlign: CellStyleVerticalAlign | None = None,
         textWrap: CellStyleTextWrap | None = None, border: Stroke | None = None,
         markerStart: str | None = None, markerEnd: str | None = None,
+        leftEdge: Decimal | int | UNDETERMINED | None = None,
+        rightEdge: Decimal | int | UNDETERMINED | None = None,
+        topEdge: Decimal | int | UNDETERMINED | None = None,
+        bottomEdge: Decimal | int | UNDETERMINED | None = None,
+        centerX: Decimal | int | UNDETERMINED | None = None,
+        centerY: Decimal | int | UNDETERMINED | None = None,
     ) -> None:
         """Hold each property given, a whole number as a `Decimal`."""
         for name, value in (
@@ -196,8 +236,10 @@ class DrawableStyle(Validated):
             ("background", background), ("padding", padding),
             ("verticalAlign", verticalAlign), ("textWrap", textWrap),
             ("border", border), ("markerStart", markerStart), ("markerEnd", markerEnd),
+            ("leftEdge", leftEdge), ("rightEdge", rightEdge), ("topEdge", topEdge),
+            ("bottomEdge", bottomEdge), ("centerX", centerX), ("centerY", centerY),
         ):
-            if name in ("left", "top", "width", "height", "rotate", "opacity") and (
+            if name in numberFields and (
                 isinstance(value, int) and not isinstance(value, bool)
             ):
                 value = Decimal(value)
@@ -290,7 +332,7 @@ class DrawableLine(DrawableBase):
 @final
 @dataclass(frozen=True, slots=True)
 class DrawableGroup(DrawableBase):
-    """Drawables joined to move, turn and lock as one, its members in their own order.
+    """Drawables joined to move, rotate and lock as one, its members in their own order.
 
     Its frame is the box around its members, and each member's is relative to it.
     """
@@ -374,7 +416,7 @@ def listDrawableTexts(
 
 
 __all__ = [
-    "applyBox", "horizontalFlip", "iterateDrawables", "noFlip",
+    "applyBox", "horizontalFlip", "iterateDrawables", "noFlip", "positionFields",
     "AUTO", "Drawable", "DrawableBase", "DrawableChart",
     "DrawableGroup", "DrawableImage", "DrawableLine", "DrawableOther",
     "DrawableShape", "DrawableShapeType", "DrawableStyle", "DrawableTextBox",

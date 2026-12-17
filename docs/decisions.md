@@ -1035,13 +1035,13 @@ difference. `left`, `top`, `width` and `height` are the frame before rotation, a
 states a box before its `rotate` and as Numbers stores it, where Numbers' Arrange tab
 mixes that frame's size with the rotated bounding box's corner (findings-07-drawables.md).
 
-**A positive `rotate` turns counterclockwise, the one exception to CSS.** CSS turns a
-positive angle clockwise, and Numbers turns it counterclockwise, both in its inspector and
+**A positive `rotate` rotates counterclockwise, the one exception to CSS.** CSS rotates a
+positive angle clockwise, and Numbers rotates it counterclockwise, both in its inspector and
 in the file. pybers keeps Numbers' direction, so an angle read in the inspector is the
 angle written here.
 
 **Where a part shows is computed, as `getBoundingClientRect()` computes it.** Placing a
-turned drawable against a table row needs the edges each shows, so `DrawableBounds` gives
+rotated drawable against a table row needs the edges each shows, so `DrawableBounds` gives
 a drawable's or a range's `left`, `top`, `right` and `bottom` as drawn, and a script moves
 a drawable by the distance between two bounds. The bounds are computed, since they are the
 frame with its rotation and flip applied, as a computed style is the style with its layers

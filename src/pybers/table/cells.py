@@ -52,7 +52,7 @@ from pybers.table.copy import copyCells
 from pybers.table.fill import CellValueFill, fillCells
 from pybers.table.headers import TableHeaders, validateHeadersFit
 from pybers.table.merges import MergeRange
-from pybers.table.placement import TablePlacement
+from pybers.table.placement import TablePlacement, findRangeStyle
 from pybers.table.relocation import moveCells
 from pybers.table.rows import TableRows
 from pybers.table.structure import (
@@ -184,9 +184,7 @@ class Table:
     @property
     def drawableStyle(self) -> DrawableStyle:
         """Return where the table sits, its locks and its order, sized by its lines."""
-        return self._placement.drawableStyleComputed(
-            self._rowIdentities, self._columnIdentities
-        )
+        return self._placement.styleFind(self._rowIdentities, self._columnIdentities)
 
     @property
     def tableStyle(self) -> TableStyle:
@@ -534,6 +532,10 @@ class Table:
         draws nothing; else the table's own line for that edge, while it shows.
         """
         return findComputedLine(self, self._addressResolve(address), side)
+
+    def rangePositionComputed(self, address: CellRangeLike) -> DrawableStyle:
+        """Return the frame of a cell, row or range, and where its sheet shows it."""
+        return findRangeStyle(self, address)
 
     def cellFillComputed(self, address: CellReferenceLike) -> Fill:
         """Return the fill a cell displays, `FillNone` where it displays none.

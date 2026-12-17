@@ -30,7 +30,7 @@ from pybers.drawable.update import (
     selectWholeDrawables,
     validateUnlocked,
 )
-from pybers.errors import WriteError, composeRejection, nothingWritten
+from pybers.errors import WriteError, composeUnsupportedRejection, nothingWritten
 from pybers.selection.selector import SelectorLike
 from pybers.status import PartSkip
 
@@ -42,11 +42,11 @@ def validateRemovable(reference: str, drawable: DrawableOther) -> None:
     """Reject a chart or an unrecognized drawable, alone or as a group's member."""
     for each, _ in iterateDrawables([drawable]):
         if isinstance(each, DrawableChart | DrawableUnknown):
-            raise WriteError(composeRejection(
+            raise WriteError(composeUnsupportedRejection(
                 f"`{reference}`", ("is" if each is drawable else "contains")
                 + (" a chart" if isinstance(each, DrawableChart)
-                   else " a drawable pybers does not recognize")
-                + ". Removing one is not supported", notDone=nothingWritten,
+                   else " a drawable pybers does not recognize"),
+                "Removing", nothingWritten,
             ))
 
 

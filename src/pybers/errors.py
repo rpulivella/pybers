@@ -52,6 +52,29 @@ def composeRejection(
     return " ".join(parts)
 
 
+def composeTogetherRejection(
+    place: str, given: Sequence[str], reason: str, notDone: str | None = None
+) -> str:
+    """Return the rejection of values that exclude each other, given in one call."""
+    both = "both " if len(given) == 2 else ""
+    return composeRejection(
+        place, f"cannot provide {both}{formatChoiceList(given)} together, since "
+        f"{reason}", "Provide only one", notDone,
+    )
+
+
+def composeUnsupportedRejection(
+    place: str, state: str, action: str, notDone: str | None = None
+) -> str:
+    """Return the rejection of an action pybers does not support on a kind of part.
+
+    `state` says what the part is, `is a chart`, and `action` is a gerund, `Removing`.
+    """
+    return composeRejection(
+        place, f"{state}. {action} one is not supported", notDone=notDone
+    )
+
+
 def composeWithheldRejection(rejection: str, notDone: str) -> str:
     """Return a rejection a value's check composed, closed by the work left undone.
 
@@ -138,6 +161,8 @@ __all__ = [
     "WriteError",
     "composeChoiceRejection",
     "composeRejection",
+    "composeTogetherRejection",
+    "composeUnsupportedRejection",
     "nothingRead",
     "nothingWritten",
 ]

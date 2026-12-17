@@ -14,8 +14,10 @@ The box and the border print as a cell's do (docs/cli-design.md).
 import re
 from collections.abc import Iterator
 from decimal import Decimal, InvalidOperation
+from typing import Any
 
-from pybers.drawable.drawables import AUTO, DrawableStyle, applyBox
+from pybers.absence import UNDETERMINED
+from pybers.drawable.drawables import AUTO, DrawableStyle, applyBox, positionFields
 from pybers.errors import PybersError, composeRejection
 from pybers.style.cells import CellStyleProperty
 from pybers.style.strokes import formatStroke, parseStroke
@@ -34,9 +36,14 @@ fullOpacity: Decimal = Decimal(1)
 autoKeyword: str = "auto"
 anglePattern: re.Pattern[str] = re.compile(r"(-?\d+(?:\.\d+)?)deg")
 boxProperties: tuple[str, ...] = tuple(each.value for each in CellStyleProperty)
+positionProperties: tuple[str, ...] = (
+    "left-edge", "top-edge", "right-edge", "bottom-edge", "center-x", "center-y",
+)
+unknownKeyword: str = "unknown"
 # Every declaration `formatDrawableStyle` prints, and `z-index`, in the order it prints.
 drawableProperties: tuple[str, ...] = (
-    "left", "top", "width", "height", "rotate", "scale", "z-index", "opacity", "lock",
+    "left", "top", "width", "height", *positionProperties, "rotate", "scale", "z-index",
+    "opacity", "lock",
     "aspect-ratio-lock", *boxProperties, "border", "marker-start", "marker-end",
 )
 
@@ -76,6 +83,13 @@ def iterateDeclarations(style: DrawableStyle) -> Iterator[str]:
     ):
         if length is not None:
             yield f"{name}: {formatLength(length)}"
+    for name, field in zip(positionProperties, positionFields, strict=True):
+        position = getattr(style, field)
+        if position is not None:
+            yield f"{name}: " + (
+                unknownKeyword if position is UNDETERMINED
+                else f"{position.normalize():f}pt"
+            )
     if style.rotate is not None and style.rotate != noRotation:
         yield f"rotate: {style.rotate.normalize():f}deg"
     if style.scale is not None and style.scale != noScale:
@@ -167,7 +181,13 @@ def parseDrawableStyle(text: str) -> DrawableStyle:
     }
     left, top = frame.get("left"), frame.get("top")
     assert left is not AUTO and top is not AUTO
+    position: dict[str, Any] = {
+        field: parseLength(stated[name], name, fix="Write it as `72pt`")
+        for name, field in zip(positionProperties, positionFields, strict=True)
+        if name in stated
+    }
     style = DrawableStyle(
+        **position,
         left=left, top=top, width=frame.get("width"), height=frame.get("height"),
         rotate=None if "rotate" not in stated else parseAngle(stated["rotate"]),
         scale=None if "scale" not in stated else parseScale(stated["scale"]),

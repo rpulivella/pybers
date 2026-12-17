@@ -18,8 +18,7 @@ A document is a tree of mutable owners, and everything a caller holds as a value
 | `Document` | The handle: its sheets, and the one place a save starts | Owner |
 | `Sheet` | A tab, holding its tables in the order Numbers shows them and its drawables in z-order | Owner |
 | `Drawable` | Something placed on a sheet: a `Table`, or one of the frozen `DrawableOther` family, one class per `DrawableType` under `DrawableBase`, `DrawableTextBox`, `DrawableShape`, `DrawableImage`, `DrawableLine`, `DrawableGroup`, `DrawableChart` and `DrawableUnknown`, each with its `drawableStyle` | Alias |
-| `DrawableStyle` | The properties a drawable shows, by their CSS names: its frame, rotation, flip, opacity, locks, place in the z-order, box and border, None where a call leaves one unstated | Frozen |
-| `DrawableBounds` | The edges of a drawable or a range as drawn on its sheet, the result of its frame's rotation and flip, as a `DOMRect` states them | Frozen |
+| `DrawableStyle` | The properties a drawable shows, by their CSS names: its frame, rotation, flip, opacity, locks, place in the z-order, box and border, and where its sheet shows it, None where a call leaves one unstated | Frozen |
 | `DrawableReference` | A drawable by its sheet and its archive identifier, `Sheet 1::#907404` | Frozen |
 | `DrawableChange`, `DrawableChanges` | A write's effect on one drawable, its style and text before and after, and on every drawable its selector matched, with each part it skipped | Frozen |
 | `Table` | A grid of cells, with its size, its header and footer counts and its merges. `cells` is a read-only view, and a cell changes through the table | Owner |
@@ -233,8 +232,8 @@ document.drawableCharacterStyleSet(f'{note.reference}:text("ipsum")', "pybers-sm
 
 | Property | Meaning | Parts taking it |
 | -------- | -------------- | --------------- |
-| `left`, `top` | Where the drawable's frame sits before it turns | Every drawable |
-| `width`, `height` | Its frame's size before it turns, or `AUTO` for a text box sized to its text | Every drawable, a table's read from its columns and rows |
+| `left`, `top` | Where the drawable's frame sits before its rotation | Every drawable |
+| `width`, `height` | Its frame's size before its rotation, or `AUTO` for a text box sized to its text | Every drawable, a table's read from its columns and rows |
 | `rotate`, `scale` | Its rotation in degrees, counterclockwise, and `(-1, 1)` for a horizontal flip | Every drawable but a table |
 | `opacity` | How opaque it is, in whole hundredths | Every drawable but a table |
 | `zIndex` | Its position in its sheet's or group's order | Every drawable |
@@ -244,25 +243,28 @@ document.drawableCharacterStyleSet(f'{note.reference}:text("ipsum")', "pybers-sm
 
 - **A length is in points and an angle in degrees, each a `Decimal`**, as every length a style states is, and an opacity is a `Decimal` from 0 to 1.
 - **A text box sized to its text reads its width or height as `AUTO`**, never as zero, and its `textWrap` reads `NOWRAP` while its width is `AUTO`. Setting either one sets the other, and changes nothing else. `WRAP` on an automatic text box must come with a `width`, since the layout Numbers stores can be older than the text (findings-07-drawables.md). A shape always wraps its text, so its `textWrap` reads `WRAP` and rejects `NOWRAP`.
-- **The frame is the drawable's before rotation**, turned about its center, as CSS's `left`, `top`, `width` and `height` describe a box before its `rotate`, and as Numbers stores it. Numbers' Arrange tab shows a rotated drawable's X and Y as its bounding box's corner instead (findings-07-drawables.md).
+- **The frame is the drawable's before rotation**, rotated about its center, as CSS's `left`, `top`, `width` and `height` describe a box before its `rotate`, and as Numbers stores it. Numbers' Arrange tab shows a rotated drawable's X and Y as its bounding box's corner instead (findings-07-drawables.md).
 - **A table's `width` and `height` are the sums of its columns' widths and rows' heights**, since Numbers does not keep the frame it stores current (findings-07-drawables.md). Setting either one scales its columns or rows in proportion, as dragging a table's corner does, and moves no other drawable, though Numbers' drag pushes the drawables beside the table along.
-- **A group's frame is the box around its members**, each as turned, since Numbers does not keep the frame it stores current (findings-07-drawables.md). Each member's `left` and `top` start at that box. A group holding a text box sized to its text reads the frame it stores.
-- **A flip is `scale`**, and a vertical flip reads as a horizontal one turned 180 degrees further, as Numbers stores it.
+- **A group's frame is the box around its members**, each as rotated, since Numbers does not keep the frame it stores current (findings-07-drawables.md). Each member's `left` and `top` start at that box. A group holding a text box sized to its text reads the frame it stores.
+- **A flip is `scale`**, and a vertical flip reads as a horizontal one rotated 180 degrees further, as Numbers stores it.
 - **Opacity, a box and a border live in the style several drawables share**, so a change writes a variation over that style, as Numbers does, and leaves the shared style unchanged. An opacity Numbers would not store, finer than a whole percent, is rejected, specifying the nearest it would.
 - **`zIndex` counts from one at the back of the drawable's sheet or group**, tables included. Setting it moves the drawable there and keeps the others' order, as Numbers' Arrange buttons do. One call moves one drawable in each sheet or group.
 - **A locked drawable rejects every edit but its unlocking**, its text, style, order and removal included, and a locked group every edit to its members, specifying the drawable, as Numbers declines to edit a locked object until it is unlocked.
 - **Text wrapping around another drawable is kept as Numbers wrote it.** Every drawable stores Pages' exterior text wrap, and Numbers writes one value for it on all 546 drawables the tests hold and offers no control, so pybers writes that value on a drawable it creates and models none.
 
-**Placing a drawable beside another part uses the edges each is drawn with**, as CSS's `getBoundingClientRect()` returns a `DOMRect`. `sheet.drawableBoundsComputed(reference)` returns a frozen `DrawableBounds` of the drawable as drawn, rotation and flip included, its `left`, `top`, `right`, `bottom`, `width` and `height` in sheet points, and a text box sized to its text by the laid-out size Numbers caches. `table.rangeBoundsComputed(range)` returns the same for a cell, a row or any range, from the table's place and its columns and rows. A script places a turned shape under a row by moving its `top` by the distance between the two bounds, since a move shifts a drawable's bounds and frame alike:
+**A drawable is also placed by what its sheet shows**: `leftEdge`, `topEdge`, `rightEdge`, `bottomEdge`, `centerX` and `centerY`, each a distance from the sheet's origin, with the drawable's rotation and its groups' included. `left` and `top` place its frame before its rotation, so the two agree only on a drawable that is not rotated. They say "edge" because CSS's `right` and `bottom` count from a container's far side, which a sheet does not have. `sheet.drawableStyleComputed(reference)` fills them in, and `table.rangePositionComputed(range)` does for a cell, a row or any range, so a script puts a rotated shape under a row in one step:
 
 ```python
-row = table.rangeBoundsComputed("A3:C3")
-shape = sheet.drawableBoundsComputed("#907404")
+row = table.rangePositionComputed("A3:C3")
 document.drawableStyleUpdate(
-    "Sheet 1::#907404",
-    DrawableStyle(top=sheet.drawable("#907404").drawableStyle.top + row.bottom - shape.top),
+    "Sheet 1::#907404", DrawableStyle(topEdge=row.bottomEdge, centerX=row.centerX)
 )
 ```
+
+- **An axis takes one position.** `rightEdge` with `centerX` is rejected, and so is `left` with `leftEdge`. Nothing is stored but the `left` and `top` they come to.
+- **A size given with no position keeps the drawable's own top left corner where it shows**, as Numbers does, which changes the `left` and `top` of a rotated drawable. A position given with the size is met instead.
+- **A position that depends on an automatic size is `UNDETERMINED`**, since the layout Numbers stores can be older than the text (findings-07-drawables.md), and setting it is rejected. A group holding a text box sized to its text has no known position.
+- **A member's `left` and `top` start at its group, and its edges at the sheet.** In a rotated or flipped group the two cannot be given together.
 
 Each edit is one call, named as a cell's is, returning `DrawableChanges`, and `sheet.textBoxAdd` returns the text box it added, as `sheet.tableAdd` returns its table:
 

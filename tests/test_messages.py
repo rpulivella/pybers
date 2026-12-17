@@ -105,3 +105,25 @@ def testARejectedChoiceCarriesMoreThanFiveChoicesItCannotName() -> None:
 def testARejectedChoiceIsTheErrorTypeAsked() -> None:
     error = pybers.composeChoiceRejection(pybers.WriteError, "zzz", "a letter", ["a"])
     assert isinstance(error, pybers.WriteError)
+
+
+def testValuesThatExcludeEachOtherReadAlikeHoweverMany() -> None:
+    two, three = (
+        errors.composeTogetherRejection("B4", given, "each sets the same axis")
+        for given in (
+            ["`left`", "`left-edge`"], ["`left`", "`left-edge`", "`center-x`"]
+        )
+    )
+    assert two == (
+        "B4 cannot provide both `left` and `left-edge` together, since each sets the "
+        "same axis. Provide only one."
+    )
+    assert three.startswith("B4 cannot provide `left`, `left-edge` and `center-x`")
+
+
+def testAnUnsupportedActionSaysWhatThePartIsThenWhatIsNotSupported() -> None:
+    assert errors.composeUnsupportedRejection(
+        "Sheet 1::#5", "is a chart", "Removing", errors.nothingWritten
+    ) == (
+        "Sheet 1::#5 is a chart. Removing one is not supported. Nothing was written."
+    )
