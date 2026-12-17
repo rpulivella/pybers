@@ -151,6 +151,11 @@ class NumbersPackage:
         self.otherMembers[:] = [each for each in self.otherMembers if each.name != name]
         self.members[:] = [each for each in self.members if each.name != name]
 
+    def iwaFileRemove(self, name: str) -> None:
+        """Remove an IWA member and its zip metadata."""
+        self.iwaFiles[:] = [each for each in self.iwaFiles if each.name != name]
+        self.members[:] = [each for each in self.members if each.name != name]
+
     def iwaFileAdd(self, name: str) -> IWAFile:
         """Create an empty IWA member, listed after the last one the zip holds.
 

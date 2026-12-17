@@ -371,15 +371,20 @@ def createLookVariation(
     """
     current = index.identifierResolve(styleId, styleClass)
     header = findStyleHeader(current)
+    assert header is not None
     varied = styleClass()
     parent = styleId
     if header.is_variation:
         varied.ParseFromString(current.SerializeToString())
-        findStyleHeader(varied).Clear()
+        cleared = findStyleHeader(varied)
+        assert cleared is not None
+        cleared.Clear()
         parent = int(header.parent.identifier)
     applyLook(varied, look)
     stylesheetId = int(header.stylesheet.identifier)
-    applyStyleHeader(findStyleHeader(varied), stylesheetId, parent)
+    stated = findStyleHeader(varied)
+    assert stated is not None
+    applyStyleHeader(stated, stylesheetId, parent)
     identifier = registry.identifierBuild()
     addStyles(
         index, registry, stylesheetId, [(identifier, varied)], [(parent, identifier)]

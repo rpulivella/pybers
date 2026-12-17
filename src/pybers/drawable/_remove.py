@@ -4,40 +4,39 @@
 Remove the archives of each drawable the model no longer holds, as Numbers does.
 
 A drawable takes its captions, its text, its mask, its members and each style variation
-nothing else uses with it. A line connected to it stays and loses that connection
-(findings-07-drawables.md).
+nothing else uses with it, and a chart its formulas and its part of the package. A line
+connected to it stays and loses that connection (findings-07-drawables.md).
 
 Private. The archive half of the drawable feature.
 """
 
 from google.protobuf.message import Message
 
+from pybers._engine.owners import removeFormulaOwners
 from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSDArchives_pb2 as tsd
+from pybers._generated import TSKArchives_pb2 as tsk
 from pybers._generated import TSPMessages_pb2 as tsp
 from pybers._generated import TSSArchives_pb2 as tss
 from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence.index import ArchiveIndex
-from pybers._persistence.metadata import PackageRegistry, listMessageReferences
+from pybers._persistence.metadata import PackageRegistry
 from pybers._persistence.types import (
     archiveTypes,
+    findArchiveTypeId,
     readArchiveTypeId,
 )
 from pybers.document.sheets import Document
 from pybers.drawable._read import DrawableReading, readStoredDrawables
 from pybers.drawable.drawables import iterateDrawables
-from pybers.style._dependents import findHolders, readReferenceMap
+from pybers.style._dependents import (
+    findHolders,
+    listArchiveTargets,
+    readReferenceMap,
+)
 from pybers.style._remove import removeStyle
 
 type LookArchive = tswp.ShapeStyleArchive | tsd.MediaStyleArchive
-type TextStyleArchive = tswp.ParagraphStyleArchive | tswp.CharacterStyleArchive
-
-
-# Each style a drawable or its text can vary, whose variation goes with its last user.
-styleClasses = (
-    tswp.ShapeStyleArchive, tsd.MediaStyleArchive, tswp.ParagraphStyleArchive,
-    tswp.CharacterStyleArchive,
-)
 
 
 def findStyleReference(root: Message) -> tsp.Reference | None:
@@ -50,13 +49,28 @@ def findStyleReference(root: Message) -> tsp.Reference | None:
     return reference
 
 
-def findStyleHeader(archive: LookArchive | TextStyleArchive) -> tss.StyleArchive:
-    """Return the part of a drawable's or its text's style that states its parent."""
-    header: tss.StyleArchive = (
-        archive.super.super if isinstance(archive, tswp.ShapeStyleArchive)
-        else archive.super
-    )
-    return header
+# The field each style nests the style it extends in, down to `TSS.StyleArchive`.
+superField: str = "super"
+
+
+def findStyleHeader(archive: Message) -> tss.StyleArchive | None:
+    """Return the part of any style that states its parent, None for no style.
+
+    Every style nests a `TSS.StyleArchive` as the innermost of its `super` fields.
+    """
+    while not isinstance(archive, tss.StyleArchive):
+        if superField not in archive.DESCRIPTOR.fields_by_name:
+            return None
+        archive = getattr(archive, superField)
+    return archive
+
+
+def readStyleHeader(index: ArchiveIndex, identifier: int) -> tss.StyleArchive | None:
+    """Return the header of the style an archive holds, None if it holds none."""
+    archiveClass = archiveTypes.get(readArchiveTypeId(index.archive(identifier)))
+    if archiveClass is None:
+        return None
+    return findStyleHeader(index.identifierResolve(identifier, archiveClass))
 
 
 def removeUnusedVariation(
@@ -66,10 +80,8 @@ def removeUnusedVariation(
 
     A root, and a variation another archive still uses, both stay.
     """
-    style = index.identifierResolve(styleId, Message)
-    assert isinstance(style, styleClasses)
-    header = findStyleHeader(style)
-    if not header.is_variation:
+    header = readStyleHeader(index, styleId)
+    if header is None or not header.is_variation:
         return
     holders, unreadable = findHolders(index, styleId)
     if not unreadable and set(holders) <= {int(header.stylesheet.identifier)}:
@@ -77,7 +89,7 @@ def removeUnusedVariation(
 
 
 def removeReferences(holder: Message, removed: set[int]) -> None:
-    """Take removed drawables out of a sheet, a group or a line connected to one.
+    """Take removed drawables out of a sheet, a group, a sidebar node or a line.
 
     A line keeps its route.
     """
@@ -87,7 +99,7 @@ def removeReferences(holder: Message, removed: set[int]) -> None:
                 holder.ClearField(name)
                 holder.ClearField(f"{name}_uuid")  # type: ignore[arg-type]
         return
-    assert isinstance(holder, tn.SheetArchive | tsd.GroupArchive)
+    assert isinstance(holder, tn.SheetArchive | tsd.GroupArchive | tsk.TreeNode)
     listed = (
         holder.drawable_infos if isinstance(holder, tn.SheetArchive)
         else holder.children
@@ -100,37 +112,53 @@ def removeReferences(holder: Message, removed: set[int]) -> None:
 def removeArchives(
     index: ArchiveIndex, registry: PackageRegistry, drawables: set[int]
 ) -> None:
-    """Remove drawables' archives, each archive only they refer to, and their styles."""
+    """Remove drawables' archives, each archive only they refer to, and their styles.
+
+    A part of the package left holding only a root nothing refers to goes too.
+    """
+    owners = removeFormulaOwners(index, registry, drawables)
     references = readReferenceMap(index)
-    removed = set(drawables)
+    # The sidebar lists a chart in a node of its own, which goes with it (`70b`).
+    nodes = {
+        holder for each in drawables for holder in references.parsed.get(each, ())
+        if readArchiveTypeId(index.archive(holder)) == findArchiveTypeId(tsk.TreeNode)
+    }
+    removed = drawables | owners | nodes
     pending = list(removed)
     styles: set[int] = set()
     while pending:
         identifier = pending.pop()
-        archiveClass = archiveTypes.get(readArchiveTypeId(index.archive(identifier)))
-        if archiveClass is None:
-            continue
-        body = index.identifierResolve(identifier, archiveClass)
-        for target in listMessageReferences(body):
-            if target in index.byIdentifier and archiveTypes.get(
-                readArchiveTypeId(index.archive(target))
-            ) in styleClasses:
+        for target in listArchiveTargets(index, identifier):
+            if target not in index.byIdentifier:
+                continue
+            if readStyleHeader(index, target) is not None:
                 styles.add(target)
                 continue
             users = {
                 *references.parsed.get(target, ()),
                 *references.unreadable.get(target, ()),
             }
-            if target in index.byIdentifier and target not in removed and (
-                users <= removed
-            ):
+            if target not in removed and users <= removed:
                 removed.add(target)
                 pending.append(target)
     holders = {
-        holder for each in drawables for holder in references.parsed.get(each, ())
+        holder for each in drawables | nodes
+        for holder in references.parsed.get(each, ())
     } - removed
+    components = {registry.component(each) for each in removed}
     for identifier in removed:
         registry.archiveRemove(identifier)
+    for componentId in components:
+        held = {
+            each.identifier
+            for each in registry.componentMemberFind(componentId).archives
+        }
+        users = {
+            *references.parsed.get(componentId, ()),
+            *references.unreadable.get(componentId, ()),
+        } - removed
+        if held == {componentId} and not users:
+            registry.componentRemove(componentId)
     for identifier in holders:
         holder = index.identifierResolve(identifier, Message)
         removeReferences(holder, removed)

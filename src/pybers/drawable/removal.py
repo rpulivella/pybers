@@ -13,7 +13,6 @@ from pybers.drawable.changes import DrawableChange, DrawableChanges
 from pybers.drawable.drawables import (
     Drawable,
     DrawableBase,
-    DrawableChart,
     DrawableGroup,
     DrawableOther,
     DrawableShape,
@@ -39,14 +38,12 @@ if TYPE_CHECKING:
 
 
 def validateRemovable(reference: str, drawable: DrawableOther) -> None:
-    """Reject a chart or an unrecognized drawable, alone or as a group's member."""
+    """Reject an unrecognized drawable, alone or as a group's member."""
     for each, _ in iterateDrawables([drawable]):
-        if isinstance(each, DrawableChart | DrawableUnknown):
+        if isinstance(each, DrawableUnknown):
             raise WriteError(composeUnsupportedRejection(
                 f"`{reference}`", ("is" if each is drawable else "contains")
-                + (" a chart" if isinstance(each, DrawableChart)
-                   else " a drawable pybers does not recognize"),
-                "Removing", nothingWritten,
+                + " a drawable pybers does not recognize", "Removing", nothingWritten,
             ))
 
 

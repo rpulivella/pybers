@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from .._generated import TSCEArchives_pb2 as tsce
 from .._generated import TSPMessages_pb2 as tsp
 from .._persistence.index import ArchiveIndex, wordBits, wordMask
+from .._persistence.metadata import PackageRegistry
 from .._persistence.types import findArchiveTypeId, readArchiveTypeId
 from ..errors import (
     ReadError,
@@ -102,6 +103,57 @@ def readTableOwnerEntries(
             identifier=reference.identifier, dependencies=dependencies
         )
     return entries
+
+
+def removeFormulaOwners(
+    index: ArchiveIndex, registry: PackageRegistry, drawables: set[int]
+) -> set[int]:
+    """Remove from the engine each formula owner whose drawable is removed.
+
+    Returns each owner's archive, for its caller to remove with its tiles. The tracker
+    drops the owner, its entry in the owner map and its formulas from its count, as
+    Numbers does when a chart is deleted (`70b`).
+    """
+    found = [
+        archive for archive in index.byIdentifier.values()
+        if readArchiveTypeId(archive)
+        == findArchiveTypeId(tsce.CalculationEngineArchive)
+    ]
+    if not found:
+        return set()
+    engineId = found[0].identifier
+    engine = index.identifierResolve(engineId, tsce.CalculationEngineArchive)
+    tracker = engine.dependency_tracker
+    owners: dict[int, tsce.FormulaOwnerDependenciesArchive] = {}
+    for reference in tracker.formula_owner_dependencies:
+        owner = index.resolve(reference, tsce.FormulaOwnerDependenciesArchive)
+        if owner.formula_owner.identifier in drawables:
+            owners[int(reference.identifier)] = owner
+    if not owners:
+        return set()
+    internal = {owner.internal_formula_owner_id for owner in owners.values()}
+    kept = [
+        each for each in tracker.formula_owner_dependencies
+        if each.identifier not in owners
+    ]
+    del tracker.formula_owner_dependencies[:]
+    tracker.formula_owner_dependencies.extend(kept)
+    entries = [
+        each for each in tracker.owner_id_map.map_entry
+        if each.internal_owner_id not in internal
+    ]
+    del tracker.owner_id_map.map_entry[:]
+    tracker.owner_id_map.map_entry.extend(entries)
+    tracker.number_of_formulas -= sum(
+        len(index.resolve(tile, tsce.CellRecordTileArchive).cell_records)
+        for owner in owners.values()
+        for tile in owner.tiled_cell_dependencies.cell_record_tiles
+    )
+    declared = [
+        each for each in registry.strongReferencesRead(engineId) if each not in owners
+    ]
+    registry.archiveSet(engineId, engine, declared)
+    return set(owners)
 
 
 def readOwnerUuid(uid: tsp.UUID) -> str:

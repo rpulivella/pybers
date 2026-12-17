@@ -14,6 +14,7 @@ import pytest
 import pybers
 from conftest import findDocumentPath, readArchiveBodies, runCommand
 from pybers import DrawableStyle
+from pybers._engine.owners import findCalculationEngine
 from pybers._generated import TSDArchives_pb2 as tsd
 from pybers._persistence import PackageRegistry, readPackage
 from pybers._persistence.container import previewMembers
@@ -59,6 +60,7 @@ def removeAndSave(name: str, selector: str, tmp_path: Path) -> Path:
     ("35-image", f"Sheet 1::{sharedImage}", "35b-image-sharing-data-deleted"),
     ("35-image", f"Sheet 1::{loneImage}", "35c-image-alone-deleted"),
     ("44-line-ends", "Sheet 1::#907539", "44b-connected-shape-deleted"),
+    ("70-retirement-template-15-4", "Retirement::@chart", "70b-chart-deleted"),
     ("70-retirement-template-15-4", "Retirement::#1139787",
      "70c-text-box-own-style-deleted"),
     (grouped, "Sheet 1::@group", "121q-drawables-group-deleted"),
@@ -129,12 +131,24 @@ def testALockedDrawableIsNotRemoved() -> None:
     assert document.sheet().drawables == before
 
 
-def testAChartIsRejectedAndNothingElseRemoved() -> None:
-    document = pybers.open(findDocumentPath("70-retirement-template-15-4"))
-    before = document.sheet("Retirement").drawables
-    with pytest.raises(pybers.WriteError, match="is a chart"):
-        document.drawableRemove("Retirement::@shape, Retirement::@chart")
-    assert document.sheet("Retirement").drawables == before
+def testAChartLeavesTheEngineAsNumbersLeavesIt(tmp_path: Path) -> None:
+    path = removeAndSave("70-retirement-template-15-4", "Retirement::@chart", tmp_path)
+    ours, numbers = (
+        findCalculationEngine(ArchiveIndex(readPackage(each))).dependency_tracker
+        for each in (path, findDocumentPath("70b-chart-deleted"))
+    )
+    assert ours.number_of_formulas == numbers.number_of_formulas
+    # Owner 53 is one any save of this document drops, as `70c` drops it too.
+    kept, theirs = (
+        {each.internal_owner_id for each in tracker.owner_id_map.map_entry}
+        for tracker in (ours, numbers)
+    )
+    assert kept == theirs | {53}
+    document = pybers.open(path)
+    assert not any(
+        isinstance(each, pybers.DrawableChart)
+        for each in document.sheet("Retirement").drawables
+    )
 
 
 def testATableAndACellAreSkipped() -> None:

@@ -368,7 +368,13 @@ state, the metadata and the sidebar's nodes, which every save replaces, each los
 - **A chart is registered with the calculation engine.** `70b` removes its
   `TSCE.FormulaOwnerDependenciesArchive`, that archive's two record tiles and its entry in
   the engine's owner map. The other owners change as they do in `70c`, which deletes no
-  chart, so those changes come from the save. pybers rejects removing a chart.
+  chart, so those changes come from the save. The tracker's count of formulas drops by the
+  chart's 91, its records in those two tiles.
+- **A chart's part of the package goes with it.** `ObjectContainer.iwa` held the chart's
+  objects and a root nothing refers to, and `70b` removes the member and its component. The
+  sidebar's node for the chart goes too.
+- **Every reference to a removed archive goes from the package's metadata**, in `105e`,
+  `105g`, `34b` and `70b` alike.
 
 ## A table's stored frame is not kept current
 

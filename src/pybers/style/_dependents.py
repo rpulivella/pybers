@@ -61,6 +61,23 @@ class ReferenceMap:
     unreadable: dict[int, list[int]]
 
 
+def listArchiveTargets(index: ArchiveIndex, identifier: int) -> set[int]:
+    """Return every archive one archive refers to, as its body or its info declares.
+
+    An archive of a type pybers does not parse declares its references in its info.
+    """
+    archive = index.archive(identifier)
+    archiveClass = archiveTypes.get(readArchiveTypeId(archive))
+    if archiveClass is None:
+        info = tspArchive.ArchiveInfo()
+        info.ParseFromString(archive.infoBytes)
+        return {
+            target for each in info.message_infos for target in each.object_references
+        } - {identifier}
+    message = index.identifierResolve(identifier, archiveClass)
+    return {int(each.identifier) for each in iterateReferences(message)} - {identifier}
+
+
 def readReferenceMap(index: ArchiveIndex) -> ReferenceMap:
     """Return the archives referring to each archive, in one pass over the package.
 
@@ -70,20 +87,10 @@ def readReferenceMap(index: ArchiveIndex) -> ReferenceMap:
     parsed: dict[int, list[int]] = {}
     unreadable: dict[int, list[int]] = {}
     for identifier, archive in index.byIdentifier.items():
-        archiveClass = archiveTypes.get(readArchiveTypeId(archive))
-        if archiveClass is None:
-            info = tspArchive.ArchiveInfo()
-            info.ParseFromString(archive.infoBytes)
-            targets = {
-                target for each in info.message_infos
-                for target in each.object_references
-            }
-            holding = unreadable
-        else:
-            message = index.identifierResolve(identifier, archiveClass)
-            targets = {int(each.identifier) for each in iterateReferences(message)}
-            holding = parsed
-        for target in targets - {identifier}:
+        holding = (
+            parsed if readArchiveTypeId(archive) in archiveTypes else unreadable
+        )
+        for target in listArchiveTargets(index, identifier):
             holding.setdefault(target, []).append(identifier)
     return ReferenceMap(parsed, unreadable)
 
@@ -377,6 +384,7 @@ def listFontDependents(
 
 
 __all__ = [
+    "listArchiveTargets",
     "ReferenceMap",
     "findFontBoldInUse",
     "findHolders",

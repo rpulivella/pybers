@@ -177,7 +177,37 @@ class PackageRegistry:
             if recorded[position].identifier == identifier:
                 del recorded[position]
         self.dataUsesRemove(componentId, identifier)
+        for component in self.components.values():
+            references = component.external_references
+            for position in reversed(range(len(references))):
+                named = references[position]
+                target = named.object_identifier or named.component_identifier
+                if target == identifier:
+                    del references[position]
         self.gained.add(componentId)
+        self.changed = True
+
+    def componentRemove(self, componentId: int) -> None:
+        """Remove a component, its member, its root and every reference naming it.
+
+        Numbers removes a component once it holds nothing but a root nothing refers
+        to, as `70b` removes `ObjectContainer` with the chart whose objects it held.
+        """
+        member = self.componentMemberFind(componentId)
+        self.archiveRemove(componentId)
+        for component in self.components.values():
+            references = component.external_references
+            for position in reversed(range(len(references))):
+                if references[position].component_identifier == componentId:
+                    del references[position]
+        listed = self.metadata.components
+        for position in reversed(range(len(listed))):
+            if listed[position].identifier == componentId:
+                del listed[position]
+        del self.components[componentId]
+        del self.componentsByMember[member.name]
+        self.gained.discard(componentId)
+        self.package.iwaFileRemove(member.name)
         self.changed = True
 
     def dataUsesRemove(self, componentId: int, identifier: int) -> None:
