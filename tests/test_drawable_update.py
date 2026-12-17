@@ -36,7 +36,7 @@ def saveAndReopen(document: pybers.Document, tmp_path: Path) -> pybers.Sheet:
     return pybers.open(tmp_path / "updated.numbers").sheet()
 
 
-def testAMovedAndTurnedShapeReadsBackAsSet(tmp_path: Path) -> None:
+def testAMovedAndRotatedShapeReadsBackAsSet(tmp_path: Path) -> None:
     document = openGrouped()
     document.drawableStyleUpdate(
         f"Sheet 1::{shapeA}",
@@ -48,7 +48,7 @@ def testAMovedAndTurnedShapeReadsBackAsSet(tmp_path: Path) -> None:
     )
 
 
-def testAVerticalFlipIsWrittenAsAHorizontalFlipTurnedHalfway(tmp_path: Path) -> None:
+def testAVerticalFlipIsWrittenAsAHorizontalFlipRotatedHalfway(tmp_path: Path) -> None:
     document = openGrouped()
     document.drawableStyleUpdate(
         f"Sheet 1::{shapeE}", pybers.DrawableStyle(scale=(Decimal(1), Decimal(-1)))
@@ -476,7 +476,7 @@ def testAResizedShapeIsStoredAsNumbersStoresIt(tmp_path: Path) -> None:
         )
 
 
-def testANewTextBoxSitsBelowATurnedShapeAsDrawn(tmp_path: Path) -> None:
+def testANewTextBoxSitsBelowARotatedShapeAsDrawn(tmp_path: Path) -> None:
     document = pybers.open(findDocumentPath("121l-drawables-rotated"))
     document.drawableStyleUpdate(
         "Sheet 1::@shape:nth-of-type(4)", DrawableStyle(top=400, rotate=90)

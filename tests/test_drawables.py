@@ -88,7 +88,7 @@ def testAGroupTakesItsFrontmostMembersPlace() -> None:
     assert drawables[3].drawableStyle.zIndex == 5
 
 
-def testARotationTurnsTheFrameAndKeepsItsPosition() -> None:
+def testARotationRotatesTheFrameAndKeepsItsPosition() -> None:
     style = readDrawables("121l-drawables-rotated")[3].drawableStyle
     assert (style.left, style.top, style.rotate) == (
         Decimal(820), Decimal(40), Decimal(30)
@@ -103,7 +103,7 @@ def testAHorizontalFlipReadsAsAScaleOfMinusOne() -> None:
     )
 
 
-def testAVerticalFlipReadsAsAHorizontalFlipTurnedHalfway() -> None:
+def testAVerticalFlipReadsAsAHorizontalFlipRotatedHalfway() -> None:
     flipped = {
         each.text.removeprefix("I am a text box and my width is specified and I am "): (
             each.drawableStyle.scale, each.drawableStyle.rotate

@@ -82,19 +82,21 @@ placeFieldsByAxis: tuple[tuple[str, ...], ...] = (
 frameFields: frozenset[str] = frozenset({
     "left", "top", "width", "height", *positionFields,
 })
-turnFields: frozenset[str] = frozenset({"rotate", "scale", "aspectRatioLock"})
+transformFields: frozenset[str] = frozenset({"rotate", "scale", "aspectRatioLock"})
 placeFields: frozenset[str] = frozenset({"lock", "zIndex"})
 boxFields: frozenset[str] = frozenset({
     "background", "padding", "verticalAlign", "textWrap",
 })
 shapeFields: frozenset[str] = (
-    frameFields | turnFields | placeFields | boxFields | {"opacity", "border"}
+    frameFields | transformFields | placeFields | boxFields | {"opacity", "border"}
 )
 # What Numbers' inspector offers each type (findings-07-drawables.md).
 offeredFields: dict[DrawableType, frozenset[str]] = {
     DrawableType.TABLE: frameFields | placeFields,
-    DrawableType.GROUP: frameFields | turnFields | placeFields,
-    DrawableType.IMAGE: frameFields | turnFields | placeFields | {"opacity", "border"},
+    DrawableType.GROUP: frameFields | transformFields | placeFields,
+    DrawableType.IMAGE: (
+        frameFields | transformFields | placeFields | {"opacity", "border"}
+    ),
     DrawableType.LINE: frozenset({
         "left", "top", *positionFields, "rotate", "scale", "opacity", "border",
         "markerStart", "markerEnd",
@@ -107,7 +109,7 @@ offeredFields: dict[DrawableType, frozenset[str]] = {
 # The subset pybers writes, without the size of a group, set by its members.
 writtenFields: dict[DrawableType, frozenset[str]] = {
     DrawableType.TABLE: frozenset({"left", "top", "width", "height"}) | placeFields,
-    DrawableType.GROUP: frozenset({"left", "top"}) | turnFields | placeFields,
+    DrawableType.GROUP: frozenset({"left", "top"}) | transformFields | placeFields,
 } | {
     DrawableType.SHAPE: shapeFields - {"textWrap"},
     DrawableType.TEXT_BOX: shapeFields,
@@ -138,7 +140,7 @@ def validateDrawableStyle(drawableStyle: DrawableStyle) -> None:
 
 
 def applyFlip(style: DrawableStyle) -> DrawableStyle:
-    """Return a style whose vertical flip is a horizontal one turned 180 degrees more.
+    """Return a style whose vertical flip is a horizontal one rotated 180 degrees more.
 
     Numbers stores no vertical flip (findings-07-drawables.md), so `scale: 1 -1` adds
     180 degrees to the drawable's rotation.

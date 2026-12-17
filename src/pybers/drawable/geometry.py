@@ -51,7 +51,7 @@ class DrawableBounds:
 def applyRotation(
     x: Decimal, y: Decimal, degrees: Decimal | None
 ) -> tuple[Decimal, Decimal]:
-    """Return an offset from a center after a counterclockwise turn about it.
+    """Return an offset from a center after a counterclockwise rotation about it.
 
     `y` grows downward, as a sheet's does.
     """
@@ -115,7 +115,7 @@ def listCorners(
 def applyStoredRounding(
     values: Sequence[Decimal], style: DrawableStyle, groups: Sequence[DrawableGroup]
 ) -> list[Decimal]:
-    """Return values as a float32 holds them where a turn computed them."""
+    """Return values as a float32 holds them where a rotation computed them."""
     if style.rotate or any(isTransformed(each.drawableStyle) for each in groups):
         return [findStoredNumber(each) for each in values]
     return list(values)
@@ -235,7 +235,7 @@ def shiftFrame(style: DrawableStyle, x: Decimal, y: Decimal) -> DrawableStyle:
 
 
 def resolveInnerFrame(style: DrawableStyle, box: DrawableBounds) -> DrawableStyle:
-    """Return the frame of a box within a frame that turns about its own center.
+    """Return the frame of a box within a frame rotated about its own center.
 
     The box is a group's members or an image's visible part, drawn in the same place. A
     frame the box already fits is returned as is.

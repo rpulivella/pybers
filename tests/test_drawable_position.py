@@ -41,7 +41,7 @@ def readRounded(*values: object) -> list[Decimal]:
     return [round(each, 2) for each in values if isinstance(each, Decimal)]
 
 
-def testATurnedShapeReportsWhereItShows() -> None:
+def testARotatedShapeReportsWhereItShows() -> None:
     style = readComputed(openRotated())
     assert readNumbers(style, "left", "width", "centerX", "centerY") == [
         820, 120, 880, 80
@@ -160,7 +160,7 @@ def testATextBoxReportsOnlyThePositionsItsFileHolds() -> None:
     assert fixed.bottomEdge is fixed.centerY is pybers.UNDETERMINED
 
 
-def testACroppedImageReportsThePartItShowsAndTurnsAsNumbersTurnsIt(
+def testACroppedImageReportsThePartItShowsAndRotatesAsNumbersRotatesIt(
     tmp_path: Path
 ) -> None:
     selector = "Sheet 1::#939464"
@@ -218,7 +218,7 @@ def testARangeReportsWhereItShows() -> None:
     assert readNumbers(cell, "topEdge", "bottomEdge") == [0, top]
 
 
-def testAScriptPutsATurnedShapeUnderATablesRow(tmp_path: Path) -> None:
+def testAScriptPutsARotatedShapeUnderATablesRow(tmp_path: Path) -> None:
     document = openRotated()
     row = document.sheet().table("Table 1").rangePositionComputed("A2:C2")
     document.drawableStyleUpdate(
@@ -231,7 +231,7 @@ def testAScriptPutsATurnedShapeUnderATablesRow(tmp_path: Path) -> None:
     )
 
 
-def testACommandPutsATurnedShapeWhereShowSaysARowEnds(tmp_path: Path) -> None:
+def testACommandPutsARotatedShapeWhereShowSaysARowEnds(tmp_path: Path) -> None:
     path = Path(shutil.copyfile(findDocumentPath(rotated), tmp_path / "under.numbers"))
     shown = removeGutter(runCommand("show", path, "Sheet 1::Table 1::A2:C2").stdout)
     (line,) = (each for each in shown.splitlines() if "style computed" in each)

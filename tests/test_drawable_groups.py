@@ -49,7 +49,7 @@ def readStoredGroupArchive(path: Path) -> tsd.GroupArchive:
 
 
 def listCenters(held: DrawableGroup) -> list[tuple[float, float]]:
-    """Return where each member's center is drawn, its group's flip and turn applied."""
+    """Return where each member's center is drawn, its group's flip and rotation."""
     style = held.drawableStyle
     left, top, width, height = (
         float(each) for each in (style.left, style.top, style.width, style.height)
@@ -82,7 +82,7 @@ def testAGroupReadsTheFrameNumbersShows(name: str, frame: tuple[int, ...]) -> No
     assert readFrame(pybers.open(findDocumentPath(name))) == frame
 
 
-def testAGroupHoldingATurnedShapeFitsItAsTurned() -> None:
+def testAGroupHoldingARotatedShapeFitsItAsRotated() -> None:
     # The Arrange tab reads 2 by 3.68 inches at 11.22, 0.21.
     frame = readFrame(
         pybers.open(findDocumentPath("121y-drawables-rotated-member-grouped"))
@@ -148,7 +148,7 @@ def testFittingAGroupMovesNoMember(name: str) -> None:
     "121u-drawables-rotated-group-member-deleted",
     "121x-drawables-group-flipped-rotated-member-deleted",
 ])
-def testMovingATurnedGroupMovesItsMembersAsFar(name: str, tmp_path: Path) -> None:
+def testMovingARotatedGroupMovesItsMembersAsFar(name: str, tmp_path: Path) -> None:
     document = pybers.open(findDocumentPath(name))
     before = findGroup(document)
     assert before.drawableStyle.left is not None
