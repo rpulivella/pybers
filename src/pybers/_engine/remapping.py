@@ -13,7 +13,7 @@ from .._generated import TSCEArchives_pb2 as tsce
 from ..errors import WriteError, composeRejection, nothingWritten
 
 
-class StoredLineMapping(Protocol):
+class StoredTrackMapping(Protocol):
     """Where each stored row, or each stored column, of a table lands after an edit.
 
     Named here as a shape rather than imported, so the engine knows no table type.
@@ -21,15 +21,15 @@ class StoredLineMapping(Protocol):
 
     @property
     def growth(self) -> int:
-        """Return how many lines the edit added, less how many it removed."""
+        """Return how many tracks the edit added, less how many it removed."""
         ...
 
-    def storedLineMap(self, line: int) -> int | None:
-        """Return where one stored line lands, or None when the edit removed it."""
+    def storedTrackMap(self, track: int) -> int | None:
+        """Return where one stored track lands, or None when the edit removed it."""
         ...
 
     def isStoredSpanCut(self, begin: int, end: int) -> bool:
-        """Report whether the edit removes a line of a span or adds one inside it."""
+        """Report whether the edit removes a track of a span or adds one inside it."""
         ...
 
 
@@ -160,8 +160,8 @@ def moveOwnerCells(
 
 def moveOwnerCoordinatesByLines(
     dependencies: tsce.FormulaOwnerDependenciesArchive,
-    rows: StoredLineMapping,
-    columns: StoredLineMapping,
+    rows: StoredTrackMapping,
+    columns: StoredTrackMapping,
     name: str,
 ) -> None:
     """Move the engine's cell-keyed records through rows or columns added or removed.
@@ -169,7 +169,7 @@ def moveOwnerCoordinatesByLines(
     The table's own extent follows its size as well.
     """
     def mapCell(row: int, column: int) -> tuple[int, int] | None:
-        movedRow, movedColumn = rows.storedLineMap(row), columns.storedLineMap(column)
+        movedRow, movedColumn = rows.storedTrackMap(row), columns.storedTrackMap(column)
         if movedRow is None or movedColumn is None:
             return None
         return (movedRow, movedColumn)
@@ -222,7 +222,7 @@ def moveOwnerCoordinates(
 
 
 __all__ = [
-    "StoredLineMapping",
+    "StoredTrackMapping",
     "moveOwnerCoordinates",
     "moveOwnerCoordinatesByLines",
 ]

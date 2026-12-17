@@ -38,7 +38,7 @@ from ._conditions import (
     buildInheritedRecord,
     updateConditionalRecord,
 )
-from ._lines import GridMaps, LineMap, findDisplacedLine, listAddedLines
+from ._tracks import GridMaps, TrackMap, findDisplacedTrack, listAddedTracks
 from .cells import Table
 
 # A first row written into an empty tile carries 255 narrow offset slots, measured in
@@ -166,7 +166,7 @@ def moveGridRecords(
     release: Callable[[CellRecord, CellAddress], bool],
     plan: ConditionalPlan | None = None,
 ) -> set[int]:
-    """Move every stored row and record to its new line, releasing the removed ones.
+    """Move every stored row and record to its new track, releasing the removed ones.
 
     A row keeps its bytes and only its index changes, so a record moved rather than
     edited is the record Numbers wrote. Rows are dealt back to tiles by their new
@@ -178,11 +178,11 @@ def moveGridRecords(
     moved: list[tuple[int, tst.TileRowInfo]] = []
     storedRecords: dict[int, list[CellRecord]] = {}
     for stored in walked:
-        row = maps.rows.storedLineMap(stored.row)
+        row = maps.rows.storedTrackMap(stored.row)
         records = stored.records
         storedRecords[stored.row] = records
         for record in records:
-            column = maps.columns.storedLineMap(record.column)
+            column = maps.columns.storedTrackMap(record.column)
             if row is None or column is None:
                 reference = CellAddress(
                     stored.row + originOffset, record.column + originOffset
@@ -250,30 +250,30 @@ def addInheritedRecords(
     storedRecords: dict[int, list[CellRecord]],
     plan: ConditionalPlan,
 ) -> None:
-    """Give each added line the highlighting of the line it displaced.
+    """Give each added track the highlighting of the track it displaced.
 
     The added cells take empty records specifying the displaced cells' rules, which is
     what `57-conditions-row-inserted` and `-column-inserted` hold. A cell whose
     displaced neighbor specifies no rule receives nothing.
     """
     inherited: dict[tuple[int, int], bytes] = {}
-    for row in listAddedLines(maps.rows):
-        displaced = findDisplacedLine(maps.rows, row)
+    for row in listAddedTracks(maps.rows):
+        displaced = findDisplacedTrack(maps.rows, row)
         if displaced is None:
             continue
         for record in storedRecords.get(displaced, []):
             key = findSlotValue(record, conditionalSlot)
-            column = maps.columns.storedLineMap(record.column)
+            column = maps.columns.storedTrackMap(record.column)
             if key is not None and column is not None:
                 inherited[(row, column)] = buildInheritedRecord(
                     plan.keyMove(key, displaced, record.column)[0]
                 )
-    for column in listAddedLines(maps.columns):
-        displaced = findDisplacedLine(maps.columns, column)
+    for column in listAddedTracks(maps.columns):
+        displaced = findDisplacedTrack(maps.columns, column)
         if displaced is None:
             continue
         for stored, records in storedRecords.items():
-            movedRow = maps.rows.storedLineMap(stored)
+            movedRow = maps.rows.storedTrackMap(stored)
             if movedRow is None:
                 continue
             for record in records:
@@ -396,7 +396,7 @@ def writeTileRange(
 
 
 def updateRowColumns(
-    offsets: bytes, buffer: bytes, unit: int, columns: LineMap, colCount: int
+    offsets: bytes, buffer: bytes, unit: int, columns: TrackMap, colCount: int
 ) -> tuple[bytes, bytes]:
     """Rebuild one row with each record in its new column and removed ones dropped.
 
@@ -404,11 +404,11 @@ def updateRowColumns(
     narrow shape keeps its fixed 255 slots, so a record past them is rejected.
     """
     slots = len(offsets) // offsetWidth
-    if slots == len(columns.lines) and slots != narrowRowSlots:
+    if slots == len(columns.tracks) and slots != narrowRowSlots:
         slots = colCount
     placed: dict[int, bytes] = {}
     for record in decodeRow(offsets, buffer, unit):
-        column = columns.storedLineMap(record.column)
+        column = columns.storedTrackMap(record.column)
         if column is None:
             continue
         if column >= slots:

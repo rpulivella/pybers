@@ -47,7 +47,6 @@ from ._borders import writeTableBorders
 from ._cellstyles import writeSectionCellStyles
 from ._create import createTables
 from ._edits import applyTableEdits
-from ._lines import buildGridMaps
 from ._merges import applyMerges, listSwallowedPositions
 from ._read import updateCellStorage
 from ._records import validateCellCreatable
@@ -58,6 +57,7 @@ from ._relocation import (
 )
 from ._structure import applyGridStructure, listModelFormulas
 from ._tablestyle import readTableStyle, writeSectionParagraphStyles, writeTableStyle
+from ._tracks import buildGridMaps
 from .cells import Table
 
 if TYPE_CHECKING:

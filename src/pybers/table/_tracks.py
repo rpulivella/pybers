@@ -3,9 +3,9 @@
 """\
 Where each stored row and column of a table lands after a structural edit.
 
-**The edit is derived, never recorded.** The stored UID map says which line
+**The edit is derived, never recorded.** The stored UID map says which track
 held which identity, and the model says where each identity is now, so
-comparing the two gives the whole mapping from stored lines to new ones.
+comparing the two gives the whole mapping from stored tracks to new ones.
 
 Private. Part of the table feature's archive half.
 """
@@ -17,51 +17,51 @@ from .._generated import TSTArchives_pb2 as tst
 from .._persistence.index import ArchiveIndex, setUuid
 from ..addressing.reference import originOffset
 from ..errors import WriteError, composeFault, composeRejection, nothingWritten
-from ._read import readLineIdentities
+from ._read import readTrackIdentities
 from .cells import Table
 
 
 @dataclass(frozen=True, slots=True)
-class LineMap:
-    """Where each stored line of one axis lands, counted from zero, None if removed."""
+class TrackMap:
+    """Where each stored track of one axis lands, counted from zero, None if removed."""
 
-    lines: tuple[int | None, ...]
+    tracks: tuple[int | None, ...]
     count: int
 
     @property
     def changed(self) -> bool:
-        """Report whether any line moved, went, or arrived."""
-        return self.count != len(self.lines) or any(
-            line != moved for line, moved in enumerate(self.lines)
+        """Report whether any track moved, went, or arrived."""
+        return self.count != len(self.tracks) or any(
+            track != moved for track, moved in enumerate(self.tracks)
         )
 
     @property
     def growth(self) -> int:
-        """Return how many lines the edit added, less how many it removed."""
-        return self.count - len(self.lines)
+        """Return how many tracks the edit added, less how many it removed."""
+        return self.count - len(self.tracks)
 
     def isStoredSpanCut(self, begin: int, end: int) -> bool:
-        """Report whether the edit removes a line of a span or adds one inside it.
+        """Report whether the edit removes a track of a span or adds one inside it.
 
-        A line added before the span's first line moves the whole span, and one
-        added after its last line leaves it alone, so neither cuts it.
+        A track added before the span's first track moves the whole span, and one
+        added after its last track leaves it alone, so neither cuts it.
         """
-        if any(self.storedLineMap(line) is None for line in range(begin, end + 1)):
+        if any(self.storedTrackMap(track) is None for track in range(begin, end + 1)):
             return True
         return any(
-            begin < (len(self.lines) if displaced is None else displaced) <= end
+            begin < (len(self.tracks) if displaced is None else displaced) <= end
             for displaced in (
-                findDisplacedLine(self, added) for added in listAddedLines(self)
+                findDisplacedTrack(self, added) for added in listAddedTracks(self)
             )
         )
 
-    def storedLineMap(self, line: int) -> int | None:
-        """Return where one stored line lands, or None when it was removed."""
-        return self.lines[line] if line < len(self.lines) else None
+    def storedTrackMap(self, track: int) -> int | None:
+        """Return where one stored track lands, or None when it was removed."""
+        return self.tracks[track] if track < len(self.tracks) else None
 
     def storedSpanMap(self, begin: int, end: int) -> tuple[int, int] | None:
-        """Return where a span lands, its first and last surviving lines kept."""
-        moves = (self.storedLineMap(line) for line in range(begin, end + 1))
+        """Return where a span lands, its first and last surviving tracks kept."""
+        moves = (self.storedTrackMap(track) for track in range(begin, end + 1))
         kept = [moved for moved in moves if moved is not None]
         if not kept:
             return None
@@ -70,17 +70,17 @@ class LineMap:
 
 @dataclass(frozen=True, slots=True)
 class ModelLines:
-    """A stored line map read in the model's counting, from one, as a formula needs."""
+    """A stored track map read in the model's counting, from one, as a formula needs."""
 
-    stored: LineMap
+    stored: TrackMap
 
-    def lineMap(self, line: int) -> int | None:
-        """Return where a line counted from one lands, or None when it was removed."""
-        moved = self.stored.storedLineMap(line - originOffset)
+    def trackMap(self, track: int) -> int | None:
+        """Return where a track counted from one lands, or None when it was removed."""
+        moved = self.stored.storedTrackMap(track - originOffset)
         return None if moved is None else moved + originOffset
 
     def spanMap(self, begin: int, end: int) -> tuple[int, int] | None:
-        """Return where a span counted from one lands, None when it lost every line."""
+        """Return where a span counted from one lands, None when it lost every track."""
         mapped = self.stored.storedSpanMap(begin - originOffset, end - originOffset)
         if mapped is None:
             return None
@@ -89,10 +89,10 @@ class ModelLines:
 
 @dataclass(frozen=True, slots=True)
 class GridMaps:
-    """Both axes of one table's structural change, stored lines to new ones."""
+    """Both axes of one table's structural change, stored tracks to new ones."""
 
-    rows: LineMap
-    columns: LineMap
+    rows: TrackMap
+    columns: TrackMap
 
     @property
     def changed(self) -> bool:
@@ -100,39 +100,39 @@ class GridMaps:
         return self.rows.changed or self.columns.changed
 
 
-def buildLineMap(
+def buildTrackMap(
     stored: Sequence[int], wanted: Sequence[int], axis: str, name: str
-) -> LineMap:
-    """Return where each stored line went, rejecting lines that changed order.
+) -> TrackMap:
+    """Return where each stored track went, rejecting tracks that changed order.
 
-    Added and removed lines are the only edits this library makes, so every line
+    Added and removed tracks are the only edits this library makes, so every track
     both sides hold keeps its order, and an identity only the model holds is new.
     """
     position = {identity: at for at, identity in enumerate(wanted)}
-    lines = tuple(position.get(identity) for identity in stored)
-    kept = [line for line in lines if line is not None]
+    tracks = tuple(position.get(identity) for identity in stored)
+    kept = [track for track in tracks if track is not None]
     if kept != sorted(kept):
         raise WriteError(composeRejection(
             f"The {axis} of {name!r}", "are in a different order from the file's, "
             "and reordering them is not supported", notDone=nothingWritten,
         ))
-    return LineMap(lines, len(wanted))
+    return TrackMap(tracks, len(wanted))
 
 
 def buildGridMaps(
     index: ArchiveIndex, model: tst.TableModelArchive, table: Table
 ) -> GridMaps:
     """Return how the model's rows and columns relate to the stored ones."""
-    rows, columns = readLineIdentities(index, model)
+    rows, columns = readTrackIdentities(index, model)
     if len(rows) != model.number_of_rows or len(columns) != model.number_of_columns:
         raise WriteError(composeFault(
             str(table.reference), f"declares {model.number_of_rows} by "
             f"{model.number_of_columns} and identifies {len(rows)} by "
-            f"{len(columns)}, so which line is which cannot be told", nothingWritten,
+            f"{len(columns)}, so which track is which cannot be told", nothingWritten,
         ))
     return GridMaps(
-        buildLineMap(rows, table._rowIdentities, "rows", table.name),
-        buildLineMap(columns, table._columnIdentities, "columns", table.name),
+        buildTrackMap(rows, table._rowIdentities, "rows", table.name),
+        buildTrackMap(columns, table._columnIdentities, "columns", table.name),
     )
 
 
@@ -159,26 +159,26 @@ def setUids(uidMap: tst.ColumnRowUIDMapArchive, table: Table) -> None:
         uidForIndex.extend(rank[position] for position in range(len(uids)))
 
 
-def findDisplacedLine(lines: LineMap, line: int) -> int | None:
-    """Return the stored line an added line took the place of, or None at the end."""
-    for stored, moved in enumerate(lines.lines):
-        if moved is not None and moved > line:
+def findDisplacedTrack(tracks: TrackMap, track: int) -> int | None:
+    """Return the stored track an added track took the place of, or None at the end."""
+    for stored, moved in enumerate(tracks.tracks):
+        if moved is not None and moved > track:
             return stored
     return None
 
 
-def listAddedLines(lines: LineMap) -> list[int]:
-    """Return every new line the edit added, as its index afterward."""
-    held = {moved for moved in lines.lines if moved is not None}
-    return [line for line in range(lines.count) if line not in held]
+def listAddedTracks(tracks: TrackMap) -> list[int]:
+    """Return every new track the edit added, as its index afterward."""
+    held = {moved for moved in tracks.tracks if moved is not None}
+    return [track for track in range(tracks.count) if track not in held]
 
 
 __all__ = [
     "GridMaps",
-    "LineMap",
+    "TrackMap",
     "ModelLines",
     "setUids",
     "buildGridMaps",
-    "findDisplacedLine",
-    "listAddedLines",
+    "findDisplacedTrack",
+    "listAddedTracks",
 ]

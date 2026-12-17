@@ -9,7 +9,7 @@ or columns an edit added or removed, with where the cell is now gives every move
 
 **A record moves whole**, so its style, format, highlighting and formula keys go
 with it, measured 2026-09-23 in `61-move-*`. A row left holding nothing is dropped,
-and each line's header counts the records it holds, dropped when it holds none and
+and each track's header counts the records it holds, dropped when it holds none and
 carries nothing else, as Numbers left them in `61b-move-styles-cut-pasted`.
 
 **A copied record is duplicated whole** and claims every entry it names, and rich
@@ -47,15 +47,15 @@ from ..color.colors import findNearestFloat32
 from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ..formula._read import readFormula
 from ._conditions import readConditionalPlan, writeConditionalCounts
-from ._lines import GridMaps
 from ._refcounts import countedStyleSlots
-from ._structure import countLineRecords, rowsPerBucket
+from ._structure import countTrackRecords, rowsPerBucket
 from ._tiles import (
     TileRange,
     buildTileRange,
     updateRow,
     writeTileRange,
 )
+from ._tracks import GridMaps
 from .cell import Cell
 from .cells import Table
 
@@ -93,8 +93,8 @@ type RecordClaim = Callable[[CellRecord, CellAddress], bytes]
 def findCellMoves(table: Table, maps: GridMaps) -> CellMoves:
     """Return every cell whose record sits elsewhere than the cell, after any edit.
 
-    A cell whose stored line an edit removed has no record left to move, which is
-    how a merged value carried off its anchor's line is written afresh. A position
+    A cell whose stored track an edit removed has no record left to move, which is
+    how a merged value carried off its anchor's track is written afresh. A position
     holding no record moves nothing, so a merge's covered cells cost nothing.
     """
     moves: CellMoves = {}
@@ -102,8 +102,8 @@ def findCellMoves(table: Table, maps: GridMaps) -> CellMoves:
         origin = cell._origin
         if origin is None:
             continue
-        row = maps.rows.storedLineMap(origin.row - originOffset)
-        column = maps.columns.storedLineMap(origin.col - originOffset)
+        row = maps.rows.storedTrackMap(origin.row - originOffset)
+        column = maps.columns.storedTrackMap(origin.col - originOffset)
         if row is None or column is None:
             continue
         landed = (reference.row - originOffset, reference.col - originOffset)
@@ -165,7 +165,7 @@ def findCellCopies(table: Table) -> CellCopies:
 
 @dataclass(frozen=True, slots=True)
 class RecordMoves:
-    """What moving the records changed: formulas moved, and every line touched."""
+    """What moving the records changed: formulas moved, and every track touched."""
 
     formulas: list[tuple[tuple[int, int], tuple[int, int]]]
     rows: frozenset[int]
@@ -243,10 +243,12 @@ def moveCellRecords(
             for stored, record in lifted.items() if isFormulaBacked(record)
         ],
         rows=frozenset(
-            line for stored, landed in moves.items() for line in (stored[0], landed[0])
+            track for stored, landed in moves.items()
+            for track in (stored[0], landed[0])
         ),
         columns=frozenset(
-            line for stored, landed in moves.items() for line in (stored[1], landed[1])
+            track for stored, landed in moves.items()
+            for track in (stored[1], landed[1])
         ),
     )
 
@@ -372,7 +374,7 @@ def applyConditionChanges(
 
 
 def isCountOnly(header: tst.HeaderStorageBucket.Header) -> bool:
-    """Report whether a header says nothing beyond how many cells its line holds."""
+    """Report whether a header says nothing beyond how many cells its track holds."""
     return (
         header.size == 0
         and header.hidingState == 0
@@ -382,19 +384,19 @@ def isCountOnly(header: tst.HeaderStorageBucket.Header) -> bool:
 
 
 def updateHeaderCounts(
-    buckets: list[tst.HeaderStorageBucket], lines: Iterable[int], counts: Counter[int]
+    buckets: list[tst.HeaderStorageBucket], tracks: Iterable[int], counts: Counter[int]
 ) -> None:
-    """Recount the headers of the lines a move touched, adding or dropping them."""
-    for line in lines:
-        bucket = buckets[min(line // rowsPerBucket, len(buckets) - 1)]
-        header = next((held for held in bucket.headers if held.index == line), None)
+    """Recount the headers of the tracks a move touched, adding or dropping them."""
+    for track in tracks:
+        bucket = buckets[min(track // rowsPerBucket, len(buckets) - 1)]
+        header = next((held for held in bucket.headers if held.index == track), None)
         if header is None:
-            if counts[line]:
+            if counts[track]:
                 bucket.headers.add(
-                    index=line, size=0, hidingState=0, numberOfCells=counts[line]
+                    index=track, size=0, hidingState=0, numberOfCells=counts[track]
                 )
-        elif counts[line] or not isCountOnly(header):
-            header.numberOfCells = counts[line]
+        elif counts[track] or not isCountOnly(header):
+            header.numberOfCells = counts[track]
         else:
             bucket.headers.remove(header)
     for bucket in buckets:
@@ -430,7 +432,7 @@ def writeTrackSizes(index: ArchiveIndex, store: tst.DataStore, table: Table) -> 
                 if isCountOnly(header) and not header.numberOfCells:
                     buckets[position].headers.remove(header)
                 continue
-            counts = counts or countLineRecords(index, store)
+            counts = counts or countTrackRecords(index, store)
             buckets[position].headers.add(
                 index=track, size=size, hidingState=0, numberOfCells=counts[axis][track]
             )
@@ -439,14 +441,14 @@ def writeTrackSizes(index: ArchiveIndex, store: tst.DataStore, table: Table) -> 
             index.archiveWrite(references[position].identifier, buckets[position])
 
 
-def countLineHeaders(
+def countTrackHeaders(
     index: ArchiveIndex,
     store: tst.DataStore,
     rows: Iterable[int],
     columns: Iterable[int],
 ) -> None:
-    """Recount and write the headers of every line whose records changed."""
-    rowCounts, columnCounts = countLineRecords(index, store)
+    """Recount and write the headers of every track whose records changed."""
+    rowCounts, columnCounts = countTrackRecords(index, store)
     rowBuckets = [
         index.resolve(reference, tst.HeaderStorageBucket)
         for reference in store.rowHeaders.buckets
@@ -468,7 +470,7 @@ def applyCellCopies(
 ) -> RecordCopies:
     """Carry every copied cell into its records, headers and highlighting counts."""
     copied = copyCellRecords(index, registry, store, copies, claim)
-    countLineHeaders(
+    countTrackHeaders(
         index, store,
         {row for row, _ in copies.records}, {column for _, column in copies.records},
     )
@@ -488,7 +490,7 @@ def applyCellMoves(
     """Carry every moved cell into its records and headers."""
     store = model.base_data_store
     moved = moveCellRecords(index, registry, store, moves)
-    countLineHeaders(index, store, moved.rows, moved.columns)
+    countTrackHeaders(index, store, moved.rows, moved.columns)
     return moved
 
 

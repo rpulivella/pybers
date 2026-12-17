@@ -32,7 +32,6 @@ from .._persistence.types import bncDataListVersion, findArchiveTypeId
 from ..color.colors import findShortestDecimal
 from ..drawable._create import applyExteriorWrap, drawableGap, findFreeTop
 from ..errors import WriteError, composeFault, composeRejection, nothingWritten
-from ._lines import setUids
 from ._reset import (
     DocumentStyles,
     ResetStyles,
@@ -40,6 +39,7 @@ from ._reset import (
     findDocumentStyles,
     findSlotStyle,
 )
+from ._tracks import setUids
 from .cells import Table, buildOwnerIdentity
 from .placement import resetColumnWidth, resetRowHeight
 

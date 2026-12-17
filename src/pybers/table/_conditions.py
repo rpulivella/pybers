@@ -12,8 +12,8 @@ three things happen to it under an edit:
   every cell referring to the old one refers to the new one. The old entry goes.
 - **A rule reading a cell that is removed breaks, once per cell.** Six cells
   sharing one rule came out holding six identical rules at refcount 1, each
-  reference written as `#REF!` carrying the lines it lost.
-- **A line added takes the rules of the line it displaced**, as empty records
+  reference written as `#REF!` carrying the tracks it lost.
+- **A track added takes the rules of the track it displaced**, as empty records
   specifying the rule and caching no match.
 
 A rule's condition is a formula whose host is the cell it colors, so it is mapped
@@ -47,14 +47,14 @@ from ..formula._read import readFormula
 from ..formula._write import encodeFormula
 from ..formula.nodes import Formula, FormulaNode, brokenReferenceNodeType
 from ..formula.restructure import FormulaRestructure, mapFormula
-from ._lines import GridMaps, ModelLines
+from ._tracks import GridMaps, ModelLines
 from .structure import countBrokenReferences
 
 # An operand that is a cell reference, and the form Numbers gives one it broke.
 cellReferenceArgument: int = 4
 brokenReferenceArgument: int = 9
 
-# The empty record Numbers writes into a line added beside a highlighted one: no
+# The empty record Numbers writes into a track added beside a highlighted one: no
 # value, and the two slots above. Measured in `57-conditions-row-inserted`.
 emptyRecordHeader: bytes = bytes.fromhex("050000000000000080010000")
 
@@ -199,7 +199,7 @@ def updateRuleOperands(rules: tst.ConditionalStyleSetArchive) -> None:
     """Give each cell operand of every rule the coordinates of the node it indexes.
 
     The pre-pivot copy of a rule indexes, for each operand, the formula node that
-    spells it. A broken node turns its operand into the broken form: the lost lines
+    spells it. A broken node turns its operand into the broken form: the lost tracks
     as a tract, the operand's own lock dropped, and its reference marked preserved
     on both axes, locked or not.
     """
@@ -250,7 +250,7 @@ def buildConditionalPlan(
     """Gather a table's rule sets for the tile pass to rewrite cell by cell.
 
     `identity` is how a rule's formula names its own table, and the identities are
-    the lines as stored, which is what a broken rule records.
+    the tracks as stored, which is what a broken rule records.
     """
     if not store.HasField("conditionalstyletable"):
         return None
@@ -297,7 +297,7 @@ def readConditionalPlan(
 
 
 def buildInheritedRecord(key: int) -> bytes:
-    """Return the empty record a line added beside a highlighted cell receives."""
+    """Return the empty record a track added beside a highlighted cell receives."""
     return (
         emptyRecordHeader
         + key.to_bytes(4, "little")
@@ -316,7 +316,7 @@ def updateConditionalRecord(
     key = findSlotValue(record, conditionalSlot)
     assert plan.maps is not None
     # A record on a removed column goes with it, so it specifies no rule afterward.
-    if key is None or plan.maps.columns.storedLineMap(record.column) is None:
+    if key is None or plan.maps.columns.storedTrackMap(record.column) is None:
         return None
     moved, broken = plan.keyMove(key, row, record.column)
     if moved == key:

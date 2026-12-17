@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A table's merges: the merge store written, moved with its lines, and compared.
+A table's merges: the merge store written, moved with its tracks, and compared.
 
 **A merge is stored as a formula**, shaped like `SUM($A$1:$B$1)` and evaluated by
 nothing. It lives with the table rather than with the calculation engine because a
@@ -15,8 +15,8 @@ from .._generated import TSPMessages_pb2 as tsp
 from .._generated import TSTArchives_pb2 as tst
 from .._persistence.index import readUuidValue, setUuidWords
 from ..addressing.reference import originOffset
-from ._lines import GridMaps
 from ._read import readMerges
+from ._tracks import GridMaps
 from .cells import Table
 from .merges import MergeRange
 
@@ -152,7 +152,7 @@ def applyMerges(
 
 
 def moveMergeStore(model: tst.TableModelArchive, maps: GridMaps) -> None:
-    """Move each stored merge with its lines, as Numbers rewrote them in `23`.
+    """Move each stored merge with its tracks, as Numbers rewrote them in `23`.
 
     Kept in place rather than rebuilt, so a merge the edit only moved keeps its
     formula index and is not then mistaken for one the caller added.
@@ -168,13 +168,13 @@ def moveMergeStore(model: tst.TableModelArchive, maps: GridMaps) -> None:
         ]
         survives = True
         for tract in tracts:
-            for axis, lines in (
+            for axis, tracks in (
                 (tract.absolute_row, maps.rows), (tract.absolute_column, maps.columns)
             ):
                 for span in axis:
                     begin = span.range_begin
                     end = span.range_end if span.HasField("range_end") else begin
-                    mapped = lines.storedSpanMap(begin, end)
+                    mapped = tracks.storedSpanMap(begin, end)
                     if mapped is None:
                         survives = False
                         continue

@@ -96,7 +96,7 @@ def testCreationAndAStructuralEditWriteTheUidMapTheSameWay(module: str) -> None:
         and any(alias.name == "setUids" for alias in node.names)
     }
 
-    assert sources == {"_lines"}
+    assert sources == {"_tracks"}
 
 
 def testTheEngineIsAPackageOfSmallModules() -> None:

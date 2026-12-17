@@ -57,7 +57,7 @@ from pybers.table.relocation import moveCells
 from pybers.table.rows import TableRows
 from pybers.table.structure import (
     buildGridEdit,
-    buildLineIdentities,
+    buildTrackIdentities,
     updateGrid,
 )
 from pybers.table.tablestyle import (
@@ -144,17 +144,17 @@ class Table:
     )
 
     def __post_init__(self) -> None:
-        """Identify every line of a table that arrived without identities."""
+        """Identify every track of a table that arrived without identities."""
         if not self._rowIdentities:
-            self._rowIdentities = buildLineIdentities(self.rowCount)
+            self._rowIdentities = buildTrackIdentities(self.rowCount)
         if not self._columnIdentities:
-            self._columnIdentities = buildLineIdentities(self.colCount)
+            self._columnIdentities = buildTrackIdentities(self.colCount)
 
     @override
     def __eq__(self, other: object) -> bool:
         """Compare every field equality covers, and the borders each cell shows.
 
-        Borders are kept by line identity, which a table read from its JSON form does
+        Borders are kept by track identity, which a table read from its JSON form does
         not share, so they compare by position.
         """
         if not isinstance(other, Table):
@@ -183,7 +183,7 @@ class Table:
 
     @property
     def drawableStyle(self) -> DrawableStyle:
-        """Return where the table sits, its locks and its order, sized by its lines."""
+        """Return where the table sits, its locks and its order, sized by its tracks."""
         return self._placement.styleFind(self._rowIdentities, self._columnIdentities)
 
     @property

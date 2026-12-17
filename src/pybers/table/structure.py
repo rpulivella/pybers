@@ -3,28 +3,27 @@
 """Rows and columns added to and removed from a table, with every reference to them.
 
 One edit moves four things together: the cells past the edit, the merges, every
-formula in the document that reaches into the table, and the identity each line
+formula in the document that reaches into the table, and the identity each track
 carries. Everything is computed before anything is assigned, so a rejected edit
 leaves the table and the document exactly as they were.
 
-**A line keeps its identity wherever it moves**, which is how a row hidden before
+**A track keeps its identity wherever it moves**, which is how a row hidden before
 an edit is still hidden after it: Numbers keys hidden state by that identity, not
-by position. An added line gets a fresh one. Measured 2026-09-18 across
+by position. An added track gets a fresh one. Measured 2026-09-18 across
 `56-structure-base` and all six of its edited copies.
 
 **A merge grows when an insertion lands inside it** and does not copy into the new
-line, measured in `56f-row-inserted-in-merge`. Numbers widens a selection until it
+track, measured in `56f-row-inserted-in-merge`. Numbers widens a selection until it
 covers whole merges, so an edit made from a selected row never cuts one: only a
 single selected cell does, which is what `56f` and `56g` were made from.
 
-**A merged value outlives the line its anchor sat on**, and a merge left one cell
+**A merged value outlives the track its anchor sat on**, and a merge left one cell
 is unmerged rather than kept, both measured in `57-anchors-*` and `57-collapse-*`.
 """
 
 import uuid
 from typing import TYPE_CHECKING
 
-from pybers.addressing.lines import GridEdit
 from pybers.addressing.ranges import CellRange
 from pybers.addressing.reference import (
     CellAddress,
@@ -33,6 +32,7 @@ from pybers.addressing.reference import (
     toColumnNumber,
 )
 from pybers.addressing.text import ReferenceError
+from pybers.addressing.tracks import GridEdit
 from pybers.errors import composeFault, composeRejection, nothingWritten
 from pybers.formula.nodes import Formula
 from pybers.formula.restructure import FormulaRestructure, mapFormula
@@ -44,33 +44,33 @@ if TYPE_CHECKING:
     from pybers.table.cells import Table
 
 
-def buildLineIdentities(count: int) -> list[int]:
+def buildTrackIdentities(count: int) -> list[int]:
     """Return fresh identities for new rows or columns, as Numbers gives each one."""
     return [uuid.uuid4().int for _ in range(count)]
 
 
-def toLineNumber(line: int | str, rows: bool) -> int:
+def toTrackNumber(track: int | str, rows: bool) -> int:
     """Return a row number, or a column number from a number or a letter label."""
-    if not rows and isinstance(line, str):
-        return toColumnNumber(line)
-    if isinstance(line, int) and not isinstance(line, bool):
-        return line
+    if not rows and isinstance(track, str):
+        return toColumnNumber(track)
+    if isinstance(track, int) and not isinstance(track, bool):
+        return track
     axis = "row" if rows else "column"
     raise ReferenceError(composeRejection(
-        f"The {axis} {line!r}", f"is not a {axis} number", notDone=nothingWritten
+        f"The {axis} {track!r}", f"is not a {axis} number", notDone=nothingWritten
     ))
 
 
 def buildGridEdit(
-    table: Table, line: int | str, count: int, *, rows: bool, removing: bool
+    table: Table, track: int | str, count: int, *, rows: bool, removing: bool
 ) -> GridEdit:
     """Return the edit a caller asked for, rejecting one the table cannot take.
 
-    Added lines may go anywhere from the first line to just past the last. Removed
-    lines must all exist, and at least one line has to remain, since Numbers keeps
+    Added tracks may go anywhere from the first track to just past the last. Removed
+    tracks must all exist, and at least one track has to remain, since Numbers keeps
     no table without one.
     """
-    at = toLineNumber(line, rows)
+    at = toTrackNumber(track, rows)
     axis = "rows" if rows else "columns"
     held = table.rowCount if rows else table.colCount
     limit = lastRow if rows else lastColumn
@@ -108,23 +108,23 @@ def buildGridEdit(
             ))
     edit = GridEdit(rows=rows, at=at, count=count, removing=removing)
     after = held - count if removing else held + count
-    lines = axis[:-1] if count == 1 else axis
+    named = axis[:-1] if count == 1 else axis
     validateHeaderCounts(
         mapHeaders(table.headers, edit, held),
         after if rows else table.rowCount,
         table.colCount if rows else after,
-        f"{'Removing' if removing else 'Adding'} {count} {lines} at {at} "
+        f"{'Removing' if removing else 'Adding'} {count} {named} at {at} "
         f"{'from' if removing else 'to'} {table.name!r}",
     )
     return edit
 
 
 def mapCell(reference: CellAddress, edit: GridEdit) -> CellAddress | None:
-    """Return where a cell lands, or None when the edit removes its line."""
+    """Return where a cell lands, or None when the edit removes its track."""
     if edit.rows:
-        row = edit.lineMap(reference.row)
+        row = edit.trackMap(reference.row)
         return None if row is None else CellAddress(row, reference.col)
-    col = edit.lineMap(reference.col)
+    col = edit.trackMap(reference.col)
     return None if col is None else CellAddress(reference.row, col)
 
 
@@ -132,7 +132,7 @@ def mapMerge(merge: MergeRange, edit: GridEdit) -> MergeRange | None:
     """Return where a merge lands, or None when it stops being a merge.
 
     **A merge left one cell is unmerged, and keeps its value**, measured
-    2026-09-21 in `57-collapse-row-deleted`, and one losing every line it
+    2026-09-21 in `57-collapse-row-deleted`, and one losing every track it
     covered is unmerged as well.
     """
     from pybers.table.merges import MergeRange
@@ -154,9 +154,9 @@ def mapMerge(merge: MergeRange, edit: GridEdit) -> MergeRange | None:
 def findMergeAnchorMoves(
     table: Table, edit: GridEdit
 ) -> dict[CellAddress, CellAddress]:
-    """Return where each merge whose anchor line goes carries its value.
+    """Return where each merge whose anchor track goes carries its value.
 
-    **The merged value survives its anchor's line**, measured 2026-09-21 in
+    **The merged value survives its anchor's track**, measured 2026-09-21 in
     `57-anchors-anchor-row-deleted`, where deleting the row the anchor sat on left
     the merge one row shorter, still holding its text at the top of what remained.
     """
@@ -200,7 +200,7 @@ def updateGrid(table: Table, edit: GridEdit) -> list[Cell]:
         raise ReferenceError(composeFault(
             str(table.reference), f"declares {held} "
             f"{'rows' if edit.rows else 'columns'} and identifies {len(identities)}, "
-            "so which line is which cannot be told", nothingWritten,
+            "so which track is which cannot be told", nothingWritten,
         ))
 
     merges: list[MergeRange] = []
@@ -268,7 +268,7 @@ def updateGrid(table: Table, edit: GridEdit) -> list[Cell]:
         table._borders.linesRemove(edit.rows, identities[start:start + edit.count])
         del identities[start:start + edit.count]
     else:
-        added = buildLineIdentities(edit.count)
+        added = buildTrackIdentities(edit.count)
         table._borders.linesAdd(
             edit.rows, added,
             previous=identities[start - 1] if start > 0 else None,

@@ -38,7 +38,7 @@ from .registration import (
     listRegisteredCells,
 )
 from .remapping import (
-    StoredLineMapping,
+    StoredTrackMapping,
     moveOwnerCoordinates,
     moveOwnerCoordinatesByLines,
 )
@@ -46,7 +46,7 @@ from .remapping import (
 __all__ = [
     "CellEdge",
     "FormulaDependencies",
-    "StoredLineMapping",
+    "StoredTrackMapping",
     "RangeEdge",
     "SpanEdge",
     "TableOwner",
