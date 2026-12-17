@@ -45,7 +45,7 @@ wrapFitType: int = 1
 wrapMargin: float = 12.0
 wrapAlphaThreshold: float = 0.5
 # The corners of the outline Numbers gives a text box, which it scales to its frame.
-outlineCorners: tuple[tuple[int, int], ...] = ((0, 0), (100, 0), (100, 100), (0, 100))
+outlineSize: int = 100
 
 
 def applyExteriorWrap(drawable: tsd.DrawableArchive) -> None:
@@ -100,24 +100,74 @@ def buildTextBox(
     drawable.geometry.size.width = drawable.geometry.size.height = 0
     drawable.geometry.flags = 0
     drawable.geometry.angle = 0
-    drawable.parent.identifier = sheetId
-    applyExteriorWrap(drawable)
-    drawable.exterior_text_wrap.is_html_wrap = False
-    drawable.locked = drawable.aspect_ratio_locked = False
+    applyDrawableFlags(drawable, sheetId)
     drawable.title.identifier, drawable.caption.identifier = title, caption
-    drawable.title_hidden = drawable.caption_hidden = False
     source = shape.pathsource
     source.horizontalFlip = source.verticalFlip = False
     # Numbers caches the laid-out size here and lays the text out again on opening.
     source.bezier_path_source.naturalSize.width = width
     source.bezier_path_source.naturalSize.height = 0
-    elements = source.bezier_path_source.path.elements
-    for position, (x, y) in enumerate(outlineCorners):
-        kind = tsp.Path.lineTo if position else tsp.Path.moveTo
-        elements.add(type=kind).points.add(x=x, y=y)
-    elements.add(type=tsp.Path.closeSubpath)
-    elements.add(type=tsp.Path.moveTo).points.add(x=0, y=0)
+    applyRectanglePath(source.bezier_path_source.path, outlineSize, outlineSize)
     return info
+
+
+def applyDrawableFlags(drawable: tsd.DrawableArchive, parent: int) -> None:
+    """State a created drawable's parent, its text wrap, and each flag as off."""
+    drawable.parent.identifier = parent
+    applyExteriorWrap(drawable)
+    drawable.exterior_text_wrap.is_html_wrap = False
+    drawable.locked = drawable.aspect_ratio_locked = False
+    drawable.title_hidden = drawable.caption_hidden = False
+
+
+def applyRectanglePath(path: tsp.Path, width: float, height: float) -> None:
+    """Replace a path with a rectangle from the origin, closed as Numbers closes one."""
+    del path.elements[:]
+    corners = ((0, 0), (width, 0), (width, height), (0, height))
+    for position, (x, y) in enumerate(corners):
+        kind = tsp.Path.lineTo if position else tsp.Path.moveTo
+        path.elements.add(type=kind).points.add(x=x, y=y)
+    path.elements.add(type=tsp.Path.closeSubpath)
+    path.elements.add(type=tsp.Path.moveTo).points.add(x=0, y=0)
+
+
+def applyMaskFrame(
+    mask: tsd.MaskArchive, crop: tuple[float, float, float, float]
+) -> None:
+    """Place a mask's frame at a crop, its natural size the crop's size."""
+    geometry = mask.super.geometry
+    geometry.position.x, geometry.position.y = crop[0], crop[1]
+    natural = mask.pathsource.bezier_path_source.naturalSize
+    geometry.size.width = natural.width = crop[2]
+    geometry.size.height = natural.height = crop[3]
+
+
+def createMask(
+    index: ArchiveIndex, registry: PackageRegistry, identifier: int,
+    crop: tuple[float, float, float, float],
+) -> None:
+    """Give an image a mask showing a crop, as Numbers adds one on cropping it (`35f`).
+
+    Its path is the image's frame, as the frame stands when the mask is made.
+    """
+    image = index.identifierResolve(identifier, tsd.ImageArchive)
+    mask = tsd.MaskArchive()
+    drawable = mask.super
+    drawable.geometry.flags = image.super.geometry.flags
+    drawable.geometry.angle = 0
+    applyMaskFrame(mask, crop)
+    applyDrawableFlags(drawable, identifier)
+    source = mask.pathsource
+    source.horizontalFlip = source.verticalFlip = False
+    size = image.super.geometry.size
+    applyRectanglePath(source.bezier_path_source.path, size.width, size.height)
+    componentId = registry.component(identifier)
+    image.mask.identifier = registry.identifierBuild()
+    registry.archiveAdd(
+        componentId, buildArchive(image.mask.identifier, mask, weak=(identifier,)), mask
+    )
+    registry.objectUuidAdd(componentId, image.mask.identifier, buildUuid())
+    registry.archiveReferencesSet(identifier, image)
 
 
 def createTextBox(

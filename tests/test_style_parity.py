@@ -98,6 +98,8 @@ kinds: dict[str, StyleKind] = {
             # A position may lie anywhere, off the sheet's origin included.
             "left-edge", "top-edge", "right-edge", "bottom-edge", "center-x",
             "center-y",
+            # An image's own size, which a caller reads and never sets.
+            "natural-width", "natural-height",
         },
     ),
 }
@@ -146,6 +148,11 @@ values: tuple[tuple[str, str, Style, bool], ...] = (
     ("drawable", "opacity: 120%", DrawableStyle(opacity=Decimal("1.2")), False),
     ("drawable", "opacity: -5%", DrawableStyle(opacity=Decimal("-0.05")), False),
     ("drawable", "padding: -4pt", DrawableStyle(padding=Decimal(-4)), False),
+    ("drawable", "object-view-box: xywh(0pt 0pt 0pt 10pt)", DrawableStyle(
+        objectViewBox=pybers.DrawableViewBox(
+            Decimal(0), Decimal(0), Decimal(0), Decimal(10)
+        )
+    ), False),
 )
 
 

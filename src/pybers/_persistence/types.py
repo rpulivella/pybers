@@ -115,6 +115,7 @@ archiveTypes: frozendict[int, type[Message]] = frozendict({
 archiveVersions: frozendict[type[Message], tuple[int, ...]] = frozendict({
     tn.DocumentArchive: (1, 0, 5),
     tn.SheetArchive: (1, 0, 5),
+    tsd.MaskArchive: (1, 0, 5),
     tn.ThemeArchive: (1, 0, 5),
     tss.StylesheetArchive: (1, 0, 5),
     tswp.ShapeStyleArchive: (1, 0, 5),

@@ -31,6 +31,7 @@ from pybers.style.cells import (
 )
 from pybers.style.fills import Fill
 from pybers.style.strokes import Stroke
+from pybers.style.typography import INITIAL
 from pybers.validation import (
     Validated,
     ValueRule,
@@ -99,6 +100,7 @@ positionFields: tuple[str, ...] = (
 )
 numberFields: frozenset[str] = frozenset({
     "left", "top", "width", "height", "rotate", "opacity", *positionFields,
+    "naturalWidth", "naturalHeight",
 })
 
 
@@ -108,6 +110,13 @@ def buildSizeRule(name: str) -> ValueRule:
         f"drawable's {name}", Decimal(0), fix="Give a length greater than 0pt"
     )
     return lambda value: None if value is AUTO else rule(value)
+
+
+def findViewBoxRejection(viewBox: object) -> str | None:
+    """Return why a value is not an image's view box or `INITIAL`, or None."""
+    return None if viewBox is INITIAL else buildKindRule("view box", DrawableViewBox)(
+        viewBox
+    )
 
 
 def findScaleRejection(scale: object) -> str | None:
@@ -145,6 +154,28 @@ def findOpacityRejection(opacity: object) -> str | None:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class DrawableViewBox(Validated):
+    """The part of an image its crop shows, in the image's own points, as `xywh()`."""
+
+    x: Decimal
+    y: Decimal
+    width: Decimal
+    height: Decimal
+
+    rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
+        "x": buildNumberRule("view box's x"), "y": buildNumberRule("view box's y"),
+        "width": buildNumberRule(
+            "view box's width", Decimal(0), exclusive=True,
+            fix="Provide a width greater than 0pt",
+        ),
+        "height": buildNumberRule(
+            "view box's height", Decimal(0), exclusive=True,
+            fix="Provide a height greater than 0pt",
+        ),
+    })
+
+
 @dataclass(frozen=True, slots=True, init=False)
 class DrawableStyle(Validated):
     """A drawable's place, size and look, None for each property not stated.
@@ -152,6 +183,7 @@ class DrawableStyle(Validated):
     `left` and `top` place its frame before its rotation, in points. The edges and
     center are where its sheet shows it: an update takes them, and a computed style
     reports them. A rotation is in degrees, counterclockwise as in Numbers, unlike CSS.
+    An image's `objectViewBox` is the part its crop shows, `INITIAL` when uncropped.
     """
 
     left: Decimal | None = None
@@ -189,6 +221,13 @@ class DrawableStyle(Validated):
     border: Stroke | None = None
     markerStart: str | None = None
     markerEnd: str | None = None
+    objectViewBox: DrawableViewBox | INITIAL | None = None
+    naturalWidth: Decimal | None = field(
+        default=None, metadata={jsonFormReadOnly: True}
+    )
+    naturalHeight: Decimal | None = field(
+        default=None, metadata={jsonFormReadOnly: True}
+    )
 
     rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
         **CellStyle.rules,
@@ -206,6 +245,9 @@ class DrawableStyle(Validated):
         "opacity": findOpacityRejection, "border": buildKindRule("border", Stroke),
         "markerStart": buildKindRule("start marker", str),
         "markerEnd": buildKindRule("end marker", str),
+        "objectViewBox": findViewBoxRejection,
+        "naturalWidth": buildNumberRule("natural width"),
+        "naturalHeight": buildNumberRule("natural height"),
     })
 
     def __init__(
@@ -227,6 +269,9 @@ class DrawableStyle(Validated):
         bottomEdge: Decimal | int | UNDETERMINED | None = None,
         centerX: Decimal | int | UNDETERMINED | None = None,
         centerY: Decimal | int | UNDETERMINED | None = None,
+        objectViewBox: DrawableViewBox | INITIAL | None = None,
+        naturalWidth: Decimal | int | None = None,
+        naturalHeight: Decimal | int | None = None,
     ) -> None:
         """Hold each property given, a whole number as a `Decimal`."""
         for name, value in (
@@ -238,6 +283,8 @@ class DrawableStyle(Validated):
             ("border", border), ("markerStart", markerStart), ("markerEnd", markerEnd),
             ("leftEdge", leftEdge), ("rightEdge", rightEdge), ("topEdge", topEdge),
             ("bottomEdge", bottomEdge), ("centerX", centerX), ("centerY", centerY),
+            ("objectViewBox", objectViewBox), ("naturalWidth", naturalWidth),
+            ("naturalHeight", naturalHeight),
         ):
             if name in numberFields and (
                 isinstance(value, int) and not isinstance(value, bool)
@@ -421,5 +468,5 @@ __all__ = [
     "DrawableGroup", "DrawableImage", "DrawableLine", "DrawableOther",
     "DrawableShape", "DrawableShapeType", "DrawableStyle", "DrawableTextBox",
     "DrawableType", "DrawableTypeReference",
-    "DrawableUnknown", "listDrawableReferences", "listDrawableTexts",
+    "DrawableUnknown", "DrawableViewBox", "listDrawableReferences", "listDrawableTexts",
 ]

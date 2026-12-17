@@ -114,7 +114,7 @@ Each noun below keeps one meaning across the library, the command line and the d
 | member | A drawable inside a group | Numbers' grouped objects |
 | auto | A width or height a text box takes from its text rather than states | CSS `auto` |
 | edge, center | Where a drawable or a range shows on its sheet, from the sheet's origin, its rotation and its groups' included | `DOMRect`, as `getBoundingClientRect()` returns it |
-| crop | The part of an image its drawable shows, stated by `object-view-box` as a rectangle in the placed image's points. The rest of the image stays in the file. PDF calls the same rectangle a CropBox | CSS `object-view-box` |
+| crop | The part of an image its drawable shows, stated by `object-view-box` as a rectangle in the image's own points. The rest of the image stays in the file. PDF calls the same rectangle a CropBox | CSS `object-view-box` |
 | clip | A path cutting a drawable's visible area, `clip-path`, such as the shape an image is masked with | CSS `clip-path` |
 | natural size | An image's own size in pixels, `naturalWidth` and `naturalHeight`, which pybers reads and never sets | DOM `HTMLImageElement.naturalWidth` |
 | locale | The language and region whose conventions govern how a document writes its values | Numbers' Language & Region |

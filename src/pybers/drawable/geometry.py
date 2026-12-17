@@ -20,9 +20,11 @@ from pybers.drawable.drawables import (
     DrawableGroup,
     DrawableOther,
     DrawableStyle,
+    DrawableViewBox,
     horizontalFlip,
     positionFields,
 )
+from pybers.style.typography import INITIAL
 
 # A stored frame this near its members' box fits it, float32 rounding aside.
 fitTolerance: Decimal = Decimal("0.01")
@@ -253,7 +255,78 @@ def resolveInnerFrame(style: DrawableStyle, box: DrawableBounds) -> DrawableStyl
     )
     return replace(
         style, left=findStoredNumber(x - box.width / 2),
-        top=findStoredNumber(y - box.height / 2), width=box.width, height=box.height,
+        top=findStoredNumber(y - box.height / 2), width=findStoredNumber(box.width),
+        height=findStoredNumber(box.height),
+    )
+
+
+def moveInnerFrame(
+    stored: DrawableStyle, box: DrawableBounds, style: DrawableStyle
+) -> DrawableStyle:
+    """Return the style to store so that a box within its frame shows as `style` does.
+
+    `style` itself is returned where the box fits its frame.
+    The stored frame moves as far as the box and keeps its size, as Numbers moves a
+    group that lost a member (`121w`) and rotates a cropped image (`35d`).
+    """
+    before = replace(stored, rotate=style.rotate, scale=style.scale)
+    shown = resolveInnerFrame(before, box)
+    if shown is before:
+        return style
+    assert style.left is not None and style.top is not None
+    assert shown.left is not None and shown.top is not None
+    moved = shiftFrame(before, style.left - shown.left, style.top - shown.top)
+    return replace(
+        style, left=moved.left, top=moved.top, width=before.width, height=before.height
+    )
+
+
+def findImageFrame(
+    style: DrawableStyle,
+) -> tuple[DrawableStyle, DrawableBounds | None]:
+    """Return the whole image an image shown as `style` crops, and where its crop sits.
+
+    The crop scales from the image's own points to the frame shown, so the whole image
+    is its natural size at that scale, placed so the crop shows where `style` does.
+    """
+    box = style.objectViewBox
+    if not isinstance(box, DrawableViewBox):
+        return style, None
+    assert isinstance(style.width, Decimal) and isinstance(style.height, Decimal)
+    assert style.naturalWidth is not None and style.naturalHeight is not None
+    x, y = style.width / box.width, style.height / box.height
+    crop = findCropBounds(box, x, y)
+    whole = replace(
+        style, width=findStoredNumber(style.naturalWidth * x),
+        height=findStoredNumber(style.naturalHeight * y),
+    )
+    return moveInnerFrame(whole, crop, style), crop
+
+
+def resolveImageCrop(
+    style: DrawableStyle, box: DrawableViewBox | INITIAL
+) -> DrawableStyle:
+    """Return an image's style showing another crop, the whole image held still."""
+    whole, _ = findImageFrame(style)
+    if not isinstance(box, DrawableViewBox):
+        return replace(whole, objectViewBox=box)
+    return replace(
+        resolveInnerFrame(whole, findCropBounds(box, *findImageScale(whole))),
+        objectViewBox=box,
+    )
+
+
+def findImageScale(whole: DrawableStyle) -> tuple[Decimal, Decimal]:
+    """Return how far a whole image's frame scales its natural size, across and down."""
+    assert isinstance(whole.width, Decimal) and isinstance(whole.height, Decimal)
+    assert whole.naturalWidth is not None and whole.naturalHeight is not None
+    return whole.width / whole.naturalWidth, whole.height / whole.naturalHeight
+
+
+def findCropBounds(box: DrawableViewBox, x: Decimal, y: Decimal) -> DrawableBounds:
+    """Return where a crop sits within its whole image, scaled across and down."""
+    return DrawableBounds(
+        box.x * x, box.y * y, (box.x + box.width) * x, (box.y + box.height) * y
     )
 
 
@@ -276,8 +349,9 @@ def resolveGroupFrame(group: DrawableGroup) -> DrawableGroup:
 
 
 __all__ = [
-    "DrawableBounds", "findDrawablePosition", "findExactPosition",
-    "findMembersBounds", "findPosition",
+    "DrawableBounds", "findDrawablePosition", "findExactPosition", "findImageFrame",
+    "findImageScale",
+    "findMembersBounds", "findPosition", "moveInnerFrame", "resolveImageCrop",
     "findStyleBounds", "isTransformed", "listCorners", "removeTransforms",
     "resolveGroupFrame",
     "resolveInnerFrame", "shiftFrame",

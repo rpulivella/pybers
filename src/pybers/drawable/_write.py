@@ -31,15 +31,25 @@ from pybers._persistence.index import ArchiveIndex
 from pybers._persistence.metadata import PackageRegistry
 from pybers._persistence.types import findArchiveTypeId, readArchiveTypeId
 from pybers.addressing.reference import DrawableReference, SheetReference
-from pybers.color.colors import findStoredNumber
+from pybers.color.colors import (
+    findNearestFloat32,
+    findShortestDecimal,
+    findStoredNumber,
+)
 from pybers.document.sheets import Document, Sheet
-from pybers.drawable._create import createTextBoxes
+from pybers.drawable._create import (
+    applyMaskFrame,
+    applyRectanglePath,
+    createMask,
+    createTextBoxes,
+)
 from pybers.drawable._read import (
     DrawableReading,
     flipFlag,
     heightStatedFlag,
     readCropWindow,
     readDrawableStyle,
+    readImageCrop,
     readMediaLook,
     readShapeLook,
     readStoredGroup,
@@ -64,9 +74,10 @@ from pybers.drawable.drawables import (
 )
 from pybers.drawable.geometry import (
     DrawableBounds,
+    findImageFrame,
     findMembersBounds,
+    moveInnerFrame,
     resolveGroupFrame,
-    resolveInnerFrame,
     shiftFrame,
 )
 from pybers.errors import WriteError, composeRejection, nothingWritten
@@ -244,41 +255,61 @@ def isFrameStored(stored: DrawableStyle | None, style: DrawableStyle) -> bool:
     )
 
 
-def moveInnerFrame(
-    stored: DrawableStyle, box: DrawableBounds, style: DrawableStyle
-) -> DrawableStyle:
-    """Return the style to store so that a box within its frame shows as `style` does.
-
-    `style` itself is returned where the box fits its frame.
-    The stored frame moves as far as the box and keeps its size, as Numbers moves a
-    group that lost a member (`121w`) and rotates a cropped image (`35d`).
-    """
-    before = replace(stored, rotate=style.rotate, scale=style.scale)
-    shown = resolveInnerFrame(before, box)
-    if shown is before:
-        return style
-    assert style.left is not None and style.top is not None
-    assert shown.left is not None and shown.top is not None
-    moved = shiftFrame(before, style.left - shown.left, style.top - shown.top)
-    return replace(
-        style, left=moved.left, top=moved.top, width=before.width, height=before.height
-    )
-
-
 def writeImageFrame(
-    index: ArchiveIndex, identifier: int, style: DrawableStyle
+    index: ArchiveIndex, registry: PackageRegistry, identifier: int,
+    style: DrawableStyle,
 ) -> None:
-    """Write an image's frame, moving the whole image with the part its crop shows."""
+    """Write the whole image an image's style shows, and its crop as its mask's frame.
+
+    Its original size follows its frame. A crop gains a mask where it has none, and
+    uncropping resets the mask to cover the frame, as Numbers does (`35e` to `35g`).
+    """
     image = index.identifierResolve(identifier, tsd.ImageArchive)
-    window = readCropWindow(index, image)
-    if window is not None:
-        stored = readDrawableStyle(image.super, 0)
-        style = moveInnerFrame(stored, window, style)
-    writeFrame(index, identifier, style, drawableFields)
+    read = readImageCrop(index, image, readDrawableStyle(image.super, 0))
+    if all(
+        getattr(read, each) == getattr(style, each)
+        for each in (*drawableFields, "objectViewBox")
+    ):
+        return
+    whole, crop = findImageFrame(style)
+    held = readCropWindow(index, image)
+    writeFrame(index, identifier, whole, drawableFields)
+    size = image.super.geometry.size
+    original = image.originalSize
+    if (original.width, original.height) != (size.width, size.height):
+        image.originalSize.width, image.originalSize.height = size.width, size.height
+        index.archiveWrite(identifier, image)
+    if crop is None and held is None:
+        return
+    shown = crop or DrawableBounds(
+        Decimal(0), Decimal(0), findShortestDecimal(size.width),
+        findShortestDecimal(size.height),
+    )
+    wanted = (
+        findNearestFloat32(float(shown.left)), findNearestFloat32(float(shown.top)),
+        findNearestFloat32(float(shown.width)), findNearestFloat32(float(shown.height)),
+    )
+    if not image.HasField("mask"):
+        createMask(index, registry, identifier, wanted)
+        return
+    mask = index.resolve(image.mask, tsd.MaskArchive)
+    geometry = mask.super.geometry
+    if wanted == (
+        geometry.position.x, geometry.position.y, geometry.size.width,
+        geometry.size.height,
+    ):
+        return
+    applyMaskFrame(mask, wanted)
+    if crop is None:
+        applyRectanglePath(
+            mask.pathsource.bezier_path_source.path, size.width, size.height
+        )
+    index.archiveWrite(image.mask.identifier, mask)
 
 
 def writeGroupFrame(
-    reading: DrawableReading, group: DrawableGroup, style: DrawableStyle
+    reading: DrawableReading, registry: PackageRegistry, group: DrawableGroup,
+    style: DrawableStyle,
 ) -> None:
     """Write a group's frame, and its members' where one of theirs changed.
 
@@ -304,11 +335,12 @@ def writeGroupFrame(
         if box is not None and moved is not style:
             style, x, y = moved, box.left, box.top
     writeFrame(reading.index, group.identifier, style, drawableFields)
-    writeFrames(reading, group.members, x, y)
+    writeFrames(reading, registry, group.members, x, y)
 
 
 def writeFrames(
-    reading: DrawableReading, drawables: Sequence[DrawableOther],
+    reading: DrawableReading, registry: PackageRegistry,
+    drawables: Sequence[DrawableOther],
     x: Decimal = Decimal(0), y: Decimal = Decimal(0),
 ) -> None:
     """Write each changed frame, `x` and `y` the place its group's members start at."""
@@ -317,9 +349,9 @@ def writeFrames(
             continue
         style = shiftFrame(each.drawableStyle, x, y)
         if isinstance(each, DrawableGroup):
-            writeGroupFrame(reading, each, style)
+            writeGroupFrame(reading, registry, each, style)
         elif isinstance(each, DrawableImage):
-            writeImageFrame(reading.index, each.identifier, style)
+            writeImageFrame(reading.index, registry, each.identifier, style)
         else:
             writeFrame(reading.index, each.identifier, style, drawableFields)
 
@@ -520,7 +552,7 @@ def writeDrawables(
         for table in sheet.tables:
             if table._identifier is not None:
                 writeFrame(index, table._identifier, table.drawableStyle, tableFields)
-        writeFrames(reading, sheet.drawables)
+        writeFrames(reading, registry, sheet.drawables)
         for drawable, _ in iterateDrawables(sheet.drawables):
             if drawable.identifier is not None:
                 writeLook(

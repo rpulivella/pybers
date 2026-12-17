@@ -1434,6 +1434,16 @@ def updateImageOpacity(document: pybers.Document) -> None:
     )
 
 
+def setImageCrops(document: pybers.Document) -> None:
+    """Crop the uncropped corner image, uncrop another, and widen one cropped inside."""
+    for selector, declarations in (
+        ("Sheet 1::#933602", "object-view-box: xywh(100pt 50pt 400pt 200pt)"),
+        ("Sheet 1::#939464", "object-view-box: none"),
+        ("Sheet 1::#938794", "width: 400pt"),
+    ):
+        document.drawableStyleUpdate(selector, pybers.parseDrawableStyle(declarations))
+
+
 # Goldens of what pybers cannot create yet, each naming the ticket that enables it.
 enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("13-formats-made-automatic-by-pybers", "13-number-percent",
@@ -1491,6 +1501,8 @@ enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
                   sourceReason="No ticket yet enables pybers to create a shape."),
     GoldenBuilder("124-image-faded-by-pybers", "124-images-described",
                   updateImageOpacity,
+                  sourceReason="No ticket yet enables pybers to create an image."),
+    GoldenBuilder("35-image-crops-by-pybers", "35-image", setImageCrops,
                   sourceReason="No ticket yet enables pybers to create an image."),
 )
 

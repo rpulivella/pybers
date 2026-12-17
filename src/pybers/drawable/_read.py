@@ -34,6 +34,7 @@ from pybers.drawable.drawables import (
     DrawableStyle,
     DrawableTextBox,
     DrawableUnknown,
+    DrawableViewBox,
     applyBox,
     horizontalFlip,
     iterateDrawables,
@@ -41,6 +42,7 @@ from pybers.drawable.drawables import (
 )
 from pybers.drawable.geometry import (
     DrawableBounds,
+    findImageScale,
     findStyleBounds,
     resolveGroupFrame,
     resolveInnerFrame,
@@ -64,7 +66,11 @@ from pybers.style._read import (
 )
 from pybers.style.cells import CellStyle, CellStyleTextWrap
 from pybers.style.merging import updateStyles
-from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
+from pybers.style.typography import (
+    INITIAL,
+    CharacterStyleApplied,
+    ParagraphStyleApplied,
+)
 
 if TYPE_CHECKING:
     from pybers.document.sheets import Sheet
@@ -399,10 +405,8 @@ def readDrawable(
         stored = readDrawableStyle(
             image.super, zIndex, readMediaLook(index, image.style)
         )
-        window = readCropWindow(index, image)
         return DrawableImage(
-            stored if window is None else resolveInnerFrame(stored, window),
-            reading.imageFileFind(image),
+            readImageCrop(index, image, stored), reading.imageFileFind(image),
             image.super.accessibility_description or None, identifier=identifier,
         )
     if typeId == findArchiveTypeId(tsch.ChartDrawableArchive):
@@ -416,6 +420,29 @@ def readDrawable(
     return DrawableUnknown(
         DrawableStyle(zIndex=zIndex), archiveType=typeId, identifier=identifier
     )
+
+
+def readImageCrop(
+    index: ArchiveIndex, image: tsd.ImageArchive, stored: DrawableStyle
+) -> DrawableStyle:
+    """Return an image's style as its crop shows it, beside its crop and natural size.
+
+    The crop is in the image's own points, its mask's frame over the image's scale.
+    """
+    width = findShortestDecimal(image.naturalSize.width)
+    height = findShortestDecimal(image.naturalSize.height)
+    natural = replace(
+        stored, objectViewBox=INITIAL, naturalWidth=width, naturalHeight=height
+    )
+    window = readCropWindow(index, image)
+    shown = natural if window is None else resolveInnerFrame(natural, window)
+    if shown is natural:
+        return natural
+    assert window is not None
+    x, y = findImageScale(natural)
+    return replace(shown, objectViewBox=DrawableViewBox(
+        window.left / x, window.top / y, window.width / x, window.height / y
+    ))
 
 
 def readCropWindow(

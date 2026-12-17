@@ -183,13 +183,6 @@ def testACroppedImageReportsThePartItShowsAndRotatesAsNumbersRotatesIt(
         )
 
 
-def testResizingACroppedImageIsRejectedByItsReference(tmp_path: Path) -> None:
-    document = openRotated("35-image")
-    document.drawableStyleUpdate("Sheet 1::#938794", DrawableStyle(width=100))
-    with pytest.raises(pybers.WriteError, match="`Sheet 1::#938794` is a cropped"):
-        document.save(tmp_path / "cropped.numbers")
-
-
 def testAChartMovesToWhereNumbersMovesIt(tmp_path: Path) -> None:
     document = pybers.open(findDocumentPath("70-retirement-template-15-4"))
     document.drawableStyleUpdate(

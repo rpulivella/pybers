@@ -41,6 +41,7 @@ from pybers.drawable.geometry import (
     listCorners,
     removeTransforms,
     resolveGroupFrame,
+    resolveImageCrop,
 )
 from pybers.drawable.text import drawableProperties, formatLength
 from pybers.errors import (
@@ -79,6 +80,8 @@ placeFieldsByAxis: tuple[tuple[str, ...], ...] = (
     ("left", "leftEdge", "centerX", "rightEdge"),
     ("top", "topEdge", "centerY", "bottomEdge"),
 )
+# What a part reports and a caller states only as it stands.
+readOnlyFields: tuple[str, ...] = ("naturalWidth", "naturalHeight")
 frameFields: frozenset[str] = frozenset({
     "left", "top", "width", "height", *positionFields,
 })
@@ -94,9 +97,9 @@ shapeFields: frozenset[str] = (
 offeredFields: dict[DrawableType, frozenset[str]] = {
     DrawableType.TABLE: frameFields | placeFields,
     DrawableType.GROUP: frameFields | transformFields | placeFields,
-    DrawableType.IMAGE: (
-        frameFields | transformFields | placeFields | {"opacity", "border"}
-    ),
+    DrawableType.IMAGE: frameFields | transformFields | placeFields | {
+        "opacity", "border", "objectViewBox", "naturalWidth", "naturalHeight",
+    },
     DrawableType.LINE: frozenset({
         "left", "top", *positionFields, "rotate", "scale", "opacity", "border",
         "markerStart", "markerEnd",
@@ -113,7 +116,7 @@ writtenFields: dict[DrawableType, frozenset[str]] = {
 } | {
     DrawableType.SHAPE: shapeFields - {"textWrap"},
     DrawableType.TEXT_BOX: shapeFields,
-    DrawableType.IMAGE: offeredFields[DrawableType.IMAGE],
+    DrawableType.IMAGE: offeredFields[DrawableType.IMAGE] - set(readOnlyFields),
     DrawableType.LINE: offeredFields[DrawableType.LINE] - {"markerStart", "markerEnd"},
     DrawableType.CHART: offeredFields[DrawableType.CHART],
 }
@@ -416,6 +419,24 @@ def raiseUnknownPosition(
     ))
 
 
+def applyAspectLock(before: DrawableStyle, stated: DrawableStyle) -> DrawableStyle:
+    """Return a style whose one size given scales the other, while its aspect is locked.
+
+    Numbers keeps a locked image's proportions when only its width is set (`35e`).
+    """
+    locked = before.aspectRatioLock if stated.aspectRatioLock is None else (
+        stated.aspectRatioLock
+    )
+    width, height = before.width, before.height
+    if not locked or not (isinstance(width, Decimal) and isinstance(height, Decimal)):
+        return stated
+    if isinstance(stated.width, Decimal) and stated.height is None:
+        return replace(stated, height=height * stated.width / width)
+    if isinstance(stated.height, Decimal) and stated.width is None:
+        return replace(stated, width=width * stated.height / height)
+    return stated
+
+
 def resolvePlace(
     reference: str, drawable: Drawable, stated: DrawableStyle, groups: DrawableGroups
 ) -> DrawableStyle:
@@ -495,13 +516,20 @@ def findUpdate(
     """
     kind = findDrawableType(drawable)
     before = drawable.drawableStyle
+    for field in readOnlyFields:
+        if getattr(stated, field) not in (None, getattr(before, field)):
+            raise WriteError(composeRejection(
+                f"`{cssNames[field]}`", "is read-only", notDone=nothingWritten
+            ))
     if isinstance(drawable, DrawableTextBox):
         validateTextBoxSize(reference, stated)
         stated = matchTextWrap(reference, drawable, stated)
     elif kind is DrawableType.SHAPE:
         validateShapeWrap(reference, stated)
     if "left" in offeredFields[kind]:
-        stated = resolvePlace(reference, drawable, stated, groups)
+        stated = resolvePlace(
+            reference, drawable, applyAspectLock(before, stated), groups
+        )
     given = {
         field: getattr(stated, field) for field in cssNames
         if getattr(stated, field) is not None
@@ -514,6 +542,12 @@ def findUpdate(
         and not isSameProperty(field, getattr(before, field), value)
     }
     after = applyFlip(replace(before, **applied))
+    if "objectViewBox" in applied:
+        cropped = resolveImageCrop(before, applied["objectViewBox"])
+        after = replace(after, **{
+            each: getattr(cropped, each) for each in ("left", "top", "width", "height")
+            if each not in applied
+        })
     changed = [
         field for field in cssNames
         if not isSameProperty(field, getattr(before, field), getattr(after, field))

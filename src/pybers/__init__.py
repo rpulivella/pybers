@@ -87,6 +87,7 @@ lazy from pybers.drawable import (
     DrawableType,
     DrawableTypeReference,
     DrawableUnknown,
+    DrawableViewBox,
     formatDrawableStyle,
     parseDrawableStyle,
 )
@@ -544,6 +545,7 @@ __all__ = [
     "DrawableShape",
     "DrawableShapeType",
     "DrawableStyle",
+    "DrawableViewBox",
     "DrawableTextBox",
     "DrawableType",
     "DrawableUnknown",

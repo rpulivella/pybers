@@ -17,7 +17,13 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from pybers.absence import UNDETERMINED
-from pybers.drawable.drawables import AUTO, DrawableStyle, applyBox, positionFields
+from pybers.drawable.drawables import (
+    AUTO,
+    DrawableStyle,
+    DrawableViewBox,
+    applyBox,
+    positionFields,
+)
 from pybers.errors import PybersError, composeRejection
 from pybers.style.cells import CellStyleProperty
 from pybers.style.strokes import formatStroke, parseStroke
@@ -28,6 +34,7 @@ from pybers.style.text import (
     parseYesNo,
     readDeclarations,
 )
+from pybers.style.typography import INITIAL
 from pybers.style.typographytext import formatPoints
 
 noRotation: Decimal = Decimal(0)
@@ -40,9 +47,15 @@ positionProperties: tuple[str, ...] = (
     "left-edge", "top-edge", "right-edge", "bottom-edge", "center-x", "center-y",
 )
 unknownKeyword: str = "unknown"
+noneKeyword: str = "none"
+viewBoxPattern: re.Pattern[str] = re.compile(
+    r"xywh\(\s*(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s*\)"
+)
+viewBoxFields: tuple[str, ...] = ("x", "y", "width", "height")
 # Every declaration `formatDrawableStyle` prints, and `z-index`, in the order it prints.
 drawableProperties: tuple[str, ...] = (
-    "left", "top", "width", "height", *positionProperties, "rotate", "scale", "z-index",
+    "left", "top", "width", "height", *positionProperties, "object-view-box",
+    "natural-width", "natural-height", "rotate", "scale", "z-index",
     "opacity", "lock",
     "aspect-ratio-lock", *boxProperties, "border", "marker-start", "marker-end",
 )
@@ -55,6 +68,11 @@ class DrawableStyleError(PybersError, ValueError):
 def formatLength(length: Decimal | AUTO) -> str:
     """Return a length in points, or `auto` for a text box sized to its text."""
     return autoKeyword if length is AUTO else formatPoints(length)
+
+
+def formatCoordinate(coordinate: Decimal) -> str:
+    """Return a place in points written out in full, never as an exponent."""
+    return f"{coordinate.normalize():f}pt"
 
 
 def formatOpacity(opacity: Decimal) -> str:
@@ -88,8 +106,15 @@ def iterateDeclarations(style: DrawableStyle) -> Iterator[str]:
         if position is not None:
             yield f"{name}: " + (
                 unknownKeyword if position is UNDETERMINED
-                else f"{position.normalize():f}pt"
+                else formatCoordinate(position)
             )
+    if style.objectViewBox is not None:
+        yield f"object-view-box: {formatViewBox(style.objectViewBox)}"
+    for name, natural in (
+        ("natural-width", style.naturalWidth), ("natural-height", style.naturalHeight),
+    ):
+        if natural is not None:
+            yield f"{name}: {formatPoints(natural)}"
     if style.rotate is not None and style.rotate != noRotation:
         yield f"rotate: {style.rotate.normalize():f}deg"
     if style.scale is not None and style.scale != noScale:
@@ -109,6 +134,32 @@ def iterateDeclarations(style: DrawableStyle) -> Iterator[str]:
     for name, marker in markers:
         if marker is not None:
             yield f"{name}: {marker}"
+
+
+def formatViewBox(viewBox: DrawableViewBox | INITIAL) -> str:
+    """Return an image's crop as CSS `xywh()` in its own points, or `none` uncropped."""
+    if viewBox is INITIAL:
+        return noneKeyword
+    assert isinstance(viewBox, DrawableViewBox)
+    return "xywh(" + " ".join(
+        formatCoordinate(getattr(viewBox, each)) for each in viewBoxFields
+    ) + ")"
+
+
+def parseViewBox(text: str) -> DrawableViewBox | INITIAL:
+    """Return an image's crop from `xywh(10pt 20pt 300pt 200pt)`, or `none`."""
+    if text == noneKeyword:
+        return INITIAL
+    found = viewBoxPattern.fullmatch(text)
+    if found is None:
+        raise DrawableStyleError(composeRejection(
+            f"The object-view-box {text!r}", "is incomplete",
+            "Write it as `xywh(10pt 20pt 300pt 200pt)`, or `none` to uncrop",
+        ))
+    return DrawableViewBox(*(
+        parseLength(each, "object-view-box", fix="Write it as `72pt`")
+        for each in found.groups()
+    ))
 
 
 def parseFrameLength(text: str, name: str) -> Decimal | AUTO:
@@ -186,6 +237,13 @@ def parseDrawableStyle(text: str) -> DrawableStyle:
         for name, field in zip(positionProperties, positionFields, strict=True)
         if name in stated
     }
+    natural: dict[str, Any] = {
+        field: parseLength(stated[name], name, fix="Write it as `72pt`")
+        for name, field in (
+            ("natural-width", "naturalWidth"), ("natural-height", "naturalHeight"),
+        )
+        if name in stated
+    }
     style = DrawableStyle(
         **position,
         left=left, top=top, width=frame.get("width"), height=frame.get("height"),
@@ -202,6 +260,9 @@ def parseDrawableStyle(text: str) -> DrawableStyle:
         border=None if "border" not in stated else parseStroke(stated["border"]),
         markerStart=stated.get("marker-start"),
         markerEnd=stated.get("marker-end"),
+        objectViewBox=None if "object-view-box" not in stated
+        else parseViewBox(stated["object-view-box"]),
+        **natural,
     )
     return style if box is None else applyBox(style, box)
 

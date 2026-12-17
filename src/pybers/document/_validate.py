@@ -12,7 +12,6 @@ Private. `pybers.document._write` is its one caller.
 
 from collections.abc import Iterator
 
-from pybers._generated import TSDArchives_pb2 as tsd
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence.index import ArchiveIndex
 from pybers.absence import UNCHANGED
@@ -24,12 +23,9 @@ from pybers.addressing.reference import (
 from pybers.document.sheets import Document
 from pybers.drawable._read import (
     DrawableReading,
-    readCropWindow,
     readStoredDrawables,
 )
 from pybers.drawable.drawables import (
-    DrawableImage,
-    DrawableOther,
     DrawableShape,
     DrawableTextBox,
     iterateDrawables,
@@ -42,7 +38,6 @@ from pybers.drawable.update import (
 from pybers.errors import (
     WriteError,
     composeRejection,
-    composeUnsupportedRejection,
     nothingWritten,
 )
 from pybers.richtext.edits import listStylesApplied
@@ -112,23 +107,6 @@ def validateCells(document: Document) -> None:
             passed.add(id(applied))
 
 
-def validateImageSize(
-    index: ArchiveIndex, reference: DrawableReference, image: DrawableImage,
-    was: DrawableOther | None,
-) -> None:
-    """Reject a new size for a cropped image, whose crop would no longer fit it."""
-    if was is None or image.identifier is None or all(
-        getattr(image.drawableStyle, each) == getattr(was.drawableStyle, each)
-        for each in ("width", "height")
-    ):
-        return
-    archive = index.identifierResolve(image.identifier, tsd.ImageArchive)
-    if readCropWindow(index, archive) is not None:
-        raise WriteError(composeUnsupportedRejection(
-            f"`{reference}`", "is a cropped image", "Resizing", nothingWritten,
-        ))
-
-
 def validateDrawables(document: Document, index: ArchiveIndex) -> None:
     """Validate each drawable against the one its archive holds, its text included."""
     reading = DrawableReading(index, {}, {})
@@ -146,8 +124,6 @@ def validateDrawables(document: Document, index: ArchiveIndex) -> None:
                 reference, drawable.drawableStyle,
                 None if was is None else was.drawableStyle,
             )
-            if isinstance(drawable, DrawableImage):
-                validateImageSize(index, reference, drawable, was)
             if isinstance(drawable, DrawableTextBox):
                 validateTextBoxSize(f"{reference}", drawable.drawableStyle)
             elif isinstance(drawable, DrawableShape):

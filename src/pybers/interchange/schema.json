@@ -877,7 +877,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 25
+          "const": 26
         },
         "sheetName": {
           "anyOf": [
@@ -1249,7 +1249,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 25
+          "const": 26
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1315,7 +1315,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 25
+          "const": 26
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1405,7 +1405,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 25
+          "const": 26
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1944,6 +1944,41 @@
               "type": "null"
             }
           ]
+        },
+        "objectViewBox": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DrawableViewBox"
+            },
+            {
+              "const": "INITIAL"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "naturalWidth": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "naturalHeight": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
         }
       },
       "required": [],
@@ -2007,6 +2042,31 @@
       "required": [
         "drawableType",
         "drawableStyle"
+      ],
+      "additionalProperties": false
+    },
+    "DrawableViewBox": {
+      "type": "object",
+      "description": "The part of an image its crop shows, in the image's own points, as `xywh()`.",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
       ],
       "additionalProperties": false
     },
@@ -2075,7 +2135,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 25
+          "const": 26
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -2685,7 +2745,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 25
+          "const": 26
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -2807,7 +2867,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 25
+          "const": 26
         },
         "sheetName": {
           "anyOf": [
@@ -2956,7 +3016,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 25
+          "const": 26
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -3359,7 +3419,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 25
+          "const": 26
         },
         "sheetName": {
           "anyOf": [
@@ -3806,7 +3866,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 25
+          "const": 26
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

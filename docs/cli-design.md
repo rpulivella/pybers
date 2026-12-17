@@ -188,6 +188,8 @@ pybers remove FILE 'Sheet 1::@line:nth-of-type(1)'                           the
   | `background`, `padding`, `vertical-align` | As `--cell-style` takes them |
   | `text-wrap` | On a text box, `nowrap` makes its width automatic, and `wrap` needs a `width`. A shape takes `wrap` alone |
   | `border` | A stroke, `width style color`, such as `1pt dashed #ff0000ff`, or `hidden` for none |
+  | `object-view-box` | On an image, the part its crop shows, `xywh(x y width height)` in the image's own points, such as `xywh(100pt 50pt 400pt 200pt)`, or `none` for the whole image |
+  | `natural-width`, `natural-height` | On an image, its own size, printed and never set |
 
 - **`left`, `top`, `width` and `height` are the frame before rotation**, as CSS states a box before its `rotate`, so a rotated drawable's `left` and `top` differ from the X and Y Numbers' Arrange tab shows, which is its bounding box's corner. A drawable prints `Drawable style computed:` beneath its style, each edge and its center as its sheet shows them, rotation included, so a person or an agent places it against another part, and a cell or a range selected prints the same line. One that pybers cannot know prints `unknown`.
 - **`add` with a type and no position creates a drawable at the front**: a text box takes TEXT as its text, and `--paragraph-style` the name of its style, and a group takes the drawables `--members` selects.
