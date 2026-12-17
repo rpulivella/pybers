@@ -81,6 +81,10 @@ mypy in one pass and reports all four.
   two consumers writes, before writing code.
 - Keep one authoritative owner for mutable state. Derived state is computed, or cached
   with an explicit invalidation contract.
+- **Search the tickets before proposing one**, closed ones included, since the work may
+  already exist.
+- **Measure in Numbers before building, and design before fixing.** A fix written before
+  its cause is understood is a patch, and a patch is rejected like any stopgap.
 - **Search before writing, and never write a second implementation.** Before adding a
   function, a constant or a loop, search for one that already does it. Reuse it as it
   stands, extend it with a parameter, extract the shared part from it and its sibling
@@ -218,6 +222,8 @@ before a second command needs it.
 **Every message pybers writes follows `docs/message-design.md`**: an error, a
 rejection, a skipped part and the help a command gives, each built by its shape's
 composer. Read it before writing one.
+The maintainer approves each new or changed message, read as a terminal shows it,
+before it is committed.
 
 ## Comments and docstrings
 
