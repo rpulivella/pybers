@@ -95,9 +95,9 @@ def testACellFoldsItsFieldsOntoLinesUnderIt() -> None:
         "  Rich text: none",
         "  Borders: none",
         "  Unrecognized type code: none",
-        "  Drawable style computed: left-edge: 0pt; top-edge: 199.3pt; "
-        "right-edge: 98pt; bottom-edge: 219.23pt; center-x: 49pt; "
-        "center-y: 209.26pt",
+        "  Drawable style computed: left-edge: 0pt; top-edge: 199.29932pt; "
+        "right-edge: 98pt; bottom-edge: 219.22925pt; center-x: 49pt; "
+        "center-y: 209.26428pt",
     ]
 
 
@@ -290,9 +290,9 @@ def testARangeHoldingNothingShowsItsNameAlone() -> None:
     result = runShowCommand(shapesPath, "::Table 2::B2:C4")
     assert removeGutter(result.stdout).splitlines() == [
         "▌Ranges", "Range: Sheet 1::Table 2::B2:C4",
-        "  Drawable style computed: left-edge: 98pt; top-edge: 382.77pt; "
-        "right-edge: 294pt; bottom-edge: 442.56pt; center-x: 196pt; "
-        "center-y: 412.66pt",
+        "  Drawable style computed: left-edge: 98pt; top-edge: 382.76996pt; "
+        "right-edge: 294pt; bottom-edge: 442.55975pt; center-x: 196pt; "
+        "center-y: 412.66486pt",
     ]
 
 

@@ -26,9 +26,6 @@ from pybers.drawable.drawables import (
 
 # A stored frame this near its members' box fits it, float32 rounding aside.
 fitTolerance: Decimal = Decimal("0.01")
-# What a position is reported to, in points: a float32 holds no more than about four
-# decimals at a sheet's scale, and Numbers shows a place to 0.01 inch, 0.72 of a point.
-positionStep: Decimal = Decimal("0.01")
 
 
 @dataclass(frozen=True, slots=True)
@@ -196,11 +193,10 @@ def findPosition(
 ) -> dict[str, Decimal | UNDETERMINED]:
     """Return each edge and the center of a frame as its sheet shows it, by field.
 
-    The one place a position takes its precision, `positionStep`.
+    Each is the float32 a `left` or a `top` stores, since setting one becomes either.
     """
     return {
-        field: each if each is UNDETERMINED
-        else each.quantize(positionStep) + Decimal(0)
+        field: each if each is UNDETERMINED else findStoredNumber(each)
         for field, each in findExactPosition(style, groups).items()
     }
 

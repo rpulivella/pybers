@@ -76,10 +76,11 @@ def testAPositionGivenIsThePositionReportedAfterASave(
 )
 def testAReportedPositionGivenBackMovesNothing(field: str) -> None:
     document = openRotated()
-    reported = getattr(readComputed(document), field)
-    assert reported == round(reported, 2)
+    printed = pybers.formatDrawableStyle(
+        DrawableStyle(**{field: getattr(readComputed(document), field)})
+    )
     assert not document.drawableStyleUpdate(
-        shapeD, DrawableStyle(**{field: reported})
+        shapeD, pybers.parseDrawableStyle(printed)
     ).changed
 
 
@@ -211,9 +212,9 @@ def testARangeReportsWhereItShows() -> None:
     )
     width, height = readNumbers(table.drawableStyle, "width", "height")
     (top,) = readNumbers(row, "topEdge")
-    assert readNumbers(row, "leftEdge", "rightEdge", "bottomEdge") == [
-        0, width, round(height, 2)
-    ]
+    assert readNumbers(row, "leftEdge", "rightEdge", "bottomEdge") == pytest.approx(
+        [0, width, height], abs=0.0001
+    )
     assert readNumbers(cell, "topEdge", "bottomEdge") == [0, top]
 
 
