@@ -170,6 +170,9 @@ struct EditStep: Codable {
     var top: Double?
     var width: Int?
     var height: Int?
+    // The size Numbers shows when it clamps the size set, recorded by a measurement.
+    var widthRead: Int?
+    var heightRead: Int?
     var rotation: Int?
     var opacity: Int?
     var locked: Bool?
@@ -2162,8 +2165,8 @@ func checkDrawableProperties(_ step: EditStep, item specifier: String, named ite
     var differing: [String] = []
     if let left = step.left, abs(number(1) - left) > 1 { differing.append("left \(number(1)) for \(left)") }
     if let top = step.top, abs(number(2) - top) > 1 { differing.append("top \(number(2)) for \(top)") }
-    if let width = step.width, abs(number(3) - Double(width)) > 1 { differing.append("width \(number(3)) for \(width)") }
-    if let height = step.height, abs(number(4) - Double(height)) > 1 { differing.append("height \(number(4)) for \(height)") }
+    if let width = step.widthRead ?? step.width, abs(number(3) - Double(width)) > 1 { differing.append("width \(number(3)) for \(width)") }
+    if let height = step.heightRead ?? step.height, abs(number(4) - Double(height)) > 1 { differing.append("height \(number(4)) for \(height)") }
     // Numbers' scripting gives a group no locked property, so it is read only when set.
     if let locked = step.locked {
         let shown = try runAppleScript("get locked of \(specifier)").booleanValue

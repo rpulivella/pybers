@@ -391,6 +391,22 @@ shows as `7.1 x 0.56` inches. Dragging also moves A, B, C and D, which sat to th
 right, 98.88 points right each, and leaves E and F. A table offers no rotation and no
 proportion constraint.
 
+A hidden row or column is drawn nowhere, so it counts toward no size. `56-structure-base`
+hides row 9 and column H, each in the table model's `hidden_states_owner` by its UUID while
+its header's `hidingState` stays 0, and its `Table 1` is 686 points wide, seven columns of
+98. `56i` sets that width to 600 points and `56j` the height to 400, which give each visible
+column `600 / 7`, stored as `85.71429`, and each visible row `400 / 11`, stored as
+`36.363636`. The hidden column and row keep their stored sizes, and the frame stays
+`494 x 233`.
+
+Numbers draws no row or column narrower than `8.35` points, and scales each line on its own
+before clamping it. `41b` sets the height of a table whose rows are 12, 12, 24, 12 and 12
+points to 20 points, and every row becomes `8.35`, totaling 41.75, where keeping the
+proportion would have given the 24 point row 16.7. `56k` sets a height of 40 over eleven rows
+holding text, which also gives every row `8.35`, so the floor does not fit the text. `41c`
+sets a single 216 point column to 5 points and it becomes `8.35`. The scripting reads each
+size back rounded, as 42, 92 and 8 points.
+
 ## What Numbers' inspector offers each type
 
 Selecting one table, group, image, line and shape by hand, in copies of `121f`, `123`

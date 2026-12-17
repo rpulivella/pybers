@@ -1,0 +1,12 @@
+# How Numbers makes 41b-table-height-shrunk: Table 1-1-1-1's height, rows 12, 12, 24, 12 and 12, set to 20 points, below its floor.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 41b-table-height-shrunk`.
+
+base = "41-table-geometry"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "table", name = "Table 1-1-1-1" }]
+height = 20
+heightRead = 42

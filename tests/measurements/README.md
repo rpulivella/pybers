@@ -71,6 +71,8 @@ edit names that golden below.
 | `39-text-tabs-indents` | `00-baseline` | tab stops and indents on a cell and on a paragraph | [text](../../docs/findings/findings-04-text.md) |
 | `40-table-bands` | `00-baseline` | header, footer and frozen bands, set and unset | [structure](../../docs/findings/findings-03-structure.md) |
 | `41-table-geometry` | `00-baseline` | tables resized, moved, and a row and a column hidden | [structure](../../docs/findings/findings-03-structure.md) |
+| `41b-table-height-shrunk` | `41-table-geometry` | `Table 1-1-1-1`'s height, rows of 12, 12, 24, 12 and 12 points, set to 20 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `41c-table-width-shrunk` | `41-table-geometry` | `Table 1`'s width, one 216 point column, set to 5 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `42-table-titles-captions` | `00-baseline` | table titles and captions | [structure](../../docs/findings/findings-03-structure.md) |
 | `43-stroke-dashes` | `00-baseline` | every dash preset at 1pt and 5pt | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `44-line-ends` | `00-baseline` | connectors attached to shapes | [drawables](../../docs/findings/findings-07-drawables.md) |
@@ -90,6 +92,9 @@ edit names that golden below.
 | `56f-row-inserted-in-merge` | `56-structure-base` | `A3` selected alone, then Add Row Above, cutting through `C2:D3` | [structure](../../docs/findings/findings-03-structure.md) |
 | `56g-row-deleted-in-merge` | `56-structure-base` | `A3` selected alone, then Delete Row, cutting through `C2:D3` | [structure](../../docs/findings/findings-03-structure.md) |
 | `56h-row-8-deleted` | `56-structure-base` | Delete Row 8 through AppleScript, which breaks the locked `$A$8` and the unlocked `A8` | [structure](../../docs/findings/findings-03-structure.md) |
+| `56i-table-widened` | `56-structure-base` | `Table 1`'s width set to 600 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `56j-table-heightened` | `56-structure-base` | `Table 1`'s height set to 400 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `56k-table-height-shrunk` | `56-structure-base` | `Table 1`'s height set to 40 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `27b-rows-inserted-into-a-new-tile` | `27-big-table` | 60 rows added above row 100 through AppleScript, which pushes the last rows into a ninth tile | [structure](../../docs/findings/findings-03-structure.md) |
 | `27c-rows-deleted-emptying-a-tile` | `27-big-table` | rows 1 to 300 deleted through AppleScript, which leaves the last tile empty | [structure](../../docs/findings/findings-03-structure.md) |
 | `57-structure-rejections-base` | `00-baseline` | six tables, one per kind of state a structural edit has to carry: borders, conditional highlighting, bands, volatile formulas and spills, and merges to cut. Built by a script, then the borders and the highlighting added by hand | [structure](../../docs/findings/findings-03-structure.md) |

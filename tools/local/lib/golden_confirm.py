@@ -137,7 +137,8 @@ recipeDefaultKeys: tuple[str, ...] = ("document", "sheet", "table")
 recipeStepKeys: frozenset[str] = frozenset({
     "action", "document", "sheet", "table", "range", "menuItem", "format", "drawable",
     "value", "setting", "items", "left", "top", "width", "height", "rotation",
-    "opacity", "locked", "description",
+    "opacity", "locked", "description", "widthRead",
+    "heightRead",
 })
 
 

@@ -1,0 +1,12 @@
+# How Numbers makes 56k-table-height-shrunk: Table 1's height set to 40 points, below its text.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 56k-table-height-shrunk`.
+
+base = "56-structure-base"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "table", name = "Table 1" }]
+height = 40
+heightRead = 92

@@ -116,7 +116,7 @@ drawableAdd      add a drawable to sheet: text item, shape, line, chart, or an i
                  opacity and locked given, each read back
 drawableSet      give the one drawable in items any left and top, width, height,
                  rotation, opacity, an image's description and locked given, each
-                 read back
+                 read back, and widthRead and heightRead for a size Numbers clamps
 drawableDelete   delete the one drawable in items
 sheetAdd         add the sheet named by sheet, its table holding no header
 dataFormatSet    set one Data Format control, named by setting, to value
