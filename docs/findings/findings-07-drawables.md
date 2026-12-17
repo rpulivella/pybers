@@ -1049,7 +1049,7 @@ An uncropped image may still carry a mask covering the whole image, so the prese
 `MaskArchive` does not by itself mean the image is cropped. Comparing the mask geometry to
 the image size is what answers that.
 
-### The crop is the mask's GEOMETRY: its path is a full-image rectangle
+### The crop is the mask's GEOMETRY, and its path is the image's rectangle or a shape
 
 `TSD.MaskArchive` has exactly two fields, `super` and `pathsource`, and the path is the
 misleading one. Every mask in `35` carries the same path:
@@ -1060,9 +1060,10 @@ mask naturalSize    293.34 x 294.76     the crop window
 mask geometry       pos + size          the crop window, positioned on the image
 ```
 
-The path does **not** describe the crop. It is a plain rectangle covering the entire
-image, identical across cropped and uncropped placements alike, while the actual crop is the
-mask's `geometry`, position and size relative to the image's own top-left corner.
+The path does **not** describe a rectangular crop. It is a rectangle the size of the
+image's frame when the mask was made, 800 by 500 for every image in `35`, while the crop is
+the mask's `geometry`, position and size relative to the image's own top-left corner. The
+mask's `naturalSize` is its geometry's size.
 
 `35` demonstrates one window size at four offsets, two of them negative:
 
@@ -1073,7 +1074,26 @@ mask pos (-44.00, -44.76)   the window starts outside the image
 mask pos (-127.56,-96.98)   outside, and on an image also scaled to 632.9 x 395.6
 ```
 
-Every mask in the documents is a rectangle. Masking to a **shape** would presumably use the
-path, which is what the field is for, but nothing here exercises it, so the rule "the crop
-is the geometry" is established only for rectangular crops and should not be assumed for a
-shape mask.
+An image's `originalSize` is its frame's size, in all thirteen placements of `35` and
+after every resize below, while `naturalSize` stays the image's own, 800 by 500.
+
+`35f` crops `35`'s image at the sheet's corner, which had no mask, in Numbers' Edit Mask.
+Numbers adds one `MaskArchive` beside the image and a reference to it, and changes nothing
+else in the image. The mask's geometry is the window, `411.74 x 261.64` at the image's
+corner, and its path the image's `600 x 375` frame.
+
+`35g` resets the mask of the image cropped at its corner. Numbers replaces the mask with a
+new archive covering the image's frame, `800 x 500` at its corner, and leaves the image
+where it was, so an uncropped image holds either no mask or one covering its frame.
+
+`35e` and `35i` set a cropped image's width to 400 points through Numbers' scripting. The
+image and its mask scale together by `400 / 293.34`, so the image becomes `1090.87 x
+681.79` and the mask `400 x 401.93`, its `naturalSize` the same and its path unchanged. The
+part shown keeps its top-left corner: in `35i`, whose window starts `(94.62, 96.88)` into
+the image, the image moves to `(12.60, 953.63)` and the mask's offset scales to `(129.02,
+132.11)`, so the window stays at `(141.62, 1085.74)`.
+
+`35h` masks the same corner image with an oval through Format, Image, Mask with Shape. The
+mask's geometry is the oval's box, `100 x 100` centered on the image at `(250, 137.5)`, and
+its path is the oval itself, four curves in a `naturalSize` of `100 x 100`. A shape mask's
+geometry is therefore also its window, and its path the shape drawn in it.

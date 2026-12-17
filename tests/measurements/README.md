@@ -238,6 +238,11 @@ edit names that golden below.
 | `35b-image-sharing-data-deleted` | `35-image` | one of the twelve images sharing one file deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `35c-image-alone-deleted` | `35-image` | the only image using the tile pattern deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `35d-cropped-image-rotated` | `35-image` | a cropped image rotated 30 degrees, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35e-cropped-image-resized` | `35-image` | a cropped image's width set to 400 points, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35f-image-cropped` | `35-image` | the image at the sheet's corner, unmasked, cropped by hand in Edit Mask, its right and bottom edges dragged in | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35g-image-uncropped` | `35-image` | the image cropped at its corner given Reset Mask by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35h-image-masked-oval` | `35-image` | the image at the sheet's corner masked by hand with Mask with Shape, Oval | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35i-offset-crop-resized` | `35-image` | an image cropped from inside its edges, its width set to 400 points, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `44b-connected-shape-deleted` | `44-line-ends` | the shape five connection lines join deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121q-drawables-group-deleted` | `121f-drawables-grouped` | the group of B, C and D deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121r-drawables-group-member-deleted` | `121f-drawables-grouped` | D deleted from the group, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |

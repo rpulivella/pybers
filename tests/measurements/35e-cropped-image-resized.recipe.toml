@@ -1,0 +1,11 @@
+# How Numbers makes 35e-cropped-image-resized: a cropped image's width set to 400 points.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 35e-cropped-image-resized`.
+
+base = "35-image"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "image", index = 11 }]
+width = 400
