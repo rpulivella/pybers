@@ -1,5 +1,5 @@
 # How Numbers makes 121x-drawables-group-flipped-rotated-member-deleted: the flipped group
-# turned 30 degrees, then shape D deleted from it.
+# rotated 30 degrees, then shape D deleted from it.
 # Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 121x-drawables-group-flipped-rotated-member-deleted`.
 
 base = "121i-drawables-group-flipped"

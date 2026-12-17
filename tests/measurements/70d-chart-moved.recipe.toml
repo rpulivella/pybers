@@ -1,0 +1,12 @@
+# How Numbers makes 70d-chart-moved: the template's chart moved to 100, 900.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 70d-chart-moved`.
+
+base = "70-retirement-template-15-4"
+document = 0
+sheet = "Retirement"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "chart", index = 1 }]
+left = 100
+top = 900

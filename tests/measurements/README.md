@@ -232,6 +232,7 @@ edit names that golden below.
 | `34c-shape-deleted` | `34-shape` | the shape at 72% opacity deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `35b-image-sharing-data-deleted` | `35-image` | one of the twelve images sharing one file deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `35c-image-alone-deleted` | `35-image` | the only image using the tile pattern deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35d-cropped-image-rotated` | `35-image` | a cropped image rotated 30 degrees, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `44b-connected-shape-deleted` | `44-line-ends` | the shape five connection lines join deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121q-drawables-group-deleted` | `121f-drawables-grouped` | the group of B, C and D deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121r-drawables-group-member-deleted` | `121f-drawables-grouped` | D deleted from the group, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
@@ -240,11 +241,12 @@ edit names that golden below.
 | `121u-drawables-rotated-group-member-deleted` | `121h-drawables-group-rotated` | D deleted from the group, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121v-drawables-flipped-group-member-deleted` | `121i-drawables-group-flipped` | D deleted from the group, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121w-drawables-group-member-deleted-moved` | `121f-drawables-grouped` | D deleted from the group, then X set to 10 inches and Y to 5 in Format, Arrange, by hand in Numbers Creator Studio 15.4 | [drawables](../../docs/findings/findings-07-drawables.md) |
-| `121x-drawables-group-flipped-rotated-member-deleted` | `121i-drawables-group-flipped` | the group turned 30 degrees, then D deleted from it, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
-| `121y-drawables-rotated-member-grouped` | `121l-drawables-rotated` | D, turned 30 degrees, and E selected and Arrange, Group chosen, by hand in Numbers Creator Studio 15.4 | [drawables](../../docs/findings/findings-07-drawables.md) |
-| `121z-drawables-rotated-shape-resized` | `121l-drawables-rotated` | D, turned 30 degrees, set to 240 by 160 points, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121x-drawables-group-flipped-rotated-member-deleted` | `121i-drawables-group-flipped` | the group rotated 30 degrees, then D deleted from it, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121y-drawables-rotated-member-grouped` | `121l-drawables-rotated` | D, rotated 30 degrees, and E selected and Arrange, Group chosen, by hand in Numbers Creator Studio 15.4 | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121z-drawables-rotated-shape-resized` | `121l-drawables-rotated` | D, rotated 30 degrees, set to 240 by 160 points, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `70b-chart-deleted` | `70-retirement-template-15-4` | its one chart deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `70c-text-box-own-style-deleted` | `70-retirement-template-15-4` | the text box whose character style nothing else uses deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `70d-chart-moved` | `70-retirement-template-15-4` | its chart moved to 100, 900, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121l-drawables-rotated` | `121-drawables-base` | D's rotation set to 30 degrees through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121m-drawables-locked` | `121-drawables-base` | E locked through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `121n-drawables-table-resized` | `121-drawables-base` | `Table 1`'s width set to 600 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |

@@ -227,7 +227,7 @@ lock keeps its place in the order too.
 
 `121l` rotates D, a 120 by 80 point shape at `(820, 40)`, by 30 degrees through Numbers'
 scripting. The file stores `angle = 30` and leaves `position` at `(820, 40)` and `size`
-at `120 x 80`, so the stored frame is the shape's frame before rotation, turned about its
+at `120 x 80`, so the stored frame is the shape's frame before rotation, rotated about its
 center, as CSS's `left`, `top`, `width` and `height` describe a box before its `rotate`.
 
 **Numbers' Arrange tab mixes two frames for a rotated drawable.** `121h` rotates a group
@@ -256,9 +256,18 @@ the two agree on all 66 shapes in `34`, `121`, `122` and their edits. Beside the
 - **A quote bubble's tail moves with its bottom edge**, from 76.8 to 72.8 as the height goes
   from 64 to 60, and its `corner_radius` from 33 to 31. A callout changes neither.
 
-**A turned shape keeps its own top left corner where it is drawn.** `121z` doubles D, turned
-30 degrees, and its stored place moves from `(820, 40)` to `(831.96, 4.64)`. Turned about
+**A rotated shape keeps its own top left corner where it is drawn.** `121z` doubles D, rotated
+30 degrees, and its stored place moves from `(820, 40)` to `(831.96, 4.64)`. Rotated about
 its center, its corner is at `(808.04, 75.36)` both before and after.
+
+## A cropped image rotates about the part it shows
+
+`35d` rotates a cropped image 30 degrees. Its mask shows `293.34 x 294.76` of an `800 x 500`
+image, and the image's stored place moves from `(536.62, 1085.74)` to `(553.99, 945.33)`.
+Numbers stores the rotation about the whole image's center, and the move keeps the center of
+the visible part at `(683.29, 1233.12)`. The mask is unchanged.
+
+`70d` moves a chart, which changes its `position` and one `y` in its stored layout.
 
 ## A drawable keeps its archive identifier through a save
 
@@ -310,16 +319,16 @@ Numbers declines to group a table: with `Table 1` and a shape selected, Arrange 
 its own tab, Size and Position disabled and Group disabled. Two shapes selected offer
 Group, and Unite, Intersect, Subtract and Exclude, which combine shapes into one path.
 
-## A group shows its members' box and turns about its stored frame
+## A group shows its members' box and rotates about its stored frame
 
 `121r` deletes D, and the group still stores `360 x 140` at `(580, 40)`. Numbers uses that
 frame and the box around B and C for different things:
 
 - **The Arrange tab shows the members' box.** It reads 2.22 by 1.53 inches at 8.06, 0.97,
   which is `160 x 110` at `(580, 70)`.
-- **The box surrounds each member as turned.** `121y` groups D, turned 30 degrees, with E,
+- **The box surrounds each member as rotated.** `121y` groups D, rotated 30 degrees, with E,
   and stores `143.92 x 264.64` at `(808.04, 15.36)`, D's corners included.
-- **A flip and a rotation use the stored frame's center**, the flip first. In `121u`, turned,
+- **A flip and a rotation use the stored frame's center**, the flip first. In `121u`, rotated,
   `121v`, flipped, and `121x`, both, B and C are drawn where they were with D present.
 - **A move shifts the stored frame by the distance the box moves.** `121w` sets X to 10
   inches and Y to 5, and stores `(720, 330)`, the box at `(720, 360)`. The stored size and
@@ -357,8 +366,9 @@ state, the metadata and the sidebar's nodes, which every save replaces, each los
   stylesheet's `styles`, as when an edit replaces one.
 
 - **A chart is registered with the calculation engine.** `70b` removes its
-  `TSCE.FormulaOwnerDependenciesArchive` and that archive's two record tiles, and rewrites
-  three other owners' dependencies. pybers does not write that, so it rejects removing one.
+  `TSCE.FormulaOwnerDependenciesArchive`, that archive's two record tiles and its entry in
+  the engine's owner map. The other owners change as they do in `70c`, which deletes no
+  chart, so those changes come from the save. pybers rejects removing a chart.
 
 ## A table's stored frame is not kept current
 
@@ -522,11 +532,11 @@ Angled Connection Line     ConnectionLineArchive, type 1
 
 **An arrowhead is a line end, never a kind of line**, and a connection line's routing is
 its `type` with its middle point: straight and curved share type 0. Line with Arrowhead
-stores its path from `(0, 0)` to `(141.42, 0)` turned 45 degrees, and the maintainer saw
+stores its path from `(0, 0)` to `(141.42, 0)` rotated 45 degrees, and the maintainer saw
 it rise from bottom left to top right with its arrow at the top right, on 15 December
 2026. **The head line end is drawn at the path's end and the tail at its start**, and a
-positive angle turns a drawable counterclockwise on screen. A line placed by its
-scripting position at `(40, 300)` stores its frame before rotation, `141.42 x 0` turned
+positive angle rotates a drawable counterclockwise on screen. A line placed by its
+scripting position at `(40, 300)` stores its frame before rotation, `141.42 x 0` rotated
 45 degrees about its center, which is why its stored `left` reads 19.29.
 
 ### What the twenty-one drawables in `34` actually are

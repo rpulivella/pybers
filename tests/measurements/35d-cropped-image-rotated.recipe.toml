@@ -1,0 +1,11 @@
+# How Numbers makes 35d-cropped-image-rotated: a cropped image rotated 30 degrees.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 35d-cropped-image-rotated`.
+
+base = "35-image"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "image", index = 11 }]
+rotation = 30
