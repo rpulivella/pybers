@@ -1444,6 +1444,26 @@ def setImageCrops(document: pybers.Document) -> None:
         document.drawableStyleUpdate(selector, pybers.parseDrawableStyle(declarations))
 
 
+def addGroups(document: pybers.Document) -> None:
+    """Group B, C and D, nest that group with F, and group A with E apart from them."""
+    sheet = document.sheet("Sheet 1")
+    grouped = sheet.groupAdd("Sheet 1::#907422, Sheet 1::#907440, Sheet 1::#907458")
+    sheet.groupAdd(f"{grouped.changes[0].reference}, Sheet 1::#907494")
+    sheet.groupAdd("Sheet 1::#907404, Sheet 1::#907476")
+
+
+def removeGroup(document: pybers.Document) -> None:
+    """Ungroup the group rotated 30 degrees, each member keeping where it shows."""
+    document.groupRemove("Sheet 1::@group")
+
+
+def setGroupWidth(document: pybers.Document) -> None:
+    """Widen the group holding D, rotated 30 degrees, and E to 288 points."""
+    document.drawableStyleUpdate(
+        "Sheet 1::@group", pybers.parseDrawableStyle("width: 288pt")
+    )
+
+
 # Goldens of what pybers cannot create yet, each naming the ticket that enables it.
 enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("13-formats-made-automatic-by-pybers", "13-number-percent",
@@ -1504,6 +1524,14 @@ enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
                   sourceReason="No ticket yet enables pybers to create an image."),
     GoldenBuilder("35-image-crops-by-pybers", "35-image", setImageCrops,
                   sourceReason="No ticket yet enables pybers to create an image."),
+    GoldenBuilder("121-drawables-grouped-by-pybers", "121-drawables-base", addGroups,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("121-rotated-group-ungrouped-by-pybers",
+                  "121h-drawables-group-rotated", removeGroup,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("121-group-resized-by-pybers",
+                  "121y-drawables-rotated-member-grouped", setGroupWidth,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
 )
 
 

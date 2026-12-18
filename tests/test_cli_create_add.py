@@ -95,7 +95,7 @@ def testATextBoxGivenNoPlacePrintsTheOneItTook(budget: Path) -> None:
 @pytest.mark.parametrize(("arguments", "cause"), [
     (("Budget::@text-box",), "A text box requires text"),
     (("Budget::@text-box", "Lorem", "--rows", "1"), "--rows applies only to a table"),
-    (("@sheet::New", "Lorem"), "TEXT applies only to a text box"),
+    (("@sheet::New", "Lorem"), "CONTENT applies only to a text box or a group"),
     (("Budget::@image", "Lorem"), "type `image` is not supported"),
     (("Budget::@oval", "Lorem"), "The choices are @table, @text-box"),
     (("Budget::@table::Q3",), "Provide --rows and --columns"),

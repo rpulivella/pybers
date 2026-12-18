@@ -22,6 +22,7 @@ from pybers.drawable.drawables import (
     DrawableStyle,
     DrawableViewBox,
     horizontalFlip,
+    noFlip,
     positionFields,
 )
 from pybers.style.typography import INITIAL
@@ -330,6 +331,85 @@ def findCropBounds(box: DrawableViewBox, x: Decimal, y: Decimal) -> DrawableBoun
     )
 
 
+def applyGroupTransform(
+    group: DrawableStyle, member: DrawableStyle
+) -> DrawableStyle | None:
+    """Return a member's style in its group's place, with the group's flip and rotation.
+
+    The member keeps the center it is drawn at, as Numbers ungroups (`127b`, `127c`).
+    None means a size is automatic, so a transformed group's member has no known center.
+    """
+    if not isTransformed(group):
+        return shiftFrame(member, group.left or Decimal(0), group.top or Decimal(0))
+    width, height = member.width, member.height
+    if not (isinstance(width, Decimal) and isinstance(height, Decimal)):
+        return None
+    x, y = findPlaceOutside(
+        group, (member.left or Decimal(0)) + width / 2,
+        (member.top or Decimal(0)) + height / 2,
+    )
+    flipped = group.scale == horizontalFlip
+    own = member.rotate or Decimal(0)
+    return replace(
+        member, left=findStoredNumber(x - width / 2),
+        top=findStoredNumber(y - height / 2),
+        rotate=((group.rotate or Decimal(0)) + (-own if flipped else own)) % 360,
+        scale=(noFlip if member.scale == horizontalFlip else horizontalFlip) if flipped
+        else member.scale,
+    )
+
+
+def applyMemberScale(member: DrawableStyle, x: Decimal, y: Decimal) -> DrawableStyle:
+    """Return a member's frame once its group scales across and down from its corner.
+
+    Its center scales, and it keeps its rotation, its size the extent along its own axes
+    of its outline scaled, which skews a rotated member as Numbers does (`127e`). One
+    sized to its text only moves.
+    """
+    width, height = member.width, member.height
+    if not (isinstance(width, Decimal) and isinstance(height, Decimal)):
+        return replace(
+            member, left=findStoredNumber((member.left or Decimal(0)) * x),
+            top=findStoredNumber((member.top or Decimal(0)) * y),
+        )
+    angle = math.radians(float(member.rotate or 0))
+    cosine, sine = Decimal(abs(math.cos(angle))), Decimal(abs(math.sin(angle)))
+    skew = abs(x - y) * sine * cosine
+    across = width * (x * cosine * cosine + y * sine * sine) + height * skew
+    down = height * (x * sine * sine + y * cosine * cosine) + width * skew
+    centerX = ((member.left or Decimal(0)) + width / 2) * x
+    centerY = ((member.top or Decimal(0)) + height / 2) * y
+    return replace(
+        member, left=findStoredNumber(centerX - across / 2),
+        top=findStoredNumber(centerY - down / 2), width=findStoredNumber(across),
+        height=findStoredNumber(down),
+    )
+
+
+def applyGroupSize(group: DrawableGroup, style: DrawableStyle) -> DrawableGroup:
+    """Return a group restyled, its members scaled to a new size as Numbers scales them.
+
+    A group is stored at its members' sizes and never as a scale (`121j`).
+    """
+    before = group.drawableStyle
+    width, height = style.width, style.height
+    if (width, height) == (before.width, before.height) or not all(
+        isinstance(each, Decimal) and each
+        for each in (width, height, before.width, before.height)
+    ):
+        return replace(group, drawableStyle=style)
+    assert isinstance(width, Decimal) and isinstance(height, Decimal)
+    assert isinstance(before.width, Decimal) and isinstance(before.height, Decimal)
+    x, y = width / before.width, height / before.height
+    members = tuple(
+        applyGroupSize(each, applyMemberScale(each.drawableStyle, x, y))
+        if isinstance(each, DrawableGroup)
+        else replace(each, drawableStyle=applyMemberScale(each.drawableStyle, x, y))
+        for each in group.members
+    )
+    return resolveGroupFrame(replace(group, drawableStyle=style, members=members))
+
+
 def resolveGroupFrame(group: DrawableGroup) -> DrawableGroup:
     """Return a group whose frame is the box around its members, drawn in one place.
 
@@ -353,6 +433,6 @@ __all__ = [
     "findImageScale",
     "findMembersBounds", "findPosition", "moveInnerFrame", "resolveImageCrop",
     "findStyleBounds", "isTransformed", "listCorners", "removeTransforms",
-    "resolveGroupFrame",
-    "resolveInnerFrame", "shiftFrame",
+    "applyGroupTransform", "resolveGroupFrame",
+    "applyGroupSize", "resolveInnerFrame", "applyMemberScale", "shiftFrame",
 ]

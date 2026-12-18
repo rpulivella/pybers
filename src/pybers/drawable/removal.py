@@ -6,6 +6,7 @@ Removing drawables from the model: each one matched, and a group left with no me
 A group that keeps a member is fitted to those left (findings-07-drawables.md).
 """
 
+from collections.abc import Mapping
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -61,6 +62,17 @@ def updateZIndexes(sheet: Sheet) -> None:
     applyStyles([sheet], styles)
 
 
+def applyReplacements(
+    sheet: Sheet,
+    replacements: Mapping[int, DrawableOther | tuple[DrawableOther, ...] | None],
+) -> None:
+    """Make replacements on a sheet at any depth and count its order from one again."""
+    remaining = buildReplacedDrawables(sheet.drawables, replacements)
+    if remaining != sheet.drawables:
+        sheet.drawables = remaining
+        updateZIndexes(sheet)
+
+
 def removeDrawables(document: Document, selector: SelectorLike) -> DrawableChanges:
     """Remove every drawable a selector matches except tables."""
     targets, skipped = selectWholeDrawables(document, selector)
@@ -82,11 +94,8 @@ def removeDrawables(document: Document, selector: SelectorLike) -> DrawableChang
             else None,
         ))
     for sheet in document.sheets:
-        remaining = buildReplacedDrawables(sheet.drawables, removed)
-        if remaining != sheet.drawables:
-            sheet.drawables = remaining
-            updateZIndexes(sheet)
+        applyReplacements(sheet, removed)
     return DrawableChanges(tuple(changes), tuple(skipped))
 
 
-__all__ = ["removeDrawables"]
+__all__ = ["removeDrawables", "applyReplacements"]

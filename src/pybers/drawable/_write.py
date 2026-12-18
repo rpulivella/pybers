@@ -40,6 +40,7 @@ from pybers.document.sheets import Document, Sheet
 from pybers.drawable._create import (
     applyMaskFrame,
     applyRectanglePath,
+    createGroups,
     createMask,
     createTextBoxes,
 )
@@ -59,11 +60,13 @@ from pybers.drawable._remove import (
     LookArchive,
     findStyleHeader,
     findStyleReference,
-    removeDrawableArchives,
+    listRemovedDrawables,
+    removeArchives,
     removeUnusedVariation,
 )
 from pybers.drawable.drawables import (
     Drawable,
+    DrawableBase,
     DrawableGroup,
     DrawableImage,
     DrawableOther,
@@ -80,6 +83,7 @@ from pybers.drawable.geometry import (
     resolveGroupFrame,
     shiftFrame,
 )
+from pybers.drawable.update import findZIndex
 from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.richtext._write import StyleCache, applyStorageRuns, buildTextStorage
 from pybers.style._write import (
@@ -319,6 +323,12 @@ def writeGroupFrame(
     assert group.identifier is not None
     archive = reading.index.identifierResolve(group.identifier, tsd.GroupArchive)
     stored = readStoredGroup(reading, archive, group.identifier)
+    # The order is `writeOrder`'s, so an unchanged group differs from it in that alone.
+    read = resolveGroupFrame(stored)
+    if replace(read.drawableStyle, zIndex=style.zIndex) == style and (
+        read.members == group.members
+    ):
+        return
     held = {
         each.identifier: each.drawableStyle
         for each in resolveGroupFrame(stored).members
@@ -487,10 +497,11 @@ def writeText(
 def writeOrder(
     index: ArchiveIndex, registry: PackageRegistry, sheet: Sheet
 ) -> None:
-    """Reorder a sheet's list and each group's where the model's order differs.
+    """Write a sheet's list and each group's where the model's members or order differ.
 
     Nothing stores a z-index, so the order of these lists is the order drawn
-    (findings-07-drawables.md).
+    (findings-07-drawables.md). A drawable joining a list takes it as its parent, and
+    its frame in that list's coordinates.
     """
     assert sheet._identifier is not None
     archive = index.identifierResolve(sheet._identifier, tn.SheetArchive)
@@ -503,20 +514,28 @@ def writeOrder(
             group = index.identifierResolve(each.identifier, tsd.GroupArchive)
             held.append((each.identifier, group, group.children, each.members))
     for identifier, body, references, drawables in held:
-        places = {
-            each._identifier if isinstance(each, Table) else each.identifier:
-                each.drawableStyle.zIndex
-            for each in drawables
-        }
+        wanted = [
+            each._identifier if isinstance(each, Table) else each.identifier
+            for each in sorted(drawables, key=findZIndex)
+        ]
         stored = [int(each.identifier) for each in references]
-        # A list holding a drawable the model cannot place is left as it is.
-        if any(places.get(each) is None for each in stored):
+        if wanted == stored or None in wanted:
             continue
-        ordered = sorted(stored, key=lambda each: places[each] or 0)
-        if ordered != stored:
-            del references[:]
-            references.extend(tsp.Reference(identifier=each) for each in ordered)
-            registry.archiveSet(identifier, body)
+        del references[:]
+        references.extend(tsp.Reference(identifier=each) for each in wanted)
+        registry.archiveReferencesSet(identifier, body)
+        joined = [
+            each for each in drawables
+            if isinstance(each, DrawableBase) and each.identifier not in stored
+        ]
+        for each in joined:
+            assert each.identifier is not None
+            found = findDrawableArchive(index, each.identifier)
+            if found is not None:
+                root, drawable = found
+                drawable.parent.identifier = identifier
+                index.archiveWrite(each.identifier, root)
+        writeFrames(DrawableReading(index, {}, {}), registry, joined)
 
 
 def validateDrawablesHeld(document: Document, index: ArchiveIndex) -> None:
@@ -542,12 +561,17 @@ def validateDrawablesHeld(document: Document, index: ArchiveIndex) -> None:
 def writeDrawables(
     document: Document, index: ArchiveIndex, registry: PackageRegistry
 ) -> None:
-    """Remove each drawable the model lost, create each gained, then write the rest."""
-    removeDrawableArchives(document, index, registry)
+    """Create each drawable the model gained, remove each it lost, write the rest."""
+    removed = listRemovedDrawables(document, index)
     createTextBoxes(document, index, registry)
+    createGroups(document, index, registry)
+    validateDrawablesHeld(document, index)
+    for sheet in document.sheets:
+        writeOrder(index, registry, sheet)
+    if removed:
+        removeArchives(index, registry, removed)
     reading = DrawableReading(index, {}, {})
     cache: StyleCache = {}
-    validateDrawablesHeld(document, index)
     for sheet in document.sheets:
         for table in sheet.tables:
             if table._identifier is not None:
@@ -560,7 +584,6 @@ def writeDrawables(
                 )
                 if isinstance(drawable, DrawableTextBox | DrawableShape):
                     writeText(index, registry, reading, drawable, cache)
-        writeOrder(index, registry, sheet)
 
 
 __all__ = ["writeDrawables"]

@@ -515,6 +515,16 @@ class Sheet:
                 raise
         return table
 
+    def groupAdd(self, selector: SelectorLike) -> DrawableChanges:
+        """Join the drawables matched into a new group at the frontmost one's place."""
+        from pybers.drawable.grouping import addGroup
+
+        if self.document is None:
+            raise SelectionError(composeRejection(
+                f"Sheet {self.name!r}", "belongs to no document", notDone=nothingWritten
+            ))
+        return addGroup(self.document, selector)
+
     def textBoxAdd(
         self, text: str, drawableStyle: DrawableStyle | None = None,
         paragraphStyle: str | None = None,
@@ -1081,6 +1091,12 @@ class Document:
         from pybers.drawable.removal import removeDrawables
 
         return removeDrawables(self, selector)
+
+    def groupRemove(self, selector: SelectorLike) -> DrawableChanges:
+        """Ungroup every matching group, each member kept where it shows, in order."""
+        from pybers.drawable.grouping import removeGroup
+
+        return removeGroup(self, selector)
 
     def drawableSet(
         self, selector: SelectorLike, text: str | UNCHANGED = UNCHANGED, *,

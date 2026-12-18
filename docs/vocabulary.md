@@ -112,7 +112,7 @@ Each noun below keeps one meaning across the library, the command line and the d
 | text box | A drawable holding only text, sized to its text unless given a width | Numbers' Text Box |
 | group | Drawables joined so they move, rotate and lock as one, its members keeping their own order | Numbers' Arrange > Group |
 | member | A drawable inside a group | Numbers' grouped objects |
-| auto | A width or height a text box takes from its text rather than states | CSS `auto` |
+| auto | A width or height a text box takes from its text rather than states, which makes it an auto-sized text box | CSS `auto` |
 | edge, center | Where a drawable or a range shows on its sheet, from the sheet's origin, its rotation and its groups' included | `DOMRect`, as `getBoundingClientRect()` returns it |
 | crop | The part of an image its drawable shows, stated by `object-view-box` as a rectangle in the image's own points. The rest of the image stays in the file. PDF calls the same rectangle a CropBox | CSS `object-view-box` |
 | clip | A path cutting a drawable's visible area, `clip-path`, such as the shape an image is masked with | CSS `clip-path` |

@@ -22,10 +22,15 @@ from pybers._persistence.index import ArchiveIndex, buildUuid
 from pybers._persistence.metadata import PackageRegistry, buildArchive
 from pybers.color.colors import findShortestDecimal
 from pybers.document.sheets import Document, Sheet
-from pybers.drawable._read import findTextBoxPreset
+from pybers.drawable._read import (
+    findTextBoxPreset,
+    heightStatedFlag,
+    widthStatedFlag,
+)
 from pybers.drawable.drawables import (
     AUTO,
     Drawable,
+    DrawableGroup,
     DrawableTextBox,
     iterateDrawables,
 )
@@ -177,10 +182,7 @@ def createTextBox(
     """Create one text box's four archives, each with the UUID Numbers records."""
     assert textBox.identifier is not None
     componentId = registry.component(sheetId)
-    title, caption = registry.identifierBuild(), registry.identifierBuild()
-    for identifier in (title, caption):
-        empty = tsd.StandinCaptionArchive()
-        registry.archiveAdd(componentId, buildArchive(identifier, empty), empty)
+    title, caption = createCaptions(registry, componentId)
     storage = createTextStorage(
         index, registry, componentId, None, textBox.richText, cache
     )
@@ -192,6 +194,54 @@ def createTextBox(
     registry.archiveAdd(componentId, buildArchive(textBox.identifier, info), info)
     for identifier in (textBox.identifier, title, caption, storage):
         registry.objectUuidAdd(componentId, identifier, buildUuid())
+
+
+def createCaptions(registry: PackageRegistry, componentId: int) -> tuple[int, int]:
+    """Create the empty title and caption every drawable Numbers creates refers to."""
+    title, caption = registry.identifierBuild(), registry.identifierBuild()
+    for identifier in (title, caption):
+        empty = tsd.StandinCaptionArchive()
+        registry.archiveAdd(componentId, buildArchive(identifier, empty), empty)
+    return title, caption
+
+
+def createGroups(
+    document: Document, index: ArchiveIndex, registry: PackageRegistry
+) -> None:
+    """Create the archive of each group the model gained, at its frame.
+
+    Its list of members is written as every other list is.
+    """
+    for sheet in document.sheets:
+        assert sheet._identifier is not None
+        for each, holders in iterateDrawables(sheet.drawables):
+            if not isinstance(each, DrawableGroup) or each.identifier is None or (
+                each.identifier in index.byIdentifier
+            ):
+                continue
+            parent = holders[-1].identifier if holders else sheet._identifier
+            assert parent is not None
+            componentId = registry.component(sheet._identifier)
+            title, caption = createCaptions(registry, componentId)
+            group = tsd.GroupArchive()
+            drawable = group.super
+            frame = each.drawableStyle
+            geometry = drawable.geometry
+            geometry.position.x, geometry.position.y = (
+                float(frame.left or 0), float(frame.top or 0)
+            )
+            width, height = frame.width, frame.height
+            assert isinstance(width, Decimal) and isinstance(height, Decimal)
+            geometry.size.width, geometry.size.height = float(width), float(height)
+            drawable.geometry.flags = widthStatedFlag | heightStatedFlag
+            drawable.geometry.angle = 0
+            applyDrawableFlags(drawable, parent)
+            drawable.title.identifier, drawable.caption.identifier = title, caption
+            registry.archiveAdd(
+                componentId, buildArchive(each.identifier, group, weak=(parent,)), group
+            )
+            for identifier in (each.identifier, title, caption):
+                registry.objectUuidAdd(componentId, identifier, buildUuid())
 
 
 def createTextBoxes(

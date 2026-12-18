@@ -61,6 +61,11 @@ class DrawableType(StrEnum):
     CHART = "chart"
     UNKNOWN = "unknown"
 
+    @property
+    def noun(self) -> str:
+        """Return the type as a reader says it, `text box`."""
+        return self.value.replace("-", " ")
+
 
 class DrawableShapeType(StrEnum):
     """The item of Numbers' shape library a shape is, or `custom` for a path edited.

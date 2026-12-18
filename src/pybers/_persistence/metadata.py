@@ -286,7 +286,8 @@ class PackageRegistry:
         """Return what an archive should declare once its body points elsewhere.
 
         A reference the body gained is added, after the ones it kept in their
-        order, and one to an archive this package no longer holds is dropped. A
+        order, and one the body let go or to an archive this package no longer
+        holds is dropped. A
         reference the body already held undeclared stays undeclared, since
         Numbers leaves some out on purpose. A created tile that went undeclared was
         a difference from what Numbers writes, measured 2026-09-21 against
@@ -299,13 +300,12 @@ class PackageRegistry:
         stored = type(body)()
         stored.ParseFromString(archive.messages[0].data)
         held = set(listMessageReferences(stored))
+        now = listMessageReferences(body)
         kept = [
             target for target in declared if self.componentFind(target) is not None
+            and (target in now or target not in held)
         ]
-        gained = [
-            target for target in listMessageReferences(body)
-            if target not in held and target not in kept
-        ]
+        gained = [target for target in now if target not in held and target not in kept]
         return kept + gained
 
     def weakReferenceAdd(self, componentId: int, target: int) -> None:

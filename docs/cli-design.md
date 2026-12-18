@@ -167,7 +167,7 @@ pybers set    FILE 'Sheet 1::#907404' 'Dolor sit amet' --paragraph-style pybers-
 pybers set    FILE 'Sheet 1::#907404:text("amet")' --character-style pybers-small-caps
 pybers update FILE 'Sheet 1::@shape[shape=rounded-rectangle][background=#3a7bd5ff]' --drawable-style 'top: 0pt; lock: yes'
 pybers update FILE 'Sheet 1::Q3' --drawable-style 'left: 0pt; z-index: 1'
-pybers add    FILE 'Sheet 1::@group' --members 'Sheet 1::@shape[background=#3a7bd5ff]'
+pybers add    FILE 'Sheet 1::@group' 'Sheet 1::@shape[background=#3a7bd5ff]'
 pybers remove FILE 'Sheet 1::#907626' --keep-members
 pybers remove FILE 'Sheet 1::@line:nth-of-type(1)'                           the backmost line
 ```
@@ -192,7 +192,7 @@ pybers remove FILE 'Sheet 1::@line:nth-of-type(1)'                           the
   | `natural-width`, `natural-height` | On an image, its own size, printed and never set |
 
 - **`left`, `top`, `width` and `height` are the frame before rotation**, as CSS states a box before its `rotate`, so a rotated drawable's `left` and `top` differ from the X and Y Numbers' Arrange tab shows, which is its bounding box's corner. A drawable prints `Drawable style computed:` beneath its style, each edge and its center as its sheet shows them, rotation included, so a person or an agent places it against another part, and a cell or a range selected prints the same line. One that pybers cannot know prints `unknown`.
-- **`add` with a type and no position creates a drawable at the front**: a text box takes TEXT as its text, and `--paragraph-style` the name of its style, and a group takes the drawables `--members` selects.
+- **`add` with a type and no position creates a drawable at the front**: CONTENT is what it holds: a text box's text, its style named by `--paragraph-style`, or the drawables a group joins, selected as any part is, so `Sheet 1::@text-box:nth-of-type(odd)` groups every second text box.
 - **`remove --keep-members` ungroups**, and `remove` alone deletes a group with its members. A table is never removed this way, and an unrecognized drawable is rejected.
 - **A drawable prints as a part**: its type's label, its reference and its place in the order, `Text box: Sheet 1::#907404  z-index 2`, since the order is part of where a drawable sits rather than how it looks, and a table's line folds its `z-index` the same way. Beneath it, `Drawable style:` with `left`, `top`, `width` and `height` and each other property not at its initial value, `z-index` aside, so the line pastes into `--drawable-style`, then `Drawable style computed:`, where its sheet shows it, as a cell pairs `Cell style:` with `Cell style computed:`. The JSON form carries the same positions in every drawable's `drawableStyle`, and reading it back ignores them. A shape's line also folds its `shape`, an image's its file, and a group's its member count, and a group's members print beneath it. An image given a description prints it as `Description:` beneath its style, and `[description="…"]` matches that text. A text box's or a shape's text prints as a rich cell's does, each `Slice:` a selector under the drawable's reference. A table prints as before, with its `Drawable style:` line after its size.
 - **A locked drawable is rejected by every edit but `lock: no`**, specifying the drawable and the declaration that unlocks it.

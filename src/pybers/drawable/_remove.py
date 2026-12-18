@@ -167,10 +167,8 @@ def removeArchives(
         removeUnusedVariation(index, registry, identifier)
 
 
-def removeDrawableArchives(
-    document: Document, index: ArchiveIndex, registry: PackageRegistry
-) -> None:
-    """Remove every drawable the file holds and the model does not, tables aside."""
+def listRemovedDrawables(document: Document, index: ArchiveIndex) -> set[int]:
+    """Return every drawable the file holds and the model does not, tables aside."""
     held = {
         each.identifier for sheet in document.sheets
         for each, _ in iterateDrawables(sheet.drawables)
@@ -181,11 +179,11 @@ def removeDrawableArchives(
         for each in readStoredDrawables(reading, sheet)
         if each.identifier is not None
     } - held
-    if removed:
-        removeArchives(index, registry, removed)
+    return removed
 
 
 __all__ = [
-    "LookArchive", "findStyleHeader", "findStyleReference", "removeDrawableArchives",
+    "LookArchive", "findStyleHeader", "findStyleReference", "listRemovedDrawables",
+    "removeArchives",
     "removeUnusedVariation",
 ]

@@ -35,6 +35,7 @@ from pybers.drawable.drawables import (
     positionFields,
 )
 from pybers.drawable.geometry import (
+    applyGroupSize,
     findDrawablePosition,
     findExactPosition,
     isTransformed,
@@ -109,10 +110,11 @@ offeredFields: dict[DrawableType, frozenset[str]] = {
     DrawableType.CHART: frozenset({"left", "top", *positionFields}),
     DrawableType.UNKNOWN: frozenset(),
 }
-# The subset pybers writes, without the size of a group, set by its members.
+# The subset pybers writes.
 writtenFields: dict[DrawableType, frozenset[str]] = {
     DrawableType.TABLE: frozenset({"left", "top", "width", "height"}) | placeFields,
-    DrawableType.GROUP: frozenset({"left", "top"}) | transformFields | placeFields,
+    DrawableType.GROUP: frozenset({"left", "top", "width", "height"})
+    | transformFields | placeFields,
 } | {
     DrawableType.SHAPE: shapeFields - {"textWrap"},
     DrawableType.TEXT_BOX: shapeFields,
@@ -192,11 +194,12 @@ def findReordered(
 
 def buildReplacedDrawables(
     drawables: tuple[DrawableOther, ...],
-    replacements: Mapping[int, DrawableOther | None],
+    replacements: Mapping[int, DrawableOther | tuple[DrawableOther, ...] | None],
 ) -> tuple[DrawableOther, ...]:
     """Return drawables with each replacement made, or removed where it is None.
 
-    `replacements` is keyed by the `id` of the drawable replaced, at any depth. A group
+    `replacements` is keyed by the `id` of the drawable replaced, at any depth, and a
+    tuple takes its place in order, each sharing its z-index until renumbered. A group
     is rebuilt only when one of its members is, so every other drawable keeps its
     identity. One left with no member is removed, and any other is fitted to its members
     again. Each level is back to front.
@@ -205,6 +208,9 @@ def buildReplacedDrawables(
     for each in drawables:
         kept = replacements.get(id(each), each)
         if kept is None:
+            continue
+        if isinstance(kept, tuple):
+            found.extend(kept)
             continue
         if isinstance(kept, DrawableGroup):
             members = buildReplacedDrawables(kept.members, replacements)
@@ -277,7 +283,7 @@ def matchTextWrap(
     if stated.textWrap is CellStyleTextWrap.NOWRAP:
         return replace(stated, width=AUTO)
     raise WriteError(composeRejection(
-        f"`{reference}`", "is sized to its text. Text wraps only at a fixed width",
+        f"`{reference}`", "is auto-sized. Text wraps only at a fixed width",
         "Provide `width` instead", nothingWritten,
     ))
 
@@ -408,7 +414,7 @@ def raiseUnknownPosition(
     instead = f"`{placeFieldsByAxis[axis][0]}`"
     raise WriteError(composeRejection(
         f"`{reference}`", (
-            "holds a text box sized to its text"
+            "holds an auto-sized text box"
             if isinstance(drawable, DrawableGroup)
             else f"is a text box. Its {size} is automatic"
         ) + f", so its `{cssNames[field]}` is unknown",
@@ -700,7 +706,9 @@ def applyStyles(
                     lock=restyled.lock, zIndex=restyled.zIndex,
                 )
         sheet.drawables = buildReplacedDrawables(sheet.drawables, {
-            id(each): replace(each, drawableStyle=styles[id(each)])
+            id(each): applyGroupSize(each, styles[id(each)])
+            if isinstance(each, DrawableGroup)
+            else replace(each, drawableStyle=styles[id(each)])
             for each, _ in iterateDrawables(sheet.drawables)
             if id(each) in styles and styles[id(each)] != each.drawableStyle
         })

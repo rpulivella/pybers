@@ -71,6 +71,10 @@ from pybers.cli.show import ShownPart, findPart
     help="The named style of the same kind each part using a removed style takes, "
     "needed while it is in use.",
 )
+@click.option(
+    "--keep-members", "keepMembers", is_flag=True,
+    help="Ungroup each group SELECTOR matches, its members kept where they show.",
+)
 @outputOption
 @previewOption
 @click.option(
@@ -82,8 +86,8 @@ from pybers.cli.show import ShownPart, findPart
 def runRemove(
     context: click.Context, file: Path, selector: str,
     cellStyleProperty: str | None, paragraphStyleProperty: str | None,
-    characterStyleProperty: str | None, replacement: str | None, output: Path | None,
-    preview: bool, extend: bool, outputFormat: OutputFormat,
+    characterStyleProperty: str | None, replacement: str | None, keepMembers: bool,
+    output: Path | None, preview: bool, extend: bool, outputFormat: OutputFormat,
 ) -> None:
     """Remove each named style and drawable SELECTOR matches, or a property of each."""
     properties = [each.value for each in pybers.CellStyleProperty]
@@ -156,7 +160,10 @@ def runRemove(
                 str(each): findPart(document, each) for each in matches
                 if isinstance(each, pybers.DrawableReference)
             }
-            written = document.drawableRemove(selector)
+            written = (
+                document.groupRemove(selector) if keepMembers
+                else document.drawableRemove(selector)
+            )
             removed += [shown[str(each.reference)] for each in written.changes]
             skipped += [each for each in written.skipped if each.place in drawn]
         for match in matches:

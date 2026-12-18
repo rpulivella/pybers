@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-`pybers add`: create the sheet, table, text box or named style a selector specifies.
+`pybers add`: create the sheet, table, text box, group or named style a selector states.
 
 The selector states the kind of part and its name, `Budget::@table::Q3`, and a text box,
 which has no name, its kind alone, `Budget::@text-box`. A paragraph
@@ -39,6 +39,12 @@ type NewPart = (
 )
 
 
+# The drawables `add` creates by their type, a table aside, which takes its name.
+creatable: frozenset[pybers.DrawableType] = frozenset({
+    pybers.DrawableType.TEXT_BOX, pybers.DrawableType.GROUP,
+})
+
+
 def parseNewPart(
     selector: str,
 ) -> NewPart:
@@ -47,11 +53,11 @@ def parseNewPart(
         return pybers.NamedStyleReference.parse(selector)
     stated = pybers.findStatedPart(selector)
     if isinstance(stated, pybers.DrawableTypeReference) and (
-        stated.drawableType is not pybers.DrawableType.TEXT_BOX
+        stated.drawableType not in creatable
     ):
         raise composeUsageRejection(
             f"Creating a drawable of type `{stated.drawableType}`", "is not supported",
-            "Specify `@table` or `@text-box` instead", pybers.nothingWritten,
+            "Provide `@table`, `@text-box` or `@group` instead", pybers.nothingWritten,
         )
     if stated is not None:
         return stated
@@ -70,11 +76,13 @@ def parseNewPart(
 @click.argument(
     "selector", cls=PybersArgument,
     help="The kind of part to create and its name: `@sheet::Summary`, "
-    "`Budget::@table::Q3` or `@paragraph-style::Heading Fira`. A text box has no "
-    "name: `Budget::@text-box`.",
+    "`Budget::@table::Q3` or `@paragraph-style::Heading Fira`. A text box and a group "
+    "have no name: `Budget::@text-box`, `Budget::@group`.",
 )
 @click.argument(
-    "text", cls=PybersArgument, required=False, help="The text a new text box holds.",
+    "content", cls=PybersArgument, required=False,
+    help="What a new part holds: a text box's text, or the drawables a group joins, "
+    "such as `Budget::@shape`.",
 )
 @click.option(
     "--rows", type=click.IntRange(min=1), metavar="COUNT",
@@ -112,13 +120,13 @@ def parseNewPart(
 @outputFormatOption
 @click.pass_context
 def runAdd(
-    context: click.Context, file: Path, selector: str, text: str | None,
+    context: click.Context, file: Path, selector: str, content: str | None,
     rows: int | None, columns: int | None, drawableStyle: str | None,
     paragraphStyle: str | None, characterStyle: str | None, source: str | None,
     typefacesPath: Path | None, output: Path | None, preview: bool,
     outputFormat: OutputFormat,
 ) -> None:
-    """Create the sheet, table, text box or named style SELECTOR specifies."""
+    """Create the sheet, table, text box, group or named style SELECTOR specifies."""
     with showPybersErrors(context):
         reference = parseNewPart(selector)
     isTable = isinstance(reference, pybers.TableReference)
@@ -127,8 +135,10 @@ def runAdd(
         pybers.NamedStyleReference: "named style",
         pybers.DrawableTypeReference: "text box",
     }[type(reference)]
+    if isinstance(reference, pybers.DrawableTypeReference):
+        made = reference.drawableType.noun
     for name, value, kinds in (
-        ("TEXT", text, ("text box",)),
+        ("CONTENT", content, ("text box", "group")),
         ("--rows", rows, ("table",)),
         ("--columns", columns, ("table",)),
         ("--drawable-style", drawableStyle, ("table", "text box")),
@@ -156,7 +166,12 @@ def runAdd(
             "Provide --rows and --columns",
             pybers.nothingWritten,
         )
-    if isinstance(reference, pybers.DrawableTypeReference) and text is None:
+    if made == "group" and content is None:
+        raise composeUsageRejection(
+            "A group", "requires members", "Provide them after the selector",
+            pybers.nothingWritten,
+        )
+    if made == "text box" and content is None:
         raise composeUsageRejection(
             "A text box", "requires text", "Provide it after the selector",
             pybers.nothingWritten,
@@ -173,10 +188,19 @@ def runAdd(
                 None if drawableStyle is None
                 else pybers.parseDrawableStyle(drawableStyle),
             )
+        elif made == "group":
+            assert isinstance(reference, pybers.DrawableTypeReference)
+            assert content is not None
+            grouped = document.sheet(reference.sheet).groupAdd(content)
+            group = grouped.changes[0].reference
+            assert isinstance(group, pybers.DrawableReference)
+            shown = findShownDrawable(
+                document.sheet(reference.sheet), f"#{group.identifier}"
+            )
         elif isinstance(reference, pybers.DrawableTypeReference):
-            assert text is not None
+            assert content is not None
             textBox = document.sheet(reference.sheet).textBoxAdd(
-                text,
+                content,
                 None if drawableStyle is None
                 else pybers.parseDrawableStyle(drawableStyle),
                 paragraphStyle,
