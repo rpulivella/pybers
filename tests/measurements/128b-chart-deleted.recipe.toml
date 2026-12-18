@@ -1,0 +1,10 @@
+# How Numbers makes 128b-chart-deleted: the one chart deleted, through Numbers' scripting.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 128b-chart-deleted`.
+
+base = "128-chart-inserted"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "chart", index = 1 }]

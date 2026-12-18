@@ -369,7 +369,7 @@ encloses D, as after a member is deleted.
 
 ## Deleting a drawable takes what only it uses
 
-Ten documents each had drawables deleted through Numbers' scripting. Beside the view
+Eleven documents each had drawables deleted through Numbers' scripting. Beside the view
 state, the metadata and the sidebar's nodes, which every save replaces, each lost:
 
 ```
@@ -383,6 +383,7 @@ state, the metadata and the sidebar's nodes, which every save replaces, each los
 121t  all three members             each member's archives, and the group
 70c   a text box in its own style   the text box, its captions, its text, its character style
 70b   a chart                       the chart, its captions, its own styles, its formulas
+128b  a chart beside one table      the chart, its captions, its own styles, its formulas
 ```
 
 - **An image's file leaves the package with its last user.** Each component lists the
