@@ -1,0 +1,11 @@
+# How Numbers makes 127e-drawables-rotated-member-group-resized: a group holding D, rotated 30 degrees, and E, its width doubled to 288 points.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 127e-drawables-rotated-member-group-resized`.
+
+base = "121y-drawables-rotated-member-grouped"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "group", index = 1 }]
+width = 288

@@ -319,6 +319,28 @@ Numbers declines to group a table: with `Table 1` and a shape selected, Arrange 
 its own tab, Size and Position disabled and Group disabled. Two shapes selected offer
 Group, and Unite, Intersect, Subtract and Exclude, which combine shapes into one path.
 
+Selecting shape A with one other drawable in a copy of `121-drawables-base`, and reading
+whether Arrange offers Group, shows what else Numbers declines: it groups A with a line, a
+text box, an image or a group, and declines A with a chart, A with a locked shape, and A
+alone. A text box beside A also offers Unite, Intersect, Subtract and Exclude.
+
+`127d` groups `121f`'s group with F. The new group nests the old one, takes F's place, the
+frontmost, and its frame is the box around both, `500 x 220` at `(440, 40)`. The inner
+group's frame becomes relative to it, `(140, 0)`, and the inner group and its members are
+archived again under new identifiers, as a shape is.
+
+### Ungrouping places each member where it was drawn
+
+`127a` ungroups `121f`'s group. Each member returns to the sheet at the group's origin plus
+its own offset, so B, C and D sit at `(580, 70)`, `(620, 100)` and `(820, 40)`, where they
+were before grouping. They take the group's place in the order, in their order within it,
+each archived again under a new identifier, and the group's archive goes.
+
+`127b` ungroups `121h`'s group, rotated 30 degrees. Each member takes the group's rotation
+as its own and keeps the center it was drawn at, `(656.08, 170)`, `(705.72, 175.98)` and
+`(848.92, 24.02)`. `127c` ungroups `121i`'s group, flipped, and each member takes the flip,
+the bit in its geometry's `flags`, again at the center it was drawn at.
+
 ## A group shows its members' box and rotates about its stored frame
 
 `121r` deletes D, and the group still stores `360 x 140` at `(580, 40)`. Numbers uses that
@@ -335,6 +357,15 @@ frame and the box around B and C for different things:
   each member's place stay as they were.
 
 Numbers' scripting reads every group's position as `(0, 0)`.
+
+**A resize skews a rotated member and keeps its angle.** `127e` doubles the width of
+`121y`'s group, which holds D, rotated 30 degrees, and E, from `143.92` to 288 points
+through Numbers' scripting. The group's stored width scales by `288 / 143.92` and its stored
+height stays `264.64`. E scales across alone, its x and width doubling, as in `121j`. D's
+center scales the same way, from `(71.96, 64.64)` to `(144.0, 64.64)`, and D keeps its 30
+degrees, its frame becoming `244.77 x 152.04`: the extent, along D's own rotated axes, of
+its outline scaled across by the group's factor. The group's stored height no longer
+encloses D, as after a member is deleted.
 
 ## Deleting a drawable takes what only it uses
 
