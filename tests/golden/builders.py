@@ -1197,7 +1197,7 @@ def addTextBoxes(document: pybers.Document) -> None:
             "left: 320pt; top: 80pt; width: 200pt; background: #ffd60aff; "
             "padding: 12pt", None,
         ),
-        ("Turned 30deg counterclockwise", "left: 320pt; top: 200pt; rotate: 30deg",
+        ("Rotated 30deg counterclockwise", "left: 320pt; top: 200pt; rotate: 30deg",
          None),
     ):
         sheet.textBoxAdd(text, pybers.parseDrawableStyle(style), paragraphStyle)
@@ -1444,6 +1444,20 @@ def setImageCrops(document: pybers.Document) -> None:
         document.drawableStyleUpdate(selector, pybers.parseDrawableStyle(declarations))
 
 
+def setDrawableOrder(document: pybers.Document) -> None:
+    """Send F behind A on the sheet, and bring B to the front of its group."""
+    for selector, declarations in (
+        ("Sheet 1::#907494", "z-index: 2"),
+        ("Sheet 1::#907818", "z-index: 3"),
+    ):
+        document.drawableStyleUpdate(selector, pybers.parseDrawableStyle(declarations))
+
+
+def removeChart(document: pybers.Document) -> None:
+    """Remove the one chart, and the formulas it registered."""
+    document.drawableRemove("Sheet 1::@chart")
+
+
 def addGroups(document: pybers.Document) -> None:
     """Group B, C and D, nest that group with F, and group A with E apart from them."""
     sheet = document.sheet("Sheet 1")
@@ -1526,6 +1540,11 @@ enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
                   sourceReason="No ticket yet enables pybers to create an image."),
     GoldenBuilder("121-drawables-grouped-by-pybers", "121-drawables-base", addGroups,
                   sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("121-drawables-reordered-by-pybers", "121f-drawables-grouped",
+                  setDrawableOrder,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("128-chart-removed-by-pybers", "128-chart-inserted", removeChart,
+                  sourceReason="No ticket yet enables pybers to create a chart."),
     GoldenBuilder("121-rotated-group-ungrouped-by-pybers",
                   "121h-drawables-group-rotated", removeGroup,
                   sourceReason="No ticket yet enables pybers to create a shape."),

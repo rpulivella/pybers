@@ -61,6 +61,7 @@ def removeAndSave(name: str, selector: str, tmp_path: Path) -> Path:
     ("35-image", f"Sheet 1::{loneImage}", "35c-image-alone-deleted"),
     ("44-line-ends", "Sheet 1::#907539", "44b-connected-shape-deleted"),
     ("70-retirement-template-15-4", "Retirement::@chart", "70b-chart-deleted"),
+    ("128-chart-inserted", "Sheet 1::@chart", "128b-chart-deleted"),
     ("70-retirement-template-15-4", "Retirement::#1139787",
      "70c-text-box-own-style-deleted"),
     (grouped, "Sheet 1::@group", "121q-drawables-group-deleted"),
