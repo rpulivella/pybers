@@ -329,6 +329,13 @@ frontmost, and its frame is the box around both, `500 x 220` at `(440, 40)`. The
 group's frame becomes relative to it, `(140, 0)`, and the inner group and its members are
 archived again under new identifiers, as a shape is.
 
+`127f` groups `125`'s auto-sized text box with its 160 point wide one. Each keeps its
+stored size of 0 and its automatic flags, now placed in the group at `(0, 0)` and
+`(0, 80)`, and the group's frame, `160 x 111.69` at `(300, 40)`, is the box around the text
+in Numbers' layout. Selecting the two before grouping offered Unite, Intersect,
+Subtract and Exclude, as a text box is a shape with a flag, and the group then offered a
+Title and a Caption, the two archives every group references.
+
 ### Ungrouping places each member where it was drawn
 
 `127a` ungroups `121f`'s group. Each member returns to the sheet at the group's origin plus
