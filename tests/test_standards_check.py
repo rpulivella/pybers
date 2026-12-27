@@ -257,3 +257,62 @@ def testRejectTakingAnObjectPasses() -> None:
         "declines to" in each
         for each in findMessages("The writer rejects the save and says why.\n")
     )
+
+
+def findInSource(source: str, path: str = "src/sample.py") -> list[str]:
+    """Return the findings of one Python source, as the gate reads the file."""
+    findings: list[standards.Finding] = []
+    standards.checkFile(Path(path), findings, source)
+    return [finding[3] for finding in findings]
+
+
+@pytest.mark.parametrize("source", [
+    '"""The colour of a cell."""\n',
+    'def f() -> None:\n    """Read the colour of a cell."""\n',
+    "# The colour of a cell.\n",
+    "x = 1  # the colour of a cell\n",
+    'raise WriteError(composeRejection("B4", "takes the colour of a cell"))\n',
+    'composeRejection("B4", "is wrong", fix="state the colour of a cell")\n',
+    'click.option("--x", help="the colour of a cell")\n',
+    'anyCallAtAll("the colour of a cell")\n',
+    'label: str = "the colour of a cell"\n',
+    'print(\n    "one line, then "\n    f"the colour of {cell}"\n)\n',
+    'print("""\nthe colour of a cell\n""")\n',
+])
+def testEveryPlaceAPersonReadsIsChecked(source: str) -> None:
+    assert any("colour" in finding for finding in findInSource(source))
+
+
+@pytest.mark.parametrize("source", [
+    'key = "colour"\n', 'path = "docs/colour/index.md"\n',
+    'pattern = r"\\bcolour\\s+of a cell"\n',
+    'query = "query { colour of a cell { id } }"\n',
+])
+def testAStringThatIsNotAPhraseIsNotChecked(source: str) -> None:
+    assert findInSource(source) == []
+
+
+def testATestsStringsAreSamplesAndItsCommentsAreProse() -> None:
+    assert findInSource('x = "the colour of a cell"\n', "tests/test_x.py") == []
+    assert findInSource("# The colour of a cell.\n", "tests/test_x.py") != []
+
+
+def testAStringAfterAWideCharacterKeepsItsPlace() -> None:
+    assert findInSource('x = "é", "the colour of a cell"\n') != []
+
+
+@pytest.mark.parametrize(("sentence", "warned"), [
+    ("The registry of the columns that hold them.\n", True),
+    ("Each fact is checked against the runs\nthat produced it.\n", True),
+    ("The registry of their columns.\n", False),
+    ("A step that repeats it runs twice.\n", False),
+], ids=["one line", "across a line break", "a possessive", "midway"])
+def testASentenceClosingOnAClauseAndAPronounIsWarned(
+    sentence: str, warned: bool
+) -> None:
+    findings: list[standards.Finding] = []
+    standards.checkFile(Path("sample.md"), findings, sentence)
+    assert any(
+        "a possessive or the noun itself" in finding[3]
+        for finding in findings if finding[0] == "WARN"
+    ) is warned

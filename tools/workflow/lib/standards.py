@@ -247,6 +247,12 @@ imprecisePhrases: tuple[tuple[re.Pattern[str], str], ...] = (
      "the result, output or value, named by the process producing it"),
     (re.compile(r"\bnone\s+of\s+(?:them|it)\s*[.!?]", re.I),
      "a sentence stated positively, such as never or no"),
+    # A sentence closing on a clause such as `the columns that hold them`, which a
+    # possessive states in a word.  standards-ok: the rule quotes the pattern
+    (re.compile(
+        r"\b(?:that|which|who)\s+(?:(?!(?:that|which|who|and|or)\b)[\w'-]+\s+){1,4}?"
+        r"(?:it|them)(?=\s*(?:[.;:]|\"{3}))", re.I,
+     ), "a possessive or the noun itself, as `their columns`"),
 )
 
 # Words retired after older changelog titles quoted them, checked everywhere else.
@@ -330,6 +336,13 @@ def blankSpan(match: re.Match[str]) -> str:
     return re.sub(r"[^\n]", " ", match.group(0))
 
 
+# A word of a phrase, as opposed to a path, a key or a symbol.
+phraseWordRe = re.compile(
+    r"(?:(?<=\s)|^)[(\"'“]?[A-Za-z][a-z'’-]*[,.:;)!?\"'”]*(?=\s|$)"
+)
+# A regular expression, or the opening brace of a query or a template.
+sourceStringRe = re.compile(r"\\[bswd]|\(\?|\{\s|\]\s=\s")
+
 # A deliberate exception opts out by naming itself on the offending line. The
 # reason is required by convention rather than by the parser: an unexplained
 # suppression is indistinguishable from a mistake six months later.
@@ -412,20 +425,21 @@ def readPythonProse(text: str) -> str:
     return re.sub(r'"[^"\n]*"', blankSpan, out)
 
 
-def readConsoleProse(text: str) -> str:
-    """String literals that reach a user, everything else blanked.
+def isProse(text: str) -> bool:
+    """Return whether a string reads as a phrase: three words or more, and no pattern.
 
-    The SECOND view of a Python file. `readPythonProse` blanks string literals
-    wholesale, which is right for docstrings and comments but hides a whole
-    category of prose: `console.print("Dry run - nothing was filed.")` is read
-    by a person and is subject to the same rules as any other sentence.
+    A string holding a sign of a regular expression or a query is not prose.
+    """
+    return len(phraseWordRe.findall(text)) >= 3 and sourceStringRe.search(text) is None
 
-    Measured, not theorized. `tools/workflow/ticket.py` carried thirty em dashes and
-    the gate saw eighteen; the other twelve were console output.
 
-    Only literals passed to a printing call are taken. A path, a URL, an API
-    field name and a regex are all string literals too, and none of them is
-    prose. Blanking rather than removing keeps line numbers true.
+def readStringProse(text: str) -> str:
+    """Every string that reads as a phrase, everything else blanked.
+
+    The SECOND view of a Python file: an error, its fix, a help line, a report line
+    and a label are all read by a person. A string is judged by its own words, never
+    by the call that takes it, because a list of calls goes stale when one is renamed.
+    A path, a field name, a regex and a query are not phrases.
     """
     keep = ["\n" if character == "\n" else " " for character in text]
     try:
@@ -434,32 +448,36 @@ def readConsoleProse(text: str) -> str:
         return "".join(keep)
 
     lines = text.split("\n")
-    offsets = []
-    running = 0
-    for line in lines:
-        offsets.append(running)
-        running += len(line) + 1
+    offsets = list(itertools.accumulate((len(line) + 1 for line in lines), initial=0))
 
+    def findOffset(line: int, column: int) -> int:
+        """Return a node's place in the text, as the parser counts a column in bytes."""
+        return offsets[line - 1] + len(lines[line - 1].encode()[:column].decode())
+
+    # A docstring is the first view's, and a part of an f-string is read with the whole.
+    readElsewhere = {
+        id(part) for node in ast.walk(tree) if isinstance(node, ast.JoinedStr)
+        for part in node.values
+    }
     for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
+        if isinstance(
+            node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+        ) and ast.get_docstring(node, clean=False):
+            readElsewhere.add(id(node.body[0].value))  # type: ignore[attr-defined]
+    for node in ast.walk(tree):
+        if id(node) in readElsewhere:
             continue
-        target = node.func
-        name = getattr(target, "attr", None) or getattr(target, "id", None)
-        if name not in ("print", "echo", "sys.stdout.write", "write"):
+        parts = node.values if isinstance(node, ast.JoinedStr) else [node]
+        literals = [
+            part for part in parts
+            if isinstance(part, ast.Constant) and isinstance(part.value, str)
+        ]
+        if not isProse(" x ".join(str(part.value) for part in literals)):
             continue
-        for argument in node.args:
-            for piece in ast.walk(argument):
-                if not (
-                    isinstance(piece, ast.Constant)
-                    and isinstance(piece.value, str)
-                ):
-                    continue
-                if piece.end_lineno is None or piece.end_col_offset is None:
-                    continue
-                if piece.lineno != piece.end_lineno:
-                    continue
-                start = offsets[piece.lineno - 1] + piece.col_offset
-                end = offsets[piece.end_lineno - 1] + piece.end_col_offset
+        for part in literals:
+            if part.end_lineno is not None and part.end_col_offset is not None:
+                start = findOffset(part.lineno, part.col_offset)
+                end = findOffset(part.end_lineno, part.end_col_offset)
                 keep[start:end] = text[start:end]
 
     out = "".join(keep)
@@ -652,8 +670,9 @@ def checkYearHyphen(path: Path, prose: str, findings: list[Finding]) -> None:
 def checkEllipsis(path: Path, prose: str, findings: list[Finding]) -> None:
     """Three periods are not an ellipsis."""
     for match in re.finditer(r"(?<![.\w])\.\.\.(?!\w)", prose):
-        findings.append(("FAIL", path, findLineNumber(prose, match.start()),
-                         "'...' must be a real ellipsis (…)"))
+        findings.append(("FAIL", path, findLineNumber(prose, match.start()), (
+            "'...' must be a real ellipsis (…)"  # standards-ok: the rule quotes it
+        )))
 
 
 def checkHardBreak(path: Path, text: str, findings: list[Finding]) -> None:
@@ -727,7 +746,10 @@ def checkFile(path: Path, findings: list[Finding], text: str | None = None) -> N
         # regions blanked, so they are the same length and merge character by
         # character. Concatenating doubles the file and every line number
         # reported from the second view is wrong by the length of the first.
-        prose = mergeViews(readPythonProse(body), readConsoleProse(body))
+        prose = readPythonProse(body)
+        # A test's strings are samples, many of them faults on purpose.
+        if "tests" not in path.parts:
+            prose = mergeViews(prose, readStringProse(body))
         # A file that does not parse still has comments worth checking, and
         # reporting the syntax error is ruff's job rather than this gate's.
         with contextlib.suppress(SyntaxError):

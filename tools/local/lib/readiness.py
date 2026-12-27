@@ -558,7 +558,7 @@ def readCommitsBehind(token: str, base: str, head: str) -> int:
     """Return how many commits the base holds that this head does not."""
     url = (
         f"{github.restRoot}/repos/{github.repositoryOwner}/{github.repositoryName}"
-        f"/compare/{base}...{head}"
+        f"/compare/{base}...{head}"  # standards-ok: GitHub's compare syntax
     )
     return int(github.requestJson(url, token).get("behind_by", 0))
 

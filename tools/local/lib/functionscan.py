@@ -296,7 +296,7 @@ def findSpecFactories(image: Image) -> dict[int, bool]:
                 factories[address & stubBlockMask] = "repeatingGroupSize:" in selector
     if not factories:
         raise ExtractionError(
-            f"No stub sends a {specSelectorPrefix}... selector, so the argument "
+            f"No stub sends a {specSelectorPrefix}… selector, so the argument "
             "counts cannot be read from this Numbers."
         )
     return factories
