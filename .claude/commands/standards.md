@@ -123,6 +123,18 @@ make. Report what you find, and do not rewrite unasked.
 mechanical, move it into the script and delete it from here. This list should only
 ever hold what requires reading.
 
+## Stamping the staged changes
+
+Before a commit, run both passes over the staged changes, then stamp them:
+
+```
+.venv/bin/python3 -m tools.workflow.standards_check --stamp
+```
+
+A hook in `.claude/settings.json` blocks any `git commit` whose staged changes carry no
+stamp, and any change staged afterward changes what a stamp covers, so the passes run
+again. Stamp only after the judgment read, since the stamp says it happened.
+
 ## Hard rules
 
 - **`/standards` is both passes, always.** The script alone is never a

@@ -60,13 +60,17 @@ convention shared across this developer's repos.
    - `.venv/`, `__pycache__/`, `*.egg-info/`, `dist/`, `build/`, `.pytest_cache/`
    - anything under `workarea/`, scratch space
    - (Note: `CLAUDE.md` **is** committed in this repo. Do commit it when it changes.)
-6. Commit with inline `-m` only, **never a heredoc** (heredocs introduce
+6. **Run `/standards` on the staged changes, both passes, then stamp them** with
+   `.venv/bin/python3 -m tools.workflow.standards_check --stamp`. A hook blocks the
+   commit otherwise, and blocks a command that stages and commits in one, so staging
+   stays its own command.
+7. Commit with inline `-m` only, **never a heredoc** (heredocs introduce
    Co-Authored-By footers):
    ```
    git commit -m "[<N>] prefix: description"
    ```
-7. Run `git status` to confirm.
-8. **Do not push automatically.** Ask first.
+8. Run `git status` to confirm.
+9. **Do not push automatically.** Ask first.
 
 ## Choosing the boundary
 
