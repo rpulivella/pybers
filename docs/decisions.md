@@ -213,7 +213,7 @@ borrow and a misspelled keyword fails late or not at all.
 **A control is a closed family of its own beside the format.** A slider, a stepper and a
 pop-up menu show their value through an ordinary format, so none of them is a format. A
 checkbox and a star rating are a format and a control both, since Numbers stores a format
-entry for each and also the control that edits it. `CellControl` is the union of
+entry for each and also its editing control. `CellControl` is the union of
 `CellControlCheckbox`, `CellControlStarRating`, `CellControlSlider` and
 `CellControlStepper` with the minimum, maximum and increment each specifies,
 `CellControlPopUpMenu` with its items, and `CellControlUnknown`. A control answers itself
@@ -1001,7 +1001,7 @@ fixed default would have been rejected in 259 of the 265 test documents, since o
 document pybers creates holds it. `Default` stands in where a preset states no style.
 
 A new table is the exception. It is written in the pybers reset, whose text style,
-`pybers-base`, `tableAdd` adds to a document that lacks it.
+`pybers-base`, `tableAdd` adds it to a document without one.
 
 ---
 

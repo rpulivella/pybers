@@ -66,7 +66,7 @@ class DrawableStyleError(PybersError, ValueError):
 
 
 def formatLength(length: Decimal | AUTO) -> str:
-    """Return a length in points, or `auto` for a text box sized to its text."""
+    """Return a length in points, or `auto` for an auto-sized text box."""
     return autoKeyword if length is AUTO else formatPoints(length)
 
 

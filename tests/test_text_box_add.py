@@ -76,7 +76,7 @@ def testATextBoxStatesWhatNumbersStatesOnOne(tmp_path: Path) -> None:
     for each in (written, numbers):
         drawable = each.super.super
         natural = each.super.pathsource.bezier_path_source.naturalSize
-        # Identifiers differ by document, and Numbers caches the size it laid out.
+        # Identifiers differ by document, and Numbers caches the laid-out size.
         for holder, name in (
             (drawable.parent, "identifier"), (drawable.title, "identifier"),
             (drawable.caption, "identifier"), (each.super.style, "identifier"),

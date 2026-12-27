@@ -258,7 +258,7 @@ the two agree on all 66 shapes in `34`, `121`, `122` and their edits. Beside the
 
 **A rotated shape keeps its own top left corner where it is drawn.** `121z` doubles D, rotated
 30 degrees, and its stored place moves from `(820, 40)` to `(831.96, 4.64)`. Rotated about
-its center, its corner is at `(808.04, 75.36)` both before and after.
+its center, its corner sits at `(808.04, 75.36)` before the change and after it.
 
 ## A cropped image rotates about the part it shows
 
@@ -346,7 +346,8 @@ each archived again under a new identifier, and the group's archive goes.
 `127b` ungroups `121h`'s group, rotated 30 degrees. Each member takes the group's rotation
 as its own and keeps the center it was drawn at, `(656.08, 170)`, `(705.72, 175.98)` and
 `(848.92, 24.02)`. `127c` ungroups `121i`'s group, flipped, and each member takes the flip,
-the bit in its geometry's `flags`, again at the center it was drawn at.
+the bit in its geometry's `flags`, again keeping the center it was drawn at,
+`(880, 110)`, `(840, 140)` and `(640, 80)`.
 
 ## A group shows its members' box and rotates about its stored frame
 

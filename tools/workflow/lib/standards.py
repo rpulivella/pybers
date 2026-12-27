@@ -242,9 +242,9 @@ imprecisePhrases: tuple[tuple[re.Pattern[str], str], ...] = (
      "the noun it means, such as contents, data or style"),
     (re.compile(r"\bwhat\s+(?:\S+\s+){1,3}(?:does|did)\b", re.I),
      "the effect or operation it names"),
-    # A process's product is named by the process, never by where it stops.
+    # A process's product is specified by the process, never by where it stops.
     (re.compile(r"\b(?:ends?|ending|ended)\s+(?:with|up)\b|\bend\s+up\b", re.I),
-     "the result, output or value, named by the process producing it"),
+     "the result, output or value, specified by the process producing it"),
     (re.compile(r"\bnone\s+of\s+(?:them|it)\s*[.!?]", re.I),
      "a sentence stated positively, such as never or no"),
     # A sentence closing on a clause such as `the columns that hold them`, which a

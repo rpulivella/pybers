@@ -86,7 +86,7 @@ def buildNumberRule(
 def buildKindRule(name: str, *kinds: type, called: str | None = None) -> ValueRule:
     """Return the rule of a value of one of some types, listing an enum's choices.
 
-    `called` names the types where a caller knows them by another name, as a family.
+    `called` specifies the types a caller knows by another name, as a family.
     """
     shown = called or "` or a `".join(each.__name__ for each in kinds)
 
@@ -160,7 +160,7 @@ class Validated:
 def validateSaved(
     place: object, value: SupportsValidate | None, *held: object
 ) -> None:
-    """Validate a value about to be saved, its rejection naming the part holding it."""
+    """Validate a value about to be saved, its rejection specifying its part."""
     if value is None:
         return
     try:

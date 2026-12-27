@@ -3,8 +3,9 @@
 """\
 What every edit to a drawable keeps, over each type and document Numbers made.
 
-PYB-271 AC 8, 9 and 17: an edit keeps all it does not state, stating what a drawable
-already shows writes nothing, and a lock rejects every edit but its unlocking.
+PYB-271 AC 8, 9 and 17: an edit keeps every property it does not state, stating a
+drawable's current properties writes nothing, and a lock rejects every edit but its
+unlocking.
 """
 
 from collections.abc import Callable

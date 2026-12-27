@@ -11,7 +11,7 @@ from typing import Any
 
 
 def updateStyles[StyleT: Any](*styles: StyleT) -> StyleT:
-    """Return one style stating each property the first of `styles` to state it does."""
+    """Return one style holding each property from the first of `styles` stating it."""
     first = styles[0]
     return replace(first, **{
         each.name: next((

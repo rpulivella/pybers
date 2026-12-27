@@ -1,4 +1,4 @@
-# How Numbers makes 121z-drawables-rotated-shape-resized: D, turned 30 degrees, set to twice its size.
+# How Numbers makes 121z-drawables-rotated-shape-resized: D, rotated 30 degrees, set to twice its size.
 # Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 121z-drawables-rotated-shape-resized`.
 
 base = "121l-drawables-rotated"

@@ -1111,7 +1111,7 @@ class Document:
     ) -> DrawableChanges:
         """Set the text or paragraph style, or both, of matching text boxes and shapes.
 
-        New text keeps the style of the first paragraph it replaces. Give a paragraph
+        New text keeps the style of the first paragraph it replaces. Provide a paragraph
         style by name, or as properties that override each paragraph's named style.
         """
         from pybers.drawable.textedits import setDrawables

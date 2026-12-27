@@ -142,7 +142,7 @@ recipeStepKeys: frozenset[str] = frozenset({
 })
 
 
-# The keys naming one drawable a step acts on, as the helper's `EditItem` reads them.
+# The keys specifying a step's drawable, as the helper's `EditItem` reads them.
 recipeItemKeys: frozenset[str] = frozenset({
     "drawable", "index", "name", "text", "group",
 })

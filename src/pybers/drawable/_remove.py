@@ -112,7 +112,7 @@ def removeReferences(holder: Message, removed: set[int]) -> None:
 def removeArchives(
     index: ArchiveIndex, registry: PackageRegistry, drawables: set[int]
 ) -> None:
-    """Remove drawables' archives, each archive only they refer to, and their styles.
+    """Remove drawables' archives, each archive only they reference, and their styles.
 
     A part of the package left holding only a root nothing refers to goes too.
     """

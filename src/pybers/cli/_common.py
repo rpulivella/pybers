@@ -71,7 +71,8 @@ def formatRejectionText(error: pybers.PybersError, command: str) -> str:
 def formatUsageText(message: str) -> str:
     """Return a usage error's text, its literals styled where the terminal has color.
 
-    Click prints a usage error itself and takes only a string, so the style is in it.
+    Click prints a usage error itself and takes only a string, so the string carries
+    the style.
     """
     if not isColored(statusConsole):
         return message

@@ -63,7 +63,7 @@ def applyExteriorWrap(drawable: tsd.DrawableArchive) -> None:
 
 
 def findBottom(drawable: Drawable) -> float | None:
-    """Return a drawable's bottom edge, estimated from its lines if sized to its text.
+    """Return a drawable's bottom edge, estimated from its lines if auto-sized.
 
     None is returned for one given no place yet.
     """
@@ -91,7 +91,7 @@ def findFreeTop(drawables: Iterable[Drawable]) -> float:
 def buildTextBox(
     parent: int, preset: int, title: int, caption: int, storage: int, width: float
 ) -> tswp.ShapeInfoArchive:
-    """Return a text box sized to its text, stating each field Numbers states."""
+    """Return an auto-sized text box, stating each field Numbers states."""
     info = tswp.ShapeInfoArchive(is_text_box=True)
     info.owned_storage.identifier = storage
     # Numbers still states the field its own schema deprecates.
@@ -116,7 +116,7 @@ def buildTextBox(
 
 
 def applyDrawableFlags(drawable: tsd.DrawableArchive, parent: int) -> None:
-    """State a created drawable's parent, its text wrap, and each flag as off."""
+    """State a created drawable's parent and its text wrap, and clear each flag."""
     drawable.parent.identifier = parent
     applyExteriorWrap(drawable)
     drawable.exterior_text_wrap.is_html_wrap = False
@@ -196,7 +196,7 @@ def createTextBox(
 
 
 def createCaptions(registry: PackageRegistry, componentId: int) -> tuple[int, int]:
-    """Create the empty title and caption every drawable Numbers creates refers to."""
+    """Create the empty title and caption every created drawable references."""
     title, caption = registry.identifierBuild(), registry.identifierBuild()
     for identifier in (title, caption):
         empty = tsd.StandinCaptionArchive()

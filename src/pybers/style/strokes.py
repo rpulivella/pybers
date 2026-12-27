@@ -250,7 +250,7 @@ hiddenStroke: str = "hidden"
 
 
 def parseStrokePattern(word: str) -> StrokePattern:
-    """Return the pattern a word `formatStrokePattern` writes specifies."""
+    """Return the pattern specified by a word that `formatStrokePattern` writes."""
     if word in patternWords:
         return patternWords[word]
     inner = word[word.index("(") + 1:-1]

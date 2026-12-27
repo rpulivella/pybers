@@ -358,7 +358,7 @@ def writeFrames(
     drawables: Sequence[DrawableOther],
     x: Decimal = Decimal(0), y: Decimal = Decimal(0),
 ) -> None:
-    """Write each changed frame, `x` and `y` the place its group's members start at."""
+    """Write each changed frame, `x` and `y` the place its group's members start."""
     for each in drawables:
         if each.identifier is None:
             continue

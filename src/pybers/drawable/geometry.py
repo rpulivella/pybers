@@ -210,7 +210,7 @@ def findDrawablePosition(
 ) -> dict[str, Decimal | UNDETERMINED]:
     """Return where a drawable shows once it takes a style, by field.
 
-    A group holding a text box sized to its text has no size pybers can rely on.
+    A group holding an auto-sized text box has no size pybers can know.
     """
     if isinstance(drawable, DrawableGroup) and (
         findMembersBounds(drawable.drawables) is None
@@ -220,7 +220,7 @@ def findDrawablePosition(
 
 
 def findMembersBounds(members: Sequence[DrawableOther]) -> DrawableBounds | None:
-    """Return the box around members, None for none or one sized to its text."""
+    """Return the box around members, None for none or one auto-sized."""
     found = [findStyleBounds(each.drawableStyle) for each in members]
     known = [each for each in found if each is not None]
     if not known or len(known) != len(found):

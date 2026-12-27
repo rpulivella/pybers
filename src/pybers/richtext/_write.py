@@ -159,7 +159,7 @@ def createTextStorage(
 ) -> int:
     """Add a storage with the given text and styles, and return its id.
 
-    As in Numbers, it does not list its stylesheet among the records it depends on.
+    As in Numbers, it does not list its stylesheet among its dependencies.
     """
     storage = buildTextStorage(index, registry, kind, richText, cache)
     storageId = registry.identifierBuild()

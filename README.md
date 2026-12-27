@@ -164,7 +164,7 @@ pybers rename report.numbers "@character-style::Book Title" "Title Italic"
 pybers remove report.numbers "@paragraph-style::Old Body" --replacement Body
 ```
 
-A document `pybers.create` makes offers pybers' own text styles in Seravek, each described under [The styles a created document offers](#the-styles-a-created-document-offers): `pybers-base` for numbers in tables, `pybers-prose` for written text, `pybers-heading` for headings, `pybers-label` for the text inside a shape, and the character styles `pybers-all-caps` and `pybers-small-caps`. A style stating numerals its font does not draw as stated is rejected, naming the typeface and the combination:
+A document `pybers.create` makes offers pybers' own text styles in Seravek, each described under [The styles a created document offers](#the-styles-a-created-document-offers): `pybers-base` for numbers in tables, `pybers-prose` for written text, `pybers-heading` for headings, `pybers-label` for the text inside a shape, and the character styles `pybers-all-caps` and `pybers-small-caps`. A style stating numerals its font does not draw as stated is rejected, specifying the typeface and the combination:
 
 ```bash
 pybers set notes.numbers "Sheet 1::Notes::A1" "Quarterly review" --paragraph-style pybers-heading

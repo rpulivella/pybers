@@ -62,7 +62,7 @@ class ReferenceMap:
 
 
 def listArchiveTargets(index: ArchiveIndex, identifier: int) -> set[int]:
-    """Return every archive one archive refers to, as its body or its info declares.
+    """Return every archive one archive references, as its body or its info declares.
 
     An archive of a type pybers does not parse declares its references in its info.
     """

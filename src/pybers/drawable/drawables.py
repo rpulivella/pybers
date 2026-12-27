@@ -333,7 +333,7 @@ class DrawableBase(FamilyMember, ABC):
 @final
 @dataclass(frozen=True, slots=True)
 class DrawableTextBox(DrawableBase):
-    """A shape holding only text, sized to its text unless given a width."""
+    """A shape holding only text, auto-sized unless given a width."""
 
     drawableType: ClassVar[DrawableType] = DrawableType.TEXT_BOX
     richText: RichText

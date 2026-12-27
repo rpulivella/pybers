@@ -115,7 +115,7 @@ class TableBand(Validated):
 
 
 def buildLineRule(field: str) -> ValueRule:
-    """Return the rule of a line, rejecting a hidden one Numbers has no control for."""
+    """Return the rule of a line, rejecting a hidden one Numbers cannot hide."""
     def findRejection(line: object) -> str | None:
         if not isinstance(line, TableLine):
             return buildKindRule(field, TableLine)(line)

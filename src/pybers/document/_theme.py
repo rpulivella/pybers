@@ -79,7 +79,7 @@ from ..table.tablestyle import resetTableStyle
 
 # Numbers looks each up by name, and cannot read a document missing either.
 drawingLineStyle: str = "drawingline-0-drawinglineStyle"
-# The key Numbers knows each drawable preset's style by. A text box inserted into a
+# The key Numbers finds each drawable preset's style under. A text box inserted into a
 # theme whose style lacks one is stored as a shape (findings-07-drawables.md).
 presetStyleKeys: dict[str, str] = {
     "textbox": "textbox-0-shapestyle", "shape": "shape-0-shapestyle",
@@ -278,7 +278,7 @@ def buildCreatedParagraphStyles(
             paragraphStyleKey.format(number), stylesheet, listStyle
         )
         style.super.name = name
-        # These state no archive field, so no style is ever looked up.
+        # These state no archive field, so no style is ever found through them.
         applyTextStyle(properties, style.char_properties, lambda kind, key: None)
         applyParagraphStyle(properties, style.para_properties, lambda kind, key: None)
         styles.append(style)
@@ -292,7 +292,7 @@ def buildCreatedCharacterStyles(stylesheet: int) -> list[tswp.CharacterStyleArch
         style = buildCharacterStyleArchive(
             name, countStatedProperties(properties), stylesheet
         )
-        # These state no archive field, so no style is ever looked up.
+        # These state no archive field, so no style is ever found through them.
         applyTextStyle(properties, style.char_properties, lambda kind, key: None)
         styles.append(style)
     return styles

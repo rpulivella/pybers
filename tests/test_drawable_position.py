@@ -3,8 +3,8 @@
 """\
 Where a drawable shows on its sheet, read and set by its edges and its center.
 
-In `121l-drawables-rotated`, D is 120 by 80 points at 820, 40, rotated 30 degrees, and
-`121z` is the same document after Numbers doubled it.
+In `121l-drawables-rotated`, D is 120 by 80 points, placed at 820, 40 and rotated 30
+degrees, and `121z` is the same document after Numbers doubled it.
 """
 
 import shutil

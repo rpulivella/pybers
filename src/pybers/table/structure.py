@@ -67,7 +67,7 @@ def buildGridEdit(
     """Return the edit a caller asked for, rejecting one the table cannot take.
 
     Added tracks may go anywhere from the first track to just past the last. Removed
-    tracks must all exist, and at least one track has to remain, since Numbers keeps
+    tracks must all exist, and at least one track must remain, since Numbers keeps
     no table without one.
     """
     at = toTrackNumber(track, rows)

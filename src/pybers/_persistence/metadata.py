@@ -190,8 +190,8 @@ class PackageRegistry:
     def componentRemove(self, componentId: int) -> None:
         """Remove a component, its member, its root and every reference naming it.
 
-        Numbers removes a component once it holds nothing but a root nothing refers
-        to, as `70b` removes `ObjectContainer` with the chart whose objects it held.
+        Numbers removes a component once it holds nothing but an unreferenced root,
+        as `70b` removes `ObjectContainer` with the chart whose objects it held.
         """
         member = self.componentMemberFind(componentId)
         self.archiveRemove(componentId)
@@ -286,7 +286,7 @@ class PackageRegistry:
         """Return what an archive should declare once its body points elsewhere.
 
         A reference the body gained is added, after the ones it kept in their
-        order, and one the body let go or to an archive this package no longer
+        order, and one the body dropped or to an archive this package no longer
         holds is dropped. A
         reference the body already held undeclared stays undeclared, since
         Numbers leaves some out on purpose. A created tile that went undeclared was

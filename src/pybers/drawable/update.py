@@ -409,7 +409,7 @@ def selectWholeDrawables(
 def raiseUnknownPosition(
     reference: str, drawable: Drawable, style: DrawableStyle, field: str, axis: int
 ) -> NoReturn:
-    """Reject a position that depends on a size only Numbers can lay out."""
+    """Reject a position that depends on a size only Numbers' layout decides."""
     size = "width" if axis == 0 and style.width is AUTO else "height"
     instead = f"`{placeFieldsByAxis[axis][0]}`"
     raise WriteError(composeRejection(

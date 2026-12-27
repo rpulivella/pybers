@@ -160,7 +160,7 @@ def setUids(uidMap: tst.ColumnRowUIDMapArchive, table: Table) -> None:
 
 
 def findDisplacedTrack(tracks: TrackMap, track: int) -> int | None:
-    """Return the stored track an added track took the place of, or None at the end."""
+    """Return the stored track an added track displaced, or None at the end."""
     for stored, moved in enumerate(tracks.tracks):
         if moved is not None and moved > track:
             return stored

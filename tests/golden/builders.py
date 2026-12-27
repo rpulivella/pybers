@@ -1497,7 +1497,7 @@ def addGroups(document: pybers.Document) -> None:
 
 
 def moveGroupedShapes(document: pybers.Document) -> None:
-    """Ungroup the group rotated 30 degrees by moving every shape out."""
+    """Ungroup the group rotated 30 degrees by moving every shape to the sheet."""
     document.drawablesMove("Sheet 1::@group::@drawable", "Sheet 1")
 
 
