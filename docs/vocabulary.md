@@ -14,7 +14,7 @@ A method ends in its verb, `rowAdd`, and a module-level function begins with it,
 | Rename | Give a part a new name and keep everything else, its place among the others included | Numbers' Rename Style | `document.paragraphStyleRename` |
 | Remove | Delete a part and return it, or the changes that record it | Python `dict.pop` | `table.rowRemove`, `document.cellStylePropertyRemove` |
 | Copy | Duplicate a block of cells at another position, keeping the source | Python `shutil.copy` | `table.cellsCopy` |
-| Move | Relocate a block of cells, emptying the source | Python `shutil.move` | `table.cellsMove` |
+| Move | Relocate a block of cells, emptying the source, or drawables into a sheet or a group, each keeping its position | Python `shutil.move` | `table.cellsMove`, `document.drawablesMove` |
 | Fill | Repeat a block across a range | Numbers' Autofill | `table.cellsFill` |
 | Find | Return the part, or every part, a key identifies | ECMAScript `Array.prototype.find`, Python `re.findall` | `findCurrency` |
 | Iterate | Yield each part in order | Python `iter` | `document.cellsIterate` |
@@ -45,6 +45,7 @@ A command is a verb, and an option of `set` is the part it sets. A verb with no 
 | Add | `pybers add` | `pybers add report.numbers '@paragraph-style::Heading Fira' --paragraph-style 'font-weight: 600' --source pybers-base` |
 | Rename | `pybers rename` | `pybers rename report.numbers '@character-style::Book Title' 'Title Italic'` |
 | Remove | `pybers remove`, or one property of each part with `--cell-style-property`, `--paragraph-style-property` or `--character-style-property` | `pybers remove budget.numbers Summary::Costs::B4 --cell-style-property background` |
+| Move | `pybers move` | `pybers move budget.numbers 'Summary::#907626::@drawable' Summary` |
 | select | The `SELECTOR` argument of every command taking one | `pybers show budget.numbers Summary::Costs::B2:B9` |
 | show, for typefaces | `pybers show` given `typefaces` or a font file as its `FILE` | `pybers show typefaces 'Avenir Next::*Demi*'` |
 | parse | The text every option and `VALUE` argument reads | `--cell-style 'background: #ff0000ff'` |
@@ -110,7 +111,7 @@ Each noun below keeps one meaning across the library, the command line and the d
 | type | Which member of a closed family a value or a part is, such as a control's type or a drawable's, which a drawable's selector states after `@` | CSS element type, as `:nth-of-type` counts it |
 | drawable style | The properties a drawable shows by their CSS names: its frame, rotation, flip, opacity, locks, place in the z-order, box and border, each meaning what it means on a cell | CSS style |
 | text box | A drawable holding only text, sized to its text unless given a width | Numbers' Text Box |
-| group | Drawables joined so they move, rotate and lock as one, its members keeping their own order | Numbers' Arrange > Group |
+| group | A container of drawables on a sheet, which move, rotate and lock as one, each keeping its own order | Numbers' Arrange > Group |
 | member | A drawable inside a group | Numbers' grouped objects |
 | auto | A width or height a text box takes from its text rather than states, which makes it an auto-sized text box | CSS `auto` |
 | edge, center | Where a drawable or a range shows on its sheet, from the sheet's origin, its rotation and its groups' included | `DOMRect`, as `getBoundingClientRect()` returns it |

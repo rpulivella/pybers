@@ -17,7 +17,7 @@ Read and write Apple Numbers documents from Python, with the aim that an edit ma
 
 `pybers check FILE` says whether pybers can read a document, what it is running on, the tree of its sheets and tables, each shown by its kind and size, and each font the document uses with where pybers knows it, in a form safe to paste into a public bug report. `--names` shows the name of each sheet and table and the address of each unrecognized cell, for the person holding the document.
 
-`pybers set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--paragraph-style STYLE] [--character-style STYLE] [--border POSITION] [--locale LOCALE]` replaces the value, the format, the control, the cell style, the paragraph style, the character style and the borders of every cell a [selector](#selectors) matches, each part optional and a part not given left as it was. `pybers update` changes only the properties it is given and keeps the rest, and `pybers remove` clears one. It skips a cell a formula backs, and reads the value as a number, a currency amount, a boolean, a date, a duration or text unless `--as` specifies the kind. It prints each cell it wrote as `pybers show` prints it, and each it skipped on stderr with the reason. It changes FILE itself, `-o NEW` writes the change to a new document instead, and `--preview` shows the change without writing it:
+`pybers set FILE SELECTOR [VALUE] [--cell-format FORMAT] [--cell-control CONTROL] [--cell-style STYLE] [--paragraph-style STYLE] [--character-style STYLE] [--border POSITION] [--locale LOCALE]` replaces the value, the format, the control, the cell style, the paragraph style, the character style and the borders of every cell a [selector](#selectors) matches, each part optional and a part not given left as it was. `pybers update` changes only the properties it is given and keeps the rest, and `pybers remove` clears one. It skips a cell a formula backs, and reads the value as a number, a currency amount, a boolean, a date, a duration or text unless `--kind` specifies it. It prints each cell it wrote as `pybers show` prints it, and each it skipped on stderr with the reason. It changes FILE itself, `-o NEW` writes the change to a new document instead, and `--preview` shows the change without writing it:
 
 ```bash
 pybers set budget.numbers "Summary::Costs::B4" 1250.00
@@ -25,7 +25,7 @@ pybers set budget.numbers "Summary::Costs::G4" "1250.00 EUR"
 pybers set budget.numbers "Summary::Costs::C4" "2026-10-20 09:30"
 pybers set budget.numbers "Summary::Costs::D4" "1h 30m"
 pybers set budget.numbers "Summary::Costs::E4" TRUE
-pybers set budget.numbers "Summary::Costs::F4" 1:30 --as duration
+pybers set budget.numbers "Summary::Costs::F4" 1:30 --kind duration
 pybers set budget.numbers "Summary::Q*::B2" 0 --preview   # B2 of every quarter
 ```
 
@@ -34,7 +34,7 @@ pybers set budget.numbers "Summary::Q*::B2" 0 --preview   # B2 of every quarter
 ```bash
 pybers set budget.numbers "Summary::Costs::B4" --cell-format number      # chosen, not Automatic
 pybers set budget.numbers "Summary::Costs::B2:B9" --cell-format automatic
-pybers set budget.numbers "Summary::Costs::D4" 90 --as number --cell-format number
+pybers set budget.numbers "Summary::Costs::D4" 90 --kind number --cell-format number
 pybers set budget.numbers "Summary::Costs::B2:F9" --cell-format number --conflict automatic
 pybers set budget.numbers "Summary::Costs::H4" --cell-control none
 ```
@@ -183,7 +183,7 @@ A format applies to every cell a range holds, an empty one included, as Numbers 
 
 A date is stored as wall-clock time, as Numbers stores it. One given with an offset, such as `2026-10-20T16:00Z`, is written as the time it was in the zone pybers is running in, or in the zone `--time-zone America/New_York` specifies.
 
-`--as` specifies one of these kinds:
+`--kind` specifies one of these kinds:
 
 - `number`: `1250.00`, `-3.5`, `1e3`
 - `currency`: an amount and the ISO 4217 code of a currency Numbers offers, `1250.00 EUR`
@@ -500,6 +500,25 @@ Locale: de_DE
 
 The document then shows its numbers, dates and currencies as Germany writes them, `1.234,50 €`, and Numbers recalculates every formula when it opens it, since a result such as `DOLLAR` follows the region. pybers builds each locale field from macOS's own locale data, read into pybers before a release, so it writes a region exactly as Numbers would, on any system that runs pybers.
 
+A text box, a shape, an image, a line, a group or a chart floating on a sheet is a drawable, selected as `Summary::@text-box`, `Summary::@shape` or `Summary::@drawable` for every type, or by its identifier, `Summary::#907404`, which `pybers show` prints. `pybers add` creates a text box holding the text given, and `--drawable-style` places it with CSS declarations: `left`, `top`, `width` and `height`, or an edge or a center, such as `right-edge` or `center-y`, where the sheet shows it. `pybers set` replaces a text box's text, and `pybers update --drawable-style` changes only the properties it states, on every drawable a selector matches, so one condition reaches several drawables. `lock: yes` locks one, which then rejects every edit until `lock: no`:
+
+```bash
+pybers add budget.numbers "Summary::@text-box" "Paid in full" --drawable-style "left: 360pt; top: 40pt; width: 200pt"
+pybers set budget.numbers "Summary::@text-box:nth-of-type(1)" "Paid in full on 20 October"
+pybers update budget.numbers "Summary::@text-box[paragraph-style=pybers-prose]" --drawable-style "background: #ffd60aff; padding: 8pt"
+pybers update budget.numbers "Summary::@shape[background=#3a7bd5ff]" --drawable-style "lock: yes"
+pybers update budget.numbers "Summary::Costs" --drawable-style "top-edge: 300pt; width: 600pt"
+```
+
+`pybers add` also creates a group holding the drawables a second selector matches, each keeping its position and its order. `pybers move` puts a drawable into a group or takes it out, so moving everything out of a group ungroups it. An image's crop is `object-view-box`, the part of the image it shows in the image's own points, and `none` shows the whole image:
+
+```bash
+pybers add budget.numbers "Summary::@group" "Summary::@text-box:nth-of-type(-n+2)"
+pybers move budget.numbers "Summary::@group::@drawable" Summary
+pybers update budget.numbers "Summary::@image" --drawable-style "object-view-box: xywh(100pt 50pt 400pt 200pt)"
+pybers show budget.numbers "Summary::@drawable"
+```
+
 All three install with the `cli` extra, `pip install -e ".[cli]"`. A selector completes to the sheets and tables of the file typed before it once a shell's startup file holds `eval "$(_PYBERS_COMPLETE=zsh_source pybers)"`, after `autoload -Uz compinit && compinit` in zsh, or the same line with `bash_source` or `fish_source`. Next in the [planned work](#planned), a command will export any document as JSON, for inspecting, diffing and scripting a file without opening Numbers ([PYB-142](https://github.com/rpulivella/pybers/issues/142)), and a terminal interface for browsing a document read-only is planned after it ([PYB-171](https://github.com/rpulivella/pybers/issues/171)).
 
 ## Python library
@@ -804,6 +823,26 @@ brand.font("Brand Sans", weight=600, slant=pybers.TypefaceSlant.ITALIC)
 
 `typefaces.font` answers a weight or a slant the typeface lacks by listing the fonts it has, because Numbers would silently draw a different font. When several fonts share one weight and slant, it lists each, so the caller chooses one by PostScript name. An unknown PostScript name returns `None` rather than raising, because a style stores only the name, so a server without the font can still write a style for a reader who has it.
 
+### Drawables
+
+`sheet.drawables` holds a sheet's drawables back to front, each a frozen `DrawableTextBox`, `DrawableShape`, `DrawableImage`, `DrawableLine`, `DrawableGroup` or `DrawableChart` with its `drawableStyle`, and `sheet.tables` its tables. `sheet.textBoxAdd` places a text box, `document.drawableSet` replaces its text, and `document.drawableStyleUpdate` changes only the properties a `DrawableStyle` states, on every drawable a selector matches. `sheet.drawableStyleComputed` and `table.rangePositionComputed` report where the sheet shows a drawable or a range, so one is placed against another. `sheet.groupAdd` groups the drawables matched, and `document.drawablesMove` moves drawables into a group or out of it, keeping their positions:
+
+```python
+from pybers import DrawableStyle
+
+sheet = document.sheet("Summary")
+note = sheet.textBoxAdd("Paid in full", DrawableStyle(left=360, top=40, width=200))
+selector = f"Summary::#{note.identifier}"
+document.drawableSet(selector, "Paid in full on 20 October")
+row = document.table("Costs").rangePositionComputed("A9:C9")
+document.drawableStyleUpdate(selector, DrawableStyle(topEdge=row.bottomEdge, centerX=row.centerX))
+grouped = sheet.groupAdd("Summary::@text-box")
+document.drawablesMove(f"{grouped.changes[0].reference}::@drawable", "Summary")
+document.drawableStyleUpdate("Summary::@text-box[paragraph-style=pybers-prose]", DrawableStyle(rotate=15))
+document.drawableStyleUpdate(selector, DrawableStyle(lock=True))
+document.save()
+```
+
 ### Selectors
 
 One selector syntax reaches any sheet, table, range or cell, in the library, at the command line and for an agent alike, in the manner of CSS. It has three positions, sheet, table and cells, joined by `::`, and an empty position means any:
@@ -863,6 +902,8 @@ A cell takes a value of any kind, whatever it held, and reads it back as the sam
 - Applying a named paragraph style to a cell or a table section, and overriding, updating and clearing its properties there, through `import pybers` or at the command line
 - Reading and styling the paragraphs and spans of a cell's text, reached by the text itself or by position, through `import pybers` or at the command line
 - Reading and setting a font's OpenType features, its letter case, its letter spacing and its baseline shift, named as CSS's `font-variant`, `text-transform`, `letter-spacing` and `baseline-shift` name them, through `import pybers` or at the command line, each feature checked against the font that draws it, and listing what each font includes
+- Creating text boxes, and reading, moving, resizing, rotating, flipping, styling, locking, reordering and removing every drawable on a sheet, through `import pybers` or as CSS at the command line, each placed by the frame it stores or by where its sheet shows it
+- Grouping and ungrouping drawables, cropping and uncropping an image, and resizing a table by its rows and columns, each as Numbers does
 - Finding a typeface's font by weight and slant, in the catalog of fonts macOS installs, among this machine's fonts or in a font file, and listing the fonts a document uses
 
 ### Planned
@@ -871,14 +912,14 @@ A cell takes a value of any kind, whatever it held, and reads it back as the sam
 - A terminal interface for browsing a document read-only ([PYB-171](https://github.com/rpulivella/pybers/issues/171))
 - Setting every family the Data Format menu offers, with each of its settings, and giving a cell a control ([PYB-231](https://github.com/rpulivella/pybers/issues/231) to [PYB-247](https://github.com/rpulivella/pybers/issues/247))
 - Named cell styles ([PYB-128](https://github.com/rpulivella/pybers/issues/128))
-- Text boxes and the other objects floating on a sheet ([PYB-271](https://github.com/rpulivella/pybers/issues/271))
-- Placing anything on a sheet by a named anchor, at the sizes Numbers draws ([PYB-87](https://github.com/rpulivella/pybers/issues/87))
+- Hiding and showing rows and columns ([PYB-349](https://github.com/rpulivella/pybers/issues/349))
+- Setting a row's height and a column's width as Numbers draws them ([PYB-87](https://github.com/rpulivella/pybers/issues/87))
 - Calculating formula values, so a document read without opening Numbers shows what Numbers would ([PYB-196](https://github.com/rpulivella/pybers/issues/196), [PYB-197](https://github.com/rpulivella/pybers/issues/197), [PYB-198](https://github.com/rpulivella/pybers/issues/198))
 - A release on PyPI ([PYB-148](https://github.com/rpulivella/pybers/issues/148))
 
 ### Not planned
 
-- Charts
+- Creating a chart, or changing its data
 - Pivot tables
 - Password-protected documents
 

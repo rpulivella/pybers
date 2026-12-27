@@ -272,8 +272,8 @@ and flag bits, and the format work splits by family on its findings.
 **On the command line, the verb comes first**: `pybers set FILE SELECTOR VALUE`. A file
 first would leave `diff A B`, `import` and `export -o` without a consistent place, and the
 bare `pybers FILE` already covers looking at one document. `set` infers a value's kind and
-`--as` overrides the inference. Should inference prove unreliable, `set` falls back to text
-unless `--as` specifies a kind. The inference is one table of parsers built on the standard
+`--kind` overrides the inference. Should inference prove unreliable, `set` falls back to text
+unless `--kind` specifies a kind. The inference is one table of parsers built on the standard
 library, tried in order, rather than a chain of conditions. `set --cell-format` sets a
 format by its text form, with or without a value, since `--output-format` chooses every command's
 output. A writing verb changes FILE itself, since the verb states the act, as a
