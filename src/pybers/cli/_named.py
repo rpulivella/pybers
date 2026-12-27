@@ -21,8 +21,10 @@ from pybers.cli.show import NamedStyle, readShownTypefaces
 typefacesOption = click.option(
     "--typefaces", "typefacesPath", metavar="PATH",
     type=click.Path(exists=True, path_type=Path),
-    help="Choose a style's fonts among a font file's or a folder's, not the "
-    "typefaces pybers knows.",
+    help=(
+        "Font file or folder that supplies a style's fonts (default: the typefaces "
+        "pybers knows)."
+    ),
 )
 
 
@@ -102,7 +104,8 @@ def findAmbiguousSkip(
 def openParsingTypefaces(path: Path | None) -> Callable[[], pybers.Typefaces]:
     """Return what reads the typefaces a style's text chooses its font among, once.
 
-    Read only when the text names a font, so a style naming none reads no catalog.
+    Read only when the text specifies a font, so a style specifying none reads no
+    catalog.
     """
     if path is None:
         return readShownTypefaces

@@ -4,7 +4,7 @@
 `pybers show`: a whole document, or every part a selector matches, in full.
 
 The command opens the document, makes at most one `select` call, and never saves.
-Each match prints in full, one after another with a blank line between: a range as its
+Each match prints in full, consecutively with a blank line between: a range as its
 table narrowed to it, as `formatJsonForm` writes one, and a cell the fields of its JSON
 form, in that form's order and under its names, folded onto three lines, its computed
 paragraph style only where it differs from its named style. A selector's
@@ -327,7 +327,7 @@ def formatDrawable(
     assert drawable.identifier is not None
     reference = pybers.DrawableReference(sheetName, drawable.identifier)
     label, _ = drawableLabels[drawable.drawableType]
-    members = drawable.members if isinstance(drawable, pybers.DrawableGroup) else ()
+    members = drawable.drawables if isinstance(drawable, pybers.DrawableGroup) else ()
     inner = indent + childIndent
     text = (
         (formatRichText(drawable.richText, reference, inner),)
@@ -365,7 +365,8 @@ def readPositions(
 ) -> dict[int, pybers.DrawableStyle]:
     """Return where a drawable and each of its members show, by identifier."""
     members = (
-        drawable.membersIterate() if isinstance(drawable, pybers.DrawableGroup) else ()
+        drawable.drawablesIterate()
+        if isinstance(drawable, pybers.DrawableGroup) else ()
     )
     return {
         each.identifier: sheet.drawableStyleComputed(f"#{each.identifier}")
@@ -380,8 +381,8 @@ def applyPositions(
     if drawable.identifier is not None and drawable.identifier in computed:
         drawable = replace(drawable, drawableStyle=computed[drawable.identifier])
     if isinstance(drawable, pybers.DrawableGroup):
-        return replace(drawable, members=tuple(
-            applyPositions(each, computed) for each in drawable.members
+        return replace(drawable, drawables=tuple(
+            applyPositions(each, computed) for each in drawable.drawables
         ))
     return drawable
 
@@ -656,7 +657,7 @@ def listShownTexts(
 def listDrawableTexts(drawable: pybers.DrawableOther) -> list[TextDrawable]:
     """Return a text box or shape, or each one a group holds at any depth."""
     held = (
-        drawable.membersIterate() if isinstance(drawable, pybers.DrawableGroup)
+        drawable.drawablesIterate() if isinstance(drawable, pybers.DrawableGroup)
         else (drawable,)
     )
     return [
@@ -861,23 +862,25 @@ def showTypefaces(file: str, selector: str | None, outputFormat: OutputFormat) -
 @click.command("show", cls=PybersCommand)
 @click.argument(
     "file", cls=PybersArgument, type=click.Path(),
-    help="The .numbers document, `typefaces` for the typefaces pybers knows, or a font "
-    "file or a folder of them.",
+    help=(
+        "The .numbers document, `typefaces` for the typefaces pybers knows, or a "
+        "font file or folder."
+    ),
 )
 @click.argument(
     "selector", cls=PybersArgument, required=False,
     shell_complete=listSelectorCompletions,
-    help="What to show: `Budget`, `Budget::Q3`, `::Q3::B2:D5`, `::B4` or "
-    "`Budget::Q*[kind=number]` or `@paragraph-style::Body`, each match as it shows "
-    "alone, or for typefaces "
-    "`Avenir Next::*Demi*` or `*[weight>=600]`.",
+    help=(
+        "Parts to show, such as `Budget::Q3` or `Budget::Q*[kind=number]`, or "
+        "typefaces, such as `*[weight>=600]` (default: the whole document)."
+    ),
 )
 @outputFormatOption
 @click.pass_context
 def runShow(
     context: click.Context, file: str, selector: str | None, outputFormat: OutputFormat
 ) -> None:
-    """Show a whole document, or every part SELECTOR matches, or the typefaces."""
+    """Show a document or its parts, or the typefaces pybers knows."""
     with showPybersErrors(context):
         if file == typefacesFile or isFontPath(Path(file)):
             showTypefaces(file, selector, outputFormat)

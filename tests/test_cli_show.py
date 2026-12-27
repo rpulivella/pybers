@@ -447,7 +447,7 @@ def testAGroupShowsItsMembersBeneathItByTheirOwnReferences() -> None:
     lines = readSheetLines("121f-drawables-grouped")
     shown = lines.index(f"  Group: Sheet 1::#{group.identifier}  z-index 3  3 members")
     assert lines[shown + 4] == (
-        f"    Shape: Sheet 1::#{group.members[0].identifier}  z-index 1  rectangle"
+        f"    Shape: Sheet 1::#{group.drawables[0].identifier}  z-index 1  rectangle"
     )
 
 

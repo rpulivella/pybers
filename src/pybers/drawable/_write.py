@@ -65,6 +65,7 @@ from pybers.drawable._remove import (
     removeUnusedVariation,
 )
 from pybers.drawable.drawables import (
+    AUTO,
     Drawable,
     DrawableBase,
     DrawableGroup,
@@ -326,26 +327,30 @@ def writeGroupFrame(
     # The order is `writeOrder`'s, so an unchanged group differs from it in that alone.
     read = resolveGroupFrame(stored)
     if replace(read.drawableStyle, zIndex=style.zIndex) == style and (
-        read.members == group.members
+        read.drawables == group.drawables
     ):
         return
     held = {
         each.identifier: each.drawableStyle
-        for each in resolveGroupFrame(stored).members
+        for each in resolveGroupFrame(stored).drawables
     }
     x = y = Decimal(0)
     if all(
         isFrameStored(held.get(each.identifier), each.drawableStyle)
-        for each in group.members
+        for each in group.drawables
     ):
-        box = findMembersBounds(stored.members)
+        box = findMembersBounds(stored.drawables)
         moved = style if box is None else moveInnerFrame(
             stored.drawableStyle, box, style
         )
         if box is not None and moved is not style:
             style, x, y = moved, box.left, box.top
-    writeFrame(reading.index, group.identifier, style, drawableFields)
-    writeFrames(reading, registry, group.members, x, y)
+    # An automatic size is the members' to decide, so the stored one stays.
+    writeFrame(reading.index, group.identifier, replace(
+        style, width=None if style.width is AUTO else style.width,
+        height=None if style.height is AUTO else style.height,
+    ), drawableFields)
+    writeFrames(reading, registry, group.drawables, x, y)
 
 
 def writeFrames(
@@ -512,7 +517,7 @@ def writeOrder(
     for each, _ in iterateDrawables(sheet.drawables):
         if isinstance(each, DrawableGroup) and each.identifier is not None:
             group = index.identifierResolve(each.identifier, tsd.GroupArchive)
-            held.append((each.identifier, group, group.children, each.members))
+            held.append((each.identifier, group, group.children, each.drawables))
     for identifier, body, references, drawables in held:
         wanted = [
             each._identifier if isinstance(each, Table) else each.identifier
@@ -563,8 +568,8 @@ def writeDrawables(
 ) -> None:
     """Create each drawable the model gained, remove each it lost, write the rest."""
     removed = listRemovedDrawables(document, index)
-    createTextBoxes(document, index, registry)
     createGroups(document, index, registry)
+    createTextBoxes(document, index, registry)
     validateDrawablesHeld(document, index)
     for sheet in document.sheets:
         writeOrder(index, registry, sheet)

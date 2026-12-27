@@ -63,7 +63,7 @@ def applyBadgeMarks(segment: Segment) -> Segment:
     return Segment(f"{badgeMarks[0]}{segment.text.strip()}{badgeMarks[1]}", style)
 
 
-# How far a part's children sit under it, and what separates what one line holds.
+# How far a part's children sit under it, and the separator between one line's fields.
 childIndent: int = 2
 segmentGap: str = "  "
 fieldGap: str = "   "
@@ -140,7 +140,7 @@ def buildFieldsText(fields: Sequence[tuple[str, str]]) -> Text:
 
 
 def formatFields(indent: int, *fields: tuple[str, str]) -> RenderableType:
-    """Return several labeled fields folded onto one line, set `indent` columns in."""
+    """Return several labeled fields folded onto one line, indented `indent` columns."""
     return applyIndent(buildFieldsText(fields), indent)
 
 
@@ -155,7 +155,7 @@ def listChildren(children: Sequence[RenderableType]) -> list[RenderableType]:
 
 
 def formatParts(parts: Sequence[RenderableType]) -> Group:
-    """Return parts one after another, a blank line between each."""
+    """Return parts consecutively, a blank line between each."""
     return Group(*parts[:1], *listChildren(parts[1:]))
 
 
@@ -175,7 +175,7 @@ def formatNote(text: str, indent: int = 0) -> RenderableType:
 
 
 def formatHeading(label: str, indent: int = 0) -> RenderableType:
-    """Return `Label:` over the lines that follow it."""
+    """Return `Label:` over its following lines."""
     return applyIndent(Text(f"{label}:", "label"), indent)
 
 

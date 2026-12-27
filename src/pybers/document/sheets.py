@@ -1092,11 +1092,16 @@ class Document:
 
         return removeDrawables(self, selector)
 
-    def groupRemove(self, selector: SelectorLike) -> DrawableChanges:
-        """Ungroup every matching group, each member kept where it shows, in order."""
-        from pybers.drawable.grouping import removeGroup
+    def drawablesMove(
+        self, selector: SelectorLike, destination: SelectorLike
+    ) -> DrawableChanges:
+        """Move each matching drawable into a sheet or a group, keeping its position.
 
-        return removeGroup(self, selector)
+        Moving every drawable out of a group ungroups it, and a group left empty goes.
+        """
+        from pybers.drawable.grouping import moveDrawables
+
+        return moveDrawables(self, selector, destination)
 
     def drawableSet(
         self, selector: SelectorLike, text: str | UNCHANGED = UNCHANGED, *,

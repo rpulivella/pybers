@@ -213,11 +213,11 @@ def buildReplacedDrawables(
             found.extend(kept)
             continue
         if isinstance(kept, DrawableGroup):
-            members = buildReplacedDrawables(kept.members, replacements)
-            if kept.members and not members:
+            members = buildReplacedDrawables(kept.drawables, replacements)
+            if kept.drawables and not members:
                 continue
-            if [*map(id, members)] != [*map(id, kept.members)]:
-                kept = resolveGroupFrame(replace(kept, members=members))
+            if [*map(id, members)] != [*map(id, kept.drawables)]:
+                kept = resolveGroupFrame(replace(kept, drawables=members))
         found.append(kept)
     return tuple(sorted(found, key=findZIndex))
 
@@ -659,7 +659,7 @@ def applyDrawableStyle(
                 ))
             reordered[id(holder)] = findReordered(
                 reference, drawable,
-                holder.members if isinstance(holder, DrawableGroup)
+                holder.drawables if isinstance(holder, DrawableGroup)
                 else [*holder.tables, *holder.drawables],
                 drawableStyle.zIndex,
             )

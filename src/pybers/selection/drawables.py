@@ -51,7 +51,7 @@ def listSheetDrawables(sheet: Sheet) -> list[Drawable]:
 
 def listMembers(drawable: Drawable) -> list[Drawable]:
     """Return a group's members back to front, none for any other drawable."""
-    return list(drawable.members) if isinstance(drawable, DrawableGroup) else []
+    return list(drawable.drawables) if isinstance(drawable, DrawableGroup) else []
 
 
 def listDepths(siblings: list[Drawable]) -> list[list[Drawable]]:

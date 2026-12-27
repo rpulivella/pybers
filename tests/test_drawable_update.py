@@ -116,7 +116,7 @@ def testAMemberOfALockedGroupRejectsAChange() -> None:
     assert isinstance(member, pybers.DrawableGroup)
     with pytest.raises(pybers.WriteError, match="sits in a locked group"):
         document.drawableStyleUpdate(
-            f"Sheet 1::#{member.members[0].identifier}",
+            f"Sheet 1::#{member.drawables[0].identifier}",
             pybers.DrawableStyle(left=Decimal(100)),
         )
 

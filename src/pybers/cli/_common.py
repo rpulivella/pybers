@@ -107,10 +107,10 @@ def composeUsageChoiceRejection(
 
 outputOption = click.option(
     "-o", "output", metavar="NEW", type=click.Path(path_type=Path),
-    help="Write the changed document to NEW, not to FILE.",
+    help="Write the changed document to NEW, leaving FILE unchanged.",
 )
 previewOption = click.option(
-    "--preview", is_flag=True, help="Show the change and write nothing."
+    "--preview", is_flag=True, help="Show the change without writing it."
 )
 
 

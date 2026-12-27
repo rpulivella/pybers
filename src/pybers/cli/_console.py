@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-The two consoles every command prints through, and the theme naming each style by role.
+The two consoles every command prints through, and the theme's style for each role.
 
 `console` carries results on stdout and `statusConsole` carries spinners, progress
 and rejections on stderr, so a piped or pasted result never holds a spinner frame.

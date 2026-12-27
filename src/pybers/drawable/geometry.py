@@ -16,6 +16,7 @@ from decimal import Decimal
 from pybers.absence import UNDETERMINED
 from pybers.color.colors import findStoredNumber
 from pybers.drawable.drawables import (
+    AUTO,
     Drawable,
     DrawableGroup,
     DrawableOther,
@@ -212,7 +213,7 @@ def findDrawablePosition(
     A group holding a text box sized to its text has no size pybers can rely on.
     """
     if isinstance(drawable, DrawableGroup) and (
-        findMembersBounds(drawable.members) is None
+        findMembersBounds(drawable.drawables) is None
     ):
         return dict.fromkeys(positionFields, UNDETERMINED)
     return findPosition(style, groups)
@@ -359,6 +360,46 @@ def applyGroupTransform(
     )
 
 
+def removeGroupTransform(
+    group: DrawableGroup, style: DrawableStyle
+) -> DrawableStyle | None:
+    """Return a style in a group's own frame, keeping its position on the sheet.
+
+    The inverse of `applyGroupTransform`. None means a size is automatic, so a rotated
+    or flipped group has no known center for placing it.
+    """
+    frame = group.drawableStyle
+    if not isTransformed(frame):
+        return shiftFrame(
+            style, -(frame.left or Decimal(0)), -(frame.top or Decimal(0))
+        )
+    width, height = style.width, style.height
+    groupWidth, groupHeight = frame.width, frame.height
+    if not all(
+        isinstance(each, Decimal) for each in (width, height, groupWidth, groupHeight)
+    ):
+        return None
+    assert isinstance(width, Decimal) and isinstance(height, Decimal)
+    assert isinstance(groupWidth, Decimal) and isinstance(groupHeight, Decimal)
+    centerX = (frame.left or Decimal(0)) + groupWidth / 2
+    centerY = (frame.top or Decimal(0)) + groupHeight / 2
+    x, y = removeTransforms(
+        [group],
+        (style.left or Decimal(0)) + width / 2 - centerX,
+        (style.top or Decimal(0)) + height / 2 - centerY,
+    )
+    flipped = frame.scale == horizontalFlip
+    drawn = style.rotate or Decimal(0)
+    turn = frame.rotate or Decimal(0)
+    return replace(
+        style, left=findStoredNumber(groupWidth / 2 + x - width / 2),
+        top=findStoredNumber(groupHeight / 2 + y - height / 2),
+        rotate=((turn - drawn) if flipped else (drawn - turn)) % 360,
+        scale=(noFlip if style.scale == horizontalFlip else horizontalFlip) if flipped
+        else style.scale,
+    )
+
+
 def applyMemberScale(member: DrawableStyle, x: Decimal, y: Decimal) -> DrawableStyle:
     """Return a member's frame once its group scales across and down from its corner.
 
@@ -405,26 +446,63 @@ def applyGroupSize(group: DrawableGroup, style: DrawableStyle) -> DrawableGroup:
         applyGroupSize(each, applyMemberScale(each.drawableStyle, x, y))
         if isinstance(each, DrawableGroup)
         else replace(each, drawableStyle=applyMemberScale(each.drawableStyle, x, y))
-        for each in group.members
+        for each in group.drawables
     )
-    return resolveGroupFrame(replace(group, drawableStyle=style, members=members))
+    return resolveGroupFrame(replace(group, drawableStyle=style, drawables=members))
+
+
+def findMembersCorner(
+    members: Sequence[DrawableOther],
+) -> tuple[Decimal, Decimal] | None:
+    """Return members' top left corner, an auto-sized one's as stored, None if unplaced.
+
+    An auto-sized member keeps its stored place in its group whatever its rotation, so
+    its stored corner places the group without moving it (findings-07-drawables.md).
+    """
+    corners: list[tuple[Decimal, Decimal]] = []
+    for each in members:
+        style = each.drawableStyle
+        bounds = findStyleBounds(style)
+        if bounds is not None:
+            corners.append((bounds.left, bounds.top))
+        elif style.left is None or style.top is None:
+            return None
+        else:
+            corners.append((style.left, style.top))
+    if not corners:
+        return None
+    return min(x for x, _ in corners), min(y for _, y in corners)
 
 
 def resolveGroupFrame(group: DrawableGroup) -> DrawableGroup:
     """Return a group whose frame is the box around its members, drawn in one place.
 
-    A group already fitting, or holding a text box sized to its text, is returned as is.
+    A group holding an auto-sized text box has an automatic size, its corner its
+    members', and one whose corner is unknown or whose frame is rotated is returned as
+    is.
     """
-    box = findMembersBounds(group.members)
+    box = findMembersBounds(group.drawables)
     if box is None:
-        return group
+        corner = findMembersCorner(group.drawables)
+        if corner is None or isTransformed(group.drawableStyle):
+            return group
+        x, y = corner
+        frame = group.drawableStyle
+        return replace(group, drawableStyle=replace(
+            frame, left=(frame.left or Decimal(0)) + x,
+            top=(frame.top or Decimal(0)) + y,
+            width=AUTO, height=AUTO,
+        ), drawables=tuple(
+            replace(each, drawableStyle=shiftFrame(each.drawableStyle, -x, -y))
+            for each in group.drawables
+        ))
     style = resolveInnerFrame(group.drawableStyle, box)
     if style is group.drawableStyle:
         return group
-    return replace(group, drawableStyle=style, members=tuple(
+    return replace(group, drawableStyle=style, drawables=tuple(
         replace(each, drawableStyle=shiftFrame(
             each.drawableStyle, -box.left, -box.top
-        )) for each in group.members
+        )) for each in group.drawables
     ))
 
 
@@ -434,5 +512,6 @@ __all__ = [
     "findMembersBounds", "findPosition", "moveInnerFrame", "resolveImageCrop",
     "findStyleBounds", "isTransformed", "listCorners", "removeTransforms",
     "applyGroupTransform", "resolveGroupFrame",
-    "applyGroupSize", "resolveInnerFrame", "applyMemberScale", "shiftFrame",
+    "applyGroupSize", "removeGroupTransform", "resolveInnerFrame", "applyMemberScale",
+    "shiftFrame",
 ]

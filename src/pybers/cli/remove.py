@@ -43,53 +43,57 @@ from pybers.cli.show import ShownPart, findPart
 )
 @click.argument(
     "selector", cls=PybersArgument, shell_complete=listSelectorCompletions,
-    help="The named styles or drawables to remove, such as "
-    "`@paragraph-style::Old Body` or `Budget::@image`, or the cells, text boxes and "
-    "shapes to remove a property from, such as `Budget::Q3::B2:B9`.",
+    help=(
+        "Named styles or drawables to remove, such as `Budget::@image`, or the cells "
+        "and text whose property is removed, such as `Budget::Q3::B2:B9`."
+    ),
 )
 @click.option(
     "--cell-style-property", "cellStyleProperty", metavar="PROPERTY",
-    help="One property to clear from each cell's box, so the cell shows what its "
-    "table states: background, padding, vertical-align or text-wrap.",
+    help=(
+        "Cell box property to clear, so the cell shows its table's: background, "
+        "padding, vertical-align or text-wrap."
+    ),
 )
 @click.option(
     "--paragraph-style-property", "paragraphStyleProperty", metavar="PROPERTY",
-    help="One property to clear from each cell's own paragraph style, so its text "
-    "shows what the named style states: font, font-weight, font-slant, font-size, "
-    "text-color, letter-spacing, baseline-shift, text-align, line-height, "
-    "indent-first-line, indent-left or indent-right.",
+    help=(
+        "Paragraph property to clear, so the text shows its named style's: font, "
+        "font-weight, font-slant, font-size, text-color, letter-spacing, "
+        "baseline-shift, text-align, line-height, indent-first-line, indent-left or "
+        "indent-right."
+    ),
 )
 @click.option(
     "--character-style-property", "characterStyleProperty", metavar="PROPERTY",
-    help="One property to clear from the text of each cell or :slice() SELECTOR "
-    "matches, so it shows what its named styles state: font, font-weight, "
-    "font-slant, font-size, text-color, text-transform, letter-spacing, "
-    "baseline-shift or a font-variant.",
+    help=(
+        "Character property to clear, so the text shows its named styles': font, "
+        "font-weight, font-slant, font-size, text-color, text-transform, "
+        "letter-spacing, baseline-shift or a font-variant."
+    ),
 )
 @click.option(
     "--replacement", metavar="NAME",
-    help="The named style of the same kind each part using a removed style takes, "
-    "needed while it is in use.",
-)
-@click.option(
-    "--keep-members", "keepMembers", is_flag=True,
-    help="Ungroup each group SELECTOR matches, its members kept where they show.",
+    help=(
+        "Named style that replaces a removed one wherever it is used (required while "
+        "it is in use)."
+    ),
 )
 @outputOption
 @previewOption
 @click.option(
     "--extend", is_flag=True,
-    help="Grow the table when SELECTOR selects one cell lying outside it.",
+    help="Grow the table to reach a single cell outside it.",
 )
 @outputFormatOption
 @click.pass_context
 def runRemove(
     context: click.Context, file: Path, selector: str,
     cellStyleProperty: str | None, paragraphStyleProperty: str | None,
-    characterStyleProperty: str | None, replacement: str | None, keepMembers: bool,
-    output: Path | None, preview: bool, extend: bool, outputFormat: OutputFormat,
+    characterStyleProperty: str | None, replacement: str | None, output: Path | None,
+    preview: bool, extend: bool, outputFormat: OutputFormat,
 ) -> None:
-    """Remove each named style and drawable SELECTOR matches, or a property of each."""
+    """Remove named styles and drawables, or one property of cells and text."""
     properties = [each.value for each in pybers.CellStyleProperty]
     if cellStyleProperty is not None and cellStyleProperty not in properties:
         raise composeUsageChoiceRejection(
@@ -160,10 +164,7 @@ def runRemove(
                 str(each): findPart(document, each) for each in matches
                 if isinstance(each, pybers.DrawableReference)
             }
-            written = (
-                document.groupRemove(selector) if keepMembers
-                else document.drawableRemove(selector)
-            )
+            written = document.drawableRemove(selector)
             removed += [shown[str(each.reference)] for each in written.changes]
             skipped += [each for each in written.skipped if each.place in drawn]
         for match in matches:

@@ -65,7 +65,7 @@ def testTextIsWrittenToANewDocumentLeavingTheOriginal(
 
 
 def testAsTextKeepsANumberAsText(working: Path) -> None:
-    runSetCommand(str(working), "::Table 2::B2", "042", "--as", "text")
+    runSetCommand(str(working), "::Table 2::B2", "042", "--kind", "text")
     cell = readCell(working, "Table 2::B2")
     assert (cell.value, cell.kind) == ("042", pybers.CellKind.TEXT)
 
@@ -73,7 +73,7 @@ def testAsTextKeepsANumberAsText(working: Path) -> None:
 def testTextThatIsNotTheKindNamedIsRejected(working: Path) -> None:
     before = working.read_bytes()
     result = runSetCommand(
-        str(working), "::Table 2::B2", "abc", "--as", "number"
+        str(working), "::Table 2::B2", "abc", "--kind", "number"
     )
     assert result.exit_code == 1
     assert "pybers set: 'abc' is not a number." in result.stderr
@@ -232,7 +232,7 @@ def testADateADurationAndABooleanAreInferred(
 def testAsOverridesTheInference(
     working: Path, text: str, kind: str, value: object
 ) -> None:
-    runSetCommand(str(working), "::Table 2::B2", text, "--as", kind)
+    runSetCommand(str(working), "::Table 2::B2", text, "--kind", kind)
     assert readCell(working, "Table 2::B2").value == value
 
 

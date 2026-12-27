@@ -6,8 +6,8 @@
 The selector states the kind of part and its name, `Budget::@table::Q3`, and a text box,
 which has no name, its kind alone, `Budget::@text-box`. A paragraph
 style copies each property its text leaves unstated from `--source`, and a character
-style states only what its text states. The part prints as `pybers show` prints it, and
-the document is saved unless the call is a preview.
+style states only its text's own properties. The part prints as `pybers show` prints
+it, and the document is saved unless the call is a preview.
 """
 
 from pathlib import Path
@@ -75,44 +75,48 @@ def parseNewPart(
 )
 @click.argument(
     "selector", cls=PybersArgument,
-    help="The kind of part to create and its name: `@sheet::Summary`, "
-    "`Budget::@table::Q3` or `@paragraph-style::Heading Fira`. A text box and a group "
-    "have no name: `Budget::@text-box`, `Budget::@group`.",
+    help=(
+        "The part to create, by kind and name: `@sheet::Summary`, "
+        "`Budget::@table::Q3`, `@paragraph-style::Heading`, or by kind alone for a "
+        "text box or a group: `Budget::@text-box`, `Budget::@group`."
+    ),
 )
 @click.argument(
     "content", cls=PybersArgument, required=False,
-    help="What a new part holds: a text box's text, or the drawables a group joins, "
-    "such as `Budget::@shape`.",
+    help=(
+        "A text box's text, or the drawables a group holds, such as "
+        "`Budget::@shape`."
+    ),
 )
 @click.option(
     "--rows", type=click.IntRange(min=1), metavar="COUNT",
-    help="How many rows a new table holds.",
+    help="Rows in a new table.",
 )
 @click.option(
     "--columns", type=click.IntRange(min=1), metavar="COUNT",
-    help="How many columns a new table holds.",
+    help="Columns in a new table.",
 )
 @click.option(
     "--drawable-style", "drawableStyle", metavar="STYLE",
-    help="Where a new table or text box sits, such as `left: 360pt; top: 180pt`. A "
-    "`left` not given is 0, and a `top` not given is below everything on the sheet. A "
-    "text box also takes a `width`, `auto` to fit its text, and a look, such as "
-    "`background: #ffd60aff`.",
+    help=(
+        "Position and look of a new table or text box, such as `left: 360pt; top: "
+        "180pt; width: auto` (default: left 0, below everything on the sheet)."
+    ),
 )
 @click.option(
     "--paragraph-style", "paragraphStyle", metavar="STYLE",
-    help="The declarations a new paragraph style states, such as "
-    "`font-weight: 600`, or the name of the paragraph style a new text box takes.",
+    help=(
+        "Properties of a new paragraph style, such as `font-weight: 600`, or the "
+        "named style a new text box's text follows."
+    ),
 )
 @click.option(
     "--character-style", "characterStyle", metavar="STYLE",
-    help="The declarations a new character style states, such as "
-    "`font-slant: italic`.",
+    help="Properties of a new character style, such as `font-slant: italic`.",
 )
 @click.option(
     "--source", metavar="NAME",
-    help="The named paragraph style supplying each property --paragraph-style "
-    "leaves unstated.",
+    help="Named paragraph style that supplies a new one's other properties.",
 )
 @typefacesOption
 @outputOption
@@ -126,7 +130,7 @@ def runAdd(
     typefacesPath: Path | None, output: Path | None, preview: bool,
     outputFormat: OutputFormat,
 ) -> None:
-    """Create the sheet, table, text box, group or named style SELECTOR specifies."""
+    """Create a sheet, table, text box, group or named style."""
     with showPybersErrors(context):
         reference = parseNewPart(selector)
     isTable = isinstance(reference, pybers.TableReference)
@@ -168,7 +172,7 @@ def runAdd(
         )
     if made == "group" and content is None:
         raise composeUsageRejection(
-            "A group", "requires members", "Provide them after the selector",
+            "A group", "requires drawables", "Provide them after the selector",
             pybers.nothingWritten,
         )
     if made == "text box" and content is None:

@@ -151,7 +151,7 @@ kindForms: frozendict[CellKind, str] = frozendict({
     CellKind.DURATION: "`1h 30m`, `1:30` or `PT1H30M`",
     CellKind.TEXT: "any text",
 })
-# What `--as` calls each kind; a kind's own value specifies it as well.
+# What `--kind` calls each kind; a kind's own value also specifies it.
 kindNames: frozendict[str, CellKind] = frozendict({
     "number": CellKind.NUMBER, "currency": CellKind.CURRENCY,
     "boolean": CellKind.BOOLEAN, "date": CellKind.DATE_TIME,

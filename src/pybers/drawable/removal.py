@@ -54,7 +54,7 @@ def updateZIndexes(sheet: Sheet) -> None:
     levels: list[list[Drawable]] = [[*sheet.tables, *sheet.drawables]]
     for each, _ in iterateDrawables(sheet.drawables):
         if isinstance(each, DrawableGroup):
-            levels.append([*each.members])
+            levels.append([*each.drawables])
     for level in levels:
         for zIndex, held in enumerate(sorted(level, key=findZIndex), start=1):
             if findZIndex(held) != zIndex:

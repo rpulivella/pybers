@@ -25,12 +25,11 @@ from pybers.cli.check import formatCheckContents
 @click.command("create", cls=PybersCommand)
 @click.argument(
     "file", cls=PybersArgument, type=click.Path(path_type=Path),
-    help="The .numbers document to make, at a path where nothing exists.",
+    help="Path of the new document (never an existing file).",
 )
 @click.option(
     "--locale", metavar="LOCALE",
-    help="The language and region its values are written in, such as `de_DE`, and this "
-    "machine's when not given.",
+    help="Language and region, such as `de_DE` (default: this Mac's).",
 )
 @previewOption
 @outputFormatOption
@@ -39,7 +38,7 @@ def runCreate(
     context: click.Context, file: Path, locale: str | None, preview: bool,
     outputFormat: OutputFormat,
 ) -> None:
-    """Make a new document of one empty sheet."""
+    """Create a document with one empty sheet."""
     if file.exists():
         raise composeUsageRejection(
             str(file),

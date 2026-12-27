@@ -47,63 +47,50 @@ from pybers.cli.show import ShownPart, findPart
 )
 @click.argument(
     "selector", cls=PybersArgument, shell_complete=listSelectorCompletions,
-    help="The cells, tables, drawables or named styles to update, such as "
-    "`Budget::Q3::B2:B9`, `Budget::Q3`, `Budget::@shape` or "
-    "`@paragraph-style::Body`.",
+    help=(
+        "Cells, tables, drawables or named styles to update, such as "
+        "`Budget::Q3::B2:B9` or `Budget::@shape`."
+    ),
 )
 @click.option(
     "--cell-style", "cellStyle", metavar="STYLE",
-    help="The properties of each cell's box to change, as `pybers show` prints "
-    "them, every property not given kept.",
+    help="Cell box properties to change, as `pybers show` prints them.",
 )
 @click.option(
     "--table-style", "tableStyle", metavar="STYLE",
     help=(
-        "The lines each table SELECTOR matches draws, as `pybers show` prints "
-        "them: each `width style color` or none, its -width, -style or -color "
-        "changing one part, for table-outline, "
-        "body-horizontal-gridlines, body-vertical-gridlines, "
-        "header-rows-horizontal-gridlines, header-rows-vertical-gridlines, "
-        "header-columns-horizontal-gridlines, "
-        "header-columns-vertical-gridlines, "
-        "footer-rows-horizontal-gridlines, footer-rows-vertical-gridlines, "
-        "header-rows-separator, header-columns-separator and "
-        "footer-rows-separator; table-title and table-outline-title, yes "
-        "or no; banded-rows, a color or none, with banded-rows-background "
-        "its color alone; the -background, -padding, -vertical-align and "
-        "-text-wrap of body, header-rows, header-columns and footer-rows, the "
-        "box their cells inherit; and each one's -paragraph-style, the named "
-        "style its text follows, with any override such as body-text-align."
+        "Table lines, banding and section styles to change, as `pybers show` prints "
+        "them, such as `table-outline: 1pt solid #000000ff; banded-rows: none`."
     ),
 )
 @click.option(
     "--paragraph-style", "paragraphStyle", metavar="STYLE",
-    help="The declarations to change on each named paragraph style SELECTOR "
-    "matches, or on the paragraph style each cell's, text box's or shape's text "
-    "follows, such as `font-size: 13pt`, "
-    "every property not given kept.",
+    help=(
+        "Paragraph properties to change on a named style or on text, such as "
+        "`font-size: 13pt`."
+    ),
 )
 @click.option(
     "--character-style", "characterStyle", metavar="STYLE",
-    help="The declarations to change on each named character style SELECTOR "
-    "matches, or on the text of each cell, text box, shape or :slice() it matches, "
-    "such as "
-    "`font-weight: bold`, every property not given kept.",
+    help=(
+        "Character properties to change on a named style or on text, such as "
+        "`font-weight: bold`."
+    ),
 )
 @click.option(
     "--drawable-style", "drawableStyle", metavar="STYLE",
-    help="The declarations to change on each drawable or table SELECTOR matches, as "
-    "`pybers show` prints them, such as `left: 72pt; rotate: 15deg; opacity: 72%`, "
-    "every property not given kept. An edge or a center, such as "
-    "`right-edge: 600pt` or `center-y: 300pt`, places it relative to the "
-    "sheet's coordinates. An angle rotates counterclockwise.",
+    help=(
+        "Drawable properties to change, as `pybers show` prints them, such as `left: "
+        "72pt; rotate: 15deg`, or an edge or a center, such as `right-edge: 600pt`, "
+        "placed on the sheet. An angle rotates counterclockwise."
+    ),
 )
 @typefacesOption
 @outputOption
 @previewOption
 @click.option(
     "--extend", is_flag=True,
-    help="Grow the table when SELECTOR selects one cell lying outside it.",
+    help="Grow the table to reach a single cell outside it.",
 )
 @outputFormatOption
 @click.pass_context
@@ -113,7 +100,7 @@ def runUpdate(
     drawableStyle: str | None, typefacesPath: Path | None, output: Path | None,
     preview: bool, extend: bool, outputFormat: OutputFormat,
 ) -> None:
-    """Change each property given on what SELECTOR matches, keeping every other."""
+    """Change only the properties given, keeping every other."""
     styleTexts = {
         pybers.NamedStyleKind.PARAGRAPH: paragraphStyle,
         pybers.NamedStyleKind.CHARACTER: characterStyle,

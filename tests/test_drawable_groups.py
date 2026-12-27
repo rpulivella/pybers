@@ -57,7 +57,7 @@ def listCenters(held: DrawableGroup) -> list[tuple[float, float]]:
     )
     angle = math.radians(float(style.rotate or 0))
     found = []
-    for member in held.members:
+    for member in held.drawables:
         frame = member.drawableStyle
         assert isinstance(frame.width, Decimal) and isinstance(frame.height, Decimal)
         assert frame.left is not None and frame.top is not None
@@ -163,7 +163,7 @@ def testMovingARotatedGroupMovesItsMembersAsFar(name: str, tmp_path: Path) -> No
 
 def testMovingAMemberRefitsItsGroupAndMovesNoOther(tmp_path: Path) -> None:
     document = openWithoutD()
-    (memberB, memberC) = findGroup(document).members
+    (memberB, memberC) = findGroup(document).drawables
     document.drawableStyleUpdate(
         f"Sheet 1::#{memberB.identifier}", DrawableStyle(left=-60)
     )
@@ -171,7 +171,7 @@ def testMovingAMemberRefitsItsGroupAndMovesNoOther(tmp_path: Path) -> None:
     for each in (document, pybers.open(tmp_path / "member.numbers")):
         assert readFrame(each) == (520, 70, 220, 110)
         assert listCenters(findGroup(each)) == [(580, 110), (680, 140)]
-    assert memberC.identifier == findGroup(document).members[1].identifier
+    assert memberC.identifier == findGroup(document).drawables[1].identifier
 
 
 def testAnUntouchedGroupIsNotRewritten(tmp_path: Path) -> None:

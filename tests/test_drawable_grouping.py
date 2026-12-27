@@ -20,6 +20,10 @@ from conftest import findDocumentPath, runCommand
 from pybers import DrawableStyle
 
 base, grouped = "121-drawables-base", "121f-drawables-grouped"
+
+
+def moveDrawablesOutside(document: pybers.Document) -> None:
+    document.drawablesMove("Sheet 1::@group::@drawable", "Sheet 1")
 shapesBCD = "Sheet 1::#907422, Sheet 1::#907440, Sheet 1::#907458"
 
 
@@ -28,7 +32,8 @@ def readLayout(document: pybers.Document) -> list[object]:
     def readLevel(drawables: tuple[pybers.DrawableOther, ...]) -> list[object]:
         return [
             (type(each).__name__, pybers.formatDrawableStyle(each.drawableStyle),
-             readLevel(each.members) if isinstance(each, pybers.DrawableGroup) else [])
+             readLevel(each.drawables)
+             if isinstance(each, pybers.DrawableGroup) else [])
             for each in drawables
         ]
     return readLevel(document.sheet().drawables)
@@ -52,17 +57,20 @@ def readDrawn(document: pybers.Document) -> list[tuple[float, ...]]:
 
 @pytest.mark.parametrize(("source", "edit", "measurement"), [
     (base, lambda document: document.sheet().groupAdd(shapesBCD), grouped),
-    (grouped, lambda document: document.groupRemove("Sheet 1::@group"),
+    (grouped, moveDrawablesOutside,
      "127a-drawables-ungrouped"),
     ("121h-drawables-group-rotated",
-     lambda document: document.groupRemove("Sheet 1::@group"),
+     moveDrawablesOutside,
      "127b-drawables-rotated-group-ungrouped"),
     ("121i-drawables-group-flipped",
-     lambda document: document.groupRemove("Sheet 1::@group"),
+     moveDrawablesOutside,
      "127c-drawables-flipped-group-ungrouped"),
     (grouped, lambda document: document.sheet().groupAdd(
         "Sheet 1::@group, Sheet 1::#907494"
     ), "127d-drawables-group-nested"),
+    ("125-text-boxes-inserted", lambda document: document.sheet().groupAdd(
+        "Sheet 1::#907253, Sheet 1::#907268"
+    ), "127f-drawables-text-boxes-grouped"),
 ])
 def testGroupingAndUngroupingStoreWhatNumbersStores(
     source: str, edit: Callable[[pybers.Document], object], measurement: str,
@@ -105,7 +113,7 @@ def testAMemberKeepsItsReferenceThroughGroupingAndUngrouping(tmp_path: Path) -> 
     document.sheet().groupAdd(shapesBCD)
     document.save(tmp_path / "grouped.numbers")
     reopened = pybers.open(tmp_path / "grouped.numbers")
-    reopened.groupRemove("Sheet 1::@group")
+    reopened.drawablesMove("Sheet 1::@group::@drawable", "Sheet 1")
     assert reopened.sheet().drawable("#907440").drawableStyle.left == 620
 
 
@@ -136,13 +144,64 @@ def testMembersOfDifferentGroupsAreNotGrouped() -> None:
     assert "a group's members must all be on the same sheet" in str(caught.value)
 
 
-def testUngroupingAShapeIsRejected() -> None:
+def testARotatedAutoSizedTextBoxKeepsItsPlaceWhenGrouped(tmp_path: Path) -> None:
+    document = pybers.open(findDocumentPath("125-text-boxes-inserted"))
+    document.drawableStyleUpdate("Sheet 1::#907253", DrawableStyle(rotate=30))
+    document.sheet().groupAdd("Sheet 1::#907253, Sheet 1::#907268")
+    document.save(tmp_path / "grouped.numbers")
+    group = pybers.open(tmp_path / "grouped.numbers").sheet().drawables[0]
+    assert isinstance(group, pybers.DrawableGroup)
+    left, top = group.drawableStyle.left, group.drawableStyle.top
+    assert left is not None and top is not None
+    assert [
+        (left + (each.drawableStyle.left or 0), top + (each.drawableStyle.top or 0),
+         each.drawableStyle.rotate)
+        for each in group.drawables
+    ] == [
+        (Decimal(300), Decimal(40), Decimal(30)),
+        (Decimal(300), Decimal(120), Decimal(0)),
+    ]
+
+
+def testMovingIntoAShapeIsRejected() -> None:
     document = pybers.open(findDocumentPath(base))
     with pytest.raises(pybers.WriteError) as caught:
-        document.groupRemove("Sheet 1::#907404")
+        document.drawablesMove("Sheet 1::#907422", "Sheet 1::#907404")
     assert str(caught.value) == (
-        "`Sheet 1::#907404` is a shape, not a group. Nothing was written."
+        "`Sheet 1::#907404` is neither a sheet nor a group. Nothing was written."
     )
+
+
+def readPlaces(document: pybers.Document) -> list[float]:
+    """Return where each shape's center shows on the sheet, in identifier order."""
+    sheet = document.sheet()
+    places: dict[int, list[float]] = {}
+    for each in document.select("Sheet 1::**::@shape"):
+        assert isinstance(each, pybers.DrawableReference)
+        style = sheet.drawableStyleComputed(each)
+        places[each.identifier] = [
+            float(value) for value in (style.centerX, style.centerY)
+            if isinstance(value, Decimal)
+        ]
+    return [value for identifier in sorted(places) for value in places[identifier]]
+
+
+@pytest.mark.parametrize(("source", "selector", "destination"), [
+    (grouped, "Sheet 1::#907494", "Sheet 1::@group"),
+    (grouped, "Sheet 1::@group::#907817", "Sheet 1"),
+    ("121h-drawables-group-rotated", "Sheet 1::#907494", "Sheet 1::@group"),
+    ("121h-drawables-group-rotated", "Sheet 1::@group::#907619", "Sheet 1"),
+    ("121i-drawables-group-flipped", "Sheet 1::#907476", "Sheet 1::@group"),
+])
+def testAMovedDrawableKeepsItsPosition(
+    source: str, selector: str, destination: str, tmp_path: Path
+) -> None:
+    document = pybers.open(findDocumentPath(source))
+    before = readPlaces(document)
+    document.drawablesMove(selector, destination)
+    document.save(tmp_path / "moved.numbers")
+    after = readPlaces(pybers.open(tmp_path / "moved.numbers"))
+    assert after == pytest.approx(before, abs=0.01)
 
 
 def testTheCommandGroupsAndUngroups(tmp_path: Path) -> None:
@@ -152,7 +211,7 @@ def testTheCommandGroupsAndUngroups(tmp_path: Path) -> None:
     assert readLayout(pybers.open(path)) == readLayout(
         pybers.open(findDocumentPath(grouped))
     )
-    removed = runCommand("remove", path, "Sheet 1::@group", "--keep-members")
+    removed = runCommand("move", path, "Sheet 1::@group::@drawable", "Sheet 1")
     assert removed.exit_code == 0, removed.output
     assert readLayout(pybers.open(path)) == readLayout(
         pybers.open(findDocumentPath("127a-drawables-ungrouped"))
@@ -163,4 +222,6 @@ def testAGroupNeedsMembersOnTheCommandLine(tmp_path: Path) -> None:
     path = Path(shutil.copyfile(findDocumentPath(base), tmp_path / "b.numbers"))
     result = runCommand("add", path, "Sheet 1::@group")
     assert result.exit_code != 0
-    assert "A group requires members. Provide them after the selector." in result.output
+    assert (
+        "A group requires drawables. Provide them after the selector." in result.output
+    )

@@ -390,11 +390,11 @@ class DrawableGroup(DrawableBase):
     """
 
     drawableType: ClassVar[DrawableType] = DrawableType.GROUP
-    members: tuple[DrawableOther, ...] = ()
+    drawables: tuple[DrawableOther, ...] = ()
 
-    def membersIterate(self) -> Iterator[DrawableOther]:
+    def drawablesIterate(self) -> Iterator[DrawableOther]:
         """Yield each member at any depth, a group within it before its own members."""
-        for member, _ in iterateDrawables(self.members):
+        for member, _ in iterateDrawables(self.drawables):
             yield member
 
 
@@ -439,7 +439,7 @@ def iterateDrawables(
     for drawable in drawables:
         yield drawable, groups
         if isinstance(drawable, DrawableGroup):
-            yield from iterateDrawables(drawable.members, (*groups, drawable))
+            yield from iterateDrawables(drawable.drawables, (*groups, drawable))
 
 
 def listDrawableReferences(

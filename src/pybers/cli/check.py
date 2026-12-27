@@ -118,7 +118,7 @@ def formatStyleCount(styles: tuple[pybers.CheckStyle, ...]) -> str:
 def formatStyles(
     label: str, styles: tuple[pybers.CheckStyle, ...] | pybers.UNDETERMINED,
 ) -> list[RenderableType]:
-    """Return a section counting one kind of named style, naming each when asked."""
+    """Return a section counting one kind of named style, listing each when asked."""
     if styles is pybers.UNDETERMINED:
         return [formatSection(label, "unknown")]
     return [formatSection(label, formatStyleCount(styles)), *(
@@ -179,19 +179,21 @@ def formatCheck(check: pybers.Check) -> Group:
 # Not `readable`, so pybers alone rejects a file, with one message and status.
 @click.argument(
     "file", cls=PybersArgument, type=click.Path(path_type=Path, readable=False),
-    help="The .numbers document to check.",
+    help="The .numbers document.",
 )
 @click.option(
     "--names", is_flag=True,
-    help="Show each sheet's, table's and named style's name, and where each "
-    "unrecognized cell sits, in output not meant for posting publicly.",
+    help=(
+        "Also show sheet, table and style names and unrecognized cells' addresses, "
+        "which are private."
+    ),
 )
 @outputFormatOption
 @click.pass_context
 def runCheck(
     context: click.Context, file: Path, names: bool, outputFormat: OutputFormat
 ) -> None:
-    """Report whether pybers can read a document, and what it is running on."""
+    """Report whether pybers can read a document, for a bug report."""
     with showPybersErrors(context), showProgress() as onProgress:
         check = pybers.checkDocument(file, names=names, onProgress=onProgress)
     showResult(check, outputFormat, formatCheck)

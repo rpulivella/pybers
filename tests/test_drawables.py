@@ -75,7 +75,7 @@ def testAGroupHoldsItsMembersInOrderEachRelativeToTheGroup() -> None:
     )
     assert [
         (each.drawableStyle.left, each.drawableStyle.top, each.drawableStyle.zIndex)
-        for each in group.members
+        for each in group.drawables
     ] == [
         (Decimal(0), Decimal(30), 1), (Decimal(40), Decimal(60), 2),
         (Decimal(240), Decimal(0), 3),
@@ -127,7 +127,7 @@ def testALockedGroupLeavesItsMembersUnlocked() -> None:
     group = readDrawables("121k-drawables-group-locked")[1]
     assert isinstance(group, pybers.DrawableGroup)
     assert group.drawableStyle.lock is True
-    assert {each.drawableStyle.lock for each in group.members} == {False}
+    assert {each.drawableStyle.lock for each in group.drawables} == {False}
 
 
 def testAnArchiveTypePybersDoesNotReadKeepsItsPlaceThroughTheJsonForm() -> None:

@@ -1444,6 +1444,36 @@ def setImageCrops(document: pybers.Document) -> None:
         document.drawableStyleUpdate(selector, pybers.parseDrawableStyle(declarations))
 
 
+def addGroupedTextBoxes(document: pybers.Document) -> None:
+    """Add three text boxes, and group the first two, one auto-sized and one fixed."""
+    sheet = document.sheet("Sheet 1")
+    for text, style in (
+        ("grouped, auto-sized", "left: 100pt; top: 60pt"),
+        ("grouped, 200pt wide", "left: 100pt; top: 140pt; width: 200pt"),
+        ("not grouped", "left: 400pt; top: 60pt"),
+    ):
+        sheet.textBoxAdd(text, pybers.parseDrawableStyle(style))
+    sheet.groupAdd("Sheet 1::@text-box:nth-of-type(-n+2)")
+
+
+def addRotatedTextBoxGroups(document: pybers.Document) -> None:
+    """Add two like pairs of text boxes, each pair holding one rotated, group one."""
+    sheet = document.sheet("Sheet 1")
+    for left in (100, 400):
+        for text, style in (
+            ("rotated 30deg, auto-sized", f"left: {left}pt; top: 80pt; rotate: 30deg"),
+            ("not rotated, 200pt wide", f"left: {left}pt; top: 200pt; width: 200pt"),
+        ):
+            sheet.textBoxAdd(text, pybers.parseDrawableStyle(style))
+    sheet.groupAdd("Sheet 1::@text-box:nth-of-type(n+3)")
+
+
+def moveIntoRotatedGroup(document: pybers.Document) -> None:
+    """Move F into the group rotated 30 degrees, and C out of it."""
+    document.drawablesMove("Sheet 1::#907494", "Sheet 1::@group")
+    document.drawablesMove("Sheet 1::@group::#907619", "Sheet 1")
+
+
 def setDrawableOrder(document: pybers.Document) -> None:
     """Send F behind A on the sheet, and bring B to the front of its group."""
     for selector, declarations in (
@@ -1466,9 +1496,9 @@ def addGroups(document: pybers.Document) -> None:
     sheet.groupAdd("Sheet 1::#907404, Sheet 1::#907476")
 
 
-def removeGroup(document: pybers.Document) -> None:
-    """Ungroup the group rotated 30 degrees, each member keeping where it shows."""
-    document.groupRemove("Sheet 1::@group")
+def moveGroupedShapes(document: pybers.Document) -> None:
+    """Ungroup the group rotated 30 degrees by moving every shape out."""
+    document.drawablesMove("Sheet 1::@group::@drawable", "Sheet 1")
 
 
 def setGroupWidth(document: pybers.Document) -> None:
@@ -1546,7 +1576,10 @@ enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("128-chart-removed-by-pybers", "128-chart-inserted", removeChart,
                   sourceReason="No ticket yet enables pybers to create a chart."),
     GoldenBuilder("121-rotated-group-ungrouped-by-pybers",
-                  "121h-drawables-group-rotated", removeGroup,
+                  "121h-drawables-group-rotated", moveGroupedShapes,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("121-rotated-group-moved-by-pybers", "121h-drawables-group-rotated",
+                  moveIntoRotatedGroup,
                   sourceReason="No ticket yet enables pybers to create a shape."),
     GoldenBuilder("121-group-resized-by-pybers",
                   "121y-drawables-rotated-member-grouped", setGroupWidth,
@@ -2301,6 +2334,9 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-text-box-borders-by-pybers", None, setTextBoxBorders),
     GoldenBuilder("00-created-text-boxes-removed-by-pybers", None, removeTextBoxes),
     GoldenBuilder("00-created-drawables-placed-by-edges-by-pybers", None, setPositions),
+    GoldenBuilder("00-created-text-boxes-grouped-by-pybers", None, addGroupedTextBoxes),
+    GoldenBuilder("00-created-rotated-text-boxes-grouped-by-pybers", None,
+                  addRotatedTextBoxGroups),
     GoldenBuilder("00-created-tables-resized-by-pybers", None, setTableSizes),
 )
 

@@ -51,7 +51,7 @@ def testAMemberMovesWithinItsGroupAsNumbersMovesIt(tmp_path: Path) -> None:
         found = sheet.drawables[1]
         assert isinstance(found, pybers.DrawableGroup)
         return [
-            each.text[0] for each in found.members
+            each.text[0] for each in found.drawables
             if isinstance(each, pybers.DrawableShape)
         ]
 

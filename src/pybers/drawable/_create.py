@@ -14,7 +14,6 @@ from collections.abc import Iterable
 from dataclasses import replace
 from decimal import Decimal
 
-from pybers._generated import TNArchives_pb2 as tn
 from pybers._generated import TSDArchives_pb2 as tsd
 from pybers._generated import TSPMessages_pb2 as tsp
 from pybers._generated import TSWPArchives_pb2 as tswp
@@ -90,7 +89,7 @@ def findFreeTop(drawables: Iterable[Drawable]) -> float:
 
 
 def buildTextBox(
-    sheetId: int, preset: int, title: int, caption: int, storage: int, width: float
+    parent: int, preset: int, title: int, caption: int, storage: int, width: float
 ) -> tswp.ShapeInfoArchive:
     """Return a text box sized to its text, stating each field Numbers states."""
     info = tswp.ShapeInfoArchive(is_text_box=True)
@@ -105,7 +104,7 @@ def buildTextBox(
     drawable.geometry.size.width = drawable.geometry.size.height = 0
     drawable.geometry.flags = 0
     drawable.geometry.angle = 0
-    applyDrawableFlags(drawable, sheetId)
+    applyDrawableFlags(drawable, parent)
     drawable.title.identifier, drawable.caption.identifier = title, caption
     source = shape.pathsource
     source.horizontalFlip = source.verticalFlip = False
@@ -176,19 +175,19 @@ def createMask(
 
 
 def createTextBox(
-    index: ArchiveIndex, registry: PackageRegistry, sheetId: int,
+    index: ArchiveIndex, registry: PackageRegistry, parent: int,
     textBox: DrawableTextBox, preset: int, cache: StyleCache,
 ) -> None:
     """Create one text box's four archives, each with the UUID Numbers records."""
     assert textBox.identifier is not None
-    componentId = registry.component(sheetId)
+    componentId = registry.component(parent)
     title, caption = createCaptions(registry, componentId)
     storage = createTextStorage(
         index, registry, componentId, None, textBox.richText, cache
     )
     width = textBox.drawableStyle.width
     info = buildTextBox(
-        sheetId, preset, title, caption, storage,
+        parent, preset, title, caption, storage,
         float(width) if isinstance(width, Decimal) else 0,
     )
     registry.archiveAdd(componentId, buildArchive(textBox.identifier, info), info)
@@ -203,6 +202,24 @@ def createCaptions(registry: PackageRegistry, componentId: int) -> tuple[int, in
         empty = tsd.StandinCaptionArchive()
         registry.archiveAdd(componentId, buildArchive(identifier, empty), empty)
     return title, caption
+
+
+def findGroupSize(group: DrawableGroup) -> tuple[float, float]:
+    """Return a new group's size, estimated from its members where one is auto-sized.
+
+    Numbers draws a group by its members wherever its stored frame stops (`127e`).
+    """
+    width, height = group.drawableStyle.width, group.drawableStyle.height
+    if isinstance(width, Decimal) and isinstance(height, Decimal):
+        return float(width), float(height)
+    right = max(
+        float((each.drawableStyle.left or 0) + (
+            each.drawableStyle.width if isinstance(each.drawableStyle.width, Decimal)
+            else 0
+        ))
+        for each in group.drawables
+    )
+    return right, max(findBottom(each) or 0.0 for each in group.drawables)
 
 
 def createGroups(
@@ -230,9 +247,7 @@ def createGroups(
             geometry.position.x, geometry.position.y = (
                 float(frame.left or 0), float(frame.top or 0)
             )
-            width, height = frame.width, frame.height
-            assert isinstance(width, Decimal) and isinstance(height, Decimal)
-            geometry.size.width, geometry.size.height = float(width), float(height)
+            geometry.size.width, geometry.size.height = findGroupSize(each)
             drawable.geometry.flags = widthStatedFlag | heightStatedFlag
             drawable.geometry.angle = 0
             applyDrawableFlags(drawable, parent)
@@ -247,11 +262,14 @@ def createGroups(
 def createTextBoxes(
     document: Document, index: ArchiveIndex, registry: PackageRegistry
 ) -> None:
-    """Create every text box the model gained, and place each given no place."""
+    """Create every text box the model gained at any depth, placing each given no place.
+
+    Its sheet's or group's list gains it as every list is written.
+    """
     cache: StyleCache = {}
     for sheet in document.sheets:
         created = [
-            each for each in sheet.drawables
+            (each, holders) for each, holders in iterateDrawables(sheet.drawables)
             if isinstance(each, DrawableTextBox) and each.identifier is not None
             and each.identifier not in index.byIdentifier
         ]
@@ -259,15 +277,16 @@ def createTextBoxes(
             continue
         preset = findTextBoxPreset(index)
         assert sheet._identifier is not None
-        archive = index.identifierResolve(sheet._identifier, tn.SheetArchive)
-        references = registry.strongReferencesRead(sheet._identifier)
-        applyDrawablePlaces(sheet, created)
-        for textBox in created:
-            assert textBox.identifier is not None
-            createTextBox(index, registry, sheet._identifier, textBox, preset, cache)
-            archive.drawable_infos.add(identifier=textBox.identifier)
-            references.append(textBox.identifier)
-        registry.archiveSet(sheet._identifier, archive, references)
+        applyDrawablePlaces(sheet, [each for each, holders in created if not holders])
+        placed = {
+            each.identifier: each for each, _ in iterateDrawables(sheet.drawables)
+        }
+        for textBox, holders in created:
+            parent = holders[-1].identifier if holders else sheet._identifier
+            assert parent is not None and textBox.identifier is not None
+            held = placed[textBox.identifier]
+            assert isinstance(held, DrawableTextBox)
+            createTextBox(index, registry, parent, held, preset, cache)
 
 
 def applyDrawablePlaces(sheet: Sheet, created: Iterable[DrawableTextBox]) -> None:
