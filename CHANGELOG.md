@@ -6,6 +6,7 @@ Maintained by `/changelog-add`, one verbatim ticket-title bullet per line under 
 
 ## Unreleased
 
+- [PYB-271] Place drawables on a sheet and write text in shapes
 - [PYB-131] Set letter spacing and baseline shift as CSS states them
 - [PYB-130] Confirm numeral style on a range of number cells in Numbers
 - [PYB-129] Apply OpenType features to text, checked against its font
