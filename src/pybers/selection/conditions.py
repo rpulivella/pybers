@@ -12,6 +12,7 @@ is read as an empty cell, so `:empty` reaches the cells a sparse table never sto
 import functools
 import re
 from decimal import Decimal
+from enum import Flag, auto
 from typing import TYPE_CHECKING
 
 from pybers.absence import UNDETERMINED
@@ -181,9 +182,22 @@ pseudoClasses: frozendict[str, bool] = frozendict({
     "hidden-row": False, "hidden-column": False,
 })
 
-# The pseudo-classes that read only a cell's place, so they can cover a whole track.
-placePseudoClasses: frozenset[str] = frozenset({
-    "header", "footer", "nth-row", "nth-column", "hidden-row", "hidden-column",
+
+class SelectorAxis(Flag):
+    """Which part of a cell's place a pseudo-class reads, its row, its column or both.
+
+    One reading its row alone holds for the whole row, so it is asked once a row.
+    """
+
+    ROW = auto()
+    COLUMN = auto()
+
+
+# Each pseudo-class that reads only a cell's place, never what the cell holds.
+placePseudoClasses: frozendict[str, SelectorAxis] = frozendict({
+    "header": SelectorAxis.ROW | SelectorAxis.COLUMN, "footer": SelectorAxis.ROW,
+    "nth-row": SelectorAxis.ROW, "nth-column": SelectorAxis.COLUMN,
+    "hidden-row": SelectorAxis.ROW, "hidden-column": SelectorAxis.COLUMN,
 })
 
 # What a document's selector selects from: its sheets, tables and cells.
@@ -305,5 +319,6 @@ __all__ = [
     "positionNames",
     "pseudoClasses",
     "pseudoNegation",
+    "SelectorAxis",
     "selectorAttributes",
 ]

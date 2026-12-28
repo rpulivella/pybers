@@ -16,7 +16,7 @@ about sheet names, so folding them would invent a collision the file does not ha
 """
 
 import difflib
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
 from typing import Any, NoReturn
@@ -55,6 +55,7 @@ from pybers.richtext.slices import (
     resolveTextSlice,
 )
 from pybers.selection.conditions import (
+    SelectorAxis,
     documentScheme,
     fontScheme,
     matchPseudoClass,
@@ -206,15 +207,57 @@ def listAddresses(
     return found
 
 
-def isPlaceCondition(condition: SelectorCondition) -> bool:
-    """Report whether a condition reads only a cell's place, never what it holds."""
+def findConditionAxes(condition: SelectorCondition) -> SelectorAxis | None:
+    """Return the axes of a cell's place a condition reads, None for what it holds."""
     match condition:
         case SelectorPseudoClass(name=name):
-            return name in placePseudoClasses
+            return placePseudoClasses.get(name)
         case SelectorNegation(alternatives=alternatives):
-            return all(isPlaceCondition(each) for one in alternatives for each in one)
+            return findAxes(each for one in alternatives for each in one)
         case _:
-            return False
+            return None
+
+
+def findAxes(conditions: Iterable[SelectorCondition]) -> SelectorAxis | None:
+    """Return every axis some conditions read, None if one reads what a cell holds."""
+    found = SelectorAxis(0)
+    for condition in conditions:
+        axes = findConditionAxes(condition)
+        if axes is None:
+            return None
+        found |= axes
+    return found
+
+
+def matchTracks(
+    table: Table, area: CellRange, group: SelectorGroup,
+) -> list[CellRange] | None:
+    """Return each whole row or column a group's conditions select, asked once each.
+
+    None where they read both axes or what a cell holds, or the area holds only part
+    of each track, since the answer then differs from cell to cell.
+    """
+    extent = table.extent
+    axes = findAxes(group.conditions)
+    if extent is None or group.textSlice is not None or not group.conditions:
+        return None
+    if axes is SelectorAxis.ROW and (area.startCol, area.endCol) == (
+        extent.startCol, extent.endCol
+    ):
+        line = CellRange(area.startRow, extent.startCol, area.endRow, extent.startCol)
+        return [
+            CellRange(each.row, None, each.row, None)
+            for each in listAddresses(table, line, group, [])
+        ]
+    if axes is SelectorAxis.COLUMN and (area.startRow, area.endRow) == (
+        extent.startRow, extent.endRow
+    ):
+        line = CellRange(extent.startRow, area.startCol, extent.startRow, area.endCol)
+        return [
+            CellRange(None, each.col, None, each.col)
+            for each in listAddresses(table, line, group, [])
+        ]
+    return None
 
 
 def findWholeTracks(
@@ -225,7 +268,7 @@ def findWholeTracks(
     Empty where they fill neither, or where a condition reads what a cell holds, since
     a row that happens to be all numbers is still its cells.
     """
-    if not all(isPlaceCondition(each) for each in group.conditions):
+    if findAxes(group.conditions) is None:
         return []
     rows = sorted({each.row for each in addresses})
     if len(addresses) == len(rows) * table.colCount:
@@ -270,6 +313,11 @@ def matchCells(
             CellRange.fromReferences(area, area) if isinstance(area, CellAddress)
             else area.resolve(extent)
         )
+        if not exclusions and not isinstance(area, CellAddress):
+            whole = matchTracks(table, bounded, group)
+            if whole is not None:
+                matches += [PartMatch(sheet, table, each) for each in whole]
+                continue
         addresses = listAddresses(table, bounded, group, exclusions)
         if group.textSlice is None and not isinstance(area, CellAddress) and (
             tracks := findWholeTracks(table, group, addresses)

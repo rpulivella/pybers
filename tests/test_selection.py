@@ -15,6 +15,7 @@ conditional highlighting.
 import dataclasses
 import datetime
 from decimal import Decimal
+from typing import Any
 
 import pytest
 
@@ -565,3 +566,23 @@ def testASheetIsFoundByAReferenceWhateverItsName() -> None:
     reference = pybers.SheetReference("a::b, c")
     assert document.sheet(reference).name == "a::b, c"
     assert document.sheet(str(reference)).name == "a::b, c"
+
+
+@pytest.mark.parametrize(("selector", "asked"), [
+    ("*:hidden-row", 4), ("*:not(:footer)", 4), ("2:3:nth-row(2n)", 2),
+    ("*:hidden-column", 3), ("*:nth-column(2)", 3),
+])
+def testAConditionOnATracksPlaceIsAskedOnceATrack(
+    ledger: pybers.Document, selector: str, asked: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pybers.selection.conditions import matchPseudoClass
+
+    calls: list[object] = []
+
+    def countMatch(*arguments: Any, **named: Any) -> bool:
+        calls.append(arguments)
+        return matchPseudoClass(*arguments, **named)
+
+    monkeypatch.setattr("pybers.selection.matching.matchPseudoClass", countMatch)
+    ledger.sheet("Budget").table("Q1").select(selector)
+    assert len(calls) == asked
