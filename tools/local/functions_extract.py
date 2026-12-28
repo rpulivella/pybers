@@ -60,8 +60,6 @@ AArch64 decoding are both Python, so there is no objdump, no c++filt and no
 architecture-specific toolchain to install.
 """
 
-__usage__ = ".venv/bin/python3 -m tools.local.functions_extract [options]"
-
 import argparse
 from pathlib import Path
 

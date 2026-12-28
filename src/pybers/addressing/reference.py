@@ -28,6 +28,7 @@ from pybers.addressing.text import (
     escapeSelectorName,
     formatQuotedReferenceText,
     formatReferenceText,
+    idMarker,
     readReferenceName,
     splitReferenceText,
 )
@@ -72,13 +73,13 @@ def toColumnLetter(col: int) -> str:
     """
     if col < firstColumn:
         raise ReferenceError(composeRejection(
-            f"Column {col}", "does not exist, since columns count from one, as "
-            "Numbers shows them",
+            f"Column {col}",
+            "does not exist. Column 1 is the first column",
         ))
     if col > lastColumn:
         raise ReferenceError(composeRejection(
-            f"Column {col}", f"is past column {lastColumn}, the last a Numbers table "
-            "holds",
+            f"Column {col}",
+            f"does not exist. Column {lastColumn} is the last column",
         ))
     letters = ""
     while col > 0:
@@ -105,8 +106,8 @@ def toColumnNumber(letters: str) -> int:
         col = col * alphabetSize + (ord(letter) - ord("A") + 1)
     if col > lastColumn:
         raise ReferenceError(composeRejection(
-            repr(letters), f"is column {col}, past column {lastColumn}, the last a "
-            "Numbers table holds",
+            repr(letters),
+            f"is column {col}. Column {lastColumn} is the last column",
         ))
     return col
 
@@ -142,23 +143,23 @@ class CellAddress:
                 )
         if self.row < firstRow:
             raise ReferenceError(composeRejection(
-                f"Row {self.row}", "does not exist, since rows count from one, as "
-                "Numbers shows them",
+                f"Row {self.row}",
+                "does not exist. Row 1 is the first row",
             ))
         if self.col < firstColumn:
             raise ReferenceError(composeRejection(
-                f"Column {self.col}", "does not exist, since columns count from one, "
-                "as Numbers shows them",
+                f"Column {self.col}",
+                "does not exist. Column 1 is the first column",
             ))
         if self.row > lastRow:
             raise ReferenceError(composeRejection(
-                f"Row {self.row}", f"is past row {lastRow}, the last a Numbers table "
-                "holds",
+                f"Row {self.row}",
+                f"does not exist. Row {lastRow} is the last row",
             ))
         if self.col > lastColumn:
             raise ReferenceError(composeRejection(
-                f"Column {self.col}", f"is past column {lastColumn}, the last a "
-                "Numbers table holds",
+                f"Column {self.col}",
+                f"does not exist. Column {lastColumn} is the last column",
             ))
 
     @classmethod
@@ -167,14 +168,15 @@ class CellAddress:
         reference = CellReference.parse(text)
         if reference.table is not None:
             raise ReferenceError(composeRejection(
-                formatQuotedReferenceText(text), "selects a table, and an address is a "
-                "position alone", f"Write it as {reference.address}, or parse a "
-                "`CellReference` to keep the table",
+                formatQuotedReferenceText(text),
+                "selects a table. An address is a position alone",
+                f"Write it as {reference.address}, or parse a `CellReference` to keep "
+                "the table",
             ))
         if reference.rowAbsolute or reference.colAbsolute:
             raise ReferenceError(composeRejection(
                 formatQuotedReferenceText(text),
-                "carries a `$` lock, and an address is a position alone",
+                "carries a `$` lock. An address is a position alone",
                 f"Write it as {reference.address}, or parse a `CellReference` to keep "
                 "the lock",
             ))
@@ -251,8 +253,9 @@ class SheetReference:
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not self.name:
             raise ReferenceError(composeRejection(
-                repr(self.name), "is not a sheet name, which is text of one character "
-                "or more",
+                repr(self.name),
+                "is not a sheet name",
+                "Provide text of at least one character",
             ))
 
     @classmethod
@@ -306,6 +309,23 @@ class NamedStyleReference:
 
 
 @dataclass(frozen=True, slots=True)
+class DrawableReference:
+    """A drawable, by its sheet and its archive identifier, `Sheet 1::#907404`.
+
+    The identifier is unique in its document, so it reaches a group's member directly.
+    """
+
+    sheetName: str
+    identifier: int
+
+    @override
+    def __str__(self) -> str:
+        return formatReferenceText(
+            escapeSelectorName(self.sheetName), f"{idMarker}{self.identifier}"
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class FontReference:
     """A font a document's styles state, by PostScript name, `@font::Avenir-Book`."""
 
@@ -328,8 +348,9 @@ class TableReference:
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not self.name:
             raise ReferenceError(composeRejection(
-                repr(self.name), "is not a table name, which is text of one character "
-                "or more",
+                repr(self.name),
+                "is not a table name",
+                "Provide text of at least one character",
             ))
 
     @classmethod
@@ -423,8 +444,7 @@ class CellReference:
         if int(digits) < firstRow:
             raise ReferenceError(composeRejection(
                 formatQuotedReferenceText(reference),
-                f"selects row {int(digits)}, which does not exist, since rows count "
-                "from one",
+                f"selects row {int(digits)}. Row 1 is the first row",
             ))
         return cls(
             int(digits),
@@ -461,13 +481,13 @@ CellReferenceLike = CellReference | CellAddress | str
 
 @dataclass(frozen=True, slots=True)
 class TextSliceReference:
-    """A slice of one cell's text, written `Q3::B4:slice(6:13)`.
+    """A slice of one cell's or drawable's text, written `Q3::B4:slice(6:13)`.
 
     Positions count Python characters. Both `:text()` and `:slice()` produce one, and
     it always prints in the `:slice()` form so it pastes back as a selector.
     """
 
-    cell: CellReference
+    part: CellReference | DrawableReference
     start: int
     end: int
 
@@ -481,7 +501,7 @@ class TextSliceReference:
         # Imported here because the rich text feature itself imports addressing.
         from pybers.richtext.slices import formatTextSlice, sliceMarker
 
-        return f"{self.cell}:{sliceMarker}({formatTextSlice(self.textSlice)})"
+        return f"{self.part}:{sliceMarker}({formatTextSlice(self.textSlice)})"
 
 
 def toCellReference(address: CellReferenceLike) -> CellReference:

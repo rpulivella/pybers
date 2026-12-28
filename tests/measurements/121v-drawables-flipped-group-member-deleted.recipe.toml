@@ -1,0 +1,11 @@
+# How Numbers makes 121v-drawables-flipped-group-member-deleted: shape D deleted from the group flipped horizontally.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 121v-drawables-flipped-group-member-deleted`.
+
+base = "121i-drawables-group-flipped"
+document = 0
+sheet = "Sheet 1"
+pdf = true
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "shape", index = 3, text = "D,", group = 1 }]

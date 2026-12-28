@@ -648,7 +648,7 @@ The stylesheet also carries `parent_to_children_style_map` and a long series of
 
 `32-named-styles` answers the open question in `CLAUDE.md` about how named styles and local
 formatting relate. The design that document proposed, a style reference plus an optional
-local override layered on top, is what Numbers actually does.
+local override layered on top, is Numbers' own model.
 
 Applying a named style to a cell stores a **direct reference** to the shared style:
 

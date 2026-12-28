@@ -54,7 +54,12 @@ archiveTypes: frozendict[int, type[Message]] = frozendict({
     2021: tswp.CharacterStyleArchive,  # a named character style
     2022: tswp.ParagraphStyleArchive,  # a named text style, or a variation of one
     2023: tswp.ListStyleArchive,   # a list's bullets and numbering
+    2011: tswp.ShapeInfoArchive,   # a shape, a line or a text box on a sheet
     2025: tswp.ShapeStyleArchive,  # a shape's, line's or text box's style
+    3005: tsd.ImageArchive,         # an image on a sheet
+    3006: tsd.MaskArchive,          # the part of an image its crop shows
+    3008: tsd.GroupArchive,         # a group and its members
+    3009: tsd.ConnectionLineArchive,  # a connection line between two drawables
     3016: tsd.MediaStyleArchive,    # an image's or movie's style
     3047: tsd.GuideStorageArchive,  # a sheet's user-defined alignment guides
     3097: tsd.StandinCaptionArchive,  # the empty title or caption slot of a drawable
@@ -65,6 +70,7 @@ archiveTypes: frozendict[int, type[Message]] = frozendict({
     4010: tsce.RangePrecedentsTileArchive,  # the ranges those cells read
     4011: tsce.ReferencesToDirtyArchive,     # cells to recalculate on next open
     5020: tsch.ChartStylePreset,    # one chart style in the theme
+    5021: tsch.ChartDrawableArchive,  # a chart on a sheet
     5022: tschStyles.ChartStyleArchive,
     5024: tschStyles.LegendStyleArchive,
     5026: tschStyles.ChartAxisStyleArchive,
@@ -109,6 +115,8 @@ archiveTypes: frozendict[int, type[Message]] = frozendict({
 archiveVersions: frozendict[type[Message], tuple[int, ...]] = frozendict({
     tn.DocumentArchive: (1, 0, 5),
     tn.SheetArchive: (1, 0, 5),
+    tsd.GroupArchive: (1, 0, 5),
+    tsd.MaskArchive: (1, 0, 5),
     tn.ThemeArchive: (1, 0, 5),
     tss.StylesheetArchive: (1, 0, 5),
     tswp.ShapeStyleArchive: (1, 0, 5),
@@ -116,6 +124,8 @@ archiveVersions: frozendict[type[Message], tuple[int, ...]] = frozendict({
     tswp.ListStyleArchive: (1, 0, 5),
     tswp.DropCapStyleArchive: (1, 0, 5),
     tsd.MediaStyleArchive: (1, 0, 5),
+    tsd.StandinCaptionArchive: (10, 1, 0),
+    tswp.ShapeInfoArchive: (1, 0, 5),
     tn.SheetStyleArchive: (1, 0, 5),
     tsch.ChartStylePreset: (1, 0, 5),
     tschStyles.ChartStyleArchive: (1, 0, 5),

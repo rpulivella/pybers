@@ -22,7 +22,6 @@ why each carries its own guard in the module that owns it:
   cannot represent what Numbers stores.
 """
 
-from pybers.addressing.lines import GridEdit, LineMapping, LinesUnchanged
 from pybers.addressing.ranges import (
     AxisBound,
     CellRange,
@@ -41,6 +40,7 @@ from pybers.addressing.reference import (
     CellOffset,
     CellReference,
     CellReferenceLike,
+    DrawableReference,
     FontReference,
     NamedStyleKind,
     NamedStyleReference,
@@ -62,6 +62,7 @@ from pybers.addressing.text import (
     escapeSelectorName,
     referenceSeparator,
 )
+from pybers.addressing.tracks import GridEdit, LinesUnchanged, TrackMapping
 
 __all__ = [
     "AxisBound",
@@ -72,7 +73,7 @@ __all__ = [
     "CellRangeList",
     "CellReference",
     "GridEdit",
-    "LineMapping",
+    "TrackMapping",
     "LinesUnchanged",
     "CellRangeLike",
     "RangeEndpoint",
@@ -80,6 +81,7 @@ __all__ = [
     "ReferenceError",
     "escapeSelectorName",
     "referenceSeparator",
+    "DrawableReference",
     "FontReference",
     "NamedStyleKind",
     "NamedStyleReference",

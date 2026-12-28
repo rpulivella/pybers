@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-`pybers FILE` runs `check --names`, and every command is still reached by its name.
+`pybers FILE` runs `check --names`, and every other first word is a command.
 """
 
 import shutil
@@ -52,7 +52,13 @@ def testAFileNamedLikeACommandIsReachedThroughItsPath(
     assert "▌Sheets" in result.stdout
 
 
-def testAMisspelledCommandIsCheckedAsAFileAndRejected() -> None:
-    result = runner.invoke(app, ["chek"])
+def testAMisspelledCommandStatesTheClosestCommand() -> None:
+    result = runner.invoke(app, ["sow", str(baselinePath)])
+    assert result.exit_code == 2
+    assert "No such command 'sow'. Did you mean 'show'?" in result.stderr
+
+
+def testAMissingDocumentIsCheckedAndRejected() -> None:
+    result = runner.invoke(app, ["budgte.numbers"])
     assert result.exit_code == 1
-    assert "pybers check: chek does not exist." in result.stderr
+    assert "pybers check: budgte.numbers does not exist." in result.stderr

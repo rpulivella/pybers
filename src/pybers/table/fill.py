@@ -61,8 +61,9 @@ def validateBlockUnmerged(table: Table, extent: CellRange) -> None:
     for merge in table.mergeRanges:
         if any(extent.covers(reference) for reference in merge.extent):
             raise ReferenceError(composeRejection(
-                str(extent), f"holds part of the merge {merge.extent}, and a fill "
-                "copies no merge", notDone=nothingWritten,
+                str(extent),
+                f"holds part of the merge {merge.extent}. A fill copies no merge",
+                notDone=nothingWritten,
             ))
 
 
@@ -88,9 +89,10 @@ def findSeriesValues(
     across = all(top <= target.row <= bottom for target in targets)
     if not (down or across):
         raise ReferenceError(composeRejection(
-            f"A series from {extent}", "would continue both along its rows and down "
-            "its columns, and a series continues one way",
-            "Fill in line with the block", nothingWritten,
+            f"A series from {extent}",
+            "cannot continue along both its rows and its columns",
+            "Fill in line with the block",
+            nothingWritten,
         ))
     lines = (
         [[CellAddress(row, column) for row in range(top, bottom + 1)]

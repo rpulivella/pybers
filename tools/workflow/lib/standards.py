@@ -187,6 +187,32 @@ britishSpellings: tuple[tuple[re.Pattern[str], str], ...] = (
 # space matches the unwrapped half and misses the wrapped half in silence. Measured
 # 2026-09-01: "worth stating plainly" failed on one line and PASSED across two, which
 # is how it reached a pull request body through a gate that reported clean.
+# The units this repository measures in, the data the unit rule reads.
+measurementUnits: tuple[str, ...] = (
+    "points", "pts", "degrees", "percent", "inches", "centimeters", "millimeters",
+    "picas",
+)
+# Nouns a unit modifies, as in a percent format, where the pair is no quantity.
+unitNouns: tuple[str, ...] = (
+    "meters?", "figures?", "plots?", "values?", "readings?", "measurements?",
+    "sensors?", "axis", "axes", "columns?", "scales?", "ranges?", "units?", "cells?",
+    "formats?", "signs?", "fields?", "sizes?", "documents?",
+)
+
+
+def buildUnitRule(units: tuple[str, ...], nouns: tuple[str, ...]) -> re.Pattern[str]:
+    """Return the rule for a unit standing for its quantity, `a number of points`.
+
+    The rule is the same in every repository, and only its units and nouns differ.
+    A count such as `half a percent` and a unit before a noun both pass.
+    """
+    return re.compile(
+        r"\b(?:the|(?<!of\s)(?<!half\s)a|an|of|some|more|less|much|enough|any|no)\s+"
+        rf"(?:{'|'.join(units)})\b(?!\s+(?:{'|'.join(nouns)})\b)",
+        re.I,
+    )
+
+
 bannedPhrases: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bload[-\s]bearing\b", re.I), "banned phrase"),
     (re.compile(r"\bworth\s+stating\s+plainly\b", re.I), "banned phrase"),
@@ -206,6 +232,8 @@ bannedPhrases: tuple[tuple[re.Pattern[str], str], ...] = (
      "banned phrase, state the claim directly"),
     (re.compile(r"\bcorp(?:us|uses|ora)\b", re.I),
      "use reference materials, context files or archive"),
+    (buildUnitRule(measurementUnits, unitNouns),
+     "a unit used as the quantity, write a length in points or a width of 12pt"),
     (re.compile(r"\bhand[-\s]+cod(?:e|ed|es|ing)\b|\bbuilt\s+by\s+hand\b", re.I),
      "misrepresents how the code is made"),
 )
@@ -240,6 +268,19 @@ imprecisePhrases: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bwhat\s+(?:\S+\s+){1,3}(?:holds?|stores?|contains?|shows?|states?"
                 r"|displays?)\b", re.I),
      "the noun it means, such as contents, data or style"),
+    (re.compile(r"\bwhat\s+(?:\S+\s+){1,3}(?:does|did)\b", re.I),
+     "the effect or operation it names"),
+    # A process's product is specified by the process, never by where it stops.
+    (re.compile(r"\b(?:ends?|ending|ended)\s+(?:with|up)\b|\bend\s+up\b", re.I),
+     "the result, output or value, specified by the process producing it"),
+    (re.compile(r"\bnone\s+of\s+(?:them|it)\s*[.!?]", re.I),
+     "a sentence stated positively, such as never or no"),
+    # A sentence closing on a clause such as `the columns that hold them`, which a
+    # possessive states in a word.  standards-ok: the rule quotes the pattern
+    (re.compile(
+        r"\b(?:that|which|who)\s+(?:(?!(?:that|which|who|and|or)\b)[\w'-]+\s+){1,4}?"
+        r"(?:it|them)(?=\s*(?:[.;:]|\"{3}))", re.I,
+     ), "a possessive or the noun itself, as `their columns`"),
 )
 
 # Words retired after older changelog titles quoted them, checked everywhere else.
@@ -285,6 +326,18 @@ strandedPrepRe = re.compile(
 # site needs does not arise here, because prose checks never see code.
 weakLetRe = re.compile(r"\b(lets?|letting)\b", re.IGNORECASE)
 letCarveOut = re.compile(r"\blet\s+(alone|me|it\s+be)\b", re.IGNORECASE)
+# "names" as a verb, followed by the part it designates. The noun, "the names of", never
+# matches.
+namesVerbRe = re.compile(
+    r"\b(names|naming|named by)\s+"
+    r"(?=the\b|a\b|an\b|its\b|their\b|each\b|every\b|one\b|`)",
+    re.IGNORECASE,
+)
+# "reject to", which takes no infinitive: what will not act declines to.
+rejectToRe = re.compile(
+    r"\breject(?:s|ed|ing)?\s+to\s+(?!the\b|a\b|an\b|any\b|each\b|every\b)[a-z]+",
+    re.IGNORECASE,
+)
 
 semicolonMax: int = 1
 
@@ -310,6 +363,13 @@ def blankSpan(match: re.Match[str]) -> str:
     """Replace a span with spaces, preserving newlines so offsets hold."""
     return re.sub(r"[^\n]", " ", match.group(0))
 
+
+# A word of a phrase, as opposed to a path, a key or a symbol.
+phraseWordRe = re.compile(
+    r"(?:(?<=\s)|^)[(\"'“]?[A-Za-z][a-z'’-]*[,.:;)!?\"'”]*(?=\s|$)"
+)
+# A regular expression, or the opening brace of a query or a template.
+sourceStringRe = re.compile(r"\\[bswd]|\(\?|\{\s|\]\s=\s")
 
 # A deliberate exception opts out by naming itself on the offending line. The
 # reason is required by convention rather than by the parser: an unexplained
@@ -393,20 +453,21 @@ def readPythonProse(text: str) -> str:
     return re.sub(r'"[^"\n]*"', blankSpan, out)
 
 
-def readConsoleProse(text: str) -> str:
-    """String literals that reach a user, everything else blanked.
+def isProse(text: str) -> bool:
+    """Return whether a string reads as a phrase: three words or more, and no pattern.
 
-    The SECOND view of a Python file. `readPythonProse` blanks string literals
-    wholesale, which is right for docstrings and comments but hides a whole
-    category of prose: `console.print("Dry run - nothing was filed.")` is read
-    by a person and is subject to the same rules as any other sentence.
+    A string holding a sign of a regular expression or a query is not prose.
+    """
+    return len(phraseWordRe.findall(text)) >= 3 and sourceStringRe.search(text) is None
 
-    Measured, not theorized. `tools/workflow/ticket.py` carried thirty em dashes and
-    the gate saw eighteen; the other twelve were console output.
 
-    Only literals passed to a printing call are taken. A path, a URL, an API
-    field name and a regex are all string literals too, and none of them is
-    prose. Blanking rather than removing keeps line numbers true.
+def readStringProse(text: str) -> str:
+    """Every string that reads as a phrase, everything else blanked.
+
+    The SECOND view of a Python file: an error, its fix, a help line, a report line
+    and a label are all read by a person. A string is judged by its own words, never
+    by the call that takes it, because a list of calls goes stale when one is renamed.
+    A path, a field name, a regex and a query are not phrases.
     """
     keep = ["\n" if character == "\n" else " " for character in text]
     try:
@@ -415,32 +476,36 @@ def readConsoleProse(text: str) -> str:
         return "".join(keep)
 
     lines = text.split("\n")
-    offsets = []
-    running = 0
-    for line in lines:
-        offsets.append(running)
-        running += len(line) + 1
+    offsets = list(itertools.accumulate((len(line) + 1 for line in lines), initial=0))
 
+    def findOffset(line: int, column: int) -> int:
+        """Return a node's place in the text, as the parser counts a column in bytes."""
+        return offsets[line - 1] + len(lines[line - 1].encode()[:column].decode())
+
+    # A docstring is the first view's, and a part of an f-string is read with the whole.
+    readElsewhere = {
+        id(part) for node in ast.walk(tree) if isinstance(node, ast.JoinedStr)
+        for part in node.values
+    }
     for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
+        if isinstance(
+            node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+        ) and ast.get_docstring(node, clean=False):
+            readElsewhere.add(id(node.body[0].value))  # type: ignore[attr-defined]
+    for node in ast.walk(tree):
+        if id(node) in readElsewhere:
             continue
-        target = node.func
-        name = getattr(target, "attr", None) or getattr(target, "id", None)
-        if name not in ("print", "echo", "sys.stdout.write", "write"):
+        parts = node.values if isinstance(node, ast.JoinedStr) else [node]
+        literals = [
+            part for part in parts
+            if isinstance(part, ast.Constant) and isinstance(part.value, str)
+        ]
+        if not isProse(" x ".join(str(part.value) for part in literals)):
             continue
-        for argument in node.args:
-            for piece in ast.walk(argument):
-                if not (
-                    isinstance(piece, ast.Constant)
-                    and isinstance(piece.value, str)
-                ):
-                    continue
-                if piece.end_lineno is None or piece.end_col_offset is None:
-                    continue
-                if piece.lineno != piece.end_lineno:
-                    continue
-                start = offsets[piece.lineno - 1] + piece.col_offset
-                end = offsets[piece.end_lineno - 1] + piece.end_col_offset
+        for part in literals:
+            if part.end_lineno is not None and part.end_col_offset is not None:
+                start = findOffset(part.lineno, part.col_offset)
+                end = findOffset(part.end_lineno, part.end_col_offset)
                 keep[start:end] = text[start:end]
 
     out = "".join(keep)
@@ -567,6 +632,21 @@ def checkSentenceOpener(path: Path, prose: str, findings: list[Finding]) -> None
                          f"sentence opens with '{opener}', open on the subject"))
 
 
+def checkNamesVerb(path: Path, prose: str, findings: list[Finding]) -> None:
+    """Whatever designates something specifies it, and never names it."""
+    for match in namesVerbRe.finditer(prose):
+        findings.append(("WARN", path, findLineNumber(prose, match.start()),
+                         f"'{match.group(1)}' as a verb, prefer specifies"))
+
+
+def checkRejectInfinitive(path: Path, prose: str, findings: list[Finding]) -> None:
+    """Reject takes an object, never an infinitive."""
+    for match in rejectToRe.finditer(prose):
+        findings.append(("FAIL", path, findLineNumber(prose, match.start()),
+                         f"'{match.group(0)}', prefer declines to, or state what was "
+                         "not done"))
+
+
 def checkWeakLet(path: Path, prose: str, findings: list[Finding]) -> None:
     """A product enables or gives the ability, never the weaker verb."""
     if isRuleDoc(path, "weakLet"):
@@ -618,8 +698,9 @@ def checkYearHyphen(path: Path, prose: str, findings: list[Finding]) -> None:
 def checkEllipsis(path: Path, prose: str, findings: list[Finding]) -> None:
     """Three periods are not an ellipsis."""
     for match in re.finditer(r"(?<![.\w])\.\.\.(?!\w)", prose):
-        findings.append(("FAIL", path, findLineNumber(prose, match.start()),
-                         "'...' must be a real ellipsis (…)"))
+        findings.append(("FAIL", path, findLineNumber(prose, match.start()), (
+            "'...' must be a real ellipsis (…)"  # standards-ok: the rule quotes it
+        )))
 
 
 def checkHardBreak(path: Path, text: str, findings: list[Finding]) -> None:
@@ -682,10 +763,24 @@ def checkDocstringShape(path: Path, tree: ast.Module, findings: list[Finding]) -
 # DISPATCH
 # ─────────────────────────────────────────────────────────────────────────────
 
+# A semicolon, or a question mark closing a sentence, outside a code span.
+messageMarkRe = re.compile(r";|\?(?=\s|$)")
+codeSpanRe = re.compile(r"`[^`\n]*`")
+
+
+def checkMessageMarks(path: Path, messages: str, findings: list[Finding]) -> None:
+    """A message states one fact a sentence, and never asks."""
+    bare = codeSpanRe.sub(lambda span: " " * len(span.group(0)), messages)
+    for match in messageMarkRe.finditer(bare):
+        findings.append(("FAIL", path, findLineNumber(bare, match.start()),
+                         "a message takes no semicolon and asks no question"))
+
+
 def checkFile(path: Path, findings: list[Finding], text: str | None = None) -> None:
     """Run every check that applies to one file."""
     body = readFileText(path) if text is None else text
     suffix = path.suffix
+    messages = ""
 
     if suffix == ".py":
         # Two views: docstrings and comments, then the strings a user sees.
@@ -693,7 +788,11 @@ def checkFile(path: Path, findings: list[Finding], text: str | None = None) -> N
         # regions blanked, so they are the same length and merge character by
         # character. Concatenating doubles the file and every line number
         # reported from the second view is wrong by the length of the first.
-        prose = mergeViews(readPythonProse(body), readConsoleProse(body))
+        prose = readPythonProse(body)
+        # A test's strings are samples, many of them faults on purpose.
+        if "tests" not in path.parts:
+            messages = readStringProse(body)
+            prose = mergeViews(prose, messages)
         # A file that does not parse still has comments worth checking, and
         # reporting the syntax error is ruff's job rather than this gate's.
         with contextlib.suppress(SyntaxError):
@@ -705,8 +804,10 @@ def checkFile(path: Path, findings: list[Finding], text: str | None = None) -> N
     # Both of these take the RAW body rather than the prose view.
     checkCoAuthored(path, body, local)
     checkHardBreak(path, body, local)
+    checkMessageMarks(path, messages, local)
     for check in (checkContractions, checkBritish, checkEmDash, checkBannedPhrases,
                   checkImprecisePhrases, checkSentenceOpener, checkWeakLet,
+                  checkNamesVerb, checkRejectInfinitive,
                   checkSplitVerb, checkStrandedPreposition, checkYearHyphen,
                   checkEllipsis, checkSemicolons):
         check(path, prose, local)

@@ -14,11 +14,11 @@ A method ends in its verb, `rowAdd`, and a module-level function begins with it,
 | Rename | Give a part a new name and keep everything else, its place among the others included | Numbers' Rename Style | `document.paragraphStyleRename` |
 | Remove | Delete a part and return it, or the changes that record it | Python `dict.pop` | `table.rowRemove`, `document.cellStylePropertyRemove` |
 | Copy | Duplicate a block of cells at another position, keeping the source | Python `shutil.copy` | `table.cellsCopy` |
-| Move | Relocate a block of cells, emptying the source | Python `shutil.move` | `table.cellsMove` |
+| Move | Relocate a block of cells, emptying the source, or drawables into a sheet or a group, each keeping its position | Python `shutil.move` | `table.cellsMove`, `document.drawablesMove` |
 | Fill | Repeat a block across a range | Numbers' Autofill | `table.cellsFill` |
 | Find | Return the part, or every part, a key identifies | ECMAScript `Array.prototype.find`, Python `re.findall` | `findCurrency` |
 | Iterate | Yield each part in order | Python `iter` | `document.cellsIterate` |
-| Computed | Return the value a part ends with, every layer of style resolved | CSS `getComputedStyle` | `table.cellFillComputed` |
+| Computed | Return a part's value with every layer applied: its style through its named styles, section and band, and its frame through its rotation and flip | CSS `getComputedStyle` and `getBoundingClientRect` | `table.cellFillComputed`, `sheet.drawableStyleComputed` |
 | select | Return every part a selector matches | DOM `querySelectorAll` | `document.select` |
 | parse | Read a value from its text form | ECMAScript `JSON.parse` | `parseCellValue` |
 | format | Write a value as the text that `parse` reads back | `Intl.NumberFormat.format` | `formatFormula` |
@@ -30,7 +30,7 @@ A method ends in its verb, `rowAdd`, and a module-level function begins with it,
 | open | Read a document from a path | Python `open` | `pybers.open` |
 | create | Make a new, empty document | Numbers' File > New | `pybers.create` |
 | save | Write a document to a path | Numbers' File > Save | `document.save` |
-| check | Report whether pybers can read a document, and in a tool whether what it examines holds, as findings for a person | `cargo check` | `checkDocument` |
+| check | Report whether pybers can read a document, and in a tool whether each condition it examines holds, as findings for a person | `cargo check` | `checkDocument` |
 | show | Print a document, or what a selector matches, for a person to read | `git show` | `pybers show` |
 
 ## Verbs on the command line
@@ -45,6 +45,7 @@ A command is a verb, and an option of `set` is the part it sets. A verb with no 
 | Add | `pybers add` | `pybers add report.numbers '@paragraph-style::Heading Fira' --paragraph-style 'font-weight: 600' --source pybers-base` |
 | Rename | `pybers rename` | `pybers rename report.numbers '@character-style::Book Title' 'Title Italic'` |
 | Remove | `pybers remove`, or one property of each part with `--cell-style-property`, `--paragraph-style-property` or `--character-style-property` | `pybers remove budget.numbers Summary::Costs::B4 --cell-style-property background` |
+| Move | `pybers move` | `pybers move budget.numbers 'Summary::#907626::@drawable' Summary` |
 | select | The `SELECTOR` argument of every command taking one | `pybers show budget.numbers Summary::Costs::B2:B9` |
 | show, for typefaces | `pybers show` given `typefaces` or a font file as its `FILE` | `pybers show typefaces 'Avenir Next::*Demi*'` |
 | parse | The text every option and `VALUE` argument reads | `--cell-style 'background: #ff0000ff'` |
@@ -93,8 +94,9 @@ Each noun below keeps one meaning across the library, the command line and the d
 | kind | The sort of value a cell holds, such as number, text or date | Numbers' cell types |
 | fill | What paints an area: a color, a gradient or an image | CSS `background` |
 | stroke | How a line is drawn: its width, color and pattern | SVG `stroke` |
-| line | A stroke a table or a drawable draws for itself: a gridline, a separator, a table's outline, a shape's edge or a line on a sheet | SVG `line` |
-| border | A stroke a cell draws on one of its sides | CSS `border` |
+| track | A row or a column of a table, either one | CSS Grid track |
+| line | A stroke a table draws for itself, a gridline, a separator or its outline, or a drawable that is only a stroke, a line on a sheet | SVG `line` |
+| border | A stroke a part draws along its edge: a cell on each of its sides apart, and a shape or a line as one stroke | CSS `border` |
 | band | A color painted on every second body row | Numbers' Alternating Row Color |
 | header, footer | Rows or columns at a table's edge that Numbers styles itself | Numbers' Headers & Footer |
 | section | The body, header rows, header columns or footer rows of a table, and in a command's report, a titled part such as its sheets or its fonts | HTML table sections |
@@ -105,12 +107,24 @@ Each noun below keeps one meaning across the library, the command line and the d
 | span | A stretch of one paragraph's text carrying one character style, each span ending where the next begins | HTML and CSS `<span>` |
 | selector | Text choosing parts of a document, written as CSS writes one | CSS selector |
 | dependent | A part relying on another, such as a cell set in a named style or a style stating a font. A dependent falls back rather than breaks when what it relies on goes, as a removed style's dependents take its replacement | CSS Variables' dependency, Excel's Trace Dependents |
+| drawable | Something placed on a sheet: a table, a text box, a shape, an image, a line, a group or a chart | Numbers' drawables, the objects its Insert menu adds |
+| type | Which member of a closed family a value or a part is, such as a control's type or a drawable's, which a drawable's selector states after `@` | CSS element type, as `:nth-of-type` counts it |
+| drawable style | The properties a drawable shows by their CSS names: its frame, rotation, flip, opacity, locks, place in the z-order, box and border, each meaning what it means on a cell | CSS style |
+| text box | A drawable holding only text, sized to its text unless given a width | Numbers' Text Box |
+| group | A container of drawables on a sheet, which move, rotate and lock as one, each keeping its own order | Numbers' Arrange > Group |
+| member | A drawable inside a group | Numbers' grouped objects |
+| auto | A width or height a text box takes from its text rather than states, which makes it an auto-sized text box | CSS `auto` |
+| edge, center | Where a drawable or a range shows on its sheet, from the sheet's origin, its rotation and its groups' included | `DOMRect`, as `getBoundingClientRect()` returns it |
+| crop | The part of an image its drawable shows, stated by `object-view-box` as a rectangle in the image's own points. The rest of the image stays in the file. PDF calls the same rectangle a CropBox | CSS `object-view-box` |
+| clip | A path cutting a drawable's visible area, `clip-path`, such as the shape an image is masked with | CSS `clip-path` |
+| vertex, control point | Where two segments of a path meet, sharp as a corner or curved. A curved vertex has two control points, which need not mirror each other in angle or distance. A path has vertices, never points, since a point is a unit | SVG path `C` command |
+| natural size | An image's own size in pixels, `naturalWidth` and `naturalHeight`, which pybers reads and never sets | DOM `HTMLImageElement.naturalWidth` |
 | locale | The language and region whose conventions govern how a document writes its values | Numbers' Language & Region |
 | region | The country or area a locale specifies, `DE` in `de_DE` | `Intl.Locale.region` |
 
 ## Name, select and specify
 
-Only a part a person can give a name in Numbers has one: a sheet, a table and a named style. Every other part is reached by where it sits, so a cell, a range, a row and a column are selected or specified, and never named.
+Only a part a person can give a name in Numbers has one: a sheet, a table and a named style. Every other part is reached by where it sits, so a cell, a range, a row, a column and a drawable are selected or specified, and never named.
 
 | Word | Meaning | Example |
 | ---- | ------- | ------- |

@@ -119,7 +119,7 @@ def testAPositionBeyondTheEndSaysHowManyThereAre() -> None:
     sheet = openDocument("25-multi-tables").sheet(1)
     with pytest.raises(SelectionError) as raised:
         sheet.table(4)
-    assert "3 tables" in str(raised.value)
+    assert "Position 3 is the last table" in str(raised.value)
 
 
 def testAskingAnEmptyContainerSaysNothingIsPresent() -> None:

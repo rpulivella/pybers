@@ -19,7 +19,12 @@ from pathlib import Path, PurePosixPath
 from typing import overload
 
 from pybers.addressing.text import formatQuotedReferenceText
-from pybers.errors import composeRejection, formatChoiceList, nothingRead
+from pybers.errors import (
+    Message,
+    composeRejection,
+    formatChoiceList,
+    nothingRead,
+)
 from pybers.selection.resolver import (
     listPresent,
     matchConditions,
@@ -106,7 +111,7 @@ def sortFonts(fonts: Iterable[TypefaceFont]) -> tuple[TypefaceFont, ...]:
     )))
 
 
-def findWeightRejection(weight: object) -> str | None:
+def findWeightRejection(weight: object) -> Message | None:
     """Return why a weight is not one CSS takes, or None when it is."""
     if isinstance(weight, bool) or not isinstance(weight, int) or not (
         weightRange[0] <= weight <= weightRange[1]
@@ -118,7 +123,7 @@ def findWeightRejection(weight: object) -> str | None:
     return None
 
 
-def findSlantRejection(slant: object) -> str | None:
+def findSlantRejection(slant: object) -> Message | None:
     """Return why a slant is not a `TypefaceSlant`, or None when it is."""
     if isinstance(slant, TypefaceSlant):
         return None
@@ -228,10 +233,10 @@ class Typefaces:
         name returns None.
         """
         if (typeface is None) == (postScriptName is None):
-            given = "neither" if typeface is None else "both"
             raise TypefaceError(composeRejection(
-                "A font", f"is asked for by {given} a typeface "
-                f"{'nor' if typeface is None else 'and'} a PostScript name",
+                "A font", "requires a typeface or a PostScript name"
+                if typeface is None
+                else "takes a typeface or a PostScript name, not both",
                 "Give one of them",
             ))
         if postScriptName is not None:

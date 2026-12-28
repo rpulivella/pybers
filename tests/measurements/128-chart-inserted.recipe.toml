@@ -1,0 +1,12 @@
+# How Numbers makes 128-chart-inserted: one chart added to a sheet holding one table, at 540, 40.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 128-chart-inserted`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableAdd"
+drawable = "chart"
+left = 540
+top = 40

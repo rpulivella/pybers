@@ -54,7 +54,7 @@ def formatModule(
         f"Written by tools/local/locales_extract.py from macOS {macOS}, ICU",
         f"{versions.icu}, CLDR {versions.cldr} and CoreFoundation "
         f"{versions.coreFoundation}.",
-        "A correction made here is destroyed by the next extraction; correct the",
+        "A correction made here is destroyed by the next extraction. Correct the",
         "extractor instead.",
         "",
         "Each entry holds every field of `TSK.FormattingSymbolsArchive` in the",

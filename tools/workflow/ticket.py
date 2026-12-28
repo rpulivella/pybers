@@ -32,8 +32,6 @@ Usage:
 Runs on the repository's venv.
 """
 
-__usage__ = ".venv/bin/python3 -m tools.workflow.ticket <command> [options]"
-
 import argparse
 import sys
 from pathlib import Path
@@ -187,7 +185,7 @@ def runStart(arguments: argparse.Namespace) -> int:
         itemId = github.setOnBoard(
             token, coordinates, github.readIssueNodeId(token, arguments.number)
         )
-        console.print("[yellow]Ticket was not on the board; added it.[/]")
+        console.print("[yellow]Ticket was not on the board, so it was added.[/]")
     github.setBoardStatus(token, coordinates, itemId, "In Progress")
 
     console.print(
@@ -302,8 +300,8 @@ def runClose(arguments: argparse.Namespace) -> int:
         console.print("[yellow]Preview. Nothing was changed.[/]")
         if alreadyClosed:
             console.print(
-                f"{github.formatTicketRef(summary.number)} is already closed; "
-                "would leave the issue alone"
+                f"{github.formatTicketRef(summary.number)} is already closed, so "
+                "the issue would be left alone"
             )
         else:
             console.print(
@@ -326,7 +324,7 @@ def runClose(arguments: argparse.Namespace) -> int:
         github.setBoardStatus(token, coordinates, itemId, "Done")
     else:
         console.print(
-            "[yellow]Ticket was not on the board; only the issue was closed.[/]"
+            "[yellow]Ticket was not on the board, so only the issue was closed.[/]"
         )
 
     verb = "Completed" if reason == "completed" else "Abandoned"

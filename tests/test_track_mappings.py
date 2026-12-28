@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A line map counted from zero and one counted from one are types mypy keeps apart.
+A track map counted from zero and one counted from one are types mypy keeps apart.
 
-Both answer where a line lands after an edit, and one passed where the other belongs
-lands every formula, merge or tile a line away with nothing raised, so the stored
+Both answer where a track lands after an edit, and one passed where the other belongs
+lands every formula, merge or tile a track away with nothing raised, so the stored
 map's methods carry names of their own and mypy rejects the swap.
 """
 
@@ -17,22 +17,22 @@ import pytest
 import pybers
 
 swappedMappings: str = """\
-from pybers._engine.remapping import StoredLineMapping
-from pybers.addressing.lines import LineMapping, LinesUnchanged
-from pybers.table._lines import LineMap
+from pybers._engine.remapping import StoredTrackMapping
+from pybers.addressing.tracks import TrackMapping, LinesUnchanged
+from pybers.table._tracks import TrackMap
 
 
-def takeModel(lines: LineMapping) -> None:
+def takeModel(tracks: TrackMapping) -> None:
     pass
 
 
-def takeStored(lines: StoredLineMapping) -> None:
+def takeStored(tracks: StoredTrackMapping) -> None:
     pass
 
 
 takeModel(LinesUnchanged())
-takeStored(LineMap(lines=(0,), count=1))
-takeModel(LineMap(lines=(0,), count=1))
+takeStored(TrackMap(tracks=(0,), count=1))
+takeModel(TrackMap(tracks=(0,), count=1))
 takeStored(LinesUnchanged())
 """
 

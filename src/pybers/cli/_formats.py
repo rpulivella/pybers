@@ -22,7 +22,7 @@ from pybers.cli._report import Gutter
 
 
 class OutputFormat(StrEnum):
-    """A format every command can print its result in."""
+    """A format for a command's printed result."""
 
     TEXT = "text"
     JSON = "json"
@@ -31,7 +31,7 @@ class OutputFormat(StrEnum):
 outputFormatOption = click.option(
     "--output-format", "outputFormat", type=ChoiceOfValues(OutputFormat),
     default=OutputFormat.TEXT, show_default=True,
-    help="The format of the printed result.",
+    help="Format of the printed result.",
 )
 
 
@@ -42,7 +42,7 @@ def showResult[T](
     *,
     extent: pybers.CellRange | None = None,
 ) -> None:
-    """Print a command's result on stdout in the format asked for.
+    """Print a command's result on stdout in the requested format.
 
     `extent` narrows a table to one range, as `pybers.formatJsonForm` takes it.
     """
@@ -53,7 +53,7 @@ def showResult[T](
 
 
 def showStatus(line: RenderableType) -> None:
-    """Print `Written:` or `Skipped:` on stderr, in the gutter the result sits in."""
+    """Print `Written:` or `Skipped:` on stderr, in the result's gutter."""
     statusConsole.print(Gutter(line))
 
 

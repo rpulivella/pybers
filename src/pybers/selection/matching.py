@@ -25,6 +25,7 @@ from pybers.addressing.ranges import CellRange, SelectionMatch
 from pybers.addressing.reference import (
     CellAddress,
     CellReference,
+    DrawableReference,
     FontReference,
     NamedStyleKind,
     NamedStyleReference,
@@ -37,10 +38,13 @@ from pybers.addressing.text import (
     ReferenceError,
     escapeSelectorName,
     formatQuotedReferenceText,
+    idMarker,
     readEscapedText,
 )
 from pybers.document.sheets import Document, SelectionError, Sheet
+from pybers.drawable.drawables import DrawableOther
 from pybers.errors import (
+    Message,
     composeRejection,
     composeTextRejection,
     nothingWritten,
@@ -56,7 +60,9 @@ from pybers.selection.conditions import (
     matchPseudoClass,
     namedStyleScheme,
     positionNames,
+    readDrawableText,
 )
+from pybers.selection.drawables import matchSheetDrawables
 from pybers.selection.resolver import (
     formatQuotedChoices,
     listPresent,
@@ -74,6 +80,7 @@ from pybers.selection.selector import (
     SelectorLike,
     SelectorTextSlice,
     fontAtRule,
+    isDrawablePattern,
     toSelector,
 )
 from pybers.status import PartSkip
@@ -88,19 +95,28 @@ listedLimit: int = 10
 
 @dataclass(frozen=True, slots=True)
 class PartMatch:
-    """One sheet, table, range, cell, slice of a cell's text or named style matched."""
+    """One sheet, table, range, cell, drawable, slice of text or named style matched."""
 
     sheet: Sheet | None
     table: Table | None = None
     cells: CellAddress | CellRange | None = None
     documentPart: NamedStyleReference | FontReference | None = None
     textSlice: slice | None = None
+    drawable: DrawableOther | None = None
 
     @property
     def reference(self) -> SelectionMatch:
         """Return how to point at this from anywhere in its document."""
         if self.documentPart is not None:
             return self.documentPart
+        if self.drawable is not None:
+            assert self.sheet is not None and self.drawable.identifier is not None
+            drawable = DrawableReference(self.sheet.name, self.drawable.identifier)
+            if self.textSlice is None:
+                return drawable
+            return TextSliceReference(
+                drawable, self.textSlice.start, self.textSlice.stop
+            )
         sheetReference = None if self.sheet is None else SheetReference(self.sheet.name)
         if self.table is None:
             assert sheetReference is not None
@@ -202,7 +218,7 @@ def matchCells(
     ]
     expand = bool(group.conditions or exclusions or group.textSlice)
     matches: list[PartMatch] = []
-    misses: list[str] = []
+    misses: list[Message] = []
     for sheet, table in tables:
         extent = table.extent
         if selected is None:
@@ -252,6 +268,14 @@ def listTextSlices(
     text = None if cell is None else cell.value
     if not isinstance(text, str):
         return []
+    reference = CellReference(address.row, address.col, table=table.reference)
+    return findTextSlices(text, narrowing, reference)
+
+
+def findTextSlices(
+    text: str, narrowing: SelectorTextSlice, part: CellReference | DrawableReference
+) -> list[slice]:
+    """Return each part of one cell's or drawable's text a narrowing selects."""
     if narrowing.text is not None:
         return [
             slice(start, end) for start, end in findTextOccurrences(
@@ -259,14 +283,11 @@ def listTextSlices(
             )
         ]
     assert narrowing.textSlice is not None
-    reference = CellReference(
-        address.row, address.col, table=table.reference
-    )
-    place = f"`{reference}{narrowing}`"
+    place = f"`{part}{narrowing}`"
     try:
         start, end = resolveTextSlice(narrowing.textSlice, text, place)
     except RichTextError as exc:
-        raise SelectionError(str(exc)) from exc
+        raise SelectionError(exc.message) from exc
     return [slice(start, end)]
 
 
@@ -311,8 +332,8 @@ def matchAtRule(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     assert atRule is not None
     if not isinstance(owner, Document):
         raise SelectionError(composeRejection(
-            f"`{group}`", f"selects what a document holds, and a "
-            f"{type(owner).__name__.lower()} holds none of it",
+            f"`{group}`",
+            f"selects from a document, not from a {type(owner).__name__.lower()}",
             "Select from the document",
         ))
     component = group.components[0] if group.components else None
@@ -353,10 +374,114 @@ def matchAtRule(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     ]
 
 
+def findDrawableSheets(owner: SelectionOwner, group: SelectorGroup) -> list[Sheet]:
+    """Return the sheets a drawable group reads, rejecting a drawable out of place.
+
+    A drawable follows its sheet's name, or a leading `::` for every sheet.
+    """
+    components = group.components
+    first = next(
+        index for index, each in enumerate(components)
+        if isDrawablePattern(each.pattern)
+    )
+    if isinstance(owner, Table):
+        raise SelectionError(composeRejection(
+            f"`{group}`",
+            "selects drawables. A table holds none",
+            "Select from its sheet",
+        ))
+    named = isinstance(owner, Document) and not group.fromRight
+    if first != (1 if named else 0):
+        cause = (
+            "places a drawable where a sheet is named" if named and first == 0
+            else "places a drawable after a table, and only a sheet or a group "
+            "holds drawables"
+        )
+        raise SelectionError(composeRejection(
+            f"`{group}`", cause,
+            "Write the drawable after its sheet, such as `Sheet 1::@shape`, or "
+            "`::@shape` for every sheet",
+        ))
+    if isinstance(owner, Sheet):
+        return [owner]
+    if not named:
+        return list(owner.sheets)
+    sheets = selectNamed(owner.sheets, components[0], SelectorNameMatch.EXACT)
+    if not sheets:
+        validateExactMatch(
+            components[0], "sheet", "this document", listPresent(
+                "sheet", [str(SheetReference(each.name)) for each in owner.sheets]
+            ),
+        )
+    return sheets
+
+
+def validateIdentifiers(
+    owner: Document | Sheet, group: SelectorGroup, sheets: list[Sheet]
+) -> None:
+    """Reject an identifier no drawable on the sheets read carries."""
+    wanted = [
+        each.pattern for each in group.components if each.pattern.startswith(idMarker)
+    ]
+    present = {
+        f"{idMarker}{reference.identifier}"
+        for sheet in sheets for reference, _ in sheet.drawablesIterate()
+    }
+    missing = [each for each in wanted if each not in present]
+    if missing:
+        component = group.components[0] if isinstance(owner, Document) else None
+        raise SelectionError(composeRejection(
+            formatQuotedReferenceText(missing[0]),
+            f"selects no drawable in {formatTablesPlace(owner, component, sheets)}",
+            "Give the identifier of a drawable on that sheet",
+        ))
+
+
+def matchDrawables(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
+    """Return what a group selecting drawables matches, by sheet, back to front."""
+    sheets = findDrawableSheets(owner, group)
+    assert not isinstance(owner, Table)
+    validateIdentifiers(owner, group, sheets)
+    first = 0 if group.fromRight or not isinstance(owner, Document) else 1
+    matches: list[PartMatch] = []
+    for sheet in sheets:
+        for drawable in matchSheetDrawables(sheet, group.components[first:], group):
+            if isinstance(drawable, Table):
+                if group.textSlice is None:
+                    matches.append(PartMatch(sheet, drawable))
+                continue
+            if group.textSlice is None:
+                matches.append(PartMatch(sheet, drawable=drawable))
+                continue
+            text = readDrawableText(drawable)
+            if text is None or drawable.identifier is None:
+                continue
+            reference = DrawableReference(sheet.name, drawable.identifier)
+            matches += [
+                PartMatch(sheet, textSlice=each, drawable=drawable)
+                for each in findTextSlices(text, group.textSlice, reference)
+            ]
+    return matches
+
+
 def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     """Return what one group matches within an owner, in the owner's order."""
     if group.atRule is not None:
         return matchAtRule(owner, group)
+    if any(isDrawablePattern(each.pattern) for each in group.components):
+        return matchDrawables(owner, group)
+    if group.kindStated is not None:
+        kind, index = group.kindStated
+        first = len(positionNames) - findPositions(owner)
+        if first + index != positionNames.index(kind):
+            misplaced = (
+                ("states a table and no sheet before it", "Write its sheet first, as "
+                 "`Budget::@table::Q3`, or `::@table::Q3` for every sheet")
+                if isinstance(owner, Document) else
+                (f"states a {kind}, and a {type(owner).__name__.lower()} holds none",
+                 "Select it from the document")
+            )
+            raise SelectionError(composeRejection(f"`{group}`", *misplaced))
     placed, depth = setComponents(
         group, positionNames, findPositions(owner), type(owner).__name__.lower()
     )
@@ -375,8 +500,8 @@ def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
         if depth == 0:
             if group.textSlice is not None:
                 raise SelectionError(composeRejection(
-                    f"`{group}`", f"narrows text with `{group.textSlice}`, and "
-                    "selects sheets rather than cells",
+                    f"`{group}`",
+                    f"narrows text with `{group.textSlice}`, but selects sheets",
                     f"Select cells first, such as `::B4{group.textSlice}`",
                 ))
             return [PartMatch(sheet) for sheet in sheets]
@@ -398,8 +523,8 @@ def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     if depth == 1:
         if group.textSlice is not None:
             raise SelectionError(composeRejection(
-                f"`{group}`", f"narrows text with `{group.textSlice}`, and selects "
-                "tables rather than cells",
+                f"`{group}`",
+                f"narrows text with `{group.textSlice}`, but selects tables",
                 f"Select cells first, such as `::B4{group.textSlice}`",
             ))
         return [PartMatch(sheet, table) for sheet, table in tables]
@@ -465,8 +590,9 @@ def findSheet(document: Document, name: str | SheetReference | None) -> Sheet:
     if name is None:
         present = [str(SheetReference(each.name)) for each in document.sheets]
         raise SelectionError(composeRejection(
-            "This document", f"holds {len(sheets)} sheets, and no sheet was named",
-            f"Name one of the sheets, {formatQuotedChoices(present)}",
+            "This document",
+            f"holds {len(sheets)} sheets",
+            f"Name one of them, {formatQuotedChoices(present)}",
         ))
     raiseSharedSheetName(document, sheets, "Reach one by its position instead")
 
@@ -521,12 +647,39 @@ def findTable(owner: Document | Sheet, name: str | TableReference | None) -> Tab
                 composeRejection(within, "holds no table", "Add one first")
             )
         raise SelectionError(composeRejection(
-            within, f"holds {len(found)} tables, and no table was named",
-            f"Name one of the tables, {formatQuotedChoices(qualified)}",
+            within,
+            f"holds {len(found)} tables",
+            f"Name one of them, {formatQuotedChoices(qualified)}",
         ))
     raise SelectionError(composeRejection(
         formatQuotedReferenceText(str(name)), "selects a table on more than one sheet",
         f"Name its sheet as well, as {formatQuotedChoices(qualified)} do",
+    ))
+
+
+def findDrawable(sheet: Sheet, reference: str | DrawableReference) -> DrawableOther:
+    """Return the one drawable other than a table that a reference selects."""
+    if isinstance(reference, DrawableReference):
+        if reference.sheetName != sheet.name:
+            raise SelectionError(composeRejection(
+                formatQuotedReferenceText(str(reference)),
+                f"is on a sheet other than "
+                f"{formatQuotedReferenceText(str(SheetReference(sheet.name)))}",
+                "Look it up on its own sheet",
+            ))
+        written = f"{idMarker}{reference.identifier}"
+    else:
+        written = reference
+    found = selectParts(sheet, written)
+    if len(found) == 1 and found[0].drawable is not None and (
+        found[0].textSlice is None
+    ):
+        return found[0].drawable
+    raise SelectionError(composeRejection(
+        formatQuotedReferenceText(str(reference)),
+        f"selects {formatMatches([each.reference for each in found])}. A lookup "
+        "returns only one drawable",
+        "Select one drawable, such as `#907404`",
     ))
 
 
@@ -605,9 +758,10 @@ def findBlockTarget(
     ):
         raise SelectionError(composeRejection(
             f"`{selector}`",
-            f"matches {formatMatches([part.reference for part in parts])}, and a "
-            f"{action} is drawn on one block of cells in one table",
-            "Select one block, such as `Q3::B2:D9`", nothingWritten,
+            f"matches {formatMatches([part.reference for part in parts])}. A {action} "
+            "applies to only one block of cells",
+            "Select one block, such as `Q3::B2:D9`",
+            nothingWritten,
         ))
     table, cells = parts[0].table, parts[0].cells
     block = (
@@ -628,9 +782,10 @@ def findExtendTarget(
     group = found.groups[0]
     if group.atRule is not None:
         raise SelectionError(composeRejection(
-            f"`{found}`", "selects what a document holds, and growing a table takes "
-            "one cell",
-            "Select one cell, such as `Sheet 1::Table 1::B30`", nothingWritten,
+            f"`{found}`",
+            "selects no cell",
+            "Select one cell, such as `Sheet 1::Table 1::B30`",
+            nothingWritten,
         ))
     placed, depth = setComponents(
         group, positionNames, len(positionNames), "document"
@@ -643,8 +798,9 @@ def findExtendTarget(
     )
     if not isinstance(address, CellAddress):
         raise SelectionError(composeRejection(
-            f"`{found}`", "selects more than one cell, and growing a table to hold "
-            "a cell takes one", "Select one cell, such as `Sheet 1::Table 1::B30`",
+            f"`{found}`",
+            "selects more than one cell",
+            "Select one cell, such as `Sheet 1::Table 1::B30`",
             nothingWritten,
         ))
     tables = matchGroup(document, SelectorGroup(
@@ -654,16 +810,21 @@ def findExtendTarget(
     if table is None:
         matched = formatMatches([each.reference for each in tables])
         raise SelectionError(composeRejection(
-            f"`{found}`", f"matches {matched}, and growing a table to hold a cell "
-            "grows one table", "Select one table", nothingWritten,
+            f"`{found}`",
+            f"matches {matched}. Only one table can grow to hold a cell",
+            "Select one table",
+            nothingWritten,
         ))
     if not table.isAddressable(address):
-        raise ReferenceError(str(findCellsMiss(table, address)))
+        miss = findCellsMiss(table, address)
+        assert miss is not None
+        raise ReferenceError(miss)
     return table, address
 
 
 __all__ = [
     "PartMatch",
+    "findDrawable",
     "SelectionMatch",
     "SelectionOwner",
     "formatMatches",

@@ -11,6 +11,7 @@ label says Use None. Run from the repository root with
 """
 
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 import pybers
@@ -57,7 +58,7 @@ document = pybers.create("en_US")
 for at, (tableName, font) in enumerate(fonts.items()):
     document.sheets[0].tableAdd(
         tableName, rows=2, cols=len(cases) + 1,
-        position=pybers.Position(0.0, at * 320.0),
+        drawableStyle=pybers.DrawableStyle(left=Decimal(0), top=Decimal(at * 320)),
     )
     for column, (label, archived) in zip(columns, cases, strict=False):
         document.cellSet(

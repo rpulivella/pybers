@@ -21,16 +21,32 @@ from pybers.cli.show import NamedStyle, readShownTypefaces
 typefacesOption = click.option(
     "--typefaces", "typefacesPath", metavar="PATH",
     type=click.Path(exists=True, path_type=Path),
-    help="Choose a style's fonts among a font file's or a folder's, not the "
-    "typefaces pybers knows.",
+    help=(
+        "Font file or folder that supplies a style's fonts (default: the typefaces "
+        "pybers knows)."
+    ),
 )
 
 
-def isTextPart(match: pybers.SelectionMatch) -> bool:
+def isCellPart(match: pybers.SelectionMatch) -> bool:
     """Report whether a match is a cell, a range or a slice of a cell's text."""
-    return isinstance(
-        match, pybers.CellReference | pybers.CellRange | pybers.TextSliceReference
+    return isinstance(match, pybers.CellReference | pybers.CellRange) or (
+        isinstance(match, pybers.TextSliceReference)
+        and isinstance(match.part, pybers.CellReference)
     )
+
+
+def isDrawableTextPart(match: pybers.SelectionMatch) -> bool:
+    """Report whether a match is a drawable other than a table, or part of its text."""
+    return isinstance(match, pybers.DrawableReference) or (
+        isinstance(match, pybers.TextSliceReference)
+        and isinstance(match.part, pybers.DrawableReference)
+    )
+
+
+def isDrawablePart(match: pybers.SelectionMatch) -> bool:
+    """Report whether a match is a drawable, a table included."""
+    return isinstance(match, pybers.DrawableReference | pybers.TableReference)
 
 
 def findMatchKind(match: pybers.SelectionMatch) -> str:
@@ -49,7 +65,9 @@ def findMatchKind(match: pybers.SelectionMatch) -> str:
         case pybers.FontReference():
             return "font"
         case pybers.TextSliceReference():
-            return "slice of a cell's text"
+            return "slice of text"
+        case pybers.DrawableReference():
+            return "drawable"
 
 
 def composeMatchSkip(match: pybers.SelectionMatch) -> pybers.PartSkip:
@@ -86,7 +104,8 @@ def findAmbiguousSkip(
 def openParsingTypefaces(path: Path | None) -> Callable[[], pybers.Typefaces]:
     """Return what reads the typefaces a style's text chooses its font among, once.
 
-    Read only when the text names a font, so a style naming none reads no catalog.
+    Read only when the text specifies a font, so a style specifying none reads no
+    catalog.
     """
     if path is None:
         return readShownTypefaces

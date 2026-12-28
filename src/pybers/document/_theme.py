@@ -32,13 +32,22 @@ from .._generated import TSSArchives_pb2 as tss
 from .._generated import TSTArchives_pb2 as tst
 from .._generated import TSTStylePropertyArchiving_pb2 as tstStyles
 from .._generated import TSWPArchives_pb2 as tswp
-from .._generated.themestyles import drawablePresets, keyedStyles, themeStyles
+from .._generated.themestyles import (
+    drawablePresets,
+    keyedStyles,
+    presetStyles,
+    themeStyles,
+)
 from .._persistence.types import archiveTypes
 from ..color._archive import buildColor
 from ..color.colors import Color, ColorSpace
+from ..drawable._read import readChainLook, readDrawableStyle
+from ..drawable.drawables import DrawableTextBox
+from ..richtext.edits import buildPlainRichText
 from ..style._read import readCharacterStyle, readParagraphStyle
 from ..style._write import (
     applyFontVariant,
+    applyParagraphStyle,
     applyTextStyle,
     buildCellProperties,
     buildCellStyleArchive,
@@ -46,14 +55,16 @@ from ..style._write import (
     buildNumbersCharacterStyles,
     paragraphStyleKey,
 )
-from ..style.cells import createdCellStyle
+from ..style.cells import CellStyleTextWrap, createdCellStyle
 from ..style.typography import (
     CharacterStyle,
     CharacterStyleNamed,
     DocumentStyles,
     FontVariantValue,
     ParagraphStyle,
+    ParagraphStyleApplied,
     ParagraphStyleNamed,
+    TextAlign,
     TextTransform,
     countStatedProperties,
 )
@@ -68,14 +79,21 @@ from ..table.tablestyle import resetTableStyle
 
 # Numbers looks each up by name, and cannot read a document missing either.
 drawingLineStyle: str = "drawingline-0-drawinglineStyle"
+# The key Numbers finds each drawable preset's style under. A text box inserted into a
+# theme whose style lacks one is stored as a shape (findings-07-drawables.md).
+presetStyleKeys: dict[str, str] = {
+    "textbox": "textbox-0-shapestyle", "shape": "shape-0-shapestyle",
+    "line": "line-0-shapestyle", "image": "image-0-imageStyle",
+    "movie": "movie-0-movieStyle", "drawingLine": drawingLineStyle,
+}
 svgImportStyle: str = "svgimport-0-shapestyle"
 # Keyed styles a created theme's presets name, from the generated `keyedStyles`.
 listStyleKey: str = "text-0-liststyle-None"
 sheetStyleKey: str = "sheet-0-sheetStyle"
 dropCapStyleKey: str = "drop-cap-style-default"
 defaultParagraphKey: str = "paragraph-style-default"
-# What `Default` states as `pybers-base` does: font, size, color, spacing and indents,
-# beside its numerals.
+# The properties `Default` copies from `pybers-base`: font, size, color, spacing and
+# indents, beside its numerals.
 defaultCharacterFields: tuple[str, ...] = (
     "font_name", "font_size", "font_color", "tsd_fill",
 )
@@ -84,16 +102,29 @@ defaultParagraphFields: tuple[str, ...] = (
 )
 
 # The paragraph styles a created theme offers beside `pybers-base`, each its text with
-# these features in place of its numerals, and the character styles it offers.
-createdParagraphStyles: tuple[tuple[str, tuple[FontVariantValue, ...]], ...] = (
-    ("pybers-prose", (
+# these properties in place of its own, and the character styles it offers.
+proseStyleName: str = "pybers-prose"
+labelStyleName: str = "pybers-label"
+createdParagraphStyles: tuple[tuple[str, ParagraphStyle], ...] = (
+    (proseStyleName, ParagraphStyle(fontVariant=[
         FontVariantValue.OLDSTYLE_NUMS, FontVariantValue.PROPORTIONAL_NUMS,
         FontVariantValue.COMMON_LIGATURES,
-    )),
-    ("pybers-heading", (
+    ])),
+    ("pybers-heading", ParagraphStyle(fontVariant=[
         FontVariantValue.LINING_NUMS, FontVariantValue.PROPORTIONAL_NUMS,
+    ])),
+    # A shape's text, white and centered as the Blank theme's `Label` is.
+    (labelStyleName, ParagraphStyle(
+        font="Seravek-Medium", textColor=Color.white, textAlign=TextAlign.CENTER,
+        fontVariant=[
+            FontVariantValue.LINING_NUMS, FontVariantValue.PROPORTIONAL_NUMS,
+        ],
     )),
 )
+# The paragraph style each drawable preset gives its text, none for a drawing line.
+presetTextStyles: dict[str, str] = {
+    "textbox": proseStyleName, "shape": labelStyleName, "line": proseStyleName,
+}
 createdCharacterStyles: tuple[tuple[str, CharacterStyle], ...] = (
     ("pybers-all-caps", CharacterStyle(textTransform=TextTransform.UPPERCASE)),
     ("pybers-small-caps", CharacterStyle(
@@ -177,6 +208,25 @@ def buildRootStyle[StyleT: Message](
     return style
 
 
+def buildPresetStyle(
+    name: str, stylesheet: int, textStyles: Mapping[str, int]
+) -> Message:
+    """Return the style a new drawable of a kind follows, as in the Blank theme."""
+    if name in ("image", "movie"):
+        media = buildStyle(tsd.MediaStyleArchive, stylesheet)
+        media.super.style_identifier = presetStyleKeys[name]
+        applyStyleValues(media, presetStyles[name])
+        return media
+    style = buildStyle(tswp.ShapeStyleArchive, stylesheet)
+    style.super.super.style_identifier = presetStyleKeys[name]
+    applyStyleValues(style, presetStyles[name])
+    if name in presetTextStyles:
+        style.shape_properties.paragraph_style.identifier = textStyles[
+            presetTextStyles[name]
+        ]
+    return style
+
+
 def buildKeyedStyle(
     key: str, stylesheet: int, styleIds: Mapping[str, int], baseStyle: int
 ) -> Message:
@@ -223,12 +273,14 @@ def buildCreatedParagraphStyles(
 ) -> list[tswp.ParagraphStyleArchive]:
     """Return the created theme's paragraph styles after `pybers-base`, each keyed."""
     styles: list[tswp.ParagraphStyleArchive] = []
-    for number, (name, fontVariant) in enumerate(createdParagraphStyles, start=1):
+    for number, (name, properties) in enumerate(createdParagraphStyles, start=1):
         style = buildBaseStyle(
             paragraphStyleKey.format(number), stylesheet, listStyle
         )
         style.super.name = name
-        applyFontVariant(ParagraphStyle(fontVariant=fontVariant), style.char_properties)
+        # These state no archive field, so no style is ever found through them.
+        applyTextStyle(properties, style.char_properties, lambda kind, key: None)
+        applyParagraphStyle(properties, style.para_properties, lambda kind, key: None)
         styles.append(style)
     return styles
 
@@ -240,7 +292,7 @@ def buildCreatedCharacterStyles(stylesheet: int) -> list[tswp.CharacterStyleArch
         style = buildCharacterStyleArchive(
             name, countStatedProperties(properties), stylesheet
         )
-        # These state no archive field, so no style is ever looked up.
+        # These state no archive field, so no style is ever found through them.
         applyTextStyle(properties, style.char_properties, lambda kind, key: None)
         styles.append(style)
     return styles
@@ -363,18 +415,19 @@ def buildTheme(identifiers: Iterator[int]) -> CreatedTheme:
         addStyle(f"character{number}", style)
         for number, style in enumerate(buildCreatedCharacterStyles(stylesheet), 1)
     ]
-    for name, styleClass in (
-        ("line", tswp.ShapeStyleArchive),
-        ("shape", tswp.ShapeStyleArchive),
-        ("textbox", tswp.ShapeStyleArchive),
-        ("tableName", tswp.ShapeStyleArchive),
-        ("drawingLine", tswp.ShapeStyleArchive),
-        ("svgImport", tswp.ShapeStyleArchive),
-    ):
-        addStyle(name, buildStyle(styleClass, stylesheet))
+    textStyles = {
+        name: identifier for (name, _), identifier in zip(
+            createdParagraphStyles, paragraphs[1:], strict=True
+        )
+    }
+    for name in ("line", "shape", "textbox"):
+        addStyle(name, buildPresetStyle(name, stylesheet, textStyles))
+    addStyle("tableName", buildStyle(tswp.ShapeStyleArchive, stylesheet))
+    addStyle("drawingLine", buildPresetStyle("drawingLine", stylesheet, textStyles))
+    addStyle("svgImport", buildStyle(tswp.ShapeStyleArchive, stylesheet))
+    for name in ("image", "movie"):
+        addStyle(name, buildPresetStyle(name, stylesheet, textStyles))
     rootStyles: tuple[tuple[str, type[Message], str], ...] = (
-        ("image", tsd.MediaStyleArchive, "media"),
-        ("movie", tsd.MediaStyleArchive, "media"),
         ("chart", tschStyles.ChartStyleArchive, "chart"),
         ("legend", tschStyles.LegendStyleArchive, "legend"),
         ("axis", tschStyles.ChartAxisStyleArchive, "axis"),
@@ -394,15 +447,15 @@ def buildTheme(identifiers: Iterator[int]) -> CreatedTheme:
     # Numbers keeps the list in identifier order and the maps in key order.
     for identifier, _ in sorted(created.styles, key=lambda each: each[0]):
         sheet.styles.add(identifier=identifier)
-    styleIds |= {drawingLineStyle: styleIds["drawingLine"],
-                 svgImportStyle: styleIds["svgImport"]}
+    styleIds |= {key: styleIds[name] for name, key in presetStyleKeys.items()}
+    styleIds[svgImportStyle] = styleIds["svgImport"]
     styleIds |= {
         paragraphStyleKey.format(number): identifier
         for number, identifier in enumerate(paragraphs)
     }
     paragraphKeys = [paragraphStyleKey.format(each) for each in range(len(paragraphs))]
     maps = {key: "identifier_to_style_map"
-            for key in (drawingLineStyle, svgImportStyle, noneKey, linkKey,
+            for key in (*presetStyleKeys.values(), svgImportStyle, noneKey, linkKey,
                         *paragraphKeys)}
     maps |= {key: cast(str, entry["map"])
              for key, entry in keyedStyles.items() if entry["map"] is not None}
@@ -465,6 +518,19 @@ def buildTheme(identifiers: Iterator[int]) -> CreatedTheme:
     numbersPresets.svg_import_style_presets.add(identifier=styleIds["svgImport"])
     created.document.insert(0, (created.theme, theme))
     return created
+
+
+def readCreatedTextBoxPreset() -> DrawableTextBox:
+    """Return the empty text box a created document's theme offers."""
+    style = buildPresetStyle("textbox", 0, dict.fromkeys(presetTextStyles.values(), 0))
+    assert isinstance(style, tswp.ShapeStyleArchive)
+    return DrawableTextBox(
+        readDrawableStyle(
+            tsd.DrawableArchive(), 0,
+            readChainLook([style], CellStyleTextWrap.NOWRAP),
+        ),
+        buildPlainRichText("", ParagraphStyleApplied(presetTextStyles["textbox"])),
+    )
 
 
 def readCreatedStyles() -> DocumentStyles:

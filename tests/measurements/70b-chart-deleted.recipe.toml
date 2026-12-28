@@ -1,0 +1,10 @@
+# How Numbers makes 70b-chart-deleted: the template's chart deleted.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 70b-chart-deleted`.
+
+base = "70-retirement-template-15-4"
+document = 0
+sheet = "Retirement"
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "chart", index = 1 }]

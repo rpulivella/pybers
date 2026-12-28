@@ -1,0 +1,26 @@
+# How Numbers makes 125-text-boxes-inserted: one sized to its text, one of a fixed width
+# and one from the Insert menu, untouched.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 125-text-boxes-inserted`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableAdd"
+drawable = "text item"
+value = "sized to its text"
+left = 300
+top = 40
+
+[[step]]
+action = "drawableAdd"
+drawable = "text item"
+value = "input at 300,120 with a width of 160 points, so this wraps"
+left = 300
+top = 120
+width = 160
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Text"

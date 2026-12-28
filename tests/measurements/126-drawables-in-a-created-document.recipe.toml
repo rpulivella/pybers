@@ -1,0 +1,26 @@
+# How Numbers makes 126-drawables-in-a-created-document: a text box through scripting, and
+# one, a shape and a line from the Insert menu, in a document pybers created.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 126-drawables-in-a-created-document`.
+
+base = "00-created-tables-added-by-pybers"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableAdd"
+drawable = "text item"
+value = "made through scripting"
+left = 400
+top = 40
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Text"
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Shape > Oval"
+
+[[step]]
+action = "menuPathPress"
+setting = "Insert > Line > Line"

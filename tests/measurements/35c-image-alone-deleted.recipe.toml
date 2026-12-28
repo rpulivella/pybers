@@ -1,0 +1,10 @@
+# How Numbers makes 35c-image-alone-deleted: the only image using the tile pattern's data deleted.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 35c-image-alone-deleted`.
+
+base = "35-image"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "image", index = 7 }]

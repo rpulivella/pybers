@@ -14,6 +14,7 @@ from pybers.selection.selector import (
     Selector,
     SelectorError,
     SelectorLike,
+    findStatedPart,
 )
 
 __all__ = [
@@ -21,4 +22,5 @@ __all__ = [
     "Selector",
     "SelectorError",
     "SelectorLike",
+    "findStatedPart",
 ]

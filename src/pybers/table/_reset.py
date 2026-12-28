@@ -81,8 +81,9 @@ def findDocumentStyles(index: ArchiveIndex) -> DocumentStyles:
     presets = theme.super.Extensions[tstStyles.ThemePresetsArchive.extension]
     if not presets.table_style_presets:
         raise WriteError(composeRejection(
-            "The document's theme", "carries no table style preset, so a new table "
-            "has no style to take", notDone=nothingWritten,
+            "The document's theme",
+            "offers no table style",
+            notDone=nothingWritten,
         ))
     presetReference = presets.table_style_presets[0]
     preset = index.resolve(presetReference, tstStyles.TableStylePresetArchive)

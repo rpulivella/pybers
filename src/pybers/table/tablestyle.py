@@ -13,27 +13,32 @@ follow its paragraph style unless they state their own (findings-03-structure.md
 from collections.abc import Mapping
 from dataclasses import dataclass, fields, replace
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from pybers.absence import MIXED
 from pybers.addressing.reference import TableReference
 from pybers.color.colors import Color, ColorSpace
 from pybers.errors import (
+    Message,
     PybersError,
+    WriteError,
     composeChoiceRejection,
     composeRejection,
     nothingWritten,
 )
-from pybers.richtext.tree import findParagraphSlices, findSpanSlices, isPartReached
+from pybers.richtext.shown import (
+    findOneShownStyle,
+    listShownStyles,
+    resolveShownParagraph,
+)
 from pybers.style.cells import (
     CellStyle,
     CellStyleProperty,
     createdCellStyle,
-    findCellStyleRejection,
     numbersCellStyle,
-    updateCellStyles,
 )
 from pybers.style.fills import Fill, FillNone
+from pybers.style.merging import updateStyles
 from pybers.style.strokes import (
     Stroke,
     StrokeCap,
@@ -47,13 +52,10 @@ from pybers.style.typography import (
     ParagraphStyle,
     ParagraphStyleApplied,
     TextStyleError,
-    findAppliedNamed,
-    findStyleNamed,
-    resolveParagraphStyle,
-    resolveRunStyle,
     toCharacterStyle,
 )
 from pybers.table.headers import TableHeaders, TableSection, formatHeaderName
+from pybers.validation import Validated, ValueRule, buildKindRule
 
 if TYPE_CHECKING:
     from pybers.addressing.reference import CellAddress
@@ -78,7 +80,7 @@ tableStrokePresets: StrokePresets = frozendict({
 
 
 @dataclass(frozen=True, slots=True)
-class TableLine:
+class TableLine(Validated):
     """One line a table draws: whether it shows, and its stroke, kept while hidden.
 
     The outline reads `MIXED` where its five stored strokes differ.
@@ -87,17 +89,81 @@ class TableLine:
     visible: bool
     stroke: Stroke | MIXED
 
+    rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
+        "visible": buildKindRule("line's visibility", bool),
+        "stroke": buildKindRule("line's stroke", Stroke),
+    })
+
+
+def findBandFillRejection(fill: Fill) -> Message | None:
+    """Return why a band's fill is not a color, the only one Numbers offers, or None."""
+    if isinstance(fill, Color):
+        return None
+    return composeBandRejection(fill,)
+
 
 @dataclass(frozen=True, slots=True)
-class TableBand:
+class TableBand(Validated):
     """Whether a table bands its rows, and the fill it bands with, kept while off."""
 
     visible: bool
     fill: Fill
 
+    rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
+        "visible": buildKindRule("band's visibility", bool),
+        "fill": findBandFillRejection,
+    })
+
+
+def buildLineRule(field: str) -> ValueRule:
+    """Return the rule of a line, rejecting a hidden one Numbers cannot hide."""
+    def findRejection(line: object) -> Message | None:
+        if not isinstance(line, TableLine):
+            return buildKindRule(field, TableLine)(line)
+        if line.visible or field not in alwaysShown:
+            return None
+        return composeRejection(
+            f"The {formatHeaderName(field)}", "cannot be hidden. Numbers has no "
+            "control for hiding them", "Give them a stroke",
+        )
+    return findRejection
+
+
+def buildBoxRule(field: str) -> ValueRule:
+    """Return the rule of a section's box, which states every property of a cell's."""
+    def findRejection(box: object) -> Message | None:
+        if not isinstance(box, CellStyle) or None in (
+            getattr(box, each.fieldName) for each in CellStyleProperty
+        ):
+            return composeRejection(
+                f"The {field} {box!r}", "is not a `CellStyle` stating every property",
+            )
+        return box.rejectionFind()
+    return findRejection
+
+
+# The lines Numbers shows wherever their band has two lines.
+alwaysShown: frozenset[str] = frozenset({
+    "headerRowsHorizontalGridlines", "headerColumnsVerticalGridlines",
+    "footerRowsHorizontalGridlines",
+})
+
+# The lines a table draws, by field.
+lineFieldNames: tuple[str, ...] = (
+    "bodyHorizontalGridlines", "bodyVerticalGridlines",
+    "headerRowsVerticalGridlines", "headerColumnsHorizontalGridlines",
+    "footerRowsVerticalGridlines", "headerRowsHorizontalGridlines",
+    "headerColumnsVerticalGridlines", "footerRowsHorizontalGridlines",
+    "headerRowsSeparator", "headerColumnsSeparator", "footerRowsSeparator",
+    "tableOutline",
+)
+sectionPrefixes: tuple[str, ...] = (
+    "body", "headerRows", "headerColumns", "footerRows",
+)
+
 
 @dataclass(frozen=True, slots=True)
-class TableStyle:
+class TableStyle(Validated):
     """A table's lines, its band, and the box and paragraph style each section's take.
     """
 
@@ -124,6 +190,18 @@ class TableStyle:
     headerRowsParagraphStyle: ParagraphStyleApplied
     headerColumnsParagraphStyle: ParagraphStyleApplied
     footerRowsParagraphStyle: ParagraphStyleApplied
+
+    rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
+        **{each: buildLineRule(each) for each in lineFieldNames},
+        "tableTitle": buildKindRule("tableTitle", bool),
+        "tableOutlineTitle": buildKindRule("tableOutlineTitle", bool),
+        "bandedRows": buildKindRule("bandedRows", TableBand),
+        **{f"{each}CellStyle": buildBoxRule(f"{each}CellStyle")
+           for each in sectionPrefixes},
+        **{f"{each}ParagraphStyle": buildKindRule(
+            f"{each}ParagraphStyle", ParagraphStyleApplied
+        ) for each in sectionPrefixes},
+    })
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,96 +257,21 @@ def buildTableStyle(
             notDone=nothingWritten,
         ))
     names = [each.name for each in fields(TableStyle)]
-    for name, value in parts.items():
+    for name in parts:
         if name not in names:
             raise composeChoiceRejection(
                 TableStyleError, name, "a table style field", names, nothingWritten
             )
-        if name == "bandedRows" or name in [
-            each.cellStyle for each in sectionFields.values()
-        ]:
-            continue
-        if name in [each.paragraphStyle for each in sectionFields.values()]:
-            validateSectionParagraphStyle(name, value)
-            continue
-        if name in flagNames.values():
-            if not isinstance(value, bool):
-                raise TableStyleError(composeRejection(
-                    f"The {name} {value!r}", "is not a bool", notDone=nothingWritten
-                ))
-            continue
-        if not isinstance(value, TableLine) or not isinstance(value.visible, bool) or (
-            not isinstance(value.stroke, Stroke)
-            and value.stroke is not getattr(base, name).stroke
-        ):
-            raise TableStyleError(composeRejection(
-                f"The {name} {value!r}", "is not a TableLine of a visibility and a "
-                "Stroke", notDone=nothingWritten,
-            ))
     update: dict[str, Any] = dict(parts)
     built = replace(base, **update)
-    validateBand(built.bandedRows, held.bandedRows)
-    validateSectionBoxes(built, held)
-    hidden = sorted(name for name in alwaysShown if not getattr(built, name).visible)
-    if hidden:
-        raise TableStyleError(composeRejection(
-            f"The {formatHeaderName(hidden[0])}", "cannot be hidden, since they show "
-            "wherever their band has two lines and no Numbers control hides them",
-            "Give them a stroke", nothingWritten,
-        ))
+    try:
+        built.validate(held)
+    except WriteError as exc:
+        raise TableStyleError(exc.message) from exc
     return built
 
 
-def validateSectionParagraphStyle(name: str, value: object) -> None:
-    """Reject a section paragraph style that is not a named style and its variation."""
-    if not isinstance(value, ParagraphStyleApplied) or not isinstance(
-        value.name, str
-    ) or not isinstance(value.variation, ParagraphStyle | None):
-        raise TableStyleError(composeRejection(
-            f"The {name} {value!r}", "is not a ParagraphStyleApplied of a name and "
-            "an optional ParagraphStyle", notDone=nothingWritten,
-        ))
-
-
-def validateSectionBoxes(built: TableStyle, held: TableStyle) -> None:
-    """Reject a section box that states less than every property or cannot be written.
-
-    A box the table already holds is carried as it is, a fill pybers only reads
-    included.
-    """
-    for field in (each.cellStyle for each in sectionFields.values()):
-        box = getattr(built, field)
-        if box == getattr(held, field):
-            continue
-        if not isinstance(box, CellStyle) or None in (
-            getattr(box, each.fieldName) for each in CellStyleProperty
-        ):
-            raise TableStyleError(composeRejection(
-                f"The {field} {box!r}", "is not a CellStyle stating every property",
-                notDone=nothingWritten,
-            ))
-        rejection = findCellStyleRejection(box, nothingWritten)
-        if rejection is not None:
-            raise TableStyleError(rejection)
-
-
-def validateBand(value: object, held: TableBand) -> None:
-    """Reject a band that is not a visibility and a color, unless the table holds it.
-
-    Numbers' Alternating Row Color offers only a color, so a band of another fill is
-    carried where a document holds one and rejected anywhere else.
-    """
-    if not isinstance(value, TableBand) or not isinstance(value.visible, bool):
-        raise TableStyleError(composeRejection(
-            f"The bandedRows {value!r}", "is not a TableBand of a visibility and a "
-            "fill", notDone=nothingWritten,
-        ))
-    if isinstance(value.fill, Color) or value.fill == held.fill:
-        return
-    raise TableStyleError(composeBandRejection(value.fill, nothingWritten))
-
-
-def composeBandRejection(fill: Fill, notDone: str | None = None) -> str:
+def composeBandRejection(fill: Fill, notDone: str | None = None) -> Message:
     """Return the rejection of a band of a fill other than a color.
 
     The one place it is worded, for a script and a command alike.
@@ -300,7 +303,7 @@ def findComputedCellStyle(table: Table, where: CellAddress) -> CellStyle:
     cell = table.cells.get(where)
     inherited = table._cellStyleInheritedFind(where)
     own = None if cell is None else cell.cellStyle
-    resolved = inherited if own is None else updateCellStyles(own, inherited)
+    resolved = inherited if own is None else updateStyles(own, inherited)
     return replace(resolved, background=findComputedFill(table, where))
 
 
@@ -319,59 +322,20 @@ def listShownTextStyles(
     document = table.document
     if document is None:
         raise TextStyleError(composeRejection(
-            f"The table {table.name!r}", "belongs to no document, so the named "
-            "styles its text follows are unknown",
+            f"The table {table.name!r}",
+            "belongs to no document",
+            "Add it to a document first",
         ))
-    styles = document.styles
-
-    def resolveParagraph(applied: ParagraphStyleApplied) -> ParagraphStyle:
-        return resolveParagraphStyle(
-            findAppliedNamed(styles, applied).properties, applied.variation
-        )
-
     where = findShownAddress(table, where)
     cell = table.cells.get(where)
     richText = None if cell is None else cell.richText
     if cell is None or richText is None or not isinstance(cell.value, str):
-        paragraph = resolveParagraph(
-            (None if cell is None else cell.paragraphStyle)
+        paragraph = resolveShownParagraph(
+            document.styles, (None if cell is None else cell.paragraphStyle)
             or table.cellParagraphStyleInheritedFind(where)
         )
         return [(paragraph, toCharacterStyle(paragraph))]
-    span = within or slice(0, 1)
-    shown = []
-    for node, place in findParagraphSlices(richText):
-        if not isPartReached(place, span):
-            continue
-        paragraphShown = resolveParagraph(node.paragraphStyle)
-        for each, spanPlace in findSpanSlices(node, place.start):
-            if not isPartReached(spanPlace, span):
-                continue
-            style = each.characterStyle
-            named = None if style is None else findStyleNamed(
-                styles.characterStyles, style.name, "character"
-            )[1].properties
-            shown.append((paragraphShown, resolveRunStyle(
-                paragraphShown, named, None if style is None else style.variation
-            )))
-    return shown
-
-
-def findOneShownStyle[StyleT: (ParagraphStyle, CharacterStyle)](
-    styles: list[StyleT], place: str, kind: str, part: str
-) -> StyleT:
-    """Return the one style every stretch shows, or reject a slice showing several."""
-    if not styles:
-        raise TextStyleError(composeRejection(
-            place, "reaches no character of its cell's text",
-            "Give a slice holding a character",
-        ))
-    if any(each != styles[0] for each in styles):
-        raise TextStyleError(composeRejection(
-            place, f"shows text in more than one {kind} style",
-            f"Give a slice within one {part}",
-        ))
-    return styles[0]
+    return listShownStyles(document.styles, richText, within)
 
 
 def findComputedParagraphStyle(
@@ -529,10 +493,6 @@ def applyTableReset(theme: TableStyle) -> TableStyle:
 resetTableStyle: TableStyle = applyTableReset(blankTableStyle)
 
 # The lines no Numbers control hides, measured in `-deep-bands-`, so each shows.
-alwaysShown: frozenset[str] = frozenset({
-    "headerRowsHorizontalGridlines", "headerColumnsVerticalGridlines",
-    "footerRowsHorizontalGridlines",
-})
 # Each setting that is yes or no rather than a line, by its CSS name.
 flagNames: frozendict[str, str] = frozendict({
     "table-title": "tableTitle", "table-outline-title": "tableOutlineTitle",

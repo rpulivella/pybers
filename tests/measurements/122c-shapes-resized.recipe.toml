@@ -1,0 +1,78 @@
+# How Numbers makes 122c-shapes-resized: each shape set to 150 by 60 points.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 122c-shapes-resized`.
+
+base = "122-shapes-inserted"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 1 }]
+width = 150
+height = 60
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 2 }]
+width = 150
+height = 60
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 3 }]
+width = 150
+height = 60
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 4 }]
+width = 150
+height = 60
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 5 }]
+width = 150
+height = 60
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 6 }]
+width = 150
+height = 60
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 7 }]
+width = 150
+height = 60
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 8 }]
+width = 150
+height = 60
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 9 }]
+width = 150
+height = 60
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 10 }]
+width = 150
+height = 60
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 11 }]
+width = 150
+height = 60
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 12 }]
+width = 150
+height = 60

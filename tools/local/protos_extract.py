@@ -48,8 +48,6 @@ generating Python from the dumped schemas requires protoc on PATH, and the type
 stubs beside it require mypy-protobuf's `protoc-gen-mypy` plugin there too.
 """
 
-__usage__ = ".venv/bin/python3 -m tools.local.protos_extract [options]"
-
 import argparse
 import subprocess
 import sys
@@ -171,8 +169,8 @@ def runExtract(arguments: argparse.Namespace) -> int:
 
         if not referenceSchemaDirectory.is_dir():
             console.print(
-                f"[yellow]No reference schemas at {referenceSchemaDirectory}; "
-                "skipping the differential check.[/]"
+                f"[yellow]No reference schemas at {referenceSchemaDirectory}, so "
+                "the differential check was skipped.[/]"
             )
         else:
             showComparison(compareSchemas(extractedDirectory, referenceSchemaDirectory))
@@ -225,7 +223,10 @@ def buildParser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--numbers",
         default=None,
-        help="Numbers bundle path (searched for if omitted; the bundle may be renamed)",
+        help=(
+            "Numbers bundle path, searched for if omitted, since the bundle may be "
+            "renamed"
+        ),
     )
     parser.add_argument(
         "--protodump",

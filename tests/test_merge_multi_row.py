@@ -10,7 +10,7 @@ twenty-seven vertical merges in a single table.
 `22d-merge-multi-row` is seven columns by five rows, every cell stating its own
 address, carrying a two-row merge at `A2:A3`, a two-by-two at `C2:D3` and a
 three-row at `F2:F4`. Each was made over cells that already held their labels,
-so the fixture also records what Numbers does with the content it swallows.
+so the fixture also records how Numbers treats the content it swallows.
 """
 
 from pathlib import Path

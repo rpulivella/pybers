@@ -24,8 +24,12 @@ class PartDependentKind(StrEnum):
     TEXT_SPAN = "text-span"
     TABLE = "table"
     TABLE_PRESET = "table-preset"
+    TEXT_BOX_PRESET = "text-box-preset"
+    SHAPE_PRESET = "shape-preset"
+    LINE_PRESET = "line-preset"
     THEME = "theme"
-    TEXT_BOX = "text-box"
+    DRAWABLE = "drawable"
+    HEADER_FOOTER = "header-footer"
     UNREADABLE = "unreadable"
 
 
@@ -34,12 +38,11 @@ class PartDependent:
     """One part relying on a named style or a font.
 
     `reference` is the part's, or the cell holding a span of text, and None where no
-    reference reaches it. `excerpt` is a text box's opening text.
+    reference reaches it, a header or footer's being its sheet.
     """
 
     kind: PartDependentKind
     reference: SelectionMatch | None = None
-    excerpt: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,13 +68,17 @@ def formatPartDependent(dependent: PartDependent) -> PartDependentShown:
             return PartDependentShown(
                 f"a span of text in {dependent.reference}", False
             )
-        case PartDependentKind.TABLE_PRESET:
-            return PartDependentShown("the theme's table preset", False)
+        case (
+            PartDependentKind.TABLE_PRESET | PartDependentKind.TEXT_BOX_PRESET
+            | PartDependentKind.SHAPE_PRESET | PartDependentKind.LINE_PRESET
+        ):
+            preset = dependent.kind.value.replace("-", " ")
+            return PartDependentShown(f"the theme's {preset}", False)
         case PartDependentKind.THEME:
             return PartDependentShown("the theme's captions", False)
-        case PartDependentKind.TEXT_BOX:
+        case PartDependentKind.HEADER_FOOTER:
             return PartDependentShown(
-                f"the text box reading {dependent.excerpt!r}", False
+                f"a header or footer of {dependent.reference}", False
             )
         case PartDependentKind.UNREADABLE:
             return PartDependentShown("a part pybers cannot read", False)

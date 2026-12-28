@@ -107,7 +107,7 @@ def testAFillPybersOnlyCarriesIsRejectedNamingItsType(
     tmp_path: Path, fill: FillGradient | FillImage
 ) -> None:
     document, _ = createTable(tmp_path)
-    with pytest.raises(pybers.WriteError, match=f"A {fill.fillType} fill"):
+    with pytest.raises(pybers.WriteError, match=f"of type `{fill.fillType}`"):
         document.cellSet("Sheet 1::T::A1", cellStyle=CellStyle(background=fill))
     assert document.sheets[0].table("T").cells.get(pybers.CellAddress(1, 1)) is None
 
@@ -242,7 +242,7 @@ def testACommandClearsACellsBoxWithNone(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(("declared", "reason"), [
     ("padding: 6", "The padding '6' is not a length in points. Write it as `6pt`"),
-    ("background: gradient", "A gradient fill is read and carried"),
+    ("background: gradient", "A background of type `gradient` is not supported"),
     ("padding: 0pt 2pt 2pt 2pt", "one length for every side"),
     (
         "vertical-align: center",

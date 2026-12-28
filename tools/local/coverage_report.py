@@ -9,8 +9,6 @@ Reads what the suite measured, writes `badge.json` for a Shields endpoint badge 
 the readiness check can read the number from another workflow.
 """
 
-__usage__ = ".venv/bin/python3 -m tools.local.coverage_report --output DIR --commit SHA"
-
 import argparse
 import io
 import json
@@ -23,7 +21,7 @@ from tools.local.lib.readiness import coverageNoticeTitle
 
 
 def chooseBadgeColor(percent: float) -> str:
-    """Name the color a percent earns, so a drop shows without reading the number."""
+    """Name the color a percentage earns, so a drop shows without reading the number."""
     if percent >= 90:
         return "brightgreen"
     return "yellow" if percent >= 75 else "red"

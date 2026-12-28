@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A document's language and region: the regions pybers offers, and what a change did.
+A document's language and region: the regions pybers offers, and a change's effect.
 
 A region is offered when the locale table holds its formatting symbols, read from
 macOS's own ICU by `tools/local/locales_extract.py`, so a region pybers offers is one
 it can write as Numbers writes it. See findings-12-language-and-region.md.
 """
 
+import os
 from dataclasses import dataclass
 
 from pybers._generated.locales import locales as localeTable
@@ -22,7 +23,7 @@ class LocaleError(PybersError, ValueError):
 
 @dataclass(frozen=True, slots=True)
 class LocaleChange:
-    """What a region change did to a document."""
+    """A region change's effect on a document."""
 
     localeBefore: str | None
     localeAfter: str
@@ -31,6 +32,10 @@ class LocaleChange:
     def changed(self) -> bool:
         """Report whether the document's region changes."""
         return self.localeBefore != self.localeAfter
+
+
+# The region of a machine whose environment states none, such as a server set to `C`.
+fallbackLocale: str = "en_US"
 
 
 def findLocaleSymbols(identifier: object) -> frozendict[str, object]:
@@ -47,4 +52,19 @@ def findLocaleSymbols(identifier: object) -> frozendict[str, object]:
     return symbols
 
 
-__all__ = ["LocaleChange", "LocaleError", "findLocaleSymbols", "locales"]
+def findMachineLocale() -> str:
+    """Return the region this machine's environment states, or `en_US` for none.
+
+    Read from `LC_ALL`, `LC_NUMERIC` and `LANG` in turn, as POSIX orders them.
+    """
+    stated = next((
+        value for name in ("LC_ALL", "LC_NUMERIC", "LANG")
+        if (value := os.environ.get(name))
+    ), "")
+    region = stated.partition(".")[0].partition("@")[0]
+    return region if region in localeTable else fallbackLocale
+
+
+__all__ = [
+    "LocaleChange", "LocaleError", "findLocaleSymbols", "findMachineLocale", "locales",
+]

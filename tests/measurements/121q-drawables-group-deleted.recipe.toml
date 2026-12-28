@@ -1,0 +1,10 @@
+# How Numbers makes 121q-drawables-group-deleted: the group of B, C and D deleted.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 121q-drawables-group-deleted`.
+
+base = "121f-drawables-grouped"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "group", index = 1 }]

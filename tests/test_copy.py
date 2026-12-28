@@ -281,7 +281,7 @@ def testASecondSaveAfterACopyChangesNothing(tmp_path: Path) -> None:
         (lambda table: table.cellsCopy("B2:B5", "F8", references=relative),
          "cuts the merge B5:C5"),
         (lambda table: table.cellsCopy("F7:G8", "B4", references=relative),
-         "lands on the merge B5:C5"),
+         "overlaps the merge B5:C5"),
         (lambda table: table.cellsCopy("B2:D5", "F8", references="sideways"),
          "not a reference rule"),
     ],

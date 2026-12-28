@@ -136,7 +136,15 @@ recipeDefaultKeys: tuple[str, ...] = ("document", "sheet", "table")
 
 recipeStepKeys: frozenset[str] = frozenset({
     "action", "document", "sheet", "table", "range", "menuItem", "format", "drawable",
-    "value", "setting",
+    "value", "setting", "items", "left", "top", "width", "height", "rotation",
+    "opacity", "locked", "description", "widthRead",
+    "heightRead",
+})
+
+
+# The keys specifying a step's drawable, as the helper's `EditItem` reads them.
+recipeItemKeys: frozenset[str] = frozenset({
+    "drawable", "index", "name", "text", "group",
 })
 
 
@@ -283,7 +291,7 @@ def findSigningIdentity(requested: str | None) -> str:
     ]
     if len(development) != 1:
         raise GoldenConfirmError(
-            f"found {len(development)} Apple Development identities; pass --identity "
+            f"found {len(development)} Apple Development identities. Pass --identity "
             "with one fingerprint from `security find-identity -v -p codesigning`. "
             "Xcode, Settings, Accounts creates one when there is none"
         )
@@ -378,10 +386,10 @@ def requestHelper(
                     )
         except subprocess.TimeoutExpired as exc:
             raise GoldenConfirmError(
-                f"the helper ran past its deadline and wrote no result; see {logPath}"
+                f"the helper ran past its deadline and wrote no result. See {logPath}"
             ) from exc
         if not resultPath.is_file():
-            raise GoldenConfirmError(f"the helper wrote no result; see {logPath}")
+            raise GoldenConfirmError(f"the helper wrote no result. See {logPath}")
         result: dict[str, Any] = json.loads(resultPath.read_text())
     if result.get("sourceHash") != readHelperSourceHash():
         raise GoldenConfirmError(
@@ -464,10 +472,37 @@ def readMeasurementRecipe(name: str) -> MeasurementRecipe:
                 f"step {position} of {path.name} holds {', '.join(sorted(unknown))}, "
                 "which no step takes"
             )
+        for item in step.get("items", []):
+            if "drawable" not in item or set(item) - recipeItemKeys:
+                raise GoldenConfirmError(
+                    f"step {position} of {path.name} holds an item {item!r}, which "
+                    f"takes drawable and any of {', '.join(sorted(recipeItemKeys))}"
+                )
     return MeasurementRecipe(
         recipe["base"], recipe.get("documents", []), steps,
         bool(recipe.get("pdf", False)),
     )
+
+
+def writeImageCopies(steps: list[dict[str, Any]], work: Path) -> list[dict[str, Any]]:
+    """Return the steps with each image copied from tests/measurements to work.
+
+    The helper reads an image only from its temporary folder, and work lies inside it.
+    """
+    staged = []
+    for step in steps:
+        if step.get("action") != "drawableAdd" or step.get("drawable") != "image":
+            staged.append(step)
+            continue
+        source = measurementDirectory / str(step.get("value", ""))
+        if source.parent != measurementDirectory or not source.is_file():
+            raise GoldenConfirmError(
+                f"the image {step.get('value')!r} is not a file in tests/measurements"
+            )
+        copy = work / source.name
+        shutil.copyfile(source, copy)
+        staged.append(step | {"value": str(copy)})
+    return staged
 
 
 def findStyleMenuRows(
@@ -567,7 +602,7 @@ def readTicketKey() -> str:
     if not number:
         raise GoldenConfirmError(
             f"branch {branch.stdout.strip() or '(detached)'} names no ticket, so the "
-            "report has no folder; switch to a <type>/<N>-<title> branch"
+            "report has no folder. Switch to a <type>/<N>-<title> branch"
         )
     return f"{prefix}-{number}"
 

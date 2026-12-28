@@ -26,8 +26,6 @@ Runs on the repository's venv, though the posting workflow installs rich alone, 
 needs a GitHub token for `check` and `report`, resolved by tools/workflow/lib/github.py.
 """
 
-__usage__ = ".venv/bin/python3 -m tools.local.merge_readiness <command> [options]"
-
 import argparse
 import json
 import os

@@ -20,8 +20,9 @@ from pybers.absence import MIXED
 from pybers.color.colors import Color, ColorError
 from pybers.errors import composeChoiceRejection, composeRejection
 from pybers.format.text import splitDeclarations
-from pybers.style.cells import CellStyle, CellStyleProperty, updateCellStyles
+from pybers.style.cells import CellStyle, CellStyleProperty
 from pybers.style.fills import Fill
+from pybers.style.merging import updateStyles
 from pybers.style.strokes import (
     Stroke,
     StrokeError,
@@ -35,6 +36,7 @@ from pybers.style.text import (
     parseCellStyle,
     parseFill,
     parseLength,
+    parseYesNo,
 )
 from pybers.style.typography import (
     ParagraphStyle,
@@ -132,7 +134,7 @@ def parseBandFill(text: str, name: str) -> Fill:
     try:
         return parseFill(text, name)
     except CellStyleError as exc:
-        raise TableStyleError(str(exc)) from exc
+        raise TableStyleError(exc.message) from exc
 
 
 def parseTableBand(text: str, band: TableBand, name: str) -> TableBand:
@@ -244,7 +246,7 @@ def parseLineWidth(text: str, name: str) -> Decimal:
     try:
         return parseLength(text, name)
     except CellStyleError as exc:
-        raise TableStyleError(str(exc)) from exc
+        raise TableStyleError(exc.message) from exc
 
 
 def parseLineColor(text: str, name: str) -> Color:
@@ -252,7 +254,7 @@ def parseLineColor(text: str, name: str) -> Color:
     try:
         return Color.parse(text)
     except ColorError as exc:
-        raise TableStyleError(str(exc)) from exc
+        raise TableStyleError(exc.message) from exc
 
 
 def parseLonghand(
@@ -272,7 +274,7 @@ def parseLonghand(
             else replace(line.stroke, color=parseLineColor(text, name))
         )
     except StrokeError as exc:
-        raise TableStyleError(str(exc)) from exc
+        raise TableStyleError(exc.message) from exc
     return TableLine(line.visible, stroke)
 
 
@@ -311,11 +313,9 @@ def parseTableStyle(
             ))
         seen.add(name)
         if name in flagNames:
-            if value not in ("yes", "no"):
-                raise composeChoiceRejection(
-                    TableStyleError, value, f"a {name} value", ["yes", "no"]
-                )
-            flag: dict[str, Any] = {flagNames[name]: value == "yes"}
+            flag: dict[str, Any] = {
+                flagNames[name]: parseYesNo(value, name, TableStyleError)
+            }
             changed = replace(changed, **flag)
             continue
         if name in (bandName, bandFillName):
@@ -344,8 +344,8 @@ def parseTableStyle(
             try:
                 stated = parseCellStyle(f"{styleProperty.value}: {value}")
             except CellStyleError as exc:
-                raise TableStyleError(str(exc)) from exc
-            box = updateCellStyles(stated or CellStyle(), getattr(changed, field))
+                raise TableStyleError(exc.message) from exc
+            box = updateStyles(stated or CellStyle(), getattr(changed, field))
             section: dict[str, Any] = {field: box}
             changed = replace(changed, **section)
             continue
@@ -373,7 +373,7 @@ def parseTableStyle(
         try:
             parsed = parseParagraphStyle("; ".join(given), typefaces)
         except TextStyleError as exc:
-            raise TableStyleError(str(exc)) from exc
+            raise TableStyleError(exc.message) from exc
         overridden: dict[str, Any] = {field: replace(held, variation=updateTextStyle(
             held.variation or ParagraphStyle(), parsed
         ))}

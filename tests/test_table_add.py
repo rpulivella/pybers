@@ -293,7 +293,8 @@ def testPybersBaseIsCreatedOnceAcrossTablesAndSaves(tmp_path: Path) -> None:
 def testATableIsPlacedWithItsTopLeftCornerAtAPosition(tmp_path: Path) -> None:
     document = openShapes()
     document.sheet(1).tableAdd(
-        "Placed", rows=2, cols=2, position=pybers.Position(144.0, 36.0)
+        "Placed", rows=2, cols=2,
+        drawableStyle=pybers.parseDrawableStyle("left: 144pt; top: 36pt"),
     )
     document.save(tmp_path / "placed.numbers")
 
@@ -319,14 +320,40 @@ def testATableWithNoPositionLandsBelowTheTablesAlreadyThere(tmp_path: Path) -> N
     assert after.super.geometry.position.y > added.super.geometry.position.y + 3 * 24.0
 
 
-def testAPositionThatIsNotAPositionIsRejected() -> None:
+def testAStyleATableCannotTakeAddsNoTable() -> None:
+    sheet = openShapes().sheet(1)
+    before = [table.name for table in sheet.tables]
+
+    with pytest.raises(pybers.WriteError, match="offers no opacity"):
+        sheet.tableAdd(
+            "Faded", rows=1, cols=1,
+            drawableStyle=pybers.parseDrawableStyle("opacity: 50%"),
+        )
+    assert [table.name for table in sheet.tables] == before
+
+
+def testAStyleThatIsNotADrawableStyleIsRejected() -> None:
     sheet = openShapes().sheet(1)
 
-    with pytest.raises(SelectionError, match="Position"):
-        sheet.tableAdd("Nowhere", rows=1, cols=1, position=(1.0, 2.0))  # type: ignore[arg-type]
+    with pytest.raises(pybers.WriteError, match="is not a drawable style"):
+        sheet.tableAdd("Nowhere", rows=1, cols=1, drawableStyle=(1.0, 2.0))  # type: ignore[arg-type]
 
 
 # ── Registration ─────────────────────────────────────────────────────────────
+
+
+def testATableWithNoPositionLandsBelowTheDrawablesToo(tmp_path: Path) -> None:
+    document = pybers.open(findDocumentPath("121-drawables-base"))
+    document.sheet().tableAdd("Below", rows=1, cols=1)
+    document.save(tmp_path / "below.numbers")
+    sheet = pybers.open(tmp_path / "below.numbers").sheet()
+    lowest = max(
+        each.drawableStyle.top + each.drawableStyle.height for each in sheet.drawables
+        if isinstance(each.drawableStyle.top, Decimal)
+        and isinstance(each.drawableStyle.height, Decimal)
+    )
+    top = sheet.table("Below").drawableStyle.top
+    assert top is not None and top > lowest
 
 
 def testACreatedTableRegistersOneOwnerCarryingItsIdentityAlone(tmp_path: Path) -> None:
@@ -660,9 +687,9 @@ def testAScriptBuildsAReportTableOnANewSheet(tmp_path: Path) -> None:
 def testACliAddsATableAtAPointAndPrintsItsName(tmp_path: Path) -> None:
     """The `pybers table add SHEET NAME --rows R --cols C --at X,Y` consumer."""
     document = openShapes()
-    x, y = (float(part) for part in ["72", "432"])
+    x, y = (Decimal(part) for part in ["72", "432"])
     added = document.sheet("Sheet 1").tableAdd(
-        "Table 2", rows=2, cols=2, position=pybers.Position(x, y)
+        "Table 2", rows=2, cols=2, drawableStyle=pybers.DrawableStyle(left=x, top=y),
     )
     document.save(tmp_path / "cli.numbers")
 
@@ -680,4 +707,4 @@ def testACliAddsATableAtAPointAndPrintsItsName(tmp_path: Path) -> None:
 def testEveryNameThisAddsIsReachableFromPybersAlone() -> None:
     """Neither consumer imports anything deeper than `pybers`."""
     assert hasattr(pybers.Sheet, "tableAdd")
-    assert pybers.Position is not None
+    assert hasattr(pybers, "DrawableStyle")

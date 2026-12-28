@@ -877,7 +877,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 21
+          "const": 27
         },
         "sheetName": {
           "anyOf": [
@@ -1249,7 +1249,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 21
+          "const": 27
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1315,7 +1315,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 21
+          "const": 27
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1405,7 +1405,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 21
+          "const": 27
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1435,6 +1435,639 @@
         }
       },
       "required": [],
+      "additionalProperties": false
+    },
+    "DrawableChart": {
+      "type": "object",
+      "description": "A chart, read for its frame and its place in the order.",
+      "properties": {
+        "drawableType": {
+          "const": "chart"
+        },
+        "drawableStyle": {
+          "$ref": "#/$defs/DrawableStyle"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "drawableType",
+        "drawableStyle"
+      ],
+      "additionalProperties": false
+    },
+    "DrawableGroup": {
+      "type": "object",
+      "description": "Drawables joined to move, rotate and lock as one, its members in their own order.",
+      "properties": {
+        "drawableType": {
+          "const": "group"
+        },
+        "drawableStyle": {
+          "$ref": "#/$defs/DrawableStyle"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "drawables": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DrawableTextBox"
+              },
+              {
+                "$ref": "#/$defs/DrawableShape"
+              },
+              {
+                "$ref": "#/$defs/DrawableImage"
+              },
+              {
+                "$ref": "#/$defs/DrawableLine"
+              },
+              {
+                "$ref": "#/$defs/DrawableGroup"
+              },
+              {
+                "$ref": "#/$defs/DrawableChart"
+              },
+              {
+                "$ref": "#/$defs/DrawableUnknown"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "drawableType",
+        "drawableStyle"
+      ],
+      "additionalProperties": false
+    },
+    "DrawableImage": {
+      "type": "object",
+      "description": "An image, its data and thumbnail kept in the package as Numbers stored them.",
+      "properties": {
+        "drawableType": {
+          "const": "image"
+        },
+        "drawableStyle": {
+          "$ref": "#/$defs/DrawableStyle"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "drawableType",
+        "drawableStyle"
+      ],
+      "additionalProperties": false
+    },
+    "DrawableLine": {
+      "type": "object",
+      "description": "A line on a sheet, a connection line included.",
+      "properties": {
+        "drawableType": {
+          "const": "line"
+        },
+        "drawableStyle": {
+          "$ref": "#/$defs/DrawableStyle"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "drawableType",
+        "drawableStyle"
+      ],
+      "additionalProperties": false
+    },
+    "DrawableReference": {
+      "type": "object",
+      "description": "A drawable, by its sheet and its archive identifier, `Sheet 1::#907404`.",
+      "properties": {
+        "sheetName": {
+          "type": "string"
+        },
+        "identifier": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sheetName",
+        "identifier"
+      ],
+      "additionalProperties": false
+    },
+    "DrawableShape": {
+      "type": "object",
+      "description": "A shape with an outline, which may hold text, `shape` its library item.",
+      "properties": {
+        "drawableType": {
+          "const": "shape"
+        },
+        "drawableStyle": {
+          "$ref": "#/$defs/DrawableStyle"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "richText": {
+          "$ref": "#/$defs/RichText"
+        },
+        "shape": {
+          "$ref": "#/$defs/DrawableShapeType"
+        }
+      },
+      "required": [
+        "drawableType",
+        "drawableStyle",
+        "richText"
+      ],
+      "additionalProperties": false
+    },
+    "DrawableShapeType": {
+      "enum": [
+        "rectangle",
+        "rounded-rectangle",
+        "oval",
+        "triangle",
+        "right-triangle",
+        "arrow",
+        "double-arrow",
+        "diamond",
+        "quote-bubble",
+        "callout",
+        "polygon",
+        "star",
+        "parallelogram",
+        "capsule",
+        "custom"
+      ]
+    },
+    "DrawableStyle": {
+      "type": "object",
+      "description": "A drawable's place, size and look, None for each property not stated.",
+      "properties": {
+        "left": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "top": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "AUTO"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "AUTO"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "leftEdge": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "rightEdge": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "topEdge": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "bottomEdge": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "centerX": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "centerY": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "rotate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scale": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "zIndex": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lock": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "aspectRatioLock": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "background": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "$ref": "#/$defs/FillGradient"
+            },
+            {
+              "$ref": "#/$defs/FillImage"
+            },
+            {
+              "$ref": "#/$defs/FillNone"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "padding": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verticalAlign": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CellStyleVerticalAlign"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "textWrap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CellStyleTextWrap"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "border": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stroke"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "markerStart": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "markerEnd": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "objectViewBox": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DrawableViewBox"
+            },
+            {
+              "const": "INITIAL"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "naturalWidth": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "naturalHeight": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "DrawableTextBox": {
+      "type": "object",
+      "description": "A shape holding only text, auto-sized unless given a width.",
+      "properties": {
+        "drawableType": {
+          "const": "text-box"
+        },
+        "drawableStyle": {
+          "$ref": "#/$defs/DrawableStyle"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "richText": {
+          "$ref": "#/$defs/RichText"
+        }
+      },
+      "required": [
+        "drawableType",
+        "drawableStyle",
+        "richText"
+      ],
+      "additionalProperties": false
+    },
+    "DrawableUnknown": {
+      "type": "object",
+      "description": "A drawable of an archive type pybers does not interpret, kept in its place.",
+      "properties": {
+        "drawableType": {
+          "const": "unknown"
+        },
+        "drawableStyle": {
+          "$ref": "#/$defs/DrawableStyle"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "archiveType": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "drawableType",
+        "drawableStyle"
+      ],
+      "additionalProperties": false
+    },
+    "DrawableViewBox": {
+      "type": "object",
+      "description": "The part of an image its crop shows, in the image's own points, as `xywh()`.",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
       "additionalProperties": false
     },
     "FillGradient": {
@@ -1502,7 +2135,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 21
+          "const": 27
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -2112,7 +2745,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 21
+          "const": 27
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -2182,14 +2815,7 @@
               "$ref": "#/$defs/TextSliceReference"
             },
             {
-              "type": "null"
-            }
-          ]
-        },
-        "excerpt": {
-          "anyOf": [
-            {
-              "type": "string"
+              "$ref": "#/$defs/DrawableReference"
             },
             {
               "type": "null"
@@ -2209,8 +2835,12 @@
         "text-span",
         "table",
         "table-preset",
+        "text-box-preset",
+        "shape-preset",
+        "line-preset",
         "theme",
-        "text-box",
+        "drawable",
+        "header-footer",
         "unreadable"
       ]
     },
@@ -2237,7 +2867,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 21
+          "const": 27
         },
         "sheetName": {
           "anyOf": [
@@ -2344,6 +2974,34 @@
           "items": {
             "$ref": "#/$defs/TableForm"
           }
+        },
+        "drawables": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DrawableTextBox"
+              },
+              {
+                "$ref": "#/$defs/DrawableShape"
+              },
+              {
+                "$ref": "#/$defs/DrawableImage"
+              },
+              {
+                "$ref": "#/$defs/DrawableLine"
+              },
+              {
+                "$ref": "#/$defs/DrawableGroup"
+              },
+              {
+                "$ref": "#/$defs/DrawableChart"
+              },
+              {
+                "$ref": "#/$defs/DrawableUnknown"
+              }
+            ]
+          }
         }
       },
       "required": [
@@ -2358,7 +3016,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 21
+          "const": 27
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -2677,6 +3335,53 @@
           "items": {
             "$ref": "#/$defs/CellForm"
           }
+        },
+        "rowHeights": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "propertyNames": {
+            "pattern": "^-?[0-9]+$"
+          }
+        },
+        "columnWidths": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "propertyNames": {
+            "pattern": "^-?[0-9]+$"
+          }
+        },
+        "defaultRowHeight": {
+          "type": "number"
+        },
+        "defaultColumnWidth": {
+          "type": "number"
+        },
+        "hiddenRows": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "hiddenColumns": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "drawableStyle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DrawableStyle"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
         }
       },
       "required": [
@@ -2714,7 +3419,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 21
+          "const": 27
         },
         "sheetName": {
           "anyOf": [
@@ -2928,12 +3633,19 @@
     },
     "TextSliceReference": {
       "type": "object",
-      "description": "A slice of one cell's text, written `Q3::B4:slice(6:13)`.",
+      "description": "A slice of one cell's or drawable's text, written `Q3::B4:slice(6:13)`.",
       "properties": {
-        "cell": {
-          "type": "string",
-          "examples": [
-            "Sheet 1::Table 1::$B$3"
+        "part": {
+          "anyOf": [
+            {
+              "type": "string",
+              "examples": [
+                "Sheet 1::Table 1::$B$3"
+              ]
+            },
+            {
+              "$ref": "#/$defs/DrawableReference"
+            }
           ]
         },
         "start": {
@@ -2944,7 +3656,7 @@
         }
       },
       "required": [
-        "cell",
+        "part",
         "start",
         "end"
       ],
@@ -3154,7 +3866,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 21
+          "const": 27
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

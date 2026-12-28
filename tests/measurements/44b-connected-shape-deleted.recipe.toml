@@ -1,0 +1,10 @@
+# How Numbers makes 44b-connected-shape-deleted: the shape five connection lines join deleted.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 44b-connected-shape-deleted`.
+
+base = "44-line-ends"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "shape", index = 1 }]

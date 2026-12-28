@@ -31,7 +31,7 @@ pybers/
   format/         a cell's format and its control, one closed family each, both halves
   formula/        the node model, the function table, the text, and both archive halves
   table/          Cell, Table and merges, and both archive halves
-  drawable.py     things that float on a sheet   style.py  text.py  geometry.py
+  drawable.py     things that float on a sheet   style.py  text.py
   errors.py       PybersError roots every error this library raises
   status.py       a step a long call reports, and a part a call skipped
   _engine/        the calculation engine     _persistence/  the container and its index
@@ -81,6 +81,10 @@ mypy in one pass and reports all four.
   two consumers writes, before writing code.
 - Keep one authoritative owner for mutable state. Derived state is computed, or cached
   with an explicit invalidation contract.
+- **Search the tickets before proposing one**, closed ones included, since the work may
+  already exist.
+- **Measure in Numbers before building, and design before fixing.** A fix written before
+  its cause is understood is a patch, and a patch is rejected like any stopgap.
 - **Search before writing, and never write a second implementation.** Before adding a
   function, a constant or a loop, search for one that already does it. Reuse it as it
   stands, extend it with a parameter, extract the shared part from it and its sibling
@@ -169,6 +173,11 @@ called. A name is approved by the maintainer before a ticket relies on it.
 - Carry through what is not understood. An unrecognized cell type, node type or archive
   survives a round trip rather than being dropped or interpreted.
 - Never damage a document to make an operation succeed. Reject and say exactly why.
+- **A type a caller gives judges its own values**, in a `validate()` method, which a flat
+  type gets by extending `Validated` in `pybers.validation` with a rule per field. No
+  parser, edit or writer judges a value itself, and a check two types share is one
+  function there. The save validates what changed, so a new feature's values join
+  `document/_validate.py`.
 - **`None` means nothing exists**, so a value that exists but is missing for a reason
   is one of the sentinels in `absence.py`.
 - `RuntimeError` subclasses for internal failures, always `raise ... from exc`. No bare
@@ -213,6 +222,8 @@ before a second command needs it.
 **Every message pybers writes follows `docs/message-design.md`**: an error, a
 rejection, a skipped part and the help a command gives, each built by its shape's
 composer. Read it before writing one.
+The maintainer approves each new or changed message, read as a terminal shows it,
+before it is committed.
 
 ## Comments and docstrings
 
@@ -225,6 +236,9 @@ functions over explanation.
   or a format trap that would otherwise be rediscovered the hard way.
 - **Longer than that belongs in `docs/findings/findings-*.md`** with a one-line pointer.
   A docstring is the wrong container for a survey across the documents.
+- **A docstring is plain English, in the order a person would say it**: `An edit's change
+  to any drawable, including tables, and its text if present.`, never `An edit's change to
+  one drawable, a table included, its text where it holds any.`
 - **Comments are one line, and say why.** Never narrate code, restate a name, describe
   the current patch, leave removal breadcrumbs, or comment out code.
 - **A module docstring opens with one line stating what the module is**, followed only

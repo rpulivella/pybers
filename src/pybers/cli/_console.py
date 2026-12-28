@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-The two consoles every command prints through, and the theme naming each style by role.
+The two consoles every command prints through, and the theme's style for each role.
 
 `console` carries results on stdout and `statusConsole` carries spinners, progress
 and rejections on stderr, so a piped or pasted result never holds a spinner frame.
@@ -57,6 +57,13 @@ def buildConsole(stderr: bool) -> Console:
 
 console: Console = buildConsole(stderr=False)
 statusConsole: Console = buildConsole(stderr=True)
+
+
+def isColored(output: Console) -> bool:
+    """Report whether a console shows color, so a style can mark text by itself."""
+    return output.is_terminal and not output.no_color and (
+        output.color_system is not None
+    )
 
 
 class TreeCompact(Tree):

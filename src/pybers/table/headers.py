@@ -19,15 +19,16 @@ from dataclasses import dataclass, fields
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from pybers.addressing.lines import GridEdit
 from pybers.addressing.reference import CellAddress
 from pybers.addressing.text import ReferenceError
+from pybers.addressing.tracks import GridEdit
 from pybers.errors import composeRejection, nothingWritten
+from pybers.validation import isWholeNumber
 
 if TYPE_CHECKING:
     from pybers.table.cells import Table
 
-# The most lines each count holds, measured in `40-table-bands`, which maxes all three.
+# The most tracks each count holds, measured in `40-table-bands`, which maxes all three.
 headerLimit: int = 5
 
 
@@ -51,10 +52,11 @@ class TableHeaders:
     def __post_init__(self) -> None:
         for each in fields(self):
             count = getattr(self, each.name)
-            if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+            if not isWholeNumber(count, 0):
                 raise ReferenceError(composeRejection(
                     f"The {formatHeaderName(each.name)} {count!r}",
-                    "is not a count of lines, a whole number 0 or more",
+                    "is not valid",
+                    "Provide a whole number, 0 or greater",
                 ))
 
     def sectionsFind(
@@ -94,7 +96,7 @@ def validateHeaderCounts(
 ) -> None:
     """Reject headers Numbers would not allow in a grid this size, stating the action.
 
-    Each count holds at most five lines, and at least one row and one column stay
+    Each count holds at most five tracks, and at least one row and one column stay
     outside the headers and footers. Numbers disables every control and action that
     would break
     either, as the maintainer confirmed in Numbers 15.4 on 5 November 2026.
@@ -103,8 +105,10 @@ def validateHeaderCounts(
         count = getattr(headers, each.name)
         if count > headerLimit:
             raise ReferenceError(composeRejection(
-                action, f"would make {count} {formatHeaderName(each.name)}, and "
-                f"Numbers allows at most {headerLimit}", notDone=nothingWritten,
+                action,
+                f"would make {count} {formatHeaderName(each.name)}. Numbers allows at "
+                f"most {headerLimit}",
+                notDone=nothingWritten,
             ))
     for counted, held, axis in (
         (headers.headerRows + headers.footerRows, rowCount, "row"),
@@ -112,8 +116,10 @@ def validateHeaderCounts(
     ):
         if counted >= held:
             raise ReferenceError(composeRejection(
-                action, f"would leave no {axis} outside the headers and footers, and "
-                "Numbers keeps at least one", notDone=nothingWritten,
+                action,
+                f"would leave no {axis} outside the headers and footers. Numbers "
+                "requires at least one",
+                notDone=nothingWritten,
             ))
 
 
@@ -142,17 +148,17 @@ def validateHeadersFit(table: Table, headers: TableHeaders) -> None:
 
 
 def mapHeaders(headers: TableHeaders, edit: GridEdit, held: int) -> TableHeaders:
-    """Return the headers after a structural edit of `held` lines on one axis.
+    """Return the headers after a structural edit of `held` tracks on one axis.
 
-    A line added at the first footer row, or after the last line,
+    A track added at the first footer row, or after the last track,
     lands inside it, measured in `57-bands-row-inserted-before-footer`.
     """
     leading = headers.headerRows if edit.rows else headers.headerColumns
     trailing = headers.footerRows if edit.rows else 0
     if edit.removing:
-        lines = range(edit.at, edit.last + 1)
-        leading -= sum(1 for line in lines if line <= leading)
-        trailing -= sum(1 for line in lines if line > held - trailing)
+        tracks = range(edit.at, edit.last + 1)
+        leading -= sum(1 for track in tracks if track <= leading)
+        trailing -= sum(1 for track in tracks if track > held - trailing)
     else:
         leading += edit.count if edit.at <= leading else 0
         trailing += edit.count if trailing and edit.at > held - trailing else 0

@@ -111,13 +111,29 @@ make. Report what you find, and do not rewrite unasked.
    verified and dishonest when it softens a claim nobody checked. Say which.
 9. **A date in the wrong form.** Prose writes 24 September 2026, and a technical
    context, a filename included, writes 2026-09-24, most significant first.
-10. **A phrase doing a single word's job.** "What the walk is for" is its purpose,
+10. **A cause the evidence does not show.** "So the frame went stale when the rows
+    changed" states a guess as fact where the file only shows the frame and the rows
+    disagreeing. A sentence states what was observed, and a likely cause is offered only
+    as a fix or marked as unmeasured.
+11. **A phrase doing a single word's job.** "What the walk is for" is its purpose,
     "left out" is omits, and "points at" is references. The script warns on the
     phrases it lists, and reading catches the rest. Each becomes the precise word.
 
 **The rubric is the authority, and it is short on purpose.** If a check becomes
 mechanical, move it into the script and delete it from here. This list should only
 ever hold what requires reading.
+
+## Stamping the staged changes
+
+Before a commit, run both passes over the staged changes, then stamp them:
+
+```
+.venv/bin/python3 -m tools.workflow.standards_check --stamp
+```
+
+A hook in `.claude/settings.json` blocks any `git commit` whose staged changes carry no
+stamp, and any change staged afterward changes what a stamp covers, so the passes run
+again. Stamp only after the judgment read, since the stamp says it happened.
 
 ## Hard rules
 

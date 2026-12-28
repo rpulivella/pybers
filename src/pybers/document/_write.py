@@ -31,18 +31,24 @@ from .._persistence import (
     PackageRegistry,
     writePackage,
 )
+from .._persistence.container import PackageSnapshot, previewMembers
 from .._persistence.index import ArchiveIndex, findRoot
 from .._persistence.types import findArchiveTypeId
+from ..drawable._create import listUnsavedIdentifiers
+from ..drawable._write import writeDrawables
+from ..drawable.drawables import DrawableOther, listDrawableTexts
 from ..errors import WriteError, composeRejection, nothingWritten
+from ..richtext.edits import listStylesApplied
 from ..status import ProgressListener, composeProgressCount, removeProgress
 from ..style._read import readDocumentStyles
 from ..style._write import writeNamedStyles
-from ..style.typography import DocumentStyles
+from ..style.typography import DocumentStyles, ParagraphStyleApplied
 from ..table._write import TableSave, openTableSave
 from ..table.cells import Table
 from ._create import buildModelPackage, createSheets
 from ._locale import writeLocale
-from .sheets import Document, Sheet
+from ._validate import validateDocument
+from .sheets import Document, Sheet, documentSuffix
 
 
 def isNewStyleApplied(document: Document, index: ArchiveIndex) -> bool:
@@ -56,6 +62,13 @@ def isNewStyleApplied(document: Document, index: ArchiveIndex) -> bool:
     ) or any(
         applied.name not in characters
         for _, _, applied in document._characterStylesIterate()
+    ) or any(
+        applied.name not in (
+            paragraphs if isinstance(applied, ParagraphStyleApplied) else characters
+        )
+        for sheet in document.sheets
+        for _, richText in listDrawableTexts(sheet.name, sheet.drawables)
+        for applied in listStylesApplied(richText)
     )
 
 
@@ -70,6 +83,8 @@ def applyDocumentEdits(
     """
     index = ArchiveIndex(package)
     registry = PackageRegistry(index)
+    registry.identifiersAdd(listUnsavedIdentifiers(document, index))
+    validateDocument(document, index)
     createSheets(document, registry)
     if isNewStyleApplied(document, index):
         # A cell names a style by its archive, so one created in this save comes first.
@@ -99,6 +114,7 @@ def applyDocumentEdits(
             written.append((table, tableReference.identifier))
             onProgress(composeProgressCount("writing the tables", len(written), total))
 
+    writeDrawables(document, index, registry)
     if writeLocale(document, index):
         for table, identifier in written:
             tables.formulasSet(table, identifier)
@@ -120,8 +136,10 @@ def resolveSaveTarget(document: Document, path: Path | str | None) -> Path:
         return Path(path)
     if document._sourcePath is None:
         raise WriteError(composeRejection(
-            "This document", "was not read from a file, so it has no place to be "
-            "saved in", "Give a path to save it to", nothingWritten,
+            "This document",
+            "was not read from a file",
+            "Give a path to save it to",
+            nothingWritten,
         ))
     return document._sourcePath
 
@@ -139,15 +157,17 @@ def writeAtomically(
     directory = target.parent
     if not directory.is_dir():
         raise WriteError(composeRejection(
-            str(directory), f"is not a directory, so {target.name} cannot be saved in "
-            "it", "Give a path in a directory that exists", nothingWritten,
+            str(directory),
+            "is not a directory",
+            "Give a path in a directory that exists",
+            nothingWritten,
         ))
 
     # Opened only to reserve a unique name in the target's own directory, so that
     # the replace below is atomic on the same filesystem. `delete=False` keeps the
     # file after the block, and the block is what closes it.
     with tempfile.NamedTemporaryFile(
-        dir=directory, prefix=f".{target.stem}-", suffix=".numbers", delete=False
+        dir=directory, prefix=f".{target.stem}-", suffix=documentSuffix, delete=False
     ) as handle:
         temporary = Path(handle.name)
     try:
@@ -165,6 +185,20 @@ def listIdentifiable(document: Document) -> list[Sheet | Table]:
         items.append(sheet)
         items.extend(sheet.tables)
     return items
+
+
+def removeStalePreviews(package: NumbersPackage, snapshot: PackageSnapshot) -> None:
+    """Remove the pictures of a document an edit changed, which pybers cannot draw.
+
+    Numbers draws them again on its next save, and a save that changed nothing keeps
+    them, so it writes the document back byte for byte.
+    """
+    changed = package.members != snapshot.members or any(
+        each.modified for each in package.iwaFiles
+    )
+    if changed:
+        for name in previewMembers:
+            package.otherMemberRemove(name)
 
 
 def writeDocument(
@@ -192,14 +226,21 @@ def writeDocument(
     identified = {
         id(item) for item in listIdentifiable(document) if item._identifier is not None
     }
+    # A new text box given no place takes one as it is saved.
+    placed: list[tuple[Sheet, tuple[DrawableOther, ...]]] = [
+        (sheet, sheet.drawables) for sheet in document.sheets
+    ]
     try:
         tables, styles = applyDocumentEdits(document, package, onProgress)
+        removeStalePreviews(package, snapshot)
         writeAtomically(package, target, onProgress)
     except Exception:
         package.restore(snapshot)
         for item in listIdentifiable(document):
             if id(item) not in identified:
                 item._identifier = None
+        for sheet, drawables in placed:
+            sheet.drawables = drawables
         if created:
             document._package = None
             document.sheets[0]._identifier = None
@@ -207,6 +248,9 @@ def writeDocument(
     # Assigned after the file is written, so a failed save leaves the model unchanged.
     document.styles = styles
     document._styleRemovals.clear()
+    for sheet in document.sheets:
+        # Matched to the file's order only now, since a save pairs the two by position.
+        sheet.tables.sort(key=lambda each: each.drawableStyle.zIndex or 0)
     updateCellOrigins(document)
     tables.storageUpdate(target)
 

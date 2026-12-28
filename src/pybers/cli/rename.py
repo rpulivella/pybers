@@ -40,11 +40,11 @@ from pybers.cli.show import ShownPart, formatShownParts
 )
 @click.argument(
     "selector", cls=PybersArgument, shell_complete=listSelectorCompletions,
-    help="The one part to rename, such as `@character-style::Book Title`.",
+    help="Named style to rename, such as `@character-style::Book Title`.",
 )
 @click.argument(
     "renamed", cls=PybersArgument, metavar="NEW-NAME",
-    help="The new name, written plainly rather than as a selector.",
+    help="New name, written plainly, not as a selector.",
 )
 @outputOption
 @previewOption
@@ -54,7 +54,7 @@ def runRename(
     context: click.Context, file: Path, selector: str, renamed: str,
     output: Path | None, preview: bool, outputFormat: OutputFormat,
 ) -> None:
-    """Give the one part SELECTOR matches the name NEW-NAME."""
+    """Rename a named style."""
     target = findSaveTarget(file, output, preview)
     with showPybersErrors(context), showProgress() as onProgress:
         document = pybers.open(file, onProgress=onProgress)

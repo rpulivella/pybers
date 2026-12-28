@@ -425,15 +425,15 @@ def testAColumnLabelPastTheLimitIsRejectedRatherThanConverted(letters: str) -> N
     `Ledger` read as column 144,936,576, which a formula then stored as an offset
     with nothing raising. Found reviewing #67.
     """
-    with pytest.raises(ReferenceError, match="past column"):
+    with pytest.raises(ReferenceError, match="Column 1000 is the last column"):
         toColumnNumber(letters)
 
 
 def testAnAddressPastEitherLimitIsRejectedAtConstruction() -> None:
     """The far end is checked where the near end already was, on both axes."""
-    with pytest.raises(ReferenceError, match="past column"):
+    with pytest.raises(ReferenceError, match="Column 1000 is the last column"):
         CellReference(1, 1001)
-    with pytest.raises(ReferenceError, match="past row"):
+    with pytest.raises(ReferenceError, match="Row 1000000 is the last row"):
         CellReference(1000001, 1)
 
 
@@ -444,7 +444,7 @@ def testTheLastAddressATableCanHoldIsStillAccepted() -> None:
 
 def testARangeEndpointPastTheRowLimitIsRejectedNamingWhatWasWritten() -> None:
     """The range parser reports the whole range, as it already does for row zero."""
-    with pytest.raises(ReferenceError, match="past row"):
+    with pytest.raises(ReferenceError, match="Row 1000000 is the last row"):
         CellRange.parse("A1:A99999999999")
 
 
@@ -454,7 +454,7 @@ def testTheTwoColumnConversionsAgreeOnWhichColumnsExist() -> None:
     `toColumnLetter(1001)` produced `ALM`, which `toColumnNumber` then rejected, so the
     pair stopped being inverses exactly where the bound was added.
     """
-    with pytest.raises(ReferenceError, match="past column"):
+    with pytest.raises(ReferenceError, match="Column 1000 is the last column"):
         toColumnLetter(lastColumn + 1)
     assert all(
         toColumnNumber(toColumnLetter(col)) == col
@@ -464,12 +464,12 @@ def testTheTwoColumnConversionsAgreeOnWhichColumnsExist() -> None:
 
 def testARangeBuiltFromAxesIsBoundedLikeOneParsedFromText() -> None:
     """`fromAxes` skips the text, and it is the path `FormulaRange.resolve` takes."""
-    with pytest.raises(ReferenceError, match="past row"):
+    with pytest.raises(ReferenceError, match="Row 1000000 is the last row"):
         CellRange.fromAxes(
             ((firstRow, False), (lastRow + 1, False)),
             ((firstColumn, False), (firstColumn, False)),
         )
-    with pytest.raises(ReferenceError, match="past column"):
+    with pytest.raises(ReferenceError, match="Column 1000 is the last column"):
         CellRange.fromAxes(
             ((firstRow, False), (firstRow, False)),
             ((firstColumn, False), (lastColumn + 1, False)),

@@ -1,0 +1,10 @@
+# How Numbers makes 121r-drawables-group-member-deleted: shape D deleted from the group of B, C and D.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 121r-drawables-group-member-deleted`.
+
+base = "121f-drawables-grouped"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "shape", index = 3, text = "D,", group = 1 }]

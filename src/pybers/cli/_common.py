@@ -19,8 +19,8 @@ import click
 from click.shell_completion import CompletionItem
 
 import pybers
-from pybers.cli._console import statusConsole
-from pybers.cli._report import formatRejection
+from pybers.cli._console import isColored, statusConsole
+from pybers.cli._report import formatLiterals, formatRejection
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,7 +45,9 @@ def showPybersErrors(context: click.Context) -> Generator[None]:
         if findCommandSettings(context).debug:
             raise
         command = str(context.info_name)
-        statusConsole.print(formatRejection(command, formatRejectionText(exc, command)))
+        statusConsole.print(formatRejection(
+            command, formatRejectionText(exc, command), isColored(statusConsole)
+        ))
         raise click.exceptions.Exit(1) from exc
 
 
@@ -53,11 +55,30 @@ def formatRejectionText(error: pybers.PybersError, command: str) -> str:
     """Return a rejection as a command shows it, saying where choices it omits are."""
     if not error.choices:
         return str(error)
-    pointer = f"`pybers {command} --help` lists every one."
+    pointer = (
+        "Write a language and a region, such as `de_DE`."
+        if isinstance(error, pybers.LocaleError)
+        else "`pybers check FILE --names` lists every one."
+        if error.choicesInDocument
+        else f"`pybers {command} --help` lists every one."
+    )
     if error.notDone is None:
         return f"{error} {pointer}"
     notDone = f" {error.notDone}."
     return f"{str(error).removesuffix(notDone)} {pointer}{notDone}"
+
+
+def formatUsageText(message: str) -> str:
+    """Return a usage error's text, its literals styled where the terminal has color.
+
+    Click prints a usage error itself and takes only a string, so the string carries
+    the style.
+    """
+    if not isColored(statusConsole):
+        return message
+    with statusConsole.capture() as captured:
+        statusConsole.print(formatLiterals(message, True), end="", soft_wrap=True)
+    return captured.get()
 
 
 def composeUsageRejection(
@@ -67,7 +88,9 @@ def composeUsageRejection(
 
     Shown only at a shell, so its words may specify options and arguments.
     """
-    return click.BadParameter(pybers.composeRejection(place, cause, fix, notDone))
+    return click.BadParameter(formatUsageText(
+        pybers.composeRejection(place, cause, fix, notDone)
+    ))
 
 
 def composeUsageChoiceRejection(
@@ -78,15 +101,17 @@ def composeUsageChoiceRejection(
     rejected = pybers.composeChoiceRejection(
         pybers.PybersError, given, noun, choices, notDone
     )
-    return click.BadParameter(formatRejectionText(rejected, command))
+    return click.BadParameter(formatUsageText(
+        formatRejectionText(rejected, command)
+    ))
 
 
 outputOption = click.option(
     "-o", "output", metavar="NEW", type=click.Path(path_type=Path),
-    help="Write the changed document to NEW, not to FILE.",
+    help="Write the changed document to NEW, leaving FILE unchanged.",
 )
 previewOption = click.option(
-    "--preview", is_flag=True, help="Show the change and write nothing."
+    "--preview", is_flag=True, help="Show the change without writing it."
 )
 
 
@@ -139,9 +164,10 @@ def findSaveTarget(
         )
     if output is not None and output.exists():
         raise composeUsageRejection(
-            f"-o {output}", "specifies a file that exists, and -o writes only a new "
-            "one", f"Specify a new path, or leave out -o to change {documentPath} "
-            "itself", pybers.nothingWritten,
+            f"-o {output}",
+            "specifies a file that already exists",
+            f"Specify a new path, or omit -o to change {documentPath} itself",
+            pybers.nothingWritten,
         )
     if preview:
         return None

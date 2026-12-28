@@ -527,7 +527,7 @@ def waitForPreflight(token: str, sha: str) -> dict[str, Any] | None:
 
 
 def readCoverageNotice(token: str, checkRunId: int) -> str:
-    """Return the percent the preflight's run annotated, or nothing if it did not."""
+    """Return the percentage the preflight's run annotated, or nothing if it did not."""
     url = (
         f"{github.restRoot}/repos/{github.repositoryOwner}/{github.repositoryName}"
         f"/check-runs/{checkRunId}/annotations"
@@ -539,7 +539,7 @@ def readCoverageNotice(token: str, checkRunId: int) -> str:
 
 
 def readPublishedCoverage(token: str) -> str:
-    """Return the percent on the `coverage` branch, or nothing before its first run."""
+    """Return the `coverage` branch's percentage, or nothing before its first run."""
     url = (
         f"{github.restRoot}/repos/{github.repositoryOwner}/{github.repositoryName}"
         "/contents/badge.json?ref=coverage"
@@ -558,7 +558,7 @@ def readCommitsBehind(token: str, base: str, head: str) -> int:
     """Return how many commits the base holds that this head does not."""
     url = (
         f"{github.restRoot}/repos/{github.repositoryOwner}/{github.repositoryName}"
-        f"/compare/{base}...{head}"
+        f"/compare/{base}...{head}"  # standards-ok: GitHub's compare syntax
     )
     return int(github.requestJson(url, token).get("behind_by", 0))
 

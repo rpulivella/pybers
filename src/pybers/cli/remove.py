@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-`pybers remove`: remove each named style a selector matches, or a cell property.
+`pybers remove`: remove each named style and drawable matched, or a property of each.
 
 Each cell changed prints as `pybers show` prints it, each part skipped prints why on
 stderr, and the document is saved only when something changed and the call was not a
@@ -24,10 +24,16 @@ from pybers.cli._common import (
 from pybers.cli._console import showProgress
 from pybers.cli._formats import OutputFormat, outputFormatOption, showStatus
 from pybers.cli._help import PybersArgument, PybersCommand
-from pybers.cli._named import composeMatchSkip, findAmbiguousSkip, isTextPart
+from pybers.cli._named import (
+    composeMatchSkip,
+    findAmbiguousSkip,
+    isCellPart,
+    isDrawablePart,
+    isDrawableTextPart,
+)
 from pybers.cli._report import composeOutcome, findUnchangedReason
-from pybers.cli.set import showCellChanges
-from pybers.cli.show import ShownPart
+from pybers.cli.set import listDrawablesChanged, showCellChanges
+from pybers.cli.show import ShownPart, findPart
 
 
 @click.command("remove", cls=PybersCommand)
@@ -37,38 +43,47 @@ from pybers.cli.show import ShownPart
 )
 @click.argument(
     "selector", cls=PybersArgument, shell_complete=listSelectorCompletions,
-    help="The named styles to remove, such as `@paragraph-style::Old Body`, or the "
-    "cells to remove a property from, such as `Budget::Q3::B2:B9`.",
+    help=(
+        "Named styles or drawables to remove, such as `Budget::@image`, or the cells "
+        "and text whose property is removed, such as `Budget::Q3::B2:B9`."
+    ),
 )
 @click.option(
     "--cell-style-property", "cellStyleProperty", metavar="PROPERTY",
-    help="One property to clear from each cell's box, so the cell shows what its "
-    "table states: background, padding, vertical-align or text-wrap.",
+    help=(
+        "Cell box property to clear, so the cell shows its table's: background, "
+        "padding, vertical-align or text-wrap."
+    ),
 )
 @click.option(
     "--paragraph-style-property", "paragraphStyleProperty", metavar="PROPERTY",
-    help="One property to clear from each cell's own paragraph style, so its text "
-    "shows what the named style states: font, font-weight, font-slant, font-size, "
-    "text-color, letter-spacing, baseline-shift, text-align, line-height, "
-    "indent-first-line, indent-left or indent-right.",
+    help=(
+        "Paragraph property to clear, so the text shows its named style's: font, "
+        "font-weight, font-slant, font-size, text-color, letter-spacing, "
+        "baseline-shift, text-align, line-height, indent-first-line, indent-left or "
+        "indent-right."
+    ),
 )
 @click.option(
     "--character-style-property", "characterStyleProperty", metavar="PROPERTY",
-    help="One property to clear from the text of each cell or :slice() SELECTOR "
-    "matches, so it shows what its named styles state: font, font-weight, "
-    "font-slant, font-size, text-color, text-transform, letter-spacing, "
-    "baseline-shift or a font-variant.",
+    help=(
+        "Character property to clear, so the text shows its named styles': font, "
+        "font-weight, font-slant, font-size, text-color, text-transform, "
+        "letter-spacing, baseline-shift or a font-variant."
+    ),
 )
 @click.option(
     "--replacement", metavar="NAME",
-    help="The named style of the same kind each part using a removed style takes, "
-    "needed while it is in use.",
+    help=(
+        "Named style that replaces a removed one wherever it is used (required while "
+        "it is in use)."
+    ),
 )
 @outputOption
 @previewOption
 @click.option(
     "--extend", is_flag=True,
-    help="Grow the table when SELECTOR selects one cell lying outside it.",
+    help="Grow the table to reach a single cell outside it.",
 )
 @outputFormatOption
 @click.pass_context
@@ -78,7 +93,7 @@ def runRemove(
     characterStyleProperty: str | None, replacement: str | None, output: Path | None,
     preview: bool, extend: bool, outputFormat: OutputFormat,
 ) -> None:
-    """Remove each named style SELECTOR matches, or a property of each cell."""
+    """Remove named styles and drawables, or one property of cells and text."""
     properties = [each.value for each in pybers.CellStyleProperty]
     if cellStyleProperty is not None and cellStyleProperty not in properties:
         raise composeUsageChoiceRejection(
@@ -116,19 +131,42 @@ def runRemove(
             changes = document.cellStylePropertyRemove(
                 selector, pybers.CellStyleProperty(cellStyleProperty), extend=extend
             )
+        celled = any(isCellPart(each) for each in matches)
+        texts = {str(each) for each in matches if isDrawableTextPart(each)}
+        written = pybers.DrawableChanges(())
         if paragraphStyleProperty is not None:
-            text = document.cellParagraphStylePropertyRemove(
-                selector, pybers.ParagraphStyleProperty(paragraphStyleProperty),
-                extend=extend,
-            )
-            changes += text
+            paragraph = pybers.ParagraphStyleProperty(paragraphStyleProperty)
+            if celled or not texts:
+                changes += document.cellParagraphStylePropertyRemove(
+                    selector, paragraph, extend=extend
+                )
+            if texts:
+                written += document.drawableParagraphStylePropertyRemove(
+                    selector, paragraph
+                )
         if characterStyleProperty is not None:
-            changes += document.cellCharacterStylePropertyRemove(
-                selector, pybers.ParagraphStyleProperty(characterStyleProperty)
-            )
-        removed: list[ShownPart] = []
+            character = pybers.ParagraphStyleProperty(characterStyleProperty)
+            if celled or not texts:
+                changes += document.cellCharacterStylePropertyRemove(
+                    selector, character
+                )
+            if texts:
+                written += document.drawableCharacterStylePropertyRemove(
+                    selector, character
+                )
         reassigned: dict[str, tuple[pybers.PartDependent, ...]] = {}
         skipped: list[pybers.PartSkip] = []
+        removed: list[ShownPart] = listDrawablesChanged(document, written)
+        drawn = {str(each) for each in matches if isDrawablePart(each)}
+        if drawn and not cellProperty:
+            # Found first, since a removed drawable is no longer in the document.
+            shown = {
+                str(each): findPart(document, each) for each in matches
+                if isinstance(each, pybers.DrawableReference)
+            }
+            written = document.drawableRemove(selector)
+            removed += [shown[str(each.reference)] for each in written.changes]
+            skipped += [each for each in written.skipped if each.place in drawn]
         for match in matches:
             match match:
                 case pybers.NamedStyleReference(kind=kind) if not cellProperty:
@@ -147,14 +185,23 @@ def runRemove(
                         )
                 case pybers.CellReference() | pybers.CellRange() if cellProperty:
                     pass
-                case pybers.TextSliceReference() if characterStyleProperty is not None:
+                case pybers.TextSliceReference() | pybers.DrawableReference() if (
+                    paragraphStyleProperty is not None
+                    or characterStyleProperty is not None
+                ):
+                    pass
+                case pybers.DrawableReference() | pybers.TableReference() if (
+                    not cellProperty
+                ):
                     pass
                 case _:
                     skipped.append(composeMatchSkip(match))
         # A part the cell call skipped for not being a cell is reported above.
         uncelled = {
-            str(each) for each in matches if not isTextPart(each)
+            str(each) for each in matches if not isCellPart(each)
         }
+        if cellProperty:
+            skipped += [each for each in written.skipped if each.place in texts]
         skipped += [each for each in changes.skipped if each.place not in uncelled]
         changed = changes.changed or bool(removed)
         if target is not None and changed:

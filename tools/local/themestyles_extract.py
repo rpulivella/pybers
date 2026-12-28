@@ -23,8 +23,6 @@ Usage:
     .venv/bin/python3 -m tools.local.themestyles_extract --write
 """
 
-__usage__ = ".venv/bin/python3 -m tools.local.themestyles_extract [options]"
-
 import argparse
 
 from rich.console import Console

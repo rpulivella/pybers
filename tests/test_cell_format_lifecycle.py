@@ -3,8 +3,9 @@
 """\
 A format through a range, a save, a fill, a copy and a move, and one pybers cannot read.
 
-`13-number-percent` holds a number Automatic formats in `A1` and a percent a person
-chose in `B1`, and `86-custom-text-and-currency` custom formats pybers reads as unknown.
+`13-number-percent` holds a number Automatic formats in `A1` and a percent format a
+person chose in `B1`, and `86-custom-text-and-currency` custom formats pybers reads as
+unknown.
 """
 
 from collections.abc import Callable

@@ -14,8 +14,6 @@ identifier `com.apple.Numbers` and executable `Numbers`. A locator that trusted
 has it, which is why the search falls back to inspecting bundle contents.
 """
 
-__usage__ = "imported, never run: a module in lib/ holds no command"
-
 import plistlib
 from dataclasses import dataclass
 from pathlib import Path

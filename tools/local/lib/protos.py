@@ -163,7 +163,7 @@ def buildPythonModules(schemaSource: Path, outputDirectory: Path) -> int:
     if missing:
         raise RuntimeError(
             f"protoc produced no type stub for {len(missing)} module(s): "
-            f"{', '.join(missing[:5])}. Is protoc-gen-mypy on PATH?"
+            f"{', '.join(missing[:5])}. Put protoc-gen-mypy on PATH"
         )
     moduleNames = {path.stem for path in generated}
     packagePath = f"{outputDirectory.parent.name}.{outputDirectory.name}"

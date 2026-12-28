@@ -95,5 +95,18 @@
       "Bash(echo:*)",
       "Bash(unzip -l:*)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && .venv/bin/python3 -m tools.workflow.standards_check --commit-gate"
+          }
+        ]
+      }
+    ]
   }
 }

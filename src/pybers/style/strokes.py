@@ -9,21 +9,26 @@ A dash is a list of lengths in multiples of the width, as `43-stroke-dashes` and
 `100b-lines` measured. See findings-04-text.md and findings-06-styles.md.
 """
 
-import math
+import re
 from abc import ABC
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
-from typing import ClassVar, final
+from typing import ClassVar, cast, final
 
 from pybers._family import FamilyMember, validateFamily
 from pybers.color.colors import (
     Color,
     ColorError,
-    findNearestFloat32,
-    findShortestDecimal,
+    findStoredNumber,
 )
-from pybers.errors import PybersError, composeRejection
+from pybers.errors import Message, PybersError, composeRejection
+from pybers.validation import (
+    ValueRule,
+    buildKindRule,
+    buildNumberRule,
+    findNumberRejection,
+)
 
 # The six lengths `TSD.StrokePatternArchive` holds, of which `count` are live.
 strokeDashSlots: int = 6
@@ -35,20 +40,26 @@ class StrokeError(PybersError, ValueError):
 
 def readStrokeNumber(name: str, number: object) -> Decimal:
     """Return a number as the Decimal specifying the float32 a stroke stores."""
-    if isinstance(number, bool) or not isinstance(number, int | float | Decimal):
-        raise StrokeError(
-            composeRejection(f"The stroke {name} {number!r}", "is not a number")
-        )
-    if not math.isfinite(number):
-        raise StrokeError(
-            composeRejection(f"The stroke {name} {number}", "is not finite")
-        )
+    rejection = findNumberRejection(f"stroke {name}", number, (int, float, Decimal))
+    if rejection is not None:
+        raise StrokeError(rejection)
     try:
-        return findShortestDecimal(findNearestFloat32(float(number)))
+        return findStoredNumber(cast(Decimal, number))
     except ColorError as exc:
         raise StrokeError(composeRejection(
             f"The stroke {name} {number}", "is too large for Numbers to store"
         )) from exc
+
+
+def buildLengthRule(name: str) -> ValueRule:
+    """Return the rule of a length that may be zero."""
+    return buildNumberRule(name, Decimal(0), fix="Provide 0pt or a greater length")
+
+
+def raiseRejected(rejection: Message | None) -> None:
+    """Raise a rule's rejection, since a stroke is judged as it is built."""
+    if rejection is not None:
+        raise StrokeError(rejection)
 
 
 class StrokeCap(StrEnum):
@@ -114,11 +125,8 @@ class StrokeDash(StrokePatternBase):
         lengths = tuple(
             readStrokeNumber("dash length", each) for each in self.lengths
         )
-        if any(each < 0 for each in lengths):
-            raise StrokeError(composeRejection(
-                f"The dash lengths {', '.join(map(str, lengths))}",
-                "hold a negative length, and a length is 0 or more",
-            ))
+        for each in lengths:
+            raiseRejected(buildLengthRule("dash length")(each))
         object.__setattr__(self, "lengths", lengths)
         object.__setattr__(self, "phase", readStrokeNumber("dash phase", self.phase))
 
@@ -182,26 +190,12 @@ class Stroke:
 
     def __post_init__(self) -> None:
         width = readStrokeNumber("width", self.width)
-        if width < 0:
-            raise StrokeError(composeRejection(
-                f"A stroke width of {width}", "is negative, and a width is 0 or more"
-            ))
-        if not isinstance(self.color, Color):
-            raise StrokeError(composeRejection(
-                f"The stroke color {type(self.color).__name__}", "is not a Color"
-            ))
-        if not isinstance(self.pattern, StrokePatternBase):
-            raise StrokeError(composeRejection(
-                f"The stroke pattern {type(self.pattern).__name__}",
-                "is not a StrokePattern",
-            ))
-        for name, kind in (("cap", StrokeCap), ("join", StrokeJoin)):
-            if not isinstance(getattr(self, name), kind):
-                choices = ", ".join(each.value for each in kind)
-                raise StrokeError(composeRejection(
-                    f"The stroke {name} {getattr(self, name)!r}",
-                    f"is not a {kind.__name__}", f"Give one of {choices}",
-                ))
+        raiseRejected(buildLengthRule("stroke width")(width))
+        for name, kind in (("color", Color), ("cap", StrokeCap), ("join", StrokeJoin)):
+            raiseRejected(buildKindRule(f"stroke {name}", kind)(getattr(self, name)))
+        raiseRejected(buildKindRule(
+            "stroke pattern", StrokePatternBase, called="StrokePattern"
+        )(self.pattern))
         object.__setattr__(self, "width", width)
         object.__setattr__(
             self, "miterLimit", readStrokeNumber("miter limit", self.miterLimit)
@@ -242,18 +236,75 @@ def formatStrokePattern(stroke: Stroke, presets: StrokePresets) -> str:
     return f"{word} cap({stroke.cap}) join({stroke.join})"
 
 
+# A preset, or a pattern word with its cap and join, then a color: formatStroke's form.
+strokePattern: re.Pattern[str] = re.compile(
+    r"(?P<width>\d+(?:\.\d+)?)pt\s+(?:(?P<word>(?:dash|brush)\([^)]*\)|[a-z]+)\s+"
+    r"cap\((?P<cap>[a-z]+)\)\s+join\((?P<join>[a-z]+)\)|(?P<preset>[a-z]+))\s+"
+    r"(?P<color>.+)"
+)
+patternWords: frozendict[str, StrokePattern] = frozendict({
+    "solid": StrokeSolid(), "empty": StrokeEmpty(), "frame": StrokeFrame(),
+    "patterned": StrokePatterned(),
+})
+hiddenStroke: str = "hidden"
+
+
+def parseStrokePattern(word: str) -> StrokePattern:
+    """Return the pattern specified by a word that `formatStrokePattern` writes."""
+    if word in patternWords:
+        return patternWords[word]
+    inner = word[word.index("(") + 1:-1]
+    if word.startswith("brush("):
+        return StrokeBrush(inner)
+    lengths, _, phase = inner.partition("/")
+    return StrokeDash(
+        tuple(Decimal(each) for each in lengths.split()),
+        Decimal(phase.strip() or 0),
+    )
+
+
+def parseStroke(text: str, presets: StrokePresets = cellStrokePresets) -> Stroke:
+    """Return the stroke `formatStroke` writes as text, `1pt dashed #000000ff`.
+
+    `hidden` reads as an empty pattern of no width, since its text states nothing else.
+    """
+    text = text.strip()
+    if text == hiddenStroke:
+        return Stroke(Decimal(0), Color.parse("#000000ff"), StrokeEmpty())
+    found = strokePattern.fullmatch(text)
+    if found is None or (found["preset"] and found["preset"] not in presets):
+        raise StrokeError(composeRejection(
+            f"The stroke {text!r}", "is not hidden, or a width, a line and a color",
+            "Write it as `1pt solid #000000ff`",
+        ))
+    color = Color.parse(found["color"])
+    if found["preset"]:
+        pattern, cap, join = presets[found["preset"]]
+        return Stroke(Decimal(found["width"]), color, pattern, cap, join)
+    try:
+        return Stroke(
+            Decimal(found["width"]), color, parseStrokePattern(found["word"]),
+            StrokeCap(found["cap"]), StrokeJoin(found["join"]),
+        )
+    except ValueError as exc:
+        raise StrokeError(composeRejection(
+            f"The stroke {text!r}", f"does not read, since {exc}",
+        )) from exc
+
+
 def formatStroke(stroke: Stroke, presets: StrokePresets = cellStrokePresets) -> str:
     """Return a stroke as CSS writes a border, `1pt dashed #000000ff`.
 
     A hidden stroke draws nothing, so it is `hidden` alone.
     """
     if isinstance(stroke.pattern, StrokeEmpty):
-        return "hidden"
+        return hiddenStroke
     return f"{stroke.width}pt {formatStrokePattern(stroke, presets)} {stroke.color}"
 
 
 __all__ = [
     "StrokePresets", "cellStrokePresets", "formatStroke", "formatStrokePattern",
+    "parseStroke",
     "Stroke", "StrokeBrush", "StrokeCap", "StrokeDash", "StrokeEmpty", "StrokeError",
     "StrokeFrame", "StrokeJoin", "StrokePattern", "StrokePatternBase",
     "StrokePatternType", "StrokePatterned", "StrokeSolid", "readStrokeNumber",

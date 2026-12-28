@@ -11,6 +11,7 @@ clamps, so a control that cannot show a value is dropped by the save.
 """
 
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
@@ -19,6 +20,13 @@ from typing import TYPE_CHECKING, ClassVar, final, override
 from pybers._family import FamilyMember, validateFamily
 from pybers.currency import CurrencyAmount
 from pybers.format.formats import CellFormatFamily
+from pybers.validation import (
+    Validated,
+    ValueRule,
+    buildKindRule,
+    buildNumberRule,
+    findNoRejection,
+)
 
 if TYPE_CHECKING:
     from pybers.table.cell import CellValue
@@ -44,7 +52,7 @@ def findRangeAmount(value: CellValue) -> Decimal | None:
     return value if isinstance(value, Decimal) else None
 
 
-class CellControlBase(FamilyMember, ABC):
+class CellControlBase(FamilyMember, Validated, ABC):
     """A control a cell presents its value through, named by its `controlType`."""
 
     __slots__ = ()
@@ -53,6 +61,12 @@ class CellControlBase(FamilyMember, ABC):
     @abstractmethod
     def showsValue(self, value: CellValue) -> bool:
         """Report whether this control can show a value, so the save keeps it."""
+
+
+# A slider and a stepper hold one range.
+rangeRules: frozendict[str, ValueRule] = frozendict({
+    each: buildNumberRule(each) for each in ("minimum", "maximum", "increment")
+})
 
 
 @final
@@ -93,6 +107,8 @@ class CellControlSlider(CellControlBase):
     maximum: Decimal
     increment: Decimal
 
+    rules: ClassVar[Mapping[str, ValueRule]] = rangeRules
+
     @override
     def showsValue(self, value: CellValue) -> bool:
         """Report whether a number lies within the range, or the value is not one."""
@@ -111,6 +127,8 @@ class CellControlStepper(CellControlBase):
     maximum: Decimal
     increment: Decimal
 
+    rules: ClassVar[Mapping[str, ValueRule]] = rangeRules
+
     @override
     def showsValue(self, value: CellValue) -> bool:
         """Report whether a number lies within the range, or the value is not one."""
@@ -128,6 +146,11 @@ class CellControlPopUpMenu(CellControlBase):
     items: tuple[str, ...]
     startsWithFirstItem: bool
 
+    rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
+        "items": buildKindRule("items", tuple),
+        "startsWithFirstItem": buildKindRule("startsWithFirstItem", bool),
+    })
+
     @override
     def showsValue(self, value: CellValue) -> bool:
         """Report whether text is one of the items, or the value is not text."""
@@ -142,6 +165,10 @@ class CellControlUnknown(CellControlBase):
     controlType: ClassVar[CellControlType] = CellControlType.UNKNOWN
 
     interactionType: int
+
+    rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
+        "interactionType": findNoRejection,
+    })
 
     @override
     def showsValue(self, value: CellValue) -> bool:

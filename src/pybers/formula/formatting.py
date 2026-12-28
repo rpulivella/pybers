@@ -279,7 +279,7 @@ class FormulaFormatter:
                 assert_never(content)
 
     def bareNodeWrite(self, kind: int) -> None:
-        """Take a node that holds nothing, whose type alone says what it does."""
+        """Take a node that holds nothing, whose type alone states its meaning."""
         # Type 23 is the second spelling of an argument that is not there, and it
         # writes the same nothing. Reading it back gives type 22, the only one of
         # the two whose placement is established, so those formulas round trip

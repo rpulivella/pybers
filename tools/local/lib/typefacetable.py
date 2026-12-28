@@ -96,7 +96,7 @@ def formatModule(rows: list[FontRow], macOS: str, destination: Path) -> str:
         "Every font macOS installs, by typeface. Machine output, do not edit.",
         "",
         f"Written by tools/local/typefaces_extract.py from macOS {macOS}.",
-        "A correction made here is destroyed by the next extraction; correct the",
+        "A correction made here is destroyed by the next extraction. Correct the",
         "extractor instead.",
         "",
         "Each row is a font's PostScript name, typeface, name, weight, slant, its",

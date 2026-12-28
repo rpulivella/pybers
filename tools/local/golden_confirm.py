@@ -36,8 +36,6 @@ Runs on the repository's venv, which holds rich and pybers, and needs the Xcode
 command line tools for `helper-build`.
 """
 
-__usage__ = ".venv/bin/python3 -m tools.local.golden_confirm <command> [options]"
-
 import argparse
 import shutil
 import sys
@@ -71,6 +69,7 @@ from tools.local.lib.golden_confirm import (
     reportRoot,
     requestHelper,
     validateHelperCanRun,
+    writeImageCopies,
 )
 
 # Internal on purpose: pybers exposes no archives, and round-trip tests share this.
@@ -166,9 +165,9 @@ def runMeasure(arguments: argparse.Namespace) -> int:
             "operation": "documentEdit",
             "documentPaths": copies,
             "savedCopyPath": str(saved),
-            "steps": findTextSlices(
+            "steps": writeImageCopies(findTextSlices(
                 findStyleMenuRows(recipe.steps, paths), paths
-            ),
+            ), Path(work)),
         }
         if recipe.pdf:
             request["exportPdfPath"] = str(exported)
@@ -198,7 +197,7 @@ def runMeasure(arguments: argparse.Namespace) -> int:
 
 
 def runDamageCheck(arguments: argparse.Namespace) -> int:
-    """Show that a damaged golden fails the run and states what Numbers did."""
+    """Show that a damaged golden fails the run and states Numbers' response."""
     checks = checkDamagedCopies(findGolden(arguments.golden))
     for check in checks:
         color = "green" if check.status == "passed" else "red"

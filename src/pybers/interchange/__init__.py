@@ -186,8 +186,9 @@ def findOneRange(extent: CellRangeLike) -> CellRange:
     ranges = toCellRanges(extent)
     if len(ranges) != 1:
         raise JsonFormError(composeRejection(
-            f"The extent {extent}", f"selects {len(ranges)} ranges, and a table is "
-            "narrowed to one", "Give one range",
+            f"The extent {extent}",
+            f"selects {len(ranges)} ranges. A table is narrowed to only one",
+            "Give one range",
         ))
     return ranges[0]
 

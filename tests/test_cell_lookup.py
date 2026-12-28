@@ -114,8 +114,8 @@ def testNoSheetNamedIsRejectedWhenThereAreSeveral(document: pybers.Document) -> 
     with pytest.raises(pybers.SelectionError) as raised:
         document.sheet()
     assert str(raised.value) == (
-        "This document holds 2 sheets, and no sheet was named. Name one of the "
-        "sheets, 'Sheet 1' and 'Sheet 2'."
+        "This document holds 2 sheets. Name one of them, "
+        "'Sheet 1' and 'Sheet 2'."
     )
 
 

@@ -158,7 +158,9 @@ def testAnAttributeReadsWhatPybersModels(stem: str, selector: str, first: str) -
 def testEachAttributeIsMappedOnceToTheFieldItReads() -> None:
     from pybers.selection.conditions import selectorAttributes
 
-    assert list(selectorAttributes) == ["kind", "format", "control", "conditional"]
+    assert list(selectorAttributes) == [
+        "kind", "format", "control", "conditional", "paragraph-style",
+    ]
 
 
 # AC 09
@@ -308,7 +310,7 @@ def testACellSomeTablesLackIsReturnedFromThoseHoldingIt(
     ("a::b::c::d", "`a::b::c::d`, column 10, begins a fourth position"),
     ("[kind=nmber]", "'nmber' is not a value of `[kind]`. The closest is number."),
     ("[colour]", "'[colour]' is not a selector condition. The choices are [kind], "
-                 "[format], [control] and [conditional]."),
+                 "[format], [control], [conditional] and [paragraph-style]."),
     ("a[kind]::b", "`a[kind]::b`, column 8, holds a `::` after a condition"),
     ("a,,b", "`a,,b`, column 3, is an empty group. Remove the extra comma."),
     ("a(", "`a(`, column 2, holds `(`, which is not part of a name. Write it as "
@@ -318,7 +320,7 @@ def testACellSomeTablesLackIsReturnedFromThoseHoldingIt(
                     "pattern."),
     ("[kind]:emty", "':emty' is not a selector condition. The closest is :empty."),
     ("[conditional=yes]", "`[conditional=yes]`, column 1, gives `[conditional]` a "
-                          "value, and it takes none."),
+                          "value. It takes none."),
 ])
 def testAMalformedSelectorIsRejectedNamingThePartAndWhereItSits(
     text: str, message: str
@@ -460,3 +462,69 @@ def testANameItsOwnExclusionRemovesMatchesNothing(ledger: pybers.Document) -> No
 def testAnEmptyNameIsNeitherANameNorAPosition(ledger: pybers.Document) -> None:
     with pytest.raises(pybers.SelectionError, match="'' is neither"):
         ledger.sheet("")
+
+
+def testAParagraphStyleSelectsTheCellsFollowingIt() -> None:
+    document = buildLedger()
+    document.cellSet("Budget::Notes::A1", paragraphStyle="pybers-prose")
+    assert document.select("Budget::Notes::[paragraph-style=pybers-prose]") == (
+        pybers.CellReference.parse("Budget::Notes::A1"),
+    )
+
+
+def testACellStatingNoStyleIsSelectedByItsSectionsStyle() -> None:
+    document = buildLedger()
+    inherited = document.table("Budget::Notes").cell("A1").paragraphStylesFind()
+    assert document.select(
+        f"Budget::Notes::[paragraph-style={inherited[0].name}]"
+    ) == (pybers.CellReference.parse("Budget::Notes::A1"),)
+
+
+
+def testARichCellIsSelectedByEachOfItsParagraphsStyles() -> None:
+    document = pybers.open(findDocumentPath("32-named-styles"))
+    styles = document.table().cell("D1").paragraphStylesFind()
+    assert len({each.name for each in styles}) > 1
+    for each in styles:
+        assert pybers.CellReference.parse("Sheet 1::Table 1::D1") in document.select(
+            f'Sheet 1::Table 1::[paragraph-style="{each.name}"]'
+        )
+
+
+@pytest.mark.parametrize(("selector", "plain"), [
+    ("@sheet::Budget", "Budget"),
+    ("Budget::@table::Q3", "Budget::Q3"),
+    ("Budget::@table::Q*", "Budget::Q*"),
+    ("Budget::@table::Q3::B2", "Budget::Q3::B2"),
+])
+def testAStatedKindSelectsWhatItsNameAloneSelects(selector: str, plain: str) -> None:
+    document = buildLedger()
+    assert document.select(selector) == document.select(plain)
+    assert str(Selector.parse(selector)) == selector
+
+
+def testATableStatedAfterASeparatorIsSoughtOnEverySheet() -> None:
+    assert [str(each) for each in buildLedger().select("::@table::Q3")] == [
+        "Budget::Q3", "Summary::Q3",
+    ]
+
+
+def testAStatedKindIsReadFromTheSheetItIsGiven() -> None:
+    sheet = buildLedger().sheet("Budget")
+    assert [str(each) for each in sheet.select("@table::Q3")] == ["Budget::Q3"]
+    with pytest.raises(pybers.SelectionError, match="a sheet holds none"):
+        sheet.select("@sheet::Budget")
+
+
+@pytest.mark.parametrize("selector", ["@sheet::", "Budget::@table::"])
+def testAStatedKindWithNoNameIsRejected(selector: str) -> None:
+    with pytest.raises(pybers.SelectorError, match="states no"):
+        Selector.parse(selector)
+
+
+def testASheetIsFoundByAReferenceWhateverItsName() -> None:
+    document = pybers.create("en_US")
+    document.sheetAdd("a::b, c")
+    reference = pybers.SheetReference("a::b, c")
+    assert document.sheet(reference).name == "a::b, c"
+    assert document.sheet(str(reference)).name == "a::b, c"

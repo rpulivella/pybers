@@ -24,8 +24,6 @@ Usage:
 macOS only.
 """
 
-__usage__ = ".venv/bin/python3 -m tools.local.typefaces_extract [options]"
-
 import argparse
 import platform
 from pathlib import Path

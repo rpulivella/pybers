@@ -1,8 +1,8 @@
-# Measurements: what Numbers does, labeled
+# Measurements: Numbers' behavior, labeled
 
 A measurement is a document Numbers made from a fixture, by hand or by the helper following
-a recipe beside it, whose cells label their own contents. It is evidence of what Numbers
-does, so nothing pybers wrote is a measurement: that is a golden, in
+a recipe beside it, whose cells label their own contents. It is evidence of Numbers'
+behavior, so nothing pybers wrote is a measurement: that is a golden, in
 [`tests/golden/`](../golden/README.md). Origins are in
 [`tests/fixtures/`](../fixtures/README.md). What each established is indexed in
 [FINDINGS.md](../../docs/findings/FINDINGS.md), and a measurement made for one golden to
@@ -63,6 +63,7 @@ edit names that golden below.
 | `32-named-styles` | `00-baseline` | a named style applied, and formatting over it | [styles](../../docs/findings/findings-06-styles.md) |
 | `33-textbox` | `00-baseline` | text boxes nudged, flipped and rotated | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `34-shape` | `00-baseline` | nine shape kinds sharing styles | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `34b-shape-opacity-changed` | `34-shape` | the shape already at 72% opacity set to 30% through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `35-image` | `00-baseline` | `orientation-test.png` and `tile-pattern.png` in thirteen placements | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `36-unicode-text` | `00-baseline` | accented, CJK, astral, emoji and right-to-left text | [text](../../docs/findings/findings-04-text.md) |
 | `37-text-baselineshift` | `00-baseline` | baseline shift, and line spacing modes | [text](../../docs/findings/findings-04-text.md) |
@@ -70,6 +71,8 @@ edit names that golden below.
 | `39-text-tabs-indents` | `00-baseline` | tab stops and indents on a cell and on a paragraph | [text](../../docs/findings/findings-04-text.md) |
 | `40-table-bands` | `00-baseline` | header, footer and frozen bands, set and unset | [structure](../../docs/findings/findings-03-structure.md) |
 | `41-table-geometry` | `00-baseline` | tables resized, moved, and a row and a column hidden | [structure](../../docs/findings/findings-03-structure.md) |
+| `41b-table-height-shrunk` | `41-table-geometry` | `Table 1-1-1-1`'s height, rows of 12, 12, 24, 12 and 12 points, set to 20 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `41c-table-width-shrunk` | `41-table-geometry` | `Table 1`'s width, one 216 point column, set to 5 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `42-table-titles-captions` | `00-baseline` | table titles and captions | [structure](../../docs/findings/findings-03-structure.md) |
 | `43-stroke-dashes` | `00-baseline` | every dash preset at 1pt and 5pt | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `44-line-ends` | `00-baseline` | connectors attached to shapes | [drawables](../../docs/findings/findings-07-drawables.md) |
@@ -89,6 +92,9 @@ edit names that golden below.
 | `56f-row-inserted-in-merge` | `56-structure-base` | `A3` selected alone, then Add Row Above, cutting through `C2:D3` | [structure](../../docs/findings/findings-03-structure.md) |
 | `56g-row-deleted-in-merge` | `56-structure-base` | `A3` selected alone, then Delete Row, cutting through `C2:D3` | [structure](../../docs/findings/findings-03-structure.md) |
 | `56h-row-8-deleted` | `56-structure-base` | Delete Row 8 through AppleScript, which breaks the locked `$A$8` and the unlocked `A8` | [structure](../../docs/findings/findings-03-structure.md) |
+| `56i-table-widened` | `56-structure-base` | `Table 1`'s width set to 600 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `56j-table-heightened` | `56-structure-base` | `Table 1`'s height set to 400 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `56k-table-height-shrunk` | `56-structure-base` | `Table 1`'s height set to 40 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 | `27b-rows-inserted-into-a-new-tile` | `27-big-table` | 60 rows added above row 100 through AppleScript, which pushes the last rows into a ninth tile | [structure](../../docs/findings/findings-03-structure.md) |
 | `27c-rows-deleted-emptying-a-tile` | `27-big-table` | rows 1 to 300 deleted through AppleScript, which leaves the last tile empty | [structure](../../docs/findings/findings-03-structure.md) |
 | `57-structure-rejections-base` | `00-baseline` | six tables, one per kind of state a structural edit has to carry: borders, conditional highlighting, bands, volatile formulas and spills, and merges to cut. Built by a script, then the borders and the highlighting added by hand | [structure](../../docs/findings/findings-03-structure.md) |
@@ -161,7 +167,7 @@ edit names that golden below.
 | `98b-cell-box-styles` | `98-cell-box-base` | each row 1 cell styled by hand as its label specifies: fill, vertical alignment, wrap, inset, horizontal alignment, bold and conditional highlighting, saved by Numbers Creator Studio 15.4 | [cell records](../../docs/findings/findings-09-cell-records.md) |
 | `98c-cell-box-regions` | `98-cell-box-base` | row 1 made a header row and the table cut to five columns, A1 left at the header's own style, B1 given No Fill, C1 an inset of 6pt set back to 4pt, and D1 Wrap Text in Cell cleared and checked again, saved by Numbers Creator Studio 15.4 | [styles](../../docs/findings/findings-06-styles.md) |
 | `99-cell-fill-in-a-created-table` | `00-created-cell-fills-colored-by-pybers`, the golden, so Numbers saves a table pybers created | A1 filled by hand with the RGB sliders, sRGB IEC61966-2.1, 255 128 0, as its label states, saved by Numbers Creator Studio 15.4 | [styles](../../docs/findings/findings-06-styles.md) |
-| `99b-created-document-saved-unedited` | `00-created-tables-added-by-pybers`, the golden, so Numbers saves a document pybers created | opened and saved with no edit, saved by Numbers Creator Studio 15.4 from its recipe, remade 2026-12-01 from the golden regenerated for PYB-268, its `Default` stating what `pybers-base` states | [creation](../../docs/findings/findings-10-creation.md) |
+| `99b-created-document-saved-unedited` | `00-created-tables-added-by-pybers`, the golden, so Numbers saves a document pybers created | opened and saved with no edit, saved by Numbers Creator Studio 15.4 from its recipe, remade 2026-12-16 from the golden regenerated for PYB-271, its drawable presets stating a look and its `pybers-label` listed | [creation](../../docs/findings/findings-10-creation.md) |
 | `99c-cell-fill-in-a-created-table` | `pybers.create("en_US")` with a table `Fills` holding 1 at A1, unfilled and labeled with the color it awaits, its table naming the theme's root cell style | A1 filled by hand with the RGB sliders, sRGB IEC61966-2.1, 46 139 87, as its label states, saved by Numbers Creator Studio 15.4 | [styles](../../docs/findings/findings-06-styles.md) |
 | `100-lines-base` | `00-baseline` | `Table 1` holding six entries labeled with the cell border each awaits and one `empty`, three `Positions` tables holding one 2×2 block per Border button, and eleven tables each labeled with the gridline or Table Outline control it awaits, saved by Numbers Creator Studio 15.4 from its recipe, then 1 header row, 1 header column and 1 footer row set by hand on those eleven | [styles](../../docs/findings/findings-06-styles.md) |
 | `100b-lines` | `100-lines-base` | each entry, block and table changed by hand as its label specifies, saved by Numbers Creator Studio 15.4 | [styles](../../docs/findings/findings-06-styles.md) |
@@ -208,6 +214,61 @@ edit names that golden below.
 | `117c-rich-text-styles-chosen` | `117-rich-text-base` | cells G1 to J1 styled as each label describes, each style chosen from the Text tab while the cell is being edited | [text](../../docs/findings/findings-04-text.md) |
 | `118-rich-text-collapse-base` | `00-baseline` | seven cells of Lorem ipsum containing the emoji `😀`, three typed with paragraph breaks, each labeled with styling that leaves its text uniform again, made by recipe | [text](../../docs/findings/findings-04-text.md) |
 | `118b-rich-text-collapsed` | `118-rich-text-collapse-base` | each cell styled as its label describes, leaving its text uniform in a different way | [text](../../docs/findings/findings-04-text.md) |
+| `121-drawables-base` | `00-baseline` | `Table 1` grown to 2 rows and 3 columns of 98 points, then six 120 by 80 point shapes, A, B and C overlapping in a stack from back to front, D and E apart and F overlapping the table, each holding text saying where it was input, made by recipe in Numbers Creator Studio 15.4 | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121b-drawables-sent-backward` | `121-drawables-base` | C selected and Arrange, Send Backward chosen once, by hand in Numbers Creator Studio 15.4 | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121c-drawables-brought-forward` | `121-drawables-base` | A selected and Arrange, Bring Forward chosen once, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121d-drawables-sent-to-back` | `121-drawables-base` | E selected and Arrange, Send to Back chosen, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121e-drawables-brought-to-front` | `121-drawables-base` | A selected and Arrange, Bring to Front chosen, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121f-drawables-grouped` | `121-drawables-base` | B, C and D selected and Arrange, Group chosen, by hand, after observing that Group is disabled with `Table 1` and F selected | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121g-drawables-group-reordered` | `121-drawables-base` | B, C and D grouped, then C selected inside the group and Arrange, Send Backward chosen once, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121h-drawables-group-rotated` | `121-drawables-base` | B, C and D grouped, then the group's Angle set to 30 degrees in the Arrange tab, its Width, Height, X and Y read before and after, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121i-drawables-group-flipped` | `121-drawables-base` | B, C and D grouped, then Arrange, Flip Horizontally chosen, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121j-drawables-group-resized` | `121-drawables-base` | B, C and D grouped, then the group's Width set from 5 to 10 inches in the Arrange tab with Constrain proportions off, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121k-drawables-group-locked` | `121-drawables-base` | B, C and D grouped, then Arrange, Lock chosen, and selecting, moving, editing and deleting the group and its members tried and undone, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121p-drawables-grouped-apart` | `121-drawables-base` | A and E, with B, C and D between them in the order, selected and Arrange, Group chosen, by hand in Numbers Creator Studio 15.4 | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `122-shapes-inserted` | `00-baseline` | each of the twelve shapes Insert, Shape offers inserted once in its order and moved onto a grid of four columns, made by recipe in Numbers Creator Studio 15.4 | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `122b-shapes-edited` | `122-shapes-inserted` | the rounded rectangle's corner radius dragged to 0, the arrow's shaft thickened, both tails moved, the polygon set to 8 sides and the star to 7 points, then the toolbar palette's parallelogram and capsule inserted in that order, by hand in Numbers Creator Studio 15.4 | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `122c-shapes-resized` | `122-shapes-inserted` | each shape set to 150 by 60 points, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `123-lines-inserted` | `00-baseline` | each of the six lines Insert, Line offers inserted once in its order and moved onto a grid of four columns, made by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `124-images-described` | `00-baseline` | `orientation-test.png` and `tile-pattern.png` inserted and placed apart, the first given the description `Orientation test, described by recipe` through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `124b-image-faded` | `124-images-described` | the first image set to 40% opacity through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `125-text-boxes-inserted` | `00-baseline` | three text boxes: one sized to its text at 300, 40, one 160 points wide at 300, 120, both through Numbers' scripting, and one from Insert, Text, left empty, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `126-drawables-in-a-created-document` | `00-created-tables-added-by-pybers`, the golden, so Numbers inserts into a document pybers created | a text box through scripting, then a text box, an oval and a line from the Insert menu, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `34c-shape-deleted` | `34-shape` | the shape at 72% opacity deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35b-image-sharing-data-deleted` | `35-image` | one of the twelve images sharing one file deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35c-image-alone-deleted` | `35-image` | the only image using the tile pattern deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35d-cropped-image-rotated` | `35-image` | a cropped image rotated 30 degrees, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35e-cropped-image-resized` | `35-image` | a cropped image's width set to 400 points, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35f-image-cropped` | `35-image` | the image at the sheet's corner, unmasked, cropped by hand in Edit Mask, its right and bottom edges dragged in | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35g-image-uncropped` | `35-image` | the image cropped at its corner given Reset Mask by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35h-image-masked-oval` | `35-image` | the image at the sheet's corner masked by hand with Mask with Shape, Oval | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `35i-offset-crop-resized` | `35-image` | an image cropped from inside its edges, its width set to 400 points, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `44b-connected-shape-deleted` | `44-line-ends` | the shape five connection lines join deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121q-drawables-group-deleted` | `121f-drawables-grouped` | the group of B, C and D deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121r-drawables-group-member-deleted` | `121f-drawables-grouped` | D deleted from the group, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121s-drawables-group-left-with-one` | `121f-drawables-grouped` | D and C deleted from the group, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121t-drawables-group-emptied` | `121f-drawables-grouped` | D, C and B deleted from the group, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121u-drawables-rotated-group-member-deleted` | `121h-drawables-group-rotated` | D deleted from the group, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121v-drawables-flipped-group-member-deleted` | `121i-drawables-group-flipped` | D deleted from the group, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121w-drawables-group-member-deleted-moved` | `121f-drawables-grouped` | D deleted from the group, then X set to 10 inches and Y to 5 in Format, Arrange, by hand in Numbers Creator Studio 15.4 | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121x-drawables-group-flipped-rotated-member-deleted` | `121i-drawables-group-flipped` | the group rotated 30 degrees, then D deleted from it, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121y-drawables-rotated-member-grouped` | `121l-drawables-rotated` | D, rotated 30 degrees, and E selected and Arrange, Group chosen, by hand in Numbers Creator Studio 15.4 | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121z-drawables-rotated-shape-resized` | `121l-drawables-rotated` | D, rotated 30 degrees, set to 240 by 160 points, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `70b-chart-deleted` | `70-retirement-template-15-4` | its one chart deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `70c-text-box-own-style-deleted` | `70-retirement-template-15-4` | the text box whose character style nothing else uses deleted, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `70d-chart-moved` | `70-retirement-template-15-4` | its chart moved to 100, 900, through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121l-drawables-rotated` | `121-drawables-base` | D's rotation set to 30 degrees through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121m-drawables-locked` | `121-drawables-base` | E locked through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121n-drawables-table-resized` | `121-drawables-base` | `Table 1`'s width set to 600 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `121o-drawables-table-dragged` | `121-drawables-base` | column A widened by its header, then `Table 1` dragged wider by its corner handle, and E's ordering tried while locked and unlocked again, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `127a-drawables-ungrouped` | `121f-drawables-grouped` | the group of B, C and D selected and Arrange, Ungroup chosen, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `127b-drawables-rotated-group-ungrouped` | `121h-drawables-group-rotated` | the group, rotated 30 degrees, selected and Arrange, Ungroup chosen, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `127c-drawables-flipped-group-ungrouped` | `121i-drawables-group-flipped` | the group, flipped horizontally, selected and Arrange, Ungroup chosen, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `127d-drawables-group-nested` | `121f-drawables-grouped` | the group of B, C and D and shape F selected and Arrange, Group chosen, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `127e-drawables-rotated-member-group-resized` | `121y-drawables-rotated-member-grouped` | the group holding D, rotated 30 degrees, and E, its width set to 288 points through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `127f-drawables-text-boxes-grouped` | `125-text-boxes-inserted` | the auto-sized text box and the 160 point wide one selected and Arrange, Group chosen, by hand | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `128-chart-inserted` | `00-baseline` | one chart added at 540, 40 through Numbers' scripting, by recipe, a small document holding a chart | [drawables](../../docs/findings/findings-07-drawables.md) |
+| `128b-chart-deleted` | `128-chart-inserted` | the chart deleted through Numbers' scripting, by recipe | [drawables](../../docs/findings/findings-07-drawables.md) |
 
 `tile-pattern.png` and `orientation-test.png` are the source images, each generated by a
 script.

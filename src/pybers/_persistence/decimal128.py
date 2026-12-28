@@ -9,10 +9,10 @@ any. Python has no decimal128. `decimal.Decimal` is arbitrary precision with no 
 width, and it offers no conversion to or from the 16-byte interchange encoding at all,
 so both halves are written here.
 
-What the standard library does provide is `decimal.IEEEContext(128)`, which states the
+The standard library provides `decimal.IEEEContext(128)`, which states the
 format's arithmetic rules. Every limit below is derived from it rather than written
 out, because a hand-derived limit here was wrong once already: an exponent ceiling of
-2^14 - 1 let 1E+7000 encode to a value that read back as 0E-2624.
+2^14 - 1 encoded 1E+7000 as a value that read back as 0E-2624.
 
 Its own module because it is not an Apple concept. `pybers._persistence.cells` decodes a
 layout Apple never published, and this is a published international standard that
@@ -82,8 +82,8 @@ class Decimal128:
         sign, digits, exponent = self.value.as_tuple()
         if not isinstance(exponent, int):
             raise Decimal128Error(composeRejection(
-                str(self.value), "is not a finite number, and Numbers stores only "
-                "finite numbers",
+                str(self.value),
+                "is not a finite number",
             ))
         return sign, digits, exponent
 
@@ -92,15 +92,16 @@ class Decimal128:
         _, digits, exponent = self.finitePartsSplit()
         if len(digits) > maximumSignificantDigits:
             raise Decimal128Error(composeRejection(
-                str(self.value), f"carries {len(digits)} significant digits, and "
-                f"Numbers stores at most {maximumSignificantDigits}",
+                str(self.value),
+                f"has {len(digits)} significant digits. Numbers stores at most "
+                f"{maximumSignificantDigits}",
                 f"Round it to {maximumSignificantDigits} significant digits first",
             ))
         if not 0 <= exponent + exponentBias <= maximumBiasedExponent:
             raise Decimal128Error(composeRejection(
-                str(self.value), f"has exponent {exponent}, and Numbers stores "
-                f"exponents from {-exponentBias} to "
-                f"{maximumBiasedExponent - exponentBias}",
+                str(self.value),
+                f"has exponent {exponent}. Numbers stores exponents from "
+                f"{-exponentBias} to {maximumBiasedExponent - exponentBias}",
             ))
 
     @classmethod

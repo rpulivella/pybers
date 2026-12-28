@@ -23,6 +23,7 @@ from pybers.addressing.reference import (
     CellAddress,
     CellReference,
     CellReferenceLike,
+    DrawableReference,
     FontReference,
     NamedStyleReference,
     SheetReference,
@@ -107,13 +108,13 @@ def parseEndpoint(text: str, whole: str) -> RangeEndpoint:
     # row 0 without saying that `A0` is where it came from.
     if endpoint.row is not None and endpoint.row < firstRow:
         raise ReferenceError(composeRejection(
-            repr(whole), f"selects row {endpoint.row}, which does not exist, since "
-            "rows count from one",
+            repr(whole),
+            f"selects row {endpoint.row}. Row 1 is the first row",
         ))
     if endpoint.row is not None and endpoint.row > lastRow:
         raise ReferenceError(composeRejection(
-            repr(whole), f"selects row {endpoint.row}, past row {lastRow}, the last a "
-            "Numbers table holds",
+            repr(whole),
+            f"selects row {endpoint.row}. Row {lastRow} is the last row",
         ))
     return endpoint
 
@@ -170,20 +171,21 @@ class CellRange:
         ):
             if (low is None) != (high is None):
                 raise ReferenceError(composeRejection(
-                    f"{axis} bounds {low} to {high}", "leave one end open, and an "
-                    "axis is open at both ends or at neither",
+                    f"{axis} bounds {low} to {high}",
+                    "leave only one end open",
+                    "Give both ends, or neither",
                 ))
             if low is None or high is None:
                 continue
             if low < origin:
                 raise ReferenceError(composeRejection(
-                    f"{axis} {low}", f"does not exist, since {axis.lower()}s count "
-                    "from one, as Numbers shows them",
+                    f"{axis} {low}",
+                    f"does not exist. {axis} 1 is the first {axis.lower()}",
                 ))
             if high > limit:
                 raise ReferenceError(composeRejection(
-                    f"{axis} {high}", f"is past {axis.lower()} {limit}, where a "
-                    "table ends",
+                    f"{axis} {high}",
+                    f"does not exist. {axis} {limit} is the last {axis.lower()}",
                 ))
             if low > high:
                 raise ReferenceError(composeRejection(
@@ -335,8 +337,9 @@ class CellRange:
         """
         if extent.rowsUnbounded or extent.colsUnbounded:
             raise ReferenceError(composeRejection(
-                f"The extent {extent}", "is open on an axis, and an extent is bounded "
-                "on both",
+                f"The extent {extent}",
+                "is open on an axis",
+                "Bound its rows and its columns",
             ))
         return CellRange(
             extent.startRow if self.rowsUnbounded else self.startRow,
@@ -381,12 +384,14 @@ class CellRange:
         """
         if self.startRow is None or self.endRow is None:
             raise ReferenceError(composeRejection(
-                str(self), "spans every row, so its cells cannot be listed",
+                str(self),
+                "spans every row. Its cells cannot be listed",
                 "Resolve it against a table first",
             ))
         if self.startCol is None or self.endCol is None:
             raise ReferenceError(composeRejection(
-                str(self), "spans every column, so its cells cannot be listed",
+                str(self),
+                "spans every column. Its cells cannot be listed",
                 "Resolve it against a table first",
             ))
         for row in range(self.startRow, self.endRow + 1):
@@ -416,7 +421,8 @@ class CellRangeList:
         if not self.ranges:
             raise ReferenceError(
                 composeRejection(
-                    "A range list", "is empty, and holds at least one range"
+                    "A range list",
+                    "requires at least one range",
                 )
             )
 
@@ -455,7 +461,7 @@ class CellRangeList:
 # One thing a selector matches, qualified by its sheet and table.
 type SelectionMatch = (
     SheetReference | TableReference | CellReference | CellRange | NamedStyleReference
-    | FontReference | TextSliceReference
+    | FontReference | TextSliceReference | DrawableReference
 )
 
 # What a caller may hand to anything that addresses more than one cell. A plain

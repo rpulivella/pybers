@@ -28,9 +28,9 @@ from pybers.addressing.reference import (
     toCellReferenceNamed,
 )
 from pybers.addressing.text import ReferenceError
+from pybers.drawable.drawables import DrawableStyle
 from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.formula.relocation import FormulaReferenceRelocation
-from pybers.geometry import Position
 from pybers.style.cells import CellStyle
 from pybers.style.fills import Fill
 from pybers.style.strokes import Stroke
@@ -39,7 +39,6 @@ from pybers.style.typography import (
     ParagraphStyle,
     ParagraphStyleApplied,
     findAppliedNamed,
-    validateExplicitNone,
 )
 from pybers.table.borders import (
     CellBorders,
@@ -53,11 +52,12 @@ from pybers.table.copy import copyCells
 from pybers.table.fill import CellValueFill, fillCells
 from pybers.table.headers import TableHeaders, validateHeadersFit
 from pybers.table.merges import MergeRange
+from pybers.table.placement import TablePlacement, findRangeStyle
 from pybers.table.relocation import moveCells
 from pybers.table.rows import TableRows
 from pybers.table.structure import (
     buildGridEdit,
-    buildLineIdentities,
+    buildTrackIdentities,
     updateGrid,
 )
 from pybers.table.tablestyle import (
@@ -118,11 +118,6 @@ class Table:
     _identifier: int | None = field(
         default=None, repr=False, compare=False, kw_only=True
     )
-    # Where a table added to a sheet puts its top-left corner when it is created. Read
-    # only then, so it is not a table's position and says nothing about one read.
-    _origin: Position | None = field(
-        default=None, repr=False, compare=False, kw_only=True
-    )
     # The document this belongs to, so a formula reaching another table can be written
     # as the text Numbers shows without the caller supplying the names. Excluded from
     # equality and `repr`, the same as `Cell.table`.
@@ -144,19 +139,22 @@ class Table:
         default_factory=TableBorders, repr=False, compare=False, kw_only=True
     )
     _tableStyle: TableStyle = field(default=resetTableStyle, kw_only=True)
+    _placement: TablePlacement = field(
+        default_factory=TablePlacement, repr=False, compare=False, kw_only=True
+    )
 
     def __post_init__(self) -> None:
-        """Identify every line of a table that arrived without identities."""
+        """Identify every track of a table that arrived without identities."""
         if not self._rowIdentities:
-            self._rowIdentities = buildLineIdentities(self.rowCount)
+            self._rowIdentities = buildTrackIdentities(self.rowCount)
         if not self._columnIdentities:
-            self._columnIdentities = buildLineIdentities(self.colCount)
+            self._columnIdentities = buildTrackIdentities(self.colCount)
 
     @override
     def __eq__(self, other: object) -> bool:
         """Compare every field equality covers, and the borders each cell shows.
 
-        Borders are kept by line identity, which a table read from its JSON form does
+        Borders are kept by track identity, which a table read from its JSON form does
         not share, so they compare by position.
         """
         if not isinstance(other, Table):
@@ -184,6 +182,11 @@ class Table:
         return applied
 
     @property
+    def drawableStyle(self) -> DrawableStyle:
+        """Return where the table sits, its locks and its order, sized by its tracks."""
+        return self._placement.styleFind(self._rowIdentities, self._columnIdentities)
+
+    @property
     def tableStyle(self) -> TableStyle:
         """Return the lines this table draws: gridlines, separators and outline."""
         return self._tableStyle
@@ -207,10 +210,9 @@ class Table:
             if self.document is None or applied == getattr(before, name):
                 continue
             try:
-                validateExplicitNone(applied.variation)
                 findAppliedNamed(self.document.styles, applied)
             except WriteError as exc:
-                raise TableStyleError(str(exc)) from exc
+                raise TableStyleError(exc.message) from exc
         self._tableStyle = after
         return TableStyleChange(self.reference, before, after)
 
@@ -451,7 +453,7 @@ class Table:
         # Numbers offers no merge of one cell, so none is written unconfirmed.
         if extent.start == extent.end:
             raise ReferenceError(composeRejection(
-                str(extent), "is one cell, and a merge joins two or more",
+                str(extent), "is one cell. A merge requires at least two",
                 notDone=nothingWritten,
             ))
         merge = MergeRange(extent)
@@ -459,8 +461,8 @@ class Table:
         for existing in self.mergeRanges:
             if any(existing.covers(reference) for reference in merge.extent):
                 raise ReferenceError(composeRejection(
-                    str(merge.extent), f"overlaps the merge {existing.extent}, and "
-                    "two merges cannot claim the same cell", "Remove that merge first",
+                    str(merge.extent), f"overlaps the merge {existing.extent}",
+                    "Remove that merge first",
                     nothingWritten,
                 ))
         self.mergeRanges.append(merge)
@@ -495,14 +497,14 @@ class Table:
         ranges = toCellRanges(address)
         if len(ranges) != 1:
             raise ReferenceError(composeRejection(
-                str(address), f"selects {len(ranges)} blocks, and a {action} covers "
+                str(address), f"selects {len(ranges)} blocks. A {action} covers only "
                 "one", notDone=nothingWritten,
             ))
         item = self._rangeResolve(ranges[0])
         if item.rowsUnbounded or item.colsUnbounded:
             raise ReferenceError(composeRejection(
-                str(item), f"is open on an axis, and a {action} covers a fixed block "
-                "of cells", "Bound its rows and its columns", nothingWritten,
+                str(item), "is open on an axis", "Bound its rows and its columns",
+                nothingWritten,
             ))
         validateRangeInside(self, item)
         return item
@@ -530,6 +532,10 @@ class Table:
         draws nothing; else the table's own line for that edge, while it shows.
         """
         return findComputedLine(self, self._addressResolve(address), side)
+
+    def rangePositionComputed(self, address: CellRangeLike) -> DrawableStyle:
+        """Return the frame of a cell, row or range, and where its sheet shows it."""
+        return findRangeStyle(self, address)
 
     def cellFillComputed(self, address: CellReferenceLike) -> Fill:
         """Return the fill a cell displays, `FillNone` where it displays none.
@@ -570,7 +576,13 @@ class Table:
     ) -> tuple[CellAddress, slice | None]:
         """Return the cell a reference identifies here, and a slice's positions."""
         if isinstance(reference, TextSliceReference):
-            return self._addressResolve(reference.cell), reference.textSlice
+            part = reference.part
+            if not isinstance(part, CellReference):
+                raise ReferenceError(composeRejection(
+                    str(reference), "is a slice of a drawable's text, not a cell's",
+                    "Give a slice of one of this table's cells",
+                ))
+            return self._addressResolve(part), reference.textSlice
         return self._addressResolve(reference), None
 
     def mergeFind(self, address: CellReferenceLike) -> MergeRange | None:

@@ -27,6 +27,7 @@ from pathlib import Path
 
 import pytest
 
+import pybers
 from conftest import findDocumentPath
 from pybers._persistence import (
     ContainerError,
@@ -37,6 +38,7 @@ from pybers._persistence import (
     splitFrames,
     writePackage,
 )
+from pybers._persistence.container import previewMembers
 
 # Three documents spanning the shapes the container has to survive, chosen so a
 # failure says something about WHICH shape broke rather than only that one did:
@@ -124,7 +126,7 @@ def testRoundTripPreservesEveryMemberExactly(name: str, tmp_path: Path) -> None:
 
     This is the strongest property currently reachable, and it is the one the
     layers above actually depend on: same members, same order, same bytes, same
-    headers. What it does not cover is the local-header extra field, which is the
+    headers. It does not cover the local-header extra field, which is the
     only thing standing between this and the byte-identical test above.
     """
     source = findDocumentPath(name)
@@ -240,3 +242,16 @@ def testRejectsAZipHoldingNoIWAMember(tmp_path: Path) -> None:
         archive.writestr("xl/workbook.xml", "<workbook/>")
     with pytest.raises(ContainerError, match="not a Numbers document"):
         readPackage(path)
+
+
+def testASaveThatChangesADocumentDropsItsStalePictures(tmp_path: Path) -> None:
+    document = pybers.open(findDocumentPath("00-baseline"))
+    document.save(tmp_path / "same.numbers")
+    document.table().cell("A1").value = "Lorem"
+    document.save(tmp_path / "changed.numbers")
+    same, changed = (
+        {each.name for each in readPackage(tmp_path / name).members}
+        for name in ("same.numbers", "changed.numbers")
+    )
+    assert set(previewMembers) <= same
+    assert not set(previewMembers) & changed

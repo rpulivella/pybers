@@ -112,14 +112,14 @@ def formatFontDeclarations(
     ]
 
 
-# A percent of the font size, as `letter-spacing` takes one.
+# A percentage of the font size, as `letter-spacing` takes one.
 letterSpacingPattern: re.Pattern[str] = re.compile(r"(-?\d+(?:\.\d+)?)%")
 # CSS's keyword for a property's ordinary state: no features, or no added spacing.
 normalKeyword: str = "normal"
 
 
 def parseLetterSpacing(text: str) -> Decimal:
-    """Return the percent of the font size a `letter-spacing` value states, `10%`.
+    """Return the percentage of the font size a `letter-spacing` value states, `10%`.
 
     Numbers stores a fraction of the font size (120), as a CSS percentage is. An em
     inherits as a fixed length in CSS, so it is not one, and `normal` and `0` are zero.
@@ -170,8 +170,8 @@ def parseLineHeight(text: str) -> TextLineHeight:
     try:
         lines = Decimal(text.strip())
     except InvalidOperation:
-        lines = Decimal(0)
-    if len(words) != 1 or not lines.is_finite() or lines <= 0:
+        lines = Decimal("NaN")
+    if len(words) != 1 or not lines.is_finite():
         raise TextStyleError(composeRejection(
             f"The line-height {text!r}", "is neither a multiple of lines nor "
             "a length in points",
@@ -316,8 +316,8 @@ def readDeclarations(text: str, allowed: Sequence[str], kind: str) -> dict[str, 
             continue
         if name in paragraphProperties and name not in allowed:
             raise TextStyleError(composeRejection(
-                f"The property {name}", f"is a paragraph property, and a {kind} "
-                "takes only character properties",
+                f"The property {name}",
+                f"applies only to a paragraph style, not to a {kind}",
             ))
         if name not in allowed:
             raise composeChoiceRejection(
@@ -347,15 +347,16 @@ def parseKeyword[Keyword: (
 
 
 def parseWeight(text: str) -> int:
-    """Return a weight from 1 to 1000, given as a number or as a CSS keyword."""
+    """Return a weight given as a number or as a CSS keyword."""
     if text in keywordWeights:
         return keywordWeights[text]
-    if not text.isdigit() or not 1 <= int(text) <= 1000:
+    try:
+        return int(text)
+    except ValueError as exc:
         raise TextStyleError(composeRejection(
-            f"The font-weight {text!r}", "is neither a whole number from 1 to "
-            "1000 nor a keyword", "Give a weight such as 400, 600, normal or bold",
-        ))
-    return int(text)
+            f"The font-weight {text!r}", "is neither a whole number nor a keyword",
+            "Give a weight such as 400, 600, normal or bold",
+        )) from exc
 
 
 # The typefaces a parse chooses a font among, or what reads them when one is named.
@@ -450,7 +451,7 @@ def parseCharacterFields(
         "fontVariant": parseFontVariant(stated),
         "letterSpacing": None if spacing is None else parseLetterSpacing(spacing),
         "baselineShift": None if shift is None else parseLength(
-            shift, "baseline-shift", signed=True,
+            shift, "baseline-shift",
             fix="Specify a baseline shift as `3pt`, positive to raise the text or "
             "negative to lower it",
         ),

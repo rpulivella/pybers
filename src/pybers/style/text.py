@@ -9,6 +9,7 @@ and `none` sets no style.
 """
 
 import re
+from collections.abc import Sequence
 from decimal import Decimal
 
 from pybers.color.colors import Color, ColorError
@@ -23,8 +24,7 @@ from pybers.style.cells import (
 )
 from pybers.style.fills import Fill, FillGradient, FillImage, FillNone
 
-lengthPattern: re.Pattern[str] = re.compile(r"(\d+(?:\.\d+)?)pt|0")
-signedLengthPattern: re.Pattern[str] = re.compile(r"(-?\d+(?:\.\d+)?)pt|0")
+lengthPattern: re.Pattern[str] = re.compile(r"(-?\d+(?:\.\d+)?)pt|0")
 properties: tuple[str, ...] = tuple(each.value for each in CellStyleProperty)
 otherFills: frozendict[str, Fill] = frozendict({
     "none": FillNone(), "gradient": FillGradient(), "image": FillImage(),
@@ -67,14 +67,17 @@ def parseFill(text: str, name: str = "background") -> Fill:
     try:
         return Color.parse(text)
     except ColorError as exc:
-        raise CellStyleError(str(exc)) from exc
+        raise CellStyleError(exc.message) from exc
 
 
 def parseLength(
-    text: str, name: str, *, signed: bool = False, fix: str = "Write it as `6pt`"
+    text: str, name: str, *, fix: str = "Write it as `6pt`"
 ) -> Decimal:
-    """Return a length in points from `6pt`, or `0`, rejecting anything else."""
-    found = (signedLengthPattern if signed else lengthPattern).fullmatch(text.strip())
+    """Return a length in points from `6pt`, `-6pt` or `0`.
+
+    A negative one reads, since the property's own check judges it on every path.
+    """
+    found = lengthPattern.fullmatch(text.strip())
     if found is None:
         raise CellStyleError(composeRejection(
             f"The {name} {text!r}", "is not a length in points", fix
@@ -108,6 +111,34 @@ def parseKeyword[Keyword: (CellStyleVerticalAlign, CellStyleTextWrap)](
         ) from exc
 
 
+def readDeclarations(
+    text: str, names: Sequence[str], error: type[PybersError], kind: str
+) -> dict[str, str]:
+    """Return each `name: value` text states, rejecting an unknown or repeated name.
+
+    `kind` says what the declarations style, such as `a cell style property`.
+    """
+    head, declarations = splitDeclarations(text)
+    firstName, _, firstValue = head.partition(":")
+    stated: dict[str, str] = {}
+    for name, value in [(firstName.strip(), firstValue.strip()), *declarations]:
+        if name not in names:
+            raise composeChoiceRejection(error, name, kind, names)
+        if name in stated:
+            raise error(composeRejection(
+                f"The property {name}", "is stated twice", "State it once"
+            ))
+        stated[name] = value
+    return stated
+
+
+def parseYesNo(text: str, name: str, error: type[PybersError]) -> bool:
+    """Return the flag `yes` or `no` specifies for a property, rejecting any other."""
+    if text not in ("yes", "no"):
+        raise composeChoiceRejection(error, text, f"a {name} value", ["yes", "no"])
+    return text == "yes"
+
+
 def parseCellStyle(text: str) -> CellStyle | None:
     """Return the cell style CSS declarations specify, or None for `none`.
 
@@ -115,19 +146,7 @@ def parseCellStyle(text: str) -> CellStyle | None:
     """
     if text.strip() == "none":
         return None
-    head, declarations = splitDeclarations(text)
-    firstName, _, firstValue = head.partition(":")
-    stated: dict[str, str] = {}
-    for name, value in [(firstName.strip(), firstValue.strip()), *declarations]:
-        if name not in properties:
-            raise composeChoiceRejection(
-                CellStyleError, name, "a cell style property", properties
-            )
-        if name in stated:
-            raise CellStyleError(composeRejection(
-                f"The property {name}", "is stated twice", "State it once"
-            ))
-        stated[name] = value
+    stated = readDeclarations(text, properties, CellStyleError, "a cell style property")
     background, padding = stated.get("background"), stated.get("padding")
     verticalAlign, textWrap = stated.get("vertical-align"), stated.get("text-wrap")
     return CellStyle(
@@ -144,5 +163,6 @@ def parseCellStyle(text: str) -> CellStyle | None:
 
 __all__ = [
     "CellStyleError", "formatCellStyle", "formatFill", "formatPadding",
-    "parseCellStyle", "parseFill", "parseLength", "parsePadding",
+    "parseCellStyle", "parseFill", "parseLength", "parsePadding", "parseYesNo",
+    "readDeclarations",
 ]

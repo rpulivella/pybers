@@ -90,6 +90,31 @@ enum EditDrawable: String, Codable {
     case image
 }
 
+// Every class of drawable a step may act on, each named by its AppleScript class.
+enum EditItemClass: String, Codable {
+    case textItem = "text item"
+    case shape
+    case line
+    case chart
+    case image
+    case group
+    case table
+    case movie
+    case audioClip = "audio clip"
+}
+
+// One drawable on the step's sheet: a table by its name, any other by its position among
+// its class, counted from one as AppleScript counts. `text` is how its object text must
+// begin, so a step acting on the wrong drawable stops rather than measuring it.
+struct EditItem: Codable {
+    let drawable: EditItemClass
+    var index: Int?
+    var name: String?
+    var text: String?
+    // The group holding it, by its position among the sheet's groups, counted from one.
+    var group: Int?
+}
+
 enum EditAction: String, Codable {
     case select
     case menuPress
@@ -101,6 +126,9 @@ enum EditAction: String, Codable {
     case tableAdd
     case tableDelete
     case drawableAdd
+    case drawableSet
+    case drawableDelete
+    case menuPathPress
     case sheetAdd
     case customFormatEdit
     case cellFillSet
@@ -135,6 +163,21 @@ struct EditStep: Codable {
     var textLength: Int?
     // The characters the slice covers, which a copy of the selection must match.
     var text: String?
+    // The one drawable a drawableSet or drawableDelete step acts on.
+    var items: [EditItem]?
+    // A drawable's frame in points, rotation in degrees, opacity in percent and lock.
+    var left: Double?
+    var top: Double?
+    var width: Int?
+    var height: Int?
+    // The size Numbers shows when it clamps the size set, recorded by a measurement.
+    var widthRead: Int?
+    var heightRead: Int?
+    var rotation: Int?
+    var opacity: Int?
+    var locked: Bool?
+    // The text VoiceOver reads for an image, its description in Numbers' Arrange tab.
+    var description: String?
 }
 
 struct CellAddress: Codable {
@@ -1892,13 +1935,18 @@ func listMenuItems(_ element: AXUIElement) -> [AXUIElement] {
 }
 
 func pressMenuItem(_ item: EditMenuItem, pid: pid_t) throws {
+    try pressMenuPath(item.path, pid: pid)
+}
+
+// A menu path a recipe gives, `Insert > Shape > Oval`, each title as Numbers shows it.
+func pressMenuPath(_ path: [String], pid: pid_t) throws {
     guard let bar = readAttribute(AXUIElementCreateApplication(pid), kAXMenuBarAttribute) else {
         throw HelperFailure(problem: HelperProblem(
             kind: "menu", detail: "Numbers' menu bar was not reachable through Accessibility",
             remedy: "bring Numbers forward, then rerun"))
     }
     var element = bar as! AXUIElement
-    for title in item.path {
+    for title in path {
         let items = listMenuItems(element)
         let matches = { (each: AXUIElement) -> Bool in
             let shown = readText(each, kAXTitleAttribute)
@@ -1908,15 +1956,15 @@ func pressMenuItem(_ item: EditMenuItem, pid: pid_t) throws {
             let titles = items.map { readText($0, kAXTitleAttribute) }.filter { !$0.isEmpty }
             throw HelperFailure(problem: HelperProblem(
                 kind: "menu",
-                detail: "no menu item '\(title)' on the way to \(item.path.joined(separator: " > ")), "
+                detail: "no menu item '\(title)' on the way to \(path.joined(separator: " > ")), "
                     + "among: " + titles.joined(separator: ", "),
-                remedy: "correct EditMenuItem.path in the helper, then rebuild it"))
+                remedy: "correct the menu path, then rerun"))
         }
         element = found
     }
     guard readAttribute(element, kAXEnabledAttribute) as? Bool != false else {
         throw HelperFailure(problem: HelperProblem(
-            kind: "menu", detail: "\(item.path.joined(separator: " > ")) is disabled",
+            kind: "menu", detail: "\(path.joined(separator: " > ")) is disabled",
             remedy: "check the selection the step before it makes"))
     }
     AXUIElementPerformAction(element, kAXPressAction as CFString)
@@ -2060,6 +2108,86 @@ func selectCellText(_ step: EditStep, documentId: String) throws {
             detail: "the selection in \(step.range ?? "") holds \(copied.debugDescription), "
                 + "not \(expected.debugDescription)",
             remedy: "check the slice against the cell's text, then rerun"))
+    }
+}
+
+// The AppleScript properties a step states for a drawable, in the order Numbers applies them.
+func formatDrawableProperties(_ step: EditStep) -> [(name: String, value: String)] {
+    var properties: [(name: String, value: String)] = []
+    if let width = step.width { properties.append(("width", "\(width)")) }
+    if let height = step.height { properties.append(("height", "\(height)")) }
+    if let left = step.left, let top = step.top { properties.append(("position", "{\(left), \(top)}")) }
+    if let rotation = step.rotation { properties.append(("rotation", "\(rotation)")) }
+    if let opacity = step.opacity { properties.append(("opacity", "\(opacity)")) }
+    if let description = step.description { properties.append(("description", quoteAppleScript(description))) }
+    // Locked last, since Numbers declines to change a locked drawable.
+    if let locked = step.locked { properties.append(("locked", "\(locked)")) }
+    return properties
+}
+
+func formatItemReference(_ item: EditItem, step: EditStep, documentId: String) throws -> String {
+    guard let sheet = step.sheet else {
+        throw HelperFailure(problem: HelperProblem(
+            kind: "request", detail: "a \(step.action.rawValue) step needs a sheet",
+            remedy: "name the sheet the drawables sit on"))
+    }
+    let holder = item.group.map { "group \($0) of " } ?? ""
+    let target = "\(holder)sheet \(quoteAppleScript(sheet)) of document id \(quoteAppleScript(documentId))"
+    if item.drawable == .table, let name = item.name {
+        return "table \(quoteAppleScript(name)) of \(target)"
+    }
+    guard let index = item.index, index >= 1 else {
+        throw HelperFailure(problem: HelperProblem(
+            kind: "request", detail: "a \(item.drawable.rawValue) item needs its index, counted from one",
+            remedy: "give the index, or a table's name"))
+    }
+    return "\(item.drawable.rawValue) \(index) of \(target)"
+}
+
+// A drawable whose text differs from the step's is the wrong one, so the run stops.
+func checkItemText(_ item: EditItem, specifier: String) throws {
+    guard let expected = item.text else { return }
+    let shown = try runAppleScript("get object text of \(specifier) as text").stringValue ?? ""
+    guard shown.hasPrefix(expected) else {
+        throw HelperFailure(problem: HelperProblem(
+            kind: "edit", detail: "\(specifier) holds '\(shown)', not text beginning '\(expected)'",
+            remedy: "correct the item's index in the recipe, then rerun"))
+    }
+}
+
+// Numbers rounds a frame to whole points in its scripting, so a frame within one point agrees.
+func checkDrawableProperties(_ step: EditStep, item specifier: String, named item: EditItem) throws {
+    try checkItemText(item, specifier: specifier)
+    let read = try runAppleScript(
+        "set d to \(specifier)\nset p to position of d\n"
+            + "return {item 1 of p, item 2 of p, width of d, height of d}")
+    let number = { (index: Int) -> Double in read.atIndex(index)?.doubleValue ?? .nan }
+    var differing: [String] = []
+    if let left = step.left, abs(number(1) - left) > 1 { differing.append("left \(number(1)) for \(left)") }
+    if let top = step.top, abs(number(2) - top) > 1 { differing.append("top \(number(2)) for \(top)") }
+    if let width = step.widthRead ?? step.width, abs(number(3) - Double(width)) > 1 { differing.append("width \(number(3)) for \(width)") }
+    if let height = step.heightRead ?? step.height, abs(number(4) - Double(height)) > 1 { differing.append("height \(number(4)) for \(height)") }
+    // Numbers' scripting gives a group no locked property, so it is read only when set.
+    if let locked = step.locked {
+        let shown = try runAppleScript("get locked of \(specifier)").booleanValue
+        if shown != locked { differing.append("locked for \(locked)") }
+    }
+    if let rotation = step.rotation {
+        let shown = try runAppleScript("get rotation of \(specifier)").int32Value
+        if Int(shown) != rotation { differing.append("rotation \(shown) for \(rotation)") }
+    }
+    if let opacity = step.opacity {
+        let shown = try runAppleScript("get opacity of \(specifier)").int32Value
+        if Int(shown) != opacity { differing.append("opacity \(shown) for \(opacity)") }
+    }
+    if let description = step.description {
+        let shown = try runAppleScript("get description of \(specifier)").stringValue ?? ""
+        if shown != description { differing.append("description '\(shown)' for '\(description)'") }
+    }
+    guard differing.isEmpty else {
+        throw HelperFailure(problem: HelperProblem(
+            kind: "edit", detail: "\(specifier) reads " + differing.joined(separator: ", "),
+            remedy: "check the drawable in Numbers, then rerun the recipe"))
     }
 }
 
@@ -2233,7 +2361,16 @@ func runEditStep(_ step: EditStep, documentId: String, numbers: NSRunningApplica
         }
         let target = "sheet \(quoteAppleScript(sheet)) of document id \(quoteAppleScript(documentId))"
         guard drawable == .image else {
-            _ = try runAppleScript("tell \(target) to make new \(drawable.rawValue)")
+            // A shape or a text item takes its value as its object text.
+            let holdsText = drawable == .shape || drawable == .textItem
+            var properties = formatDrawableProperties(step).map { "\($0.name):\($0.value)" }
+            if holdsText, let text = step.value { properties.append("object text:\(quoteAppleScript(text))") }
+            let made = properties.isEmpty ? "" : " with properties {\(properties.joined(separator: ", "))}"
+            _ = try runAppleScript("tell \(target) to make new \(drawable.rawValue)\(made)")
+            let item = EditItem(
+                drawable: EditItemClass(rawValue: drawable.rawValue)!, index: nil, name: nil,
+                text: holdsText ? step.value : nil)
+            try checkDrawableProperties(step, item: "last \(drawable.rawValue) of \(target)", named: item)
             return
         }
         // An image is made from a PNG or SVG the request staged in the temporary folder.
@@ -2248,6 +2385,32 @@ func runEditStep(_ step: EditStep, documentId: String, numbers: NSRunningApplica
         }
         _ = try runAppleScript(
             "tell \(target) to make new image with properties {file:(POSIX file \(quoteAppleScript(file)))}")
+    case .drawableSet:
+        guard let item = step.items?.first, step.items?.count == 1 else {
+            throw HelperFailure(problem: HelperProblem(
+                kind: "request", detail: "a drawableSet step needs exactly one item",
+                remedy: "name the drawable as items = [{ drawable = \"shape\", index = 1 }]"))
+        }
+        let specifier = try formatItemReference(item, step: step, documentId: documentId)
+        try checkItemText(item, specifier: specifier)
+        let settings = formatDrawableProperties(step)
+        guard !settings.isEmpty else {
+            throw HelperFailure(problem: HelperProblem(
+                kind: "request", detail: "a drawableSet step sets nothing",
+                remedy: "give it left and top, width, height, rotation, opacity, description or locked"))
+        }
+        _ = try runAppleScript(
+            "set d to \(specifier)\n" + settings.map { "set \($0.name) of d to \($0.value)" }.joined(separator: "\n"))
+        try checkDrawableProperties(step, item: specifier, named: item)
+    case .drawableDelete:
+        guard let item = step.items?.first, step.items?.count == 1 else {
+            throw HelperFailure(problem: HelperProblem(
+                kind: "request", detail: "a drawableDelete step needs exactly one item",
+                remedy: "name the drawable as items = [{ drawable = \"shape\", index = 1 }]"))
+        }
+        let specifier = try formatItemReference(item, step: step, documentId: documentId)
+        try checkItemText(item, specifier: specifier)
+        _ = try runAppleScript("delete \(specifier)")
     case .tableDelete:
         guard let sheet = step.sheet, let table = step.table else {
             throw HelperFailure(problem: HelperProblem(
@@ -2256,6 +2419,14 @@ func runEditStep(_ step: EditStep, documentId: String, numbers: NSRunningApplica
         }
         let target = "sheet \(quoteAppleScript(sheet)) of document id \(quoteAppleScript(documentId))"
         _ = try runAppleScript("tell \(target) to delete table \(quoteAppleScript(table))")
+    case .menuPathPress:
+        let titles = (step.setting ?? "").components(separatedBy: " > ").filter { !$0.isEmpty }
+        guard titles.count >= 2 else {
+            throw HelperFailure(problem: HelperProblem(
+                kind: "request", detail: "a menuPathPress step needs a menu path as its setting",
+                remedy: "give the path as `Insert > Shape > Oval`"))
+        }
+        try pressMenuPath(titles, pid: numbers.processIdentifier)
     case .menuPress:
         guard let item = step.menuItem else {
             throw HelperFailure(problem: HelperProblem(

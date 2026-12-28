@@ -1,0 +1,18 @@
+# How Numbers makes 121t-drawables-group-emptied: shapes D, C and B deleted from their group.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 121t-drawables-group-emptied`.
+
+base = "121f-drawables-grouped"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "shape", index = 3, text = "D,", group = 1 }]
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "shape", index = 2, text = "C,", group = 1 }]
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "shape", index = 1, text = "B,", group = 1 }]

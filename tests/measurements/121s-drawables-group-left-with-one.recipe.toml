@@ -1,0 +1,14 @@
+# How Numbers makes 121s-drawables-group-left-with-one: shapes D and C deleted from the group of B, C and D.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 121s-drawables-group-left-with-one`.
+
+base = "121f-drawables-grouped"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "shape", index = 3, text = "D,", group = 1 }]
+
+[[step]]
+action = "drawableDelete"
+items = [{ drawable = "shape", index = 2, text = "C,", group = 1 }]

@@ -111,7 +111,7 @@ def testAComponentThatIsNoFiniteFloat32IsRejected(number: float) -> None:
 
 @pytest.mark.parametrize("component", [-0.1, 1.5, 255])
 def testAComponentOutsideZeroToItsHeadroomIsRejected(component: float) -> None:
-    with pytest.raises(ColorError, match="headroom of 1"):
+    with pytest.raises(ColorError, match="are not between 0-1, the headroom"):
         Color(ColorSpace.SRGB, (component, 0, 0), 1)
 
 
@@ -401,7 +401,7 @@ def testACommandReadsAColorFromItsText() -> None:
 def testAModelNumbersStoresNoneOfIsRejectedNamingWhatItStores(
     text: str, model: str
 ) -> None:
-    rejection = f"is in {model}, which Numbers does not store"
+    rejection = f"is in {model}, which is not supported"
     with pytest.raises(ColorError, match=rejection) as caught:
         Color.parse(text)
     assert "RGB" in str(caught.value)

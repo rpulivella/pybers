@@ -94,7 +94,7 @@ def testDocumentConditionOnAStyleIsRejected() -> None:
 
 
 def testSheetIsRejectedASelectorForStyles() -> None:
-    with pytest.raises(pybers.SelectionError, match="selects what a document holds"):
+    with pytest.raises(pybers.SelectionError, match="not from a sheet"):
         base.sheet().select("@paragraph-style")
 
 

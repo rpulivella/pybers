@@ -10,7 +10,6 @@ brackets, as POSIX writes them. See `docs/cli-design.md`.
 """
 
 import io
-import re
 import shutil
 import sys
 from collections.abc import Iterable
@@ -24,10 +23,9 @@ from rich.text import Text
 
 from pybers.cli._console import theme
 from pybers.cli._logo import formatLogo
-from pybers.cli._report import applyIndent, childIndent
+from pybers.cli._report import applyIndent, childIndent, formatLiterals
 
 # A span help quotes as code, `Budget::Q3`, as Markdown writes one.
-codeSpan: re.Pattern[str] = re.compile(r"`([^`]+)`")
 
 
 class PybersArgument(click.Argument):
@@ -67,23 +65,9 @@ def formatOptionName(option: click.Option) -> Text:
     return shown.append(f" {option.metavar or option.type.name.upper()}", "placeholder")
 
 
-def formatHelpText(text: str, colored: bool) -> Text:
-    """Return help text, each span in backticks styled as a literal.
-
-    The backticks are dropped only where the color survives to mark the span.
-    """
-    shown = Text()
-    end = 0
-    for found in codeSpan.finditer(text):
-        span = found[1] if colored else found[0]
-        shown.append(text[end:found.start()]).append(span, "literal")
-        end = found.end()
-    return shown.append(text[end:])
-
-
 def formatOptionHelp(option: click.Option, colored: bool) -> Text:
     """Return an option's help, then its default and environment variable if shown."""
-    shown = formatHelpText(option.help or "", colored)
+    shown = formatLiterals(option.help or "", colored)
     if option.show_default and option.default is not None:
         default = formatChoices([option.default])
         shown.append(f" [default: {default}]", "note")
@@ -119,13 +103,13 @@ def formatHelp(command: click.Command, context: click.Context) -> Group:
     if command.help:
         shown += [
             Text(""),
-            applyIndent(formatHelpText(command.help, colored), childIndent),
+            applyIndent(formatLiterals(command.help, colored), childIndent),
         ]
     parameters = command.get_params(context)
     shown += formatSection("Arguments", [
         (
             Text(each.human_readable_name, "placeholder"),
-            formatHelpText(each.help or "", colored),
+            formatLiterals(each.help or "", colored),
         )
         for each in parameters if isinstance(each, PybersArgument)
     ])
@@ -141,7 +125,7 @@ def formatHelp(command: click.Command, context: click.Context) -> Group:
         shown += formatSection("Commands", [
             (
                 Text(each.name or "", "literal"),
-                formatHelpText(each.get_short_help_str(10_000), colored),
+                formatLiterals(each.get_short_help_str(10_000), colored),
             )
             for each in found if each is not None and not each.hidden
         ])

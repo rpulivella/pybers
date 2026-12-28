@@ -41,7 +41,7 @@ floorMembers: frozendict[str, frozendict[str, int]] = frozendict({
         "TST.TableStyleNetworkArchive": 1, "TSCH.ChartStylePreset": 1,
     }),
     "Index/DocumentStylesheet.iwa": frozendict({
-        "TSS.StylesheetArchive": 1, "TSWP.ParagraphStyleArchive": 14,
+        "TSS.StylesheetArchive": 1, "TSWP.ParagraphStyleArchive": 15,
         "TSWP.ListStyleArchive": 1, "TSWP.CharacterStyleArchive": 4,
         "TSWP.DropCapStyleArchive": 1, "TSWP.ShapeStyleArchive": 9,
         "TSD.MediaStyleArchive": 3, "TN.SheetStyleArchive": 1,
@@ -210,7 +210,7 @@ def testACreatedThemeOffersOnePresetOfEachKindButItsTextStyles(
         "list_style_presets", "dropcap_style_presets", "chart_presets",
         "table_style_presets", "caption_style_presets", "svg_import_style_presets",
     ), 1) | {
-        "character_style_presets": 3, "paragraph_style_presets": 3,
+        "character_style_presets": 3, "paragraph_style_presets": 4,
         "gradient_fill_presets": 6, "shadow_presets": 8,
     }
 
@@ -433,6 +433,7 @@ def testTheShowCommandReadsACreatedDocument(tmp_path: Path) -> None:
         "▌Named styles", "Paragraph style: @paragraph-style::pybers-base", "",
         "Paragraph style: @paragraph-style::pybers-prose", "",
         "Paragraph style: @paragraph-style::pybers-heading", "",
+        "Paragraph style: @paragraph-style::pybers-label", "",
         "Character style: @character-style::None", "",
         "Character style: @character-style::pybers-all-caps", "",
         "Character style: @character-style::pybers-small-caps", "",

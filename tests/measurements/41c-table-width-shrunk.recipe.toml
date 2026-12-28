@@ -1,0 +1,12 @@
+# How Numbers makes 41c-table-width-shrunk: Table 1's width, one 216 point column, set to 5 points, below its floor.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 41c-table-width-shrunk`.
+
+base = "41-table-geometry"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "table", name = "Table 1" }]
+width = 5
+widthRead = 8

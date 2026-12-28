@@ -17,8 +17,6 @@ Usage:
     .venv/bin/python3 -m tools.workflow.dashboard merged PYB-193 210
 """
 
-__usage__ = ".venv/bin/python3 -m tools.workflow.dashboard <command> [options]"
-
 import argparse
 import sys
 

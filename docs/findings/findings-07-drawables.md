@@ -49,7 +49,7 @@ The stored unit is **1/72 inch, the PostScript point**, confirmed at three scale
 orders of magnitude apart and on both axes. **One arrow-key nudge is exactly 1.0 point.**
 
 The third column is where a reader goes wrong. The stored positions are perfectly uniform, one point apart,
-but the inches Numbers *shows* step `0.01, 0.03, 0.04, 0.06`, deltas of 0.02, 0.01, 0.02.
+but the measurements in inches Numbers *shows* step `0.01, 0.03, 0.04, 0.06`, deltas of 0.02, 0.01, 0.02.
 The UI rounds `n/72` to two decimals, so its readout is neither uniform nor reversible.
 **Any value taken from the displayed inch figure is wrong**: reading `0.01 in` back yields
 0.72 points where the file holds 1.0, and the object moves.
@@ -127,10 +127,18 @@ agree exactly, so the explicit width is stored twice. The height, which `geometr
 carries for a text box, is here, growing in 12.0 point steps per wrapped line from a
 one-line height of 19.692.
 
-**Reporting a text box's footprint does not require laying out its text**: Numbers has
-already cached the answer. It does mean a writer that changes text, font or width leaves a
-stale `naturalSize` behind unless it re-derives one, which is a layout problem this library
-cannot solve from the archive alone.
+**The stored size can be older than the text, and nothing in the file says so.** `125`
+sets the text of two boxes through Numbers' scripting, and neither stored size fits it:
+
+```
+907253  "sized to its text"       29.163 x 19.692    about the width of one word
+907268  160 points, two lines    160.000 x 19.692    the height of one line
+```
+
+Opening a document and saving it does not refresh the size either. Numbers 15.4 saved the
+four text boxes of `00-created-text-box-widths-by-pybers` with the height pybers wrote, 0.
+Fixing `907253` at its stored width draws its text on four lines, so pybers takes no width
+from `naturalSize`.
 
 The path itself is a plain rectangle, stored in the path's own coordinate space rather than
 in points, see the next section for what that space is.
@@ -161,11 +169,11 @@ text-box rectangle does not, because a rectangle has no aspect to preserve, `2.9
 `0.1969` in the last row. A reader cannot infer a single scale factor either; it has to
 map the extent on each axis independently.
 
-### Control points fall OUTSIDE the shape, so min/max over stored points is wrong
+### Control points fall OUTSIDE the shape, so min/max over a path's stored coordinates is wrong
 
 The ellipse `[12]` is the counter-example that matters. Taking the minimum and maximum of
-every point stored in the path gives `(-4.882, -4.882)-(104.882, 104.882)`, and taking only
-the on-path endpoints gives `(14.645, 14.645)-(85.355, 85.355)`. **Neither is the shape.**
+every vertex and control point in the path gives `(-4.882, -4.882)-(104.882, 104.882)`, and
+taking only the vertices gives `(14.645, 14.645)-(85.355, 85.355)`. **Neither is the shape.**
 
 It is a circle of radius 50 centered at `(50, 50)`, drawn as four `curveTo` elements whose
 nodes sit at the 45-degree diagonals (`50 ± 50/√2` is exactly 14.645 and 85.355) with
@@ -177,7 +185,7 @@ coordinates. The naive minimum and maximum overstates this shape by about 10 per
 the on-path-only version understates it by about 30 percent. Both are plausible numbers, and
 nothing raises, the characteristic failure of this format.
 
-Paths made only of `lineTo`, the triangle, the quadrilateral, the line, the text-box
+Paths made only of `lineTo`, the triangle, the diamond, the line, the text-box
 rectangle, are unaffected, which is exactly why measuring against `33` alone looked
 conclusive and was not.
 
@@ -197,9 +205,272 @@ index 11   id 924010   'z brought to front, 72.1% opacity'
 sheet. **Later in `drawable_infos` means nearer the front**, and reordering the list is
 how Numbers records a z-order change.
 
-One detail is unresolved: the shape sent to back landed at index 10 rather than index 0, so
-the operation is not a simple move to the end of the list. Whether Numbers scopes the
-operation to overlapping objects, or something else reorders, needs its own fixture.
+`121b` to `121e` move one shape each of `121-drawables-base`, whose list is `Table 1`, then
+A to F, A, B and C overlapping in a stack:
+
+```
+121b  C, Send Backward    C swaps with B, the drawable directly behind it
+121c  A, Bring Forward    A swaps with B, the drawable directly in front of it
+121d  E, Send to Back     E moves to index 0, behind Table 1, though it overlaps nothing
+121e  A, Bring to Front   A moves to the end of the list
+```
+
+**Send Backward and Bring Forward swap a drawable with its neighbor in the list, and Send
+to Back and Bring to Front move it to either end**, tables counted like any drawable and
+overlap ignored. In `34` the shape sent to back sits at index 10, which fits the ten
+drawables before it having been added after the send, since a new drawable joins the end.
+`121g` sends C backward inside a group, which swaps it with B among the group's
+`children` in the same way. A locked drawable's four ordering buttons are disabled, so a
+lock keeps its place in the order too.
+
+## A rotation keeps the frame's stored position
+
+`121l` rotates D, a 120 by 80 point shape at `(820, 40)`, by 30 degrees through Numbers'
+scripting. The file stores `angle = 30` and leaves `position` at `(820, 40)` and `size`
+at `120 x 80`, so the stored frame is the shape's frame before rotation, rotated about its
+center, as CSS's `left`, `top`, `width` and `height` describe a box before its `rotate`.
+
+**Numbers' Arrange tab mixes two frames for a rotated drawable.** `121h` rotates a group
+stored at `(580, 40)`, `360 x 140`, by 30 degrees, and the tab, in inches, reads:
+
+```
+             Width   Height   X      Y
+before       5       1.94     8.06   0.56
+after 30°    5       1.94     7.9    -0.56
+```
+
+Width and Height stay the frame's before rotation, while X and Y become the top-left
+corner of the rotated frame's bounding box: about the center `(760, 110)`, half extents
+`180 cos 30° + 70 sin 30° = 190.9` and `180 sin 30° + 70 cos 30° = 150.6`, so
+`(569.1, -40.6)` points. A value read off the tab for a rotated drawable is therefore not
+the stored position. The numeric fields are empty while several drawables are selected,
+and fill once they are grouped.
+
+## A resize writes a shape's size twice and holds its drawn corner
+
+`122c` sets the twelve library shapes to 150 by 60 points. Each stores the size in
+`geometry.size` and again in its outline, `naturalSize` or a callout's `natural_size`, and
+the two agree on all 66 shapes in `34`, `121`, `122` and their edits. Beside the size:
+
+- **A Bézier path's vertices and control points are scaled** by the same two factors.
+- **A quote bubble's tail moves with its bottom edge**, from 76.8 to 72.8 as the height goes
+  from 64 to 60, and its `corner_radius` from 33 to 31. A callout changes neither.
+
+**A rotated shape keeps its own top left corner where it is drawn.** `121z` doubles D, rotated
+30 degrees, and its stored place moves from `(820, 40)` to `(831.96, 4.64)`. Rotated about
+its center, its corner sits at `(808.04, 75.36)` before the change and after it.
+
+## A cropped image rotates about the part it shows
+
+`35d` rotates a cropped image 30 degrees. Its mask shows `293.34 x 294.76` of an `800 x 500`
+image, and the image's stored place moves from `(536.62, 1085.74)` to `(553.99, 945.33)`.
+Numbers stores the rotation about the whole image's center, and the move keeps the center of
+the visible part at `(683.29, 1233.12)`. The mask is unchanged.
+
+`70d` moves a chart, which changes its `position` and one `y` in its stored layout.
+
+## A drawable keeps its archive identifier through a save
+
+Shape A is archive `907404` in `121-drawables-base` and keeps that identifier in `121b`
+to `121e`, each reordered and saved by hand in Numbers, and every shape the edit did not
+group keeps its own. pybers edits archives in place, so its saves keep every identifier.
+`99b-created-document-saved-unedited` is the golden `00-created-tables-added-by-pybers`
+opened and saved by Numbers, and its sheets and drawables keep the identifiers pybers
+assigned, `146` holding `164` and `177`, and `154` holding `190`, while Numbers replaced 24
+of its 105 other archives. Grouping replaces each member's identifier (`121f`), so a
+member's identifier holds until it is grouped or ungrouped.
+
+## A lock is the drawable's own flag
+
+`121m` locks E through Numbers' scripting, which sets `DrawableArchive.locked` and nothing
+else in the drawable. `121k` locks a group, which sets the group's flag and leaves each
+member's `false`. Numbers keeps the locked group selectable, drawn with crosses for
+handles, and selectable beside unlocked drawables, but nothing inside it can be selected,
+and nothing in it can be moved, resized, reordered, edited or deleted, its text included.
+Its Arrange controls show their values disabled, Unlock alone enabled.
+
+## A group holds its members in its own coordinates
+
+`121f` groups B, C and D, and the sheet's list holds a `TSD.GroupArchive` in their place:
+
+```
+group   (580, 40)  360 x 140   the members' bounding box
+  B     (0, 30)    120 x 80    each member relative to the group's origin
+  C     (40, 60)   120 x 80
+  D     (240, 0)   120 x 80
+```
+
+The members keep their order in `children`, each `parent` is the group, and each member
+is archived again under a new identifier, so grouping never keeps a member's identifier.
+`121h` rotates the group and `121i` flips it, each setting the group's own `angle` or
+flip bit and leaving every member unchanged. `121j` doubles the group's width to 720
+points, which rewrites every member, doubling its x and its width and keeping its y and
+height, so a group's resize is stored in its members and never as a scale on the group.
+
+`121p` groups A and E, which have B, C and D between them, and the group takes E's place,
+the frontmost member's, so A moves forward past B, C and D and now draws over them:
+
+```
+before   Table 1, A, B, C, D, E, F
+after    Table 1, B, C, D, group (A, E), F
+```
+
+Numbers declines to group a table: with `Table 1` and a shape selected, Arrange shows only
+its own tab, Size and Position disabled and Group disabled. Two shapes selected offer
+Group, and Unite, Intersect, Subtract and Exclude, which combine shapes into one path.
+
+Selecting shape A with one other drawable in a copy of `121-drawables-base`, and reading
+whether Arrange offers Group, shows what else Numbers declines: it groups A with a line, a
+text box, an image or a group, and declines A with a chart, A with a locked shape, and A
+alone. A text box beside A also offers Unite, Intersect, Subtract and Exclude.
+
+`127d` groups `121f`'s group with F. The new group nests the old one, takes F's place, the
+frontmost, and its frame is the box around both, `500 x 220` at `(440, 40)`. The inner
+group's frame becomes relative to it, `(140, 0)`, and the inner group and its members are
+archived again under new identifiers, as a shape is.
+
+`127f` groups `125`'s auto-sized text box with its 160 point wide one. Each keeps its
+stored size of 0 and its automatic flags, now placed in the group at `(0, 0)` and
+`(0, 80)`, and the group's frame, `160 x 111.69` at `(300, 40)`, is the box around the text
+in Numbers' layout. Selecting the two before grouping offered Unite, Intersect,
+Subtract and Exclude, as a text box is a shape with a flag, and the group then offered a
+Title and a Caption, the two archives every group references.
+
+### Ungrouping places each member where it was drawn
+
+`127a` ungroups `121f`'s group. Each member returns to the sheet at the group's origin plus
+its own offset, so B, C and D sit at `(580, 70)`, `(620, 100)` and `(820, 40)`, where they
+were before grouping. They take the group's place in the order, in their order within it,
+each archived again under a new identifier, and the group's archive goes.
+
+`127b` ungroups `121h`'s group, rotated 30 degrees. Each member takes the group's rotation
+as its own and keeps the center it was drawn at, `(656.08, 170)`, `(705.72, 175.98)` and
+`(848.92, 24.02)`. `127c` ungroups `121i`'s group, flipped, and each member takes the flip,
+the bit in its geometry's `flags`, again keeping the center it was drawn at,
+`(880, 110)`, `(840, 140)` and `(640, 80)`.
+
+## A group shows its members' box and rotates about its stored frame
+
+`121r` deletes D, and the group still stores `360 x 140` at `(580, 40)`. Numbers uses that
+frame and the box around B and C for different things:
+
+- **The Arrange tab shows the members' box.** It reads 2.22 by 1.53 inches at 8.06, 0.97,
+  which is `160 x 110` at `(580, 70)`.
+- **The box surrounds each member as rotated.** `121y` groups D, rotated 30 degrees, with E,
+  and stores `143.92 x 264.64` at `(808.04, 15.36)`, D's corners included.
+- **A flip and a rotation use the stored frame's center**, the flip first. In `121u`, rotated,
+  `121v`, flipped, and `121x`, both, B and C are drawn where they were with D present.
+- **A move shifts the stored frame by the distance the box moves.** `121w` sets X to 10
+  inches and Y to 5, and stores `(720, 330)`, the box at `(720, 360)`. The stored size and
+  each member's place stay as they were.
+
+Numbers' scripting reads every group's position as `(0, 0)`.
+
+**A resize skews a rotated member and keeps its angle.** `127e` doubles the width of
+`121y`'s group, which holds D, rotated 30 degrees, and E, from `143.92` to 288 points
+through Numbers' scripting. The group's stored width scales by `288 / 143.92` and its stored
+height stays `264.64`. E scales across alone, its x and width doubling, as in `121j`. D's
+center scales the same way, from `(71.96, 64.64)` to `(144.0, 64.64)`, and D keeps its 30
+degrees, its frame becoming `244.77 x 152.04`: the extent, along D's own rotated axes, of
+its outline scaled across by the group's factor. The group's stored height no longer
+encloses D, as after a member is deleted.
+
+## Deleting a drawable takes what only it uses
+
+Eleven documents each had drawables deleted through Numbers' scripting. Beside the view
+state, the metadata and the sidebar's nodes, which every save replaces, each lost:
+
+```
+34c   a shape at 72% opacity        the shape, its captions, its text, its style variation
+35b   one of 12 images on one file  the image, its captions, its mask
+35c   the only image on a file      the image, its captions, the file and its thumbnail
+44b   a shape with five lines       the shape, its captions, its text
+121q  a group of three              the group, and each member's archives
+121r  one member of three           the member's archives
+121s  two members of three          both members' archives
+121t  all three members             each member's archives, and the group
+70c   a text box in its own style   the text box, its captions, its text, its character style
+70b   a chart                       the chart, its captions, its own styles, its formulas
+128b  a chart beside one table      the chart, its captions, its own styles, its formulas
+```
+
+- **An image's file leaves the package with its last user.** Each component lists the
+  archives using a file in `data_references`, and Numbers removes the entry, the `datas`
+  record and the `Data/` member together, for the image and its thumbnail.
+- **A connected line stays.** `44b` clears `connected_from` or `connected_to`, and its UUID,
+  on each of the five lines. Numbers also drew four of the five along a new route, which
+  pybers does not compute, so it keeps the stored one.
+- **A group that loses a member stays a group**, even with one left, and keeps its stored
+  frame, which no longer fits.
+- **A style variation nothing else uses goes too**, its identifier kept in the
+  stylesheet's `styles`, as when an edit replaces one.
+
+- **A chart is registered with the calculation engine.** `70b` removes its
+  `TSCE.FormulaOwnerDependenciesArchive`, that archive's two record tiles and its entry in
+  the engine's owner map. The other owners change as they do in `70c`, which deletes no
+  chart, so those changes come from the save. The tracker's count of formulas drops by the
+  chart's 91, its records in those two tiles.
+- **A chart's part of the package goes with it.** `ObjectContainer.iwa` held the chart's
+  objects and a root nothing refers to, and `70b` removes the member and its component. The
+  sidebar's node for the chart goes too.
+- **Every reference to a removed archive goes from the package's metadata**, in `105e`,
+  `105g`, `34b` and `70b` alike.
+
+## A table's stored frame is not kept current
+
+`00-baseline`'s `Table 1`, one 98 point column and one row, stores a frame of `494 x 233`,
+and `121-drawables-base` grows it to three columns and two rows with the frame unchanged.
+`121n` sets the table's width to 600 points through Numbers' scripting, which gives each of
+its three columns 200 points and still leaves the frame at `494 x 233`. A table's size is
+therefore the sum of its columns and rows, never its stored frame.
+
+`121o` widens column A by hand, then drags the table wider by its corner handle. The
+columns end at `256.27`, `127.56` and `127.56`, keeping the proportion the drag found
+them in, and Numbers rewrites the stored frame to `511.75 x 40.49`, which the Arrange tab
+shows as `7.1 x 0.56` inches. Dragging also moves A, B, C and D, which sat to the table's
+right, 98.88 points right each, and leaves E and F. A table offers no rotation and no
+proportion constraint.
+
+A hidden row or column is drawn nowhere, so it counts toward no size. `56-structure-base`
+hides row 9 and column H, each in the table model's `hidden_states_owner` by its UUID while
+its header's `hidingState` stays 0, and its `Table 1` is 686 points wide, seven columns of
+98. `56i` sets that width to 600 points and `56j` the height to 400, which give each visible
+column `600 / 7`, stored as `85.71429`, and each visible row `400 / 11`, stored as
+`36.363636`. The hidden column and row keep their stored sizes, and the frame stays
+`494 x 233`.
+
+Numbers draws no row or column narrower than `8.35` points, and scales each line on its own
+before clamping it. `41b` sets the height of a table whose rows are 12, 12, 24, 12 and 12
+points to 20 points, and every row becomes `8.35`, totaling 41.75, where keeping the
+proportion would have given the 24 point row 16.7. `56k` sets a height of 40 over eleven rows
+holding text, which also gives every row `8.35`, so the floor does not fit the text. `41c`
+sets a single 216 point column to 5 points and it becomes `8.35`. The scripting reads each
+size back rounded, as 42, 92 and 8 points.
+
+## What Numbers' inspector offers each type
+
+Selecting one table, group, image, line and shape by hand, in copies of `121f`, `123`
+and `124`, and reading the Format inspector's tabs for each, gives the properties a
+person can change. A shape's Text tab holds its vertical alignment, and its Layout
+section its Text Inset, the `padding` pybers writes. The text box row comes from the
+archives of `33`, since a text box is a shape with a flag and its inspector was not read.
+
+```
+type       frame               rotate, flip   proportions   lock   opacity   box    border
+table      position and size   disabled       disabled      yes    no        no     its outline
+group      position and size   yes            yes           yes    no        no     no
+image      position and size   yes            yes           yes    yes       no     yes
+line       start and end       yes            no            yes    yes       no     its stroke
+shape      position and size   yes            yes           yes    yes       yes    yes
+text box   position and size   yes            yes           yes    yes       yes    yes
+```
+
+**A group has no Style tab at all**, so a group offers no opacity, and a person fades a
+group by fading each member. **A line offers no size**, only its start and end points,
+and no proportion lock. Its stroke menu includes a no-stroke choice, which hides the line
+while its end points remain. A table's Arrange tab shows its rotation and flip disabled.
+An image's border is one of No Border, Line or Picture Frame, and its Image tab adds its
+file name, adjustments and its description.
 
 ## Opacity is quantized to whole percent
 
@@ -229,6 +500,35 @@ Its existence is its whole payload, a placeholder saying "there is a caption slo
 nothing is in it". Every drawable therefore costs two extra archives that carry no data, and
 a writer that omits them is not producing an equivalent document.
 
+## A text box is four archives, and its theme's preset gives its look
+
+`125-text-boxes-inserted` inserts three text boxes, and each adds the same four archives:
+a `TSWP.ShapeInfoArchive`, two `TSD.StandinCaptionArchive` and a `TSWP.StorageArchive`.
+The shape's `parent` is its sheet, and its `style` is the theme's one text box preset
+itself, with no variation. Its `owned_storage` and `deprecated_storage` reference the one
+storage.
+
+**The preset decides the paragraph style too.** Its `shape_properties.paragraph_style` is
+`Body`, and all three texts take it. Of the 265 documents measured on 16 December 2026, the
+preset states a paragraph style in 254, `Body` in 245 of them, and none in 11.
+
+**Numbers knows its text box preset by its key, `textbox-0-shapestyle`.** In a document
+whose preset styles had no key, every text box inserted on 16 December 2026, by hand, by
+menu and through scripting, was stored with `is_text_box` false, as a shape. With each
+preset's style keyed as the Blank theme keys it, `126-drawables-in-a-created-document`
+stores both of its text boxes as text boxes.
+
+**Numbers itself saves a stale `naturalSize`.** The box reading "sized to its text" stores
+a width of 29.163 points, far narrower than that text, and the empty box stores 0 by 0.
+pybers stores the width given, or 0, and a height of 0. Numbers laid each box of
+`00-created-text-boxes-by-pybers` out on opening it, 24 points high for one line of
+`pybers-prose`, and its own save on 16 December 2026 left every stored size as pybers
+wrote it. pybers therefore measures no text.
+
+**A text box's storage states a drop cap run, and a cell's does not.** Each field of the
+shape and of the text pybers writes equals the one Numbers wrote for the box made through
+scripting in `126`, the cached size alone excepted.
+
 ## Shapes: five kinds of path
 
 `pathsource` is a union, and `34` exercises all five:
@@ -245,6 +545,62 @@ connection_line_path_source  a connector, on TSD.ConnectionLineArchive
 changes its path-source kind** rather than adding points to the original. One shape also
 carries a `localizationKey`, which suggests some paths are template-provided and localizable.
 
+### Every shape Insert › Shape offers, and how Numbers stores it
+
+`122-shapes-inserted` inserts each of the twelve shapes Insert › Shape offers once, in the
+menu's order, by recipe in Numbers Creator Studio 15.4:
+
+```
+Rectangle          bezier_path_source    4 lineTo, closed, corners on the bounding box
+Rounded Rectangle  scalar_path_source    type 0, scalar 15, the corner radius
+Oval               bezier_path_source    4 curveTo, closed
+Triangle           bezier_path_source    3 lineTo, closed, apex centered
+Right Triangle     bezier_path_source    3 lineTo, closed, apex at a corner
+Arrow              point_path_source     type 1, point (64, 0.34)
+Double Arrow       point_path_source     type 10, point (44, 0.34)
+Diamond            bezier_path_source    4 lineTo, closed, corners at the edges' midpoints
+Quote Bubble       callout_path_source   corner radius 33, tail size 8, center_tail true
+Callout            callout_path_source   corner radius 5, tail size 10, center_tail false
+Polygon            scalar_path_source    type 1, scalar 5, the number of sides
+Star               point_path_source     type 100, point (5, 0.382), points and inner radius
+```
+
+**A shape's library item is its path source and, for a fixed path, its vertices**: a
+rectangle and a diamond store the same four `lineTo` elements at different vertices, and
+so do the two triangles at three. No shape has a kind of its own for a special case of
+it, so a square is a rectangle and a circle an oval with equal width and height. A path
+a person edits becomes `editable_bezier_path_source` (`34`), which names no library item.
+
+`122b-shapes-edited` changes one parameter of six of them by its handle: the rounded
+rectangle's corner radius to 0, the arrow's shaft, both tails, the polygon's sides to 8
+and the star's points to 7. **Each keeps its path source and its type**, only its
+parameter changing, so a rounded rectangle with no radius is still one, and the two
+callouts keep their `center_tail`. It also inserts the toolbar palette's parallelogram
+and capsule, which Insert › Shape lacks. Both are fixed paths authored at 400 x 200: the
+parallelogram four corners, its top edge set in by 85.91, returning to its start before
+it closes, and the capsule two straight edges between four curves, the shape `34` holds
+as `[16]`.
+
+`123-lines-inserted` inserts each of the six lines Insert › Line offers once:
+
+```
+Line                       ShapeInfoArchive, moveTo then lineTo, no line ends
+Line with Arrowhead        the same, its style a variation: head simple arrow, tail none
+Line with Two Arrowheads   the same, simple arrow at head and tail
+Straight Connection Line   ConnectionLineArchive, type 0, middle point on the line
+Curved Connection Line     ConnectionLineArchive, type 0, middle point off it
+Angled Connection Line     ConnectionLineArchive, type 1
+```
+
+**An arrowhead is a line end, never a kind of line**, and a connection line's routing is
+its `type` with its middle point: straight and curved share type 0. Line with Arrowhead
+stores its path from `(0, 0)` to `(141.42, 0)` rotated 45 degrees, and the maintainer saw
+it rise from bottom left to top right with its arrow at the top right, on 15 December
+2026. **The head line end is drawn at the path's end and the tail at its start**, and a
+positive angle rotates a drawable counterclockwise on screen. A line placed by its
+scripting position at `(40, 300)` stores its frame before rotation, `141.42 x 0` rotated
+45 degrees about its center, which is why its stored `left` reads 19.29.
+
 ### What the twenty-one drawables in `34` actually are
 
 The path source specifies the *storage* kind, not the shape. Reading the element sequences
@@ -254,8 +610,8 @@ identifies each one, and the fixture is deliberately varied:
 [0]-[11]  kTSDRoundedRectangle   scalar path, scalar 15 (and 21.73 on the resized one)
 [12]      ellipse                4 curveTo, closed, nodes on the 45-degree diagonals
 [13]      triangle               2 lineTo, closed
-[15]      quadrilateral          3 lineTo, closed
-[16]      curved 120x60 shape    4 curveTo + 2 lineTo, authored in a 400x200 space
+[15]      diamond                3 lineTo, closed, its corners those of `122`'s Diamond
+[16]      capsule                4 curveTo + 2 lineTo, authored in a 400x200 space
 [19]      straight line          1 lineTo, naturalSize height 0
 [14]      kTSDRightSingleArrow   point path, point (64, 0.34)
 [17]      editable bezier        1 CLOSED subpath, 6 nodes, sharp and smooth mixed
@@ -263,9 +619,15 @@ identifies each one, and the fixture is deliberately varied:
 [18]      connector              ConnectionLineArchive, 3 elements (an elbow)
 ```
 
+**A line is a `ShapeInfoArchive` whose bezier path never closes**, a `moveTo` and one
+`lineTo` with a natural height of 0, as each of the thirteen lines in `34` stores it, or a
+`TSD.ConnectionLineArchive`, so pybers reads the fourteen in `34` as lines. A shape a person
+draws open with the pen is an editable bezier path instead, `[20]` above, and reads as a
+shape.
+
 Element point counts confirm the convention: `lineTo` and `moveTo` carry one point,
 `curveTo` carries **three** (two control points then the endpoint) and `closeSubpath`
-carries none. Every closed path also ends with a trailing `moveTo` back to the start.
+carries none. Every closed path also closes with a trailing `moveTo` back to the start.
 
 A node in an editable bezier carries a `type` of `sharp` or `smooth`, so the smoothness of
 each control point is stored per node rather than inferred from the handles.
@@ -381,6 +743,28 @@ overriding precisely one property:
 'curved shadow'   shape_properties = ['shadow']
 'reflection'      shape_properties = ['reflection']
 ```
+
+### A variation is flat, and both its counts hold one total
+
+Across every fixture and measurement, 6,112 root shape styles and 36 variations agree on
+two rules:
+
+- **Both `override_count` fields hold the same number**, the properties stated in
+  `TSD.ShapeStyleArchive` and in `TSWP.ShapeStyleArchive` added together. A variation
+  stating only a `padding` counts 1 in both, though the first states no property.
+- **A variation's parent is always a root.** A style changed more than once is one
+  variation of its root stating every override, such as the `fill` and `stroke` of `43`,
+  never a variation of a variation.
+
+**An image's style varies the same way.** `124b-image-faded` sets one of two images
+sharing a `TSD.MediaStyleArchive` to 40% opacity. It gains a variation of that root
+stating `opacity` alone, its one `override_count` 1, and the other image keeps the root.
+
+**Numbers removes a variation once nothing uses it.** `34b-shape-opacity-changed` sets a
+shape already at 72% to 30%. A new variation replaces the old one, whose archive and
+object UUID are gone. Its identifier stays in the stylesheet's `styles` and in its
+parent's `children`. No document Numbers wrote, of 263, records a UUID for an archive it
+lacks.
 
 ### A shadow is a tagged union with per-type extensions
 
@@ -668,6 +1052,15 @@ and it must be carried through rather than reconstructed.
 `interpretsUntaggedImageDataAsGeneric` is `False` throughout, a color-management switch for
 images with no embedded profile.
 
+### An image's file name and description
+
+`124-images-described` inserts both source images and gives the first a description, the
+text VoiceOver reads, through Numbers' scripting. **An image's original file name is its
+data record's `preferred_file_name`** in the package metadata, `orientation-test.png`,
+reached by `ImageArchive.data.identifier`, while `file_name` is the package member,
+`orientation-test-16.png`. **The description is `DrawableArchive.accessibility_description`**,
+an empty string on an image given none, as on all thirteen in `35`.
+
 ### Cropping is a mask, and the image keeps its FULL size
 
 A cropped image carries a `TSD.MaskArchive` whose `super` is itself a drawable, so the mask
@@ -696,7 +1089,7 @@ An uncropped image may still carry a mask covering the whole image, so the prese
 `MaskArchive` does not by itself mean the image is cropped. Comparing the mask geometry to
 the image size is what answers that.
 
-### The crop is the mask's GEOMETRY: its path is a full-image rectangle
+### The crop is the mask's GEOMETRY, and its path is the image's rectangle or a shape
 
 `TSD.MaskArchive` has exactly two fields, `super` and `pathsource`, and the path is the
 misleading one. Every mask in `35` carries the same path:
@@ -707,9 +1100,10 @@ mask naturalSize    293.34 x 294.76     the crop window
 mask geometry       pos + size          the crop window, positioned on the image
 ```
 
-The path does **not** describe the crop. It is a plain rectangle covering the entire
-image, identical across cropped and uncropped placements alike, while the actual crop is the
-mask's `geometry`, position and size relative to the image's own top-left corner.
+The path does **not** describe a rectangular crop. It is a rectangle the size of the
+image's frame when the mask was made, 800 by 500 for every image in `35`, while the crop is
+the mask's `geometry`, position and size relative to the image's own top-left corner. The
+mask's `naturalSize` is its geometry's size.
 
 `35` demonstrates one window size at four offsets, two of them negative:
 
@@ -720,7 +1114,26 @@ mask pos (-44.00, -44.76)   the window starts outside the image
 mask pos (-127.56,-96.98)   outside, and on an image also scaled to 632.9 x 395.6
 ```
 
-Every mask in the documents is a rectangle. Masking to a **shape** would presumably use the
-path, which is what the field is for, but nothing here exercises it, so the rule "the crop
-is the geometry" is established only for rectangular crops and should not be assumed for a
-shape mask.
+An image's `originalSize` is its frame's size, in all thirteen placements of `35` and
+after every resize below, while `naturalSize` stays the image's own, 800 by 500.
+
+`35f` crops `35`'s image at the sheet's corner, which had no mask, in Numbers' Edit Mask.
+Numbers adds one `MaskArchive` beside the image and a reference to it, and changes nothing
+else in the image. The mask's geometry is the window, `411.74 x 261.64` at the image's
+corner, and its path the image's `600 x 375` frame.
+
+`35g` resets the mask of the image cropped at its corner. Numbers replaces the mask with a
+new archive covering the image's frame, `800 x 500` at its corner, and leaves the image
+where it was, so an uncropped image holds either no mask or one covering its frame.
+
+`35e` and `35i` set a cropped image's width to 400 points through Numbers' scripting. The
+image and its mask scale together by `400 / 293.34`, so the image becomes `1090.87 x
+681.79` and the mask `400 x 401.93`, its `naturalSize` the same and its path unchanged. The
+part shown keeps its top-left corner: in `35i`, whose window starts `(94.62, 96.88)` into
+the image, the image moves to `(12.60, 953.63)` and the mask's offset scales to `(129.02,
+132.11)`, so the window stays at `(141.62, 1085.74)`.
+
+`35h` masks the same corner image with an oval through Format, Image, Mask with Shape. The
+mask's geometry is the oval's box, `100 x 100` centered on the image at `(250, 137.5)`, and
+its path is the oval itself, four curves in a `naturalSize` of `100 x 100`. A shape mask's
+geometry is therefore also its window, and its path the shape drawn in it.

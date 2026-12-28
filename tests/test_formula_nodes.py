@@ -256,7 +256,7 @@ def testWholeColumnReferenceHasNoRowAtAll() -> None:
     reference = formula.references[0]
     assert reference.column is not None
     assert reference.row is None
-    with pytest.raises(FormulaError, match="unbounded"):
+    with pytest.raises(FormulaError, match="whole column or row"):
         reference.resolve(pybers.CellAddress.parse("F11"))
 
 
@@ -368,7 +368,7 @@ def testEveryFormulaSurvivesTheRoundTripThroughTheModel(
                 assert cell.formula == tableAfter.cells[reference].formula
 
 
-# ── AC 4.i and 4.ii: what the model does not understand survives ─────────────
+# ── AC 4.i and 4.ii: an archive the model does not understand survives ─────────────
 
 
 def testUnrecognizedNodeKeepsItsBytesForRewriting() -> None:

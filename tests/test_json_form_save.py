@@ -166,7 +166,7 @@ def testACellHoldingRichTextIsAccepted() -> None:
 def testACellHoldingAnErrorAndNoFormulaIsRejected() -> None:
     cell = findFixtureCell("46-formula-rare-functions", "Sheet 1", "Table 1", "B10")
 
-    with pytest.raises(pybers.WriteError, match="with no formula to produce it"):
+    with pytest.raises(pybers.WriteError, match="an error result with no formula"):
         validateCellCreatable(cell)
 
 
@@ -193,7 +193,7 @@ def testACellHoldingTheFormatTheBuilderWritesIsAccepted(tmp_path: Path) -> None:
 def testADocumentNamingNoRegionIsRejected(tmp_path: Path) -> None:
     document = pybers.Document(sheets=[pybers.Sheet(name="Only")])
 
-    with pytest.raises(pybers.WriteError, match="specifies no language and region"):
+    with pytest.raises(pybers.WriteError, match="has no language and region"):
         document.save(tmp_path / "rejected.numbers")
 
 
@@ -201,5 +201,5 @@ def testADocumentHoldingNoSheetIsRejected(tmp_path: Path) -> None:
     document = pybers.Document()
     document._localeSet("en_US")
 
-    with pytest.raises(pybers.WriteError, match="holds no sheet"):
+    with pytest.raises(pybers.WriteError, match="requires at least one sheet"):
         document.save(tmp_path / "rejected.numbers")

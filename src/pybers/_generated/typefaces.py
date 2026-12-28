@@ -4,7 +4,7 @@
 Every font macOS installs, by typeface. Machine output, do not edit.
 
 Written by tools/local/typefaces_extract.py from macOS 27.2.1.
-A correction made here is destroyed by the next extraction; correct the
+A correction made here is destroyed by the next extraction. Correct the
 extractor instead.
 
 Each row is a font's PostScript name, typeface, name, weight, slant, its

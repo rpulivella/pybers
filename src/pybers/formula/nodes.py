@@ -284,8 +284,8 @@ class FormulaReference:
             )
         if self.column is None or self.row is None:
             raise FormulaError(composeRejection(
-                "The reference", "is unbounded on one axis, so it selects a whole "
-                "column or row rather than a cell",
+                "The reference",
+                "selects a whole column or row, not a cell",
             ))
         return CellReference(
             self.row.resolve(host.row),
@@ -397,8 +397,8 @@ class FormulaFunctionCall:
         function = findFunctionNamed(name)
         if not function.offered:
             raise ArgumentCountError(composeRejection(
-                function.name, f"is {function.availability} rather than offered, so "
-                "Numbers does not take it by name",
+                function.name,
+                f"is {function.availability}. Numbers does not take it by name",
             ))
         if not function.accepts(argumentCount):
             bound = "any number" if function.unbounded else function.maximumArguments

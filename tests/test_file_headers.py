@@ -19,10 +19,8 @@ repositoryRoot: Path = testsDirectory.parent
 licenseLine = "# SPDX-License-Identifier: Apache-2.0"
 copyrightPattern = re.compile(r"# Copyright \d{4} Richard P Ulivella")
 shebangLine = "#!/usr/bin/env python3"
-droppedNames = frozenset({
-    "__author__", "__version__", "__copyright__", "__license__", "__email__",
-    "__status__", "__date__",
-})
+# Python reserves every dunder name, and documents `__all__` as the one a module sets.
+keptDunders = frozenset({"__all__"})
 citedPathPattern = re.compile(
     r"(?<![\w./-])((?:[\w.-]+/)+[\w.-]+\.(?:md|py|pyi|toml|proto|json|swift|ya?ml|txt)"
     r"|findings-[\w-]+\.md)\b"
@@ -101,7 +99,8 @@ def findHeaderFaults(path: Path, text: str) -> list[str]:
             faults.extend(
                 f"assigns {target.id}"
                 for target in targets
-                if isinstance(target, ast.Name) and target.id in droppedNames
+                if isinstance(target, ast.Name) and target.id not in keptDunders
+                and target.id.startswith("__") and target.id.endswith("__")
             )
         if isinstance(node, ast.ImportFrom) and node.module == "__future__":
             faults.append("imports from __future__")
@@ -125,6 +124,8 @@ def findHeaderFaults(path: Path, text: str) -> list[str]:
          licensed + '"""See docs/findings/findings-99-none.md."""\n'),
         ("assigns __date__",
          licensed + '"""One."""\n__date__ = "2026/12/01"\n'),
+        ("assigns __usage__",
+         licensed + '"""One."""\n__usage__ = "python3 tool.py"\n'),
         ("imports from __future__",
          licensed + '"""One."""\nfrom __future__ import annotations\n'),
         ("has a shebang but is not run directly",

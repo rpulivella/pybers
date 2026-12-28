@@ -1,0 +1,11 @@
+# How Numbers makes 121m-drawables-locked: E locked through its scripting's locked property.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 121m-drawables-locked`.
+
+base = "121-drawables-base"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "shape", index = 5, text = "E," }]
+locked = true

@@ -90,9 +90,10 @@ def testCreatedParagraphStyleReadsBackWithWhatItStatesAndWhatItCopied(
 
 def testCreatedParagraphStyleIsKeyedAndListedAsNumbersListsOne(tmp_path: Path) -> None:
     path = createSaved(tmp_path)
-    assert readStylesheetKeys(path)["text-3-paragraphstyle"] == "Heading Fira"
+    assert readStylesheetKeys(path)["text-4-paragraphstyle"] == "Heading Fira"
     assert readPresetNames(path)[0] == [
-        "pybers-base", "pybers-prose", "pybers-heading", "Heading Fira",
+        "pybers-base", "pybers-prose", "pybers-heading", "pybers-label",
+        "Heading Fira",
     ]
 
 
@@ -176,7 +177,8 @@ def testNameOfTheOtherKindIsFree() -> None:
 
 def testCopyingFromAStyleTheDocumentLacksIsRejectedListingThem() -> None:
     with pytest.raises(pybers.WriteError, match=(
-        "choices are Default, pybers-base, pybers-prose and pybers-heading"
+        "choices are Default, pybers-base, pybers-prose, pybers-heading and "
+        "pybers-label"
     )):
         pybers.create("en_US").paragraphStyleAdd("H", heading, source="Body")
 
@@ -244,7 +246,7 @@ def testBoldWithNoTypefaceIsTheFlag() -> None:
 
 
 def testParagraphPropertyGivenToACharacterStyleIsRejectedNamingIt() -> None:
-    with pytest.raises(pybers.TextStyleError, match="text-align is a paragraph prop"):
+    with pytest.raises(pybers.TextStyleError, match="applies only to a paragraph"):
         pybers.parseCharacterStyle("text-align: center")
 
 
@@ -292,7 +294,7 @@ def testLineHeightReadsEachWayNumbersSpacesLines(
     assert pybers.formatTextStyle(style) == [f"line-height: {text}"]
 
 
-@pytest.mark.parametrize("text", ["0", "fast", "exactly 3pt", "-1.2"])
+@pytest.mark.parametrize("text", ["fast", "exactly 3pt", "1 2"])
 def testLineHeightThatIsNoneOfThemIsRejected(text: str) -> None:
     with pytest.raises(pybers.TextStyleError, match="is neither a multiple of lines"):
         pybers.parseParagraphStyle(f"line-height: {text}")

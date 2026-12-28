@@ -15,12 +15,12 @@ from pybers import errors
 def testARejectionReadsPlaceCauseFixThenWhatWasNotDone() -> None:
     message = pybers.composeRejection(
         "Sheet 1::Table 1::B4",
-        "holds a formula, so a value written there would discard it",
+        "holds a formula. A value written there would discard it",
         "Clear the formula first",
         errors.nothingWritten,
     )
     assert message == (
-        "Sheet 1::Table 1::B4 holds a formula, so a value written there would discard "
+        "Sheet 1::Table 1::B4 holds a formula. A value written there would discard "
         "it. Clear the formula first. Nothing was written."
     )
 
@@ -102,6 +102,45 @@ def testARejectedChoiceCarriesMoreThanFiveChoicesItCannotName() -> None:
     assert error.choices == tuple(choices)
 
 
+def testAnErrorRejectsTextNoComposerBuilt() -> None:
+    with pytest.raises(TypeError, match="takes a composed Message"):
+        pybers.WriteError("B4 holds a formula.")  # type: ignore[arg-type]
+
+
+def testAnErrorKeepsTheMessageItsComposerBuilt() -> None:
+    message = pybers.composeRejection("B4", "holds a formula")
+    assert pybers.WriteError(message).message is message
+
+
+def testASaveRejectionStatesItsPartFirst() -> None:
+    inner = pybers.composeRejection("A width", "cannot be negative")
+    assert errors.composeSaveRejection("Sheet 1::#5", inner) == (
+        "`Sheet 1::#5` cannot be saved. A width cannot be negative."
+    )
+
+
 def testARejectedChoiceIsTheErrorTypeAsked() -> None:
     error = pybers.composeChoiceRejection(pybers.WriteError, "zzz", "a letter", ["a"])
     assert isinstance(error, pybers.WriteError)
+
+
+def testValuesThatExcludeEachOtherReadAlikeHoweverMany() -> None:
+    two, three = (
+        errors.composeTogetherRejection("B4", given, "each sets the same axis")
+        for given in (
+            ["`left`", "`left-edge`"], ["`left`", "`left-edge`", "`center-x`"]
+        )
+    )
+    assert two == (
+        "B4 cannot provide both `left` and `left-edge` together, since each sets the "
+        "same axis. Provide only one."
+    )
+    assert three.startswith("B4 cannot provide `left`, `left-edge` and `center-x`")
+
+
+def testAnUnsupportedActionSaysWhatThePartIsThenWhatIsNotSupported() -> None:
+    assert errors.composeUnsupportedRejection(
+        "Sheet 1::#5", "is a chart", "Removing", errors.nothingWritten
+    ) == (
+        "Sheet 1::#5 is a chart. Removing one is not supported. Nothing was written."
+    )

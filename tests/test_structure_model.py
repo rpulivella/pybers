@@ -108,8 +108,8 @@ def testRemovingAReferencedColumnBreaksAFormulaInAnotherTable() -> None:
         (lambda table: table.rowAdd(True), "is not a row number"),
         (lambda table: table.rowRemove(12, 2), "cannot be removed"),
         (lambda table: table.rowRemove(1, 12), "would leave none"),
-        (lambda table: table.columnAdd("LEDGER"), "past column"),
-        (lambda table: table.rowAdd(1, 1000000), "past the 1000000"),
+        (lambda table: table.columnAdd("LEDGER"), "Column 1000 is the last column"),
+        (lambda table: table.rowAdd(1, 1000000), "at most 1000000"),
     ],
 )
 def testARejectedEditLeavesTheDocumentAsItWas(

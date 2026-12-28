@@ -30,7 +30,7 @@ from pybers import (
     Formula,
     FormulaReferenceRelocation,
 )
-from pybers.style.cells import updateCellStyles
+from pybers.style.merging import updateStyles
 from tools.local.lib.golden_expected import labelRow, measuredRow
 
 relative = FormulaReferenceRelocation.PRESERVE_RELATIVE_POSITION
@@ -56,6 +56,11 @@ class GoldenBuilder:
     updateDocument: Callable[[pybers.Document], None]
     labeled: bool = False
     sourceReason: str = ""
+
+
+def buildPlace(left: float, top: float) -> pybers.DrawableStyle:
+    """Return the style placing a table's top-left corner at a point."""
+    return pybers.DrawableStyle(left=Decimal(str(left)), top=Decimal(str(top)))
 
 
 @contextmanager
@@ -108,7 +113,7 @@ def writeLabel(document: pybers.Document, reference: str, text: str) -> None:
 
 def buildCaseTable(
     document: pybers.Document, tableName: str, cases: tuple[GoldenCase, ...],
-    position: pybers.Position | None = None,
+    drawableStyle: pybers.DrawableStyle | None = None,
 ) -> None:
     """Lay out one case per column, its label beneath, then a column left empty.
 
@@ -117,7 +122,7 @@ def buildCaseTable(
     """
     columns = len(cases) + 1
     document.sheet().tableAdd(
-        tableName, rows=labelRow, cols=columns, position=position
+        tableName, rows=labelRow, cols=columns, drawableStyle=drawableStyle
     )
     labels = [*(case.label for case in cases), "empty"]
     for column, case in enumerate(cases, start=1):
@@ -164,7 +169,7 @@ def buildTableCases(
     for at, case in enumerate(cases):
         top = at * tableCasePitch
         table = document.sheet().tableAdd(
-            case.label, rows=4, cols=3, position=pybers.Position(0.0, top)
+            case.label, rows=4, cols=3, drawableStyle=buildPlace(0.0, top)
         )
         table.headersSet(headerRows=1, headerColumns=1, footerRows=1)
         for address, text in sectionTexts:
@@ -172,7 +177,7 @@ def buildTableCases(
         case.apply(document, table)
         label = document.sheet().tableAdd(
             f"{case.label} label", rows=1, cols=3,
-            position=pybers.Position(tableCaseLabelOffset, top),
+            drawableStyle=buildPlace(tableCaseLabelOffset, top),
         )
         label.mergeAdd("A1:C1")
         writeLabel(
@@ -263,11 +268,13 @@ def buildGolden(builder: GoldenBuilder, into: Path) -> Path:
             return working
         working = copyDocument(builder.source, into)
         document = pybers.open(working)
-        table = findFirstTable(document)
-        before = readMeasuredCells(table) if builder.labeled else {}
-        builder.updateDocument(document)
         if builder.labeled:
+            table = findFirstTable(document)
+            before = readMeasuredCells(table)
+            builder.updateDocument(document)
             writeGoldenLabels(table, before)
+        else:
+            builder.updateDocument(document)
         document.save()
     return working
 
@@ -859,7 +866,7 @@ updatedBase: pybers.CellStyle = pybers.CellStyle(
 def buildBoxCase(change: pybers.CellStyle | pybers.CellStyleProperty) -> GoldenCase:
     """Return a case boxing a cell as the base, then updating or clearing part of it."""
     if isinstance(change, pybers.CellStyle):
-        left = updateCellStyles(change, updatedBase)
+        left = updateStyles(change, updatedBase)
         how = f"updated with {pybers.formatCellStyle(change)}"
     else:
         left = dataclasses.replace(updatedBase, **{change.fieldName: None})
@@ -1161,6 +1168,346 @@ def updateBorderedLines(document: pybers.Document) -> None:
     moved.cell("A2").value = "B2, empty and bordered red, moved to D4: the border at D4"
 
 
+def moveCreatedTable(document: pybers.Document) -> None:
+    """Place one table right of and below another, stating where in its first cell."""
+    sheet = document.sheet()
+    sheet.tableAdd("Kept", rows=3, cols=2).cell("A1").value = "left 0pt, top 0pt"
+    moved = sheet.tableAdd("Moved", rows=3, cols=2)
+    moved.cell("A1").value = "left 360pt, top 180pt"
+    document.drawableStyleUpdate(
+        "Sheet 1::Moved", pybers.parseDrawableStyle("left: 360pt; top: 180pt")
+    )
+
+
+def addTextBoxes(document: pybers.Document) -> None:
+    """Add text boxes of each width and look, each stating its own, and one unplaced."""
+    sheet = document.sheet()
+    for text, style, paragraphStyle in (
+        ("Automatic width, left 20pt, top 20pt", "left: 20pt; top: 20pt", None),
+        (
+            "Width 160pt, left 20pt, top 80pt. Lorem ipsum dolor sit amet, consectetur "
+            "adipiscing elit.", "left: 20pt; top: 80pt; width: 160pt", None,
+        ),
+        (
+            "pybers-heading, two paragraphs\nLorem ipsum 1234567890",
+            "left: 320pt; top: 20pt", "pybers-heading",
+        ),
+        (
+            "Yellow, padding 12pt, width 200pt",
+            "left: 320pt; top: 80pt; width: 200pt; background: #ffd60aff; "
+            "padding: 12pt", None,
+        ),
+        ("Rotated 30deg counterclockwise", "left: 320pt; top: 200pt; rotate: 30deg",
+         None),
+    ):
+        sheet.textBoxAdd(text, pybers.parseDrawableStyle(style), paragraphStyle)
+    table = sheet.tableAdd("Below", rows=2, cols=2, drawableStyle=buildPlace(20, 260))
+    table.cell("A1").value = "top 260pt"
+    sheet.textBoxAdd("No place given, so below the table")
+
+
+def updateTextBoxWidths(document: pybers.Document) -> None:
+    """Switch text boxes between automatic and fixed widths, each stating its edit."""
+    sheet = document.sheet()
+    for top, width, edit in (
+        (20, "auto", "width: 160pt"), (100, "160pt", "width: auto"),
+        (180, "160pt", "text-wrap: nowrap"), (260, "160pt", "width: 240pt"),
+    ):
+        box = sheet.textBoxAdd(
+            f"Added with width {width}, then {edit}. Lorem ipsum dolor sit amet",
+            pybers.parseDrawableStyle(f"left: 20pt; top: {top}pt; width: {width}"),
+        )
+        document.drawableStyleUpdate(
+            f"Sheet 1::#{box.identifier}", pybers.parseDrawableStyle(edit)
+        )
+
+
+def setTextBoxBorders(document: pybers.Document) -> None:
+    """Set, change and hide the borders of text boxes, each stating its edit."""
+    sheet = document.sheet()
+    for top, first, then in (
+        (20, "1pt solid #000000ff", None), (80, "2pt dashed #ff0000ff", None),
+        (140, "4pt dotted #0000ffff", None),
+        (200, "1pt solid #000000ff", "5pt solid #34c759ff"),
+        (260, "5pt solid #ff0000ff", "hidden"),
+    ):
+        box = sheet.textBoxAdd(
+            f"border: {first}" + ("" if then is None else f", then {then}"),
+            pybers.parseDrawableStyle(f"left: 20pt; top: {top}pt; border: {first}"),
+        )
+        if then is not None:
+            document.drawableStyleUpdate(
+                f"Sheet 1::#{box.identifier}",
+                pybers.parseDrawableStyle(f"border: {then}"),
+            )
+
+
+def buildBorderEdit(
+    drawableType: str, borders: tuple[str, ...]
+) -> Callable[[pybers.Document], None]:
+    """Build the edit giving the drawables of one type a border each, back to front."""
+    def setBorders(document: pybers.Document) -> None:
+        for position, border in enumerate(borders, start=1):
+            document.drawableStyleUpdate(
+                f"Sheet 1::@{drawableType}:nth-of-type({position})",
+                pybers.parseDrawableStyle(f"border: {border}"),
+            )
+
+    return setBorders
+
+
+def removeTextBoxes(document: pybers.Document) -> None:
+    """Add four text boxes and a table, then remove two of the text boxes."""
+    sheet = document.sheet()
+    for top, text in (
+        (20, "Kept, the first of four"), (60, "Removed, so never shown"),
+        (100, "Kept, with an empty place above"), (140, "Removed, so never shown"),
+    ):
+        sheet.textBoxAdd(text, buildPlace(20, top))
+    table = sheet.tableAdd("Kept", rows=2, cols=2, drawableStyle=buildPlace(20, 200))
+    table.cell("A1").value = "top 200pt"
+    document.drawableRemove('Sheet 1::@text-box:has(:text("Removed"))')
+
+
+def buildRemoval(selector: str) -> Callable[[pybers.Document], None]:
+    """Build the edit removing every drawable a selector matches."""
+    def removeMatches(document: pybers.Document) -> None:
+        document.drawableRemove(selector)
+
+    return removeMatches
+
+
+def setTableSizes(document: pybers.Document) -> None:
+    """Add a table at a width, then heighten one and shrink another below the floor."""
+    sheet = document.sheet("Sheet 1")
+    widened = sheet.tableAdd(
+        "Widened", rows=3, cols=3, drawableStyle=pybers.DrawableStyle(
+            left=Decimal(0), top=Decimal(200), width=Decimal(600),
+        ),
+    )
+    widened.cell("A1").value = "each column 200pt"
+    heightened = sheet.tableAdd(
+        "Heightened", rows=4, cols=3, drawableStyle=buildPlace(0, 320)
+    )
+    heightened.cell("A1").value = "each row 50pt"
+    shrunk = sheet.tableAdd("Shrunk", rows=4, cols=3, drawableStyle=buildPlace(0, 560))
+    shrunk.cell("A1").value = "each row 8.35pt"
+    document.drawableStyleUpdate(
+        "Sheet 1::Heightened", pybers.DrawableStyle(height=Decimal(200))
+    )
+    document.drawableStyleUpdate(
+        "Sheet 1::Shrunk", pybers.DrawableStyle(height=Decimal(10))
+    )
+
+
+def setPositions(document: pybers.Document) -> None:
+    """Place a table and three text boxes by where the sheet shows them."""
+    sheet = document.sheet()
+    table = sheet.tableAdd("Placed", rows=3, cols=3, drawableStyle=buildPlace(0, 0))
+    table.cell("A1").value = "right edge 600pt"
+    document.drawableStyleUpdate("Sheet 1::Placed", pybers.DrawableStyle(rightEdge=600))
+    row = table.rangePositionComputed("2")
+    for text, style in (
+        ("left edge 20pt, top at the bottom of row 2",
+         pybers.DrawableStyle(width=160, leftEdge=20, topEdge=row.bottomEdge)),
+        ("right edge 600pt, as the table's",
+         pybers.DrawableStyle(width=160, rightEdge=600, topEdge=120)),
+        ("center 300pt", pybers.DrawableStyle(width=160, centerX=300, topEdge=200)),
+    ):
+        sheet.textBoxAdd(text, style)
+
+
+def setShapePositions(document: pybers.Document) -> None:
+    """Place D, rotated 30 degrees, and A by their edges, and double D."""
+    document.drawableStyleUpdate(
+        "Sheet 1::@shape:nth-of-type(4)",
+        pybers.DrawableStyle(width=240, height=160, rightEdge=1000, bottomEdge=500),
+    )
+    document.drawableStyleUpdate(
+        "Sheet 1::@shape:nth-of-type(1)",
+        pybers.DrawableStyle(rotate=45, centerX=300, centerY=300),
+    )
+
+
+def buildUpdate(selector: str, style: str) -> Callable[[pybers.Document], None]:
+    """Build the edit giving every drawable a selector matches one style."""
+    def updateMatches(document: pybers.Document) -> None:
+        document.drawableStyleUpdate(selector, pybers.parseDrawableStyle(style))
+
+    return updateMatches
+
+
+def updateShapeSizes(document: pybers.Document) -> None:
+    """Set each of the twelve library shapes to 150 by 60 points."""
+    document.drawableStyleUpdate(
+        "Sheet 1::@shape", pybers.DrawableStyle(width=150, height=60)
+    )
+
+
+def moveGroupWithoutMember(document: pybers.Document) -> None:
+    """Remove D from its group, then place the group's right edge at 1000 points."""
+    document.drawableRemove("Sheet 1::#907821")
+    width = document.sheet().drawable("#907823").drawableStyle.width
+    assert isinstance(width, Decimal)
+    document.drawableStyleUpdate(
+        "Sheet 1::@group", pybers.DrawableStyle(left=1000 - width, top=360)
+    )
+
+
+def setShapeWraps(document: pybers.Document) -> None:
+    """Fill all six shapes yellow, stating the wrap each already has."""
+    document.drawableStyleUpdate(
+        "Sheet 1::@shape",
+        pybers.parseDrawableStyle("text-wrap: wrap; background: #ffd60aff"),
+    )
+
+
+def setTextBoxTexts(document: pybers.Document) -> None:
+    """Replace and style the text of three text boxes, each stating its own edit."""
+    sheet = document.sheet()
+    replaced, styled, whole = (
+        f"Sheet 1::#{sheet.textBoxAdd(
+            'Lorem ipsum', buildPlace(20, top)
+        ).identifier}" for top in (20, 80, 160)
+    )
+    document.drawableSet(replaced, "Replaced by drawableSet")
+    document.drawableSet(
+        styled, "\U0001f600 small caps, red and 18pt\nThis paragraph is a heading"
+    )
+    document.drawableCharacterStyleSet(
+        f'{styled}:text("small caps")', "pybers-small-caps"
+    )
+    for text, style in (("red", "text-color: #ff0000ff"), ("18pt", "font-size: 18pt")):
+        document.drawableCharacterStyleUpdate(
+            f'{styled}:text("{text}")', pybers.parseCharacterStyle(style)
+        )
+    document.drawableSet(f'{styled}:text("This")', paragraphStyle="pybers-heading")
+    document.drawableSet(whole, "The whole box is 16pt and blue")
+    document.drawableParagraphStyleUpdate(
+        whole, pybers.parseParagraphStyle("font-size: 16pt; text-color: #0a84ffff")
+    )
+
+
+def setShapeTexts(document: pybers.Document) -> None:
+    """Replace one shape's text and style part of another's in `121-drawables-base`."""
+    document.drawableSet("Sheet 1::@shape:nth-of-type(4)", "Replaced by drawableSet")
+    document.drawableCharacterStyleUpdate(
+        'Sheet 1::@shape:nth-of-type(5):slice(0:1)',
+        pybers.parseCharacterStyle("font-size: 24pt; text-color: #ff0000ff"),
+    )
+
+
+def moveTableToFront(document: pybers.Document) -> None:
+    """Overlap three filled tables and bring the backmost to the front."""
+    sheet = document.sheet()
+    for name, color, left, top in (
+        ("Red", "#ff3b30ff", 0, 0), ("Green", "#34c759ff", 60, 30),
+        ("Blue", "#0a84ffff", 120, 60),
+    ):
+        sheet.tableAdd(name, rows=4, cols=2, drawableStyle=buildPlace(left, top))
+        document.cellSet(
+            f"Sheet 1::{name}::A1:B4", name,
+            cellStyle=pybers.parseCellStyle(f"background: {color}"),
+        )
+    document.drawableStyleUpdate("Sheet 1::Red", pybers.DrawableStyle(zIndex=3))
+
+
+def updateDrawableStyles(document: pybers.Document) -> None:
+    """Make one edit to each of `121-drawables-base`'s six shapes, back to front."""
+    for position, style in enumerate((
+        "opacity: 50%",
+        "background: #3a7bd5ff",
+        "padding: 20pt; vertical-align: top",
+        "rotate: 30deg",
+        "scale: 1 -1",
+        "left: 440pt; top: 320pt; lock: yes",
+    ), start=1):
+        document.drawableStyleUpdate(
+            f"Sheet 1::@shape:nth-of-type({position})", pybers.parseDrawableStyle(style)
+        )
+
+
+def updateImageOpacity(document: pybers.Document) -> None:
+    """Fade the first of two images, whose style archive the other also follows."""
+    document.drawableStyleUpdate(
+        "Sheet 1::@image:nth-of-type(1)", pybers.parseDrawableStyle("opacity: 40%")
+    )
+
+
+def setImageCrops(document: pybers.Document) -> None:
+    """Crop the uncropped corner image, uncrop another, and widen one cropped inside."""
+    for selector, declarations in (
+        ("Sheet 1::#933602", "object-view-box: xywh(100pt 50pt 400pt 200pt)"),
+        ("Sheet 1::#939464", "object-view-box: none"),
+        ("Sheet 1::#938794", "width: 400pt"),
+    ):
+        document.drawableStyleUpdate(selector, pybers.parseDrawableStyle(declarations))
+
+
+def addGroupedTextBoxes(document: pybers.Document) -> None:
+    """Add three text boxes, and group the first two, one auto-sized and one fixed."""
+    sheet = document.sheet("Sheet 1")
+    for text, style in (
+        ("grouped, auto-sized", "left: 100pt; top: 60pt"),
+        ("grouped, 200pt wide", "left: 100pt; top: 140pt; width: 200pt"),
+        ("not grouped", "left: 400pt; top: 60pt"),
+    ):
+        sheet.textBoxAdd(text, pybers.parseDrawableStyle(style))
+    sheet.groupAdd("Sheet 1::@text-box:nth-of-type(-n+2)")
+
+
+def addRotatedTextBoxGroups(document: pybers.Document) -> None:
+    """Add two like pairs of text boxes, each pair holding one rotated, group one."""
+    sheet = document.sheet("Sheet 1")
+    for left in (100, 400):
+        for text, style in (
+            ("rotated 30deg, auto-sized", f"left: {left}pt; top: 80pt; rotate: 30deg"),
+            ("not rotated, 200pt wide", f"left: {left}pt; top: 200pt; width: 200pt"),
+        ):
+            sheet.textBoxAdd(text, pybers.parseDrawableStyle(style))
+    sheet.groupAdd("Sheet 1::@text-box:nth-of-type(n+3)")
+
+
+def moveIntoRotatedGroup(document: pybers.Document) -> None:
+    """Move F into the group rotated 30 degrees, and C out of it."""
+    document.drawablesMove("Sheet 1::#907494", "Sheet 1::@group")
+    document.drawablesMove("Sheet 1::@group::#907619", "Sheet 1")
+
+
+def setDrawableOrder(document: pybers.Document) -> None:
+    """Send F behind A on the sheet, and bring B to the front of its group."""
+    for selector, declarations in (
+        ("Sheet 1::#907494", "z-index: 2"),
+        ("Sheet 1::#907818", "z-index: 3"),
+    ):
+        document.drawableStyleUpdate(selector, pybers.parseDrawableStyle(declarations))
+
+
+def removeChart(document: pybers.Document) -> None:
+    """Remove the one chart, and the formulas it registered."""
+    document.drawableRemove("Sheet 1::@chart")
+
+
+def addGroups(document: pybers.Document) -> None:
+    """Group B, C and D, nest that group with F, and group A with E apart from them."""
+    sheet = document.sheet("Sheet 1")
+    grouped = sheet.groupAdd("Sheet 1::#907422, Sheet 1::#907440, Sheet 1::#907458")
+    sheet.groupAdd(f"{grouped.changes[0].reference}, Sheet 1::#907494")
+    sheet.groupAdd("Sheet 1::#907404, Sheet 1::#907476")
+
+
+def moveGroupedShapes(document: pybers.Document) -> None:
+    """Ungroup the group rotated 30 degrees by moving every shape to the sheet."""
+    document.drawablesMove("Sheet 1::@group::@drawable", "Sheet 1")
+
+
+def setGroupWidth(document: pybers.Document) -> None:
+    """Widen the group holding D, rotated 30 degrees, and E to 288 points."""
+    document.drawableStyleUpdate(
+        "Sheet 1::@group", pybers.parseDrawableStyle("width: 288pt")
+    )
+
+
 # Goldens of what pybers cannot create yet, each naming the ticket that enables it.
 enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("13-formats-made-automatic-by-pybers", "13-number-percent",
@@ -1173,6 +1520,70 @@ enabledLaterGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("11-controls-removed-by-pybers", "11-value-types-noformats",
                   removeControls, labeled=True,
                   sourceReason="PYB-240 to PYB-244 enable pybers to create controls."),
+    GoldenBuilder("121-drawables-styled-by-pybers", "121-drawables-base",
+                  updateDrawableStyles,
+                  sourceReason="PYB-271 enables pybers to create a text box."),
+    GoldenBuilder("121-shape-texts-by-pybers", "121-drawables-base", setShapeTexts,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("35-images-removed-by-pybers", "35-image",
+                  buildRemoval("Sheet 1::#937444, Sheet 1::#933694"),
+                  sourceReason="No ticket yet enables pybers to create an image."),
+    GoldenBuilder("44-connected-shape-removed-by-pybers", "44-line-ends",
+                  buildRemoval("Sheet 1::#907539"),
+                  sourceReason="No ticket yet enables pybers to create a line."),
+    GoldenBuilder("121-group-member-removed-by-pybers", "121f-drawables-grouped",
+                  buildRemoval("Sheet 1::#907821"),
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("35-cropped-image-rotated-by-pybers", "35-image",
+                  buildUpdate("Sheet 1::#939464", "rotate: 30deg"),
+                  sourceReason="No ticket yet enables pybers to create an image."),
+    GoldenBuilder("121-shapes-placed-by-edges-by-pybers", "121l-drawables-rotated",
+                  setShapePositions,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("122-shapes-resized-by-pybers", "122-shapes-inserted",
+                  updateShapeSizes,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("121-group-placed-by-pybers", "121f-drawables-grouped",
+                  moveGroupWithoutMember,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("121-shape-borders-by-pybers", "121-drawables-base",
+                  buildBorderEdit("shape", (
+                      "1pt solid #ff0000ff", "3pt dashed #ff0000ff",
+                      "5pt dotted #ff0000ff",
+                  )),
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("123-line-strokes-by-pybers", "123-lines-inserted",
+                  buildBorderEdit("line", (
+                      "5pt solid #ff0000ff", "3pt dashed #0000ffff",
+                      "4pt dotted #34c759ff",
+                  )),
+                  sourceReason="No ticket yet enables pybers to create a line."),
+    GoldenBuilder("124-image-bordered-by-pybers", "124-images-described",
+                  buildBorderEdit("image", ("5pt dashed #ff0000ff",)),
+                  sourceReason="No ticket yet enables pybers to create an image."),
+    GoldenBuilder("121-shapes-wrapped-by-pybers", "121-drawables-base", setShapeWraps,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("124-image-faded-by-pybers", "124-images-described",
+                  updateImageOpacity,
+                  sourceReason="No ticket yet enables pybers to create an image."),
+    GoldenBuilder("35-image-crops-by-pybers", "35-image", setImageCrops,
+                  sourceReason="No ticket yet enables pybers to create an image."),
+    GoldenBuilder("121-drawables-grouped-by-pybers", "121-drawables-base", addGroups,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("121-drawables-reordered-by-pybers", "121f-drawables-grouped",
+                  setDrawableOrder,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("128-chart-removed-by-pybers", "128-chart-inserted", removeChart,
+                  sourceReason="No ticket yet enables pybers to create a chart."),
+    GoldenBuilder("121-rotated-group-ungrouped-by-pybers",
+                  "121h-drawables-group-rotated", moveGroupedShapes,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("121-rotated-group-moved-by-pybers", "121h-drawables-group-rotated",
+                  moveIntoRotatedGroup,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
+    GoldenBuilder("121-group-resized-by-pybers",
+                  "121y-drawables-rotated-member-grouped", setGroupWidth,
+                  sourceReason="No ticket yet enables pybers to create a shape."),
 )
 
 
@@ -1631,7 +2042,7 @@ def setNumeralRanges(document: pybers.Document) -> None:
     """Set oldstyle numerals on a range of every kind of cell in one call."""
     buildCaseTable(document, "Oldstyle", buildNumeralCases(numeralStyle))
     buildCaseTable(document, "Base", buildNumeralCases("pybers-base"),
-                   position=pybers.Position(0.0, tableCasePitch))
+                   drawableStyle=buildPlace(0.0, tableCasePitch))
     last = pybers.toColumnLetter(len(numeralWrites) + 1)
     document.cellSet(
         f"::Oldstyle::A{measuredRow}:{last}{measuredRow}",
@@ -1915,6 +2326,18 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   setSectionParagraphStyles),
     GoldenBuilder("00-created-cell-rich-text-styled-by-pybers", None, setCellRichText,
                   labeled=True),
+    GoldenBuilder("00-created-table-moved-by-pybers", None, moveCreatedTable),
+    GoldenBuilder("00-created-tables-reordered-by-pybers", None, moveTableToFront),
+    GoldenBuilder("00-created-text-boxes-by-pybers", None, addTextBoxes),
+    GoldenBuilder("00-created-text-box-texts-by-pybers", None, setTextBoxTexts),
+    GoldenBuilder("00-created-text-box-widths-by-pybers", None, updateTextBoxWidths),
+    GoldenBuilder("00-created-text-box-borders-by-pybers", None, setTextBoxBorders),
+    GoldenBuilder("00-created-text-boxes-removed-by-pybers", None, removeTextBoxes),
+    GoldenBuilder("00-created-drawables-placed-by-edges-by-pybers", None, setPositions),
+    GoldenBuilder("00-created-text-boxes-grouped-by-pybers", None, addGroupedTextBoxes),
+    GoldenBuilder("00-created-rotated-text-boxes-grouped-by-pybers", None,
+                  addRotatedTextBoxGroups),
+    GoldenBuilder("00-created-tables-resized-by-pybers", None, setTableSizes),
 )
 
 # No golden joins this tuple, since one added from a measurement states its own reason.

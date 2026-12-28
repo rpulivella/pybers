@@ -107,7 +107,7 @@ def testSettingTheBoxATableHoldsWritesNothing(tmp_path: Path) -> None:
 @pytest.mark.parametrize(("box", "reason"), [
     (CellStyle(background=yellow), "stating every property"),
     (dataclasses.replace(numbersCellStyle, background=FillGradient()),
-     "gradient fill is read and carried"),
+     "background of type `gradient` is not supported"),
     ("background: yellow", "stating every property"),
 ])
 def testABoxPybersCannotHoldIsRejectedChangingNothing(box: object, reason: str) -> None:

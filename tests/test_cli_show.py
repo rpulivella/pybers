@@ -62,7 +62,7 @@ def testADocumentShowsItsLocaleThenEachSheetInFullThenItsNamedStyles() -> None:
     assert result.exit_code == 0
     assert removeGutter(result.stdout).splitlines()[:6] == [
         "Locale: en_US", "", "▌Sheets", "Sheet: Sheet 1  2 tables", "",
-        "  Table: Sheet 1::Table 1  12 rows × 8 columns  26 cells",
+        "  Table: Sheet 1::Table 1  z-index 1  12 rows × 8 columns  26 cells",
     ]
     assert "▌Named styles" in result.stdout.splitlines()
     named = [
@@ -95,6 +95,9 @@ def testACellFoldsItsFieldsOntoLinesUnderIt() -> None:
         "  Rich text: none",
         "  Borders: none",
         "  Unrecognized type code: none",
+        "  Drawable style computed: left-edge: 0pt; top-edge: 199.29932pt; "
+        "right-edge: 98pt; bottom-edge: 219.22925pt; center-x: 49pt; "
+        "center-y: 209.26428pt",
     ]
 
 
@@ -143,7 +146,10 @@ def testACellsFieldsFollowTheNamesAndOrderOfItsJsonForm(tmp_path: Path) -> None:
         for key in keys if key not in shortLabels or form[key] is not None
     ]
     shown = runShowCommand(path, "Sheet 1::T::A1").stdout.split("\n\n")[0]
-    assert [label for label, _ in listShownFields(shown)[1:]] == expected
+    # Where the cell shows comes from its table's rows and columns, not the cell.
+    assert [label for label, _ in listShownFields(shown)[1:]] == [
+        *expected, "Drawable style computed"
+    ]
 
 
 @pytest.mark.parametrize(("address", "control"), [
@@ -206,7 +212,7 @@ def testEveryControlShowsAsATextFormItReadsBack() -> None:
 def testATableShowsItsSizeAndCellCountOnOneLineThenEachCell() -> None:
     lines = removeGutter(runShowCommand(shapesPath, "*::Table 2").stdout).splitlines()
     assert lines[:2] == [
-        "▌Tables", "Table: Sheet 1::Table 2  10 rows × 5 columns  1 cell"
+        "▌Tables", "Table: Sheet 1::Table 2  z-index 2  10 rows × 5 columns  1 cell"
     ]
     assert lines[lines.index("") + 1] == "  Cell: Sheet 1::Table 2::A1"
 
@@ -215,27 +221,29 @@ def testATablesBandsShowWhenItHasThem() -> None:
     table = pybers.create("en_US").sheet().tableAdd("Headers", 4, 3)
     table.headersSet(headerRows=1, footerRows=2)
     assert renderPlain(formatTable(table)).splitlines()[0] == (
-        "Table: Sheet 1::Headers  4 rows × 3 columns  1 header row, 2 footer rows"
+        "Table: Sheet 1::Headers  z-index 1  4 rows × 3 columns  "
+        "1 header row, 2 footer rows"
     )
 
 
 def testATableShowsItsLinesUnderItsOwnLineEachPastingBack() -> None:
     table = pybers.create("en_US").sheet().tableAdd("Lines", 2, 2)
     lines = renderPlain(formatTable(table)).splitlines()
-    assert lines[1:5] == [
+    assert lines[1:6] == [
+        "  Drawable style: width: 144pt; height: 48pt",
         "  Table style:",
         "    table-outline: hidden 0.35pt solid #000000ff",
         "    table-title: no",
         "    table-outline-title: no",
     ]
-    declarations = "; ".join(line.strip() for line in lines[2:16])
+    declarations = "; ".join(line.strip() for line in lines[3:17])
     assert pybers.parseTableStyle(declarations, table.tableStyle) == table.tableStyle
 
 
 def testATableListsEachOfItsMerges() -> None:
     result = runShowCommand(findDocumentPath("22-merge-2x2"), "*::Table 1")
     assert removeGutter(result.stdout).splitlines()[:2] == [
-        "▌Tables", "Table: Sheet 1::Table 1  2 rows × 13 columns  "
+        "▌Tables", "Table: Sheet 1::Table 1  z-index 1  2 rows × 13 columns  "
         "merges A1:B1, C1:D1, E1:F1, G1:H1, I1:J1  18 cells"
     ]
 
@@ -258,7 +266,7 @@ def testASheetShowsEachOfItsTablesIndentedUnderIt() -> None:
     lines = removeGutter(result.stdout).splitlines()
     assert lines[:4] == [
         "▌Sheets", "Sheet: Sheet 1  2 tables", "",
-        "  Table: Sheet 1::Table 1  12 rows × 8 columns  26 cells",
+        "  Table: Sheet 1::Table 1  z-index 1  12 rows × 8 columns  26 cells",
     ]
     assert [line.split("  ")[1] for line in lines
             if line.startswith("  Table: ")] == [
@@ -281,7 +289,10 @@ def testARangeShowsOnlyTheCellsWithinIt() -> None:
 def testARangeHoldingNothingShowsItsNameAlone() -> None:
     result = runShowCommand(shapesPath, "::Table 2::B2:C4")
     assert removeGutter(result.stdout).splitlines() == [
-        "▌Ranges", "Range: Sheet 1::Table 2::B2:C4"
+        "▌Ranges", "Range: Sheet 1::Table 2::B2:C4",
+        "  Drawable style computed: left-edge: 98pt; top-edge: 382.76996pt; "
+        "right-edge: 294pt; bottom-edge: 442.55975pt; center-x: 196pt; "
+        "center-y: 412.66486pt",
     ]
 
 
@@ -392,3 +403,112 @@ def testARichTextCellPrintsNoComputedTextStyle(tmp_path: Path) -> None:
     document.save()
     result = runShowCommand(path, "Sheet 1::T::A1")
     assert findLines(result, "Paragraph style computed") == []
+
+
+def readSheetLines(stem: str) -> list[str]:
+    """Return the lines `show` prints for a measurement's one sheet section."""
+    result = runShowCommand(findDocumentPath(stem))
+    assert result.exit_code == 0
+    lines = removeGutter(result.stdout).splitlines()
+    return lines[lines.index("▌Sheets") + 1:lines.index("▌Named styles")]
+
+
+def testASheetCountsEachTypeOfDrawableItPlaces() -> None:
+    assert readSheetLines("121p-drawables-grouped-apart")[0] == (
+        "Sheet: Sheet 1  1 table  4 shapes  1 group"
+    )
+
+
+def findIdentifiers(stem: str) -> list[int | None]:
+    """Return each drawable's identifier on a measurement's sheet, back to front."""
+    return [
+        each.identifier
+        for each in pybers.open(findDocumentPath(stem)).sheet().drawables
+    ]
+
+
+def testASheetShowsItsDrawablesBackToFrontAmongItsTables() -> None:
+    parts = [
+        each.strip() for each in readSheetLines("121d-drawables-sent-to-back")
+        if each.strip().startswith(("Table:", "Shape:"))
+    ]
+    sentBack, first = findIdentifiers("121d-drawables-sent-to-back")[:2]
+    assert parts[:3] == [
+        f"Shape: Sheet 1::#{sentBack}  z-index 1  rectangle",
+        "Table: Sheet 1::Table 1  z-index 2  2 rows × 3 columns",
+        f"Shape: Sheet 1::#{first}  z-index 3  rectangle",
+    ]
+
+
+def testAGroupShowsItsMembersBeneathItByTheirOwnReferences() -> None:
+    sheet = pybers.open(findDocumentPath("121f-drawables-grouped")).sheet()
+    group = sheet.drawables[1]
+    assert isinstance(group, pybers.DrawableGroup)
+    lines = readSheetLines("121f-drawables-grouped")
+    shown = lines.index(f"  Group: Sheet 1::#{group.identifier}  z-index 3  3 members")
+    assert lines[shown + 4] == (
+        f"    Shape: Sheet 1::#{group.drawables[0].identifier}  z-index 1  rectangle"
+    )
+
+
+def testADrawableShowsItsStyleAsCssDeclarations() -> None:
+    lines = readSheetLines("121l-drawables-rotated")
+    rotated = findIdentifiers("121l-drawables-rotated")[3]
+    shape = lines.index(f"  Shape: Sheet 1::#{rotated}  z-index 5  rectangle")
+    assert lines[shape + 1] == (
+        "    Drawable style: left: 820pt; top: 40pt; width: 120pt; height: 80pt; "
+        "rotate: 30deg; background: #000000ff; padding: 4pt; vertical-align: middle; "
+        "text-wrap: wrap; border: hidden"
+    )
+
+
+def testADrawablesTextShowsWithASliceUnderItsOwnReference() -> None:
+    lines = readSheetLines("121-drawables-base")
+    shape = findIdentifiers("121-drawables-base")[0]
+    assert (
+        '      Paragraph: "A, input as shape 1 at 540,40, 120 by 80"   '
+        f"Slice: Sheet 1::#{shape}:slice(0:40)   Paragraph style: Label"
+    ) in lines
+
+
+def readSelectedLines(stem: str, selector: str) -> list[str]:
+    """Return the lines `show` prints for what a selector matches in a measurement."""
+    result = runShowCommand(findDocumentPath(stem), selector)
+    assert result.exit_code == 0, result.output
+    return removeGutter(result.stdout).splitlines()
+
+
+def testASelectorsDrawablesPrintUnderOneDrawablesSection() -> None:
+    lines = readSelectedLines("121f-drawables-grouped", "Sheet 1::@drawable")
+    assert [each for each in lines if each.startswith("▌")] == [
+        "▌Tables", "▌Drawables", "▌Named styles",
+    ]
+    assert "Group: Sheet 1::#907823  z-index 3  3 members" in lines
+
+
+def testAMembersPrintedReferencePastesBackAsASelector() -> None:
+    lines = readSelectedLines("121f-drawables-grouped", "Sheet 1::#907817")
+    assert lines[1] == "Shape: Sheet 1::#907817  z-index 2  rectangle"
+
+
+def testADrawablesSliceShowsItsTextUnderSlices() -> None:
+    lines = readSelectedLines(
+        "121f-drawables-grouped", 'Sheet 1::#907817:text("shape")'
+    )
+    assert lines[:2] == [
+        "▌Slices", 'Text: "shape"   Slice: Sheet 1::#907817:slice(12:17)',
+    ]
+
+
+def testADrawablesJsonFormIsWrittenWhole() -> None:
+    result = runShowCommand(
+        findDocumentPath("121f-drawables-grouped"), "Sheet 1::#907817:slice(0:1)",
+        "--output-format", "json",
+    )
+    assert json.loads(result.stdout)[0]["identifier"] == 907817
+
+
+def testAnImagePrintsItsFileAndItsDescription() -> None:
+    lines = readSelectedLines("124-images-described", "Sheet 1::#907253")
+    assert lines[1] == "Image: Sheet 1::#907253  z-index 2  orientation-test.png"
+    assert '  Description: "Orientation test, described by recipe"' in lines

@@ -79,7 +79,7 @@ def testANewFileThatExistsIsRejectedLeavingIt(working: Path, tmp_path: Path) -> 
     before = existing.read_bytes()
     result = runLocaleCommand(working, "de_DE", "-o", existing)
     assert result.exit_code == 2
-    assert "specifies a file that exists, and -o writes only a new one" in (
+    assert "specifies a file that already exists" in (
         readPlainText(result.stderr)
     )
     assert existing.read_bytes() == before
@@ -107,7 +107,7 @@ def testALocaleGivenWithASelectorIsRejectedWritingNothing(
         app, ["set", str(working), *arguments, "--locale", "de_DE"]
     )
     assert result.exit_code == 2
-    assert "--locale sets the whole document" in readPlainText(result.stderr)
+    assert "--locale applies to the whole document" in readPlainText(result.stderr)
     assert working.read_bytes() == before
 
 

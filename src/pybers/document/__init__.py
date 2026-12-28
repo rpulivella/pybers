@@ -22,10 +22,15 @@ as an error.
 from pybers.document._create import create
 from pybers.document._read import open
 from pybers.document.references import ReferenceLocation
-from pybers.document.sheets import Document, SelectionError, Sheet
+from pybers.document.sheets import Document, SelectionError, Sheet, documentSuffix
 
 # Lazy, so opening a document never loads the locale table.
-lazy from pybers.document.locale import LocaleChange, LocaleError, locales
+lazy from pybers.document.locale import (
+    LocaleChange,
+    LocaleError,
+    findMachineLocale,
+    locales,
+)
 
 __all__ = [
     "Document",
@@ -35,6 +40,8 @@ __all__ = [
     "SelectionError",
     "Sheet",
     "create",
+    "documentSuffix",
+    "findMachineLocale",
     "locales",
     "open",
 ]

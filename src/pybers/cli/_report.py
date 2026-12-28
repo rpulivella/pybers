@@ -8,6 +8,7 @@ command reports sits one column in, and that gutter holds only each section's ma
 Each component draws through the theme's styles alone. See `docs/cli-design.md`.
 """
 
+import re
 from collections.abc import Iterable, Iterator, Sequence
 from enum import StrEnum
 from pathlib import Path
@@ -19,6 +20,8 @@ from rich.text import Text
 
 import pybers
 from pybers.cli._console import TreeCompact
+
+codeSpan: re.Pattern[str] = re.compile(r"`([^`]+)`")
 
 
 class BadgeLevel(StrEnum):
@@ -60,7 +63,7 @@ def applyBadgeMarks(segment: Segment) -> Segment:
     return Segment(f"{badgeMarks[0]}{segment.text.strip()}{badgeMarks[1]}", style)
 
 
-# How far a part's children sit under it, and what separates what one line holds.
+# How far a part's children sit under it, and the separator between one line's fields.
 childIndent: int = 2
 segmentGap: str = "  "
 fieldGap: str = "   "
@@ -137,13 +140,13 @@ def buildFieldsText(fields: Sequence[tuple[str, str]]) -> Text:
 
 
 def formatFields(indent: int, *fields: tuple[str, str]) -> RenderableType:
-    """Return several labeled fields folded onto one line, set `indent` columns in."""
+    """Return several labeled fields folded onto one line, indented `indent` columns."""
     return applyIndent(buildFieldsText(fields), indent)
 
 
-def formatCountShown(count: int, noun: str) -> str:
+def formatCountShown(count: int, noun: str, plural: str | None = None) -> str:
     """Return a count with its noun, or nothing when the count is zero."""
-    return formatCount(count, noun) if count else ""
+    return formatCount(count, noun, plural) if count else ""
 
 
 def listChildren(children: Sequence[RenderableType]) -> list[RenderableType]:
@@ -152,7 +155,7 @@ def listChildren(children: Sequence[RenderableType]) -> list[RenderableType]:
 
 
 def formatParts(parts: Sequence[RenderableType]) -> Group:
-    """Return parts one after another, a blank line between each."""
+    """Return parts consecutively, a blank line between each."""
     return Group(*parts[:1], *listChildren(parts[1:]))
 
 
@@ -167,12 +170,12 @@ def formatSections(
 
 
 def formatNote(text: str, indent: int = 0) -> RenderableType:
-    """Return a secondary line, a traceback frame or what a write did not do."""
+    """Return a secondary line, a traceback frame or a step a write skipped."""
     return applyIndent(Text(text, "note"), indent)
 
 
 def formatHeading(label: str, indent: int = 0) -> RenderableType:
-    """Return `Label:` over the lines that follow it."""
+    """Return `Label:` over its following lines."""
     return applyIndent(Text(f"{label}:", "label"), indent)
 
 
@@ -271,9 +274,25 @@ def formatBadgedNode(name: str, badge: Text, note: str) -> Text:
     return Text.assemble((name, "reference"), " ", badge, (f" {note}", "note"))
 
 
-def formatRejection(command: str, reason: str) -> Text:
+def formatLiterals(text: str, colored: bool) -> Text:
+    """Return help or a message, each span in backticks styled as a literal.
+
+    The backticks are dropped only where the color survives to mark the span.
+    """
+    shown = Text()
+    end = 0
+    for found in codeSpan.finditer(text):
+        span = found[1] if colored else found[0]
+        shown.append(text[end:found.start()]).append(span, "literal")
+        end = found.end()
+    return shown.append(text[end:])
+
+
+def formatRejection(command: str, reason: str, colored: bool) -> Text:
     """Return the one line a rejected command prints, `pybers show: …`."""
-    return Text.assemble((f"pybers {command}: ", "failure"), reason)
+    return Text.assemble(
+        (f"pybers {command}: ", "failure"), formatLiterals(reason, colored)
+    )
 
 
 def composeOutcome(changed: bool, target: Path | None, unchanged: str) -> Text:
@@ -309,9 +328,9 @@ def formatSkip(skip: pybers.PartSkip) -> Text:
     return formatLine("Skipped", f"{skip.place}{segmentGap}{skip.reason}")
 
 
-def formatCount(count: int, noun: str) -> str:
-    """Return a count with its noun, `1 row` or `10 rows`."""
-    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+def formatCount(count: int, noun: str, plural: str | None = None) -> str:
+    """Return a count with its noun, `1 row` or `10 rows`, `plural` an irregular one."""
+    return f"{count} {noun}" if count == 1 else f"{count} {plural or noun + 's'}"
 
 
 __all__ = [

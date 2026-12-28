@@ -42,20 +42,22 @@ from ..addressing.reference import originOffset
 from ..errors import WriteError, composeFault, nothingWritten
 from ..formula._dependencies import resolveFormulaDependencies
 from ..style.typography import ParagraphStyleApplied
+from ..validation import validateSaved
 from ._borders import writeTableBorders
 from ._cellstyles import writeSectionCellStyles
 from ._create import createTables
 from ._edits import applyTableEdits
-from ._lines import buildGridMaps
 from ._merges import applyMerges, listSwallowedPositions
 from ._read import updateCellStorage
 from ._records import validateCellCreatable
 from ._relocation import (
     findCellCopies,
     findCellMoves,
+    writeTrackSizes,
 )
 from ._structure import applyGridStructure, listModelFormulas
-from ._tablestyle import writeSectionParagraphStyles, writeTableStyle
+from ._tablestyle import readTableStyle, writeSectionParagraphStyles, writeTableStyle
+from ._tracks import buildGridMaps
 from .cells import Table
 
 if TYPE_CHECKING:
@@ -165,6 +167,7 @@ class TableSave:
             listSwallowedPositions(table, model)
             - frozenset(moves.values()) - copies.covered
         )
+        validateSaved(table.reference, table.tableStyle, readTableStyle(index, model))
         # Before the cells, which copy their section's style into their own.
         writeSectionCellStyles(index, self.registry, modelIdentifier, model, table)
         writeSectionParagraphStyles(
@@ -173,6 +176,8 @@ class TableSave:
         edits = applyTableEdits(
             index, table, model, swallowed, maps, self.registry, plan, moves, copies
         )
+        # After the edits, so a header a size adds counts the cells written.
+        writeTrackSizes(index, model.base_data_store, table)
         # After the edits, which leave the sidecar's size and layers as stored.
         writeTableBorders(index, self.registry, modelIdentifier, model, table)
         writeTableStyle(index, self.registry, modelIdentifier, model, table.tableStyle)

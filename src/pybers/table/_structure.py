@@ -3,7 +3,7 @@
 """\
 A table's rows and columns added or removed, carried into every archive indexed by one.
 
-The orchestration of one structural edit's archives, from the line maps `_lines`
+The orchestration of one structural edit's archives, from the track maps `_tracks`
 derives. Here: the UID map, the header buckets and their counts, hidden state, the
 declared counts and the layout cache. Borders are written by `_borders`, conditional
 highlighting in `_conditions`, the merge store in `_merges`, and tiles in the tile
@@ -22,29 +22,29 @@ from .._persistence.metadata import PackageRegistry
 from .._persistence.rows import readStoredTiles
 from ..addressing.reference import originOffset
 from ._conditions import ConditionalPlan, buildConditionalPlan
-from ._lines import GridMaps, LineMap, setUids
 from ._merges import moveMergeStore
-from ._read import readLineIdentities
+from ._read import readTrackIdentities
+from ._tracks import GridMaps, TrackMap, setUids
 from .cells import Table
 
 
-def countLineRecords(
+def countTrackRecords(
     index: ArchiveIndex, store: tst.DataStore, maps: GridMaps | None = None
 ) -> tuple[Counter[int], Counter[int]]:
     """Return how many records each row and each column holds, through `maps` if given.
 
-    A record on a line the maps remove is not counted.
+    A record on a track the maps remove is not counted.
     """
     rows: Counter[int] = Counter()
     columns: Counter[int] = Counter()
     for stored in readStoredTiles(index, store):
-        row = stored.row if maps is None else maps.rows.storedLineMap(stored.row)
+        row = stored.row if maps is None else maps.rows.storedTrackMap(stored.row)
         if row is None:
             continue
         for record in stored.records:
             column = (
                 record.column if maps is None
-                else maps.columns.storedLineMap(record.column)
+                else maps.columns.storedTrackMap(record.column)
             )
             if column is None:
                 continue
@@ -59,12 +59,12 @@ rowsPerBucket: int = 65536
 
 
 def moveHeaders(
-    buckets: list[tst.HeaderStorageBucket], lines: LineMap, counts: Counter[int]
+    buckets: list[tst.HeaderStorageBucket], tracks: TrackMap, counts: Counter[int]
 ) -> None:
-    """Move each line's header to its new index and bucket, recounting its cells.
+    """Move each track's header to its new index and bucket, recounting its cells.
 
-    A line added carries no header, which is how Numbers writes one at the default
-    size, and a removed line's header goes with it. A header lands in the bucket
+    A track added carries no header, which is how Numbers writes one at the default
+    size, and a removed track's header goes with it. A header lands in the bucket
     its index falls in, and a table keeping one bucket keeps every header there:
     rows added past 65,536 left `58-buckets-created` with one bucket, where setting
     the row count had created sixteen.
@@ -72,7 +72,7 @@ def moveHeaders(
     placed: list[list[tst.HeaderStorageBucket.Header]] = [[] for _ in buckets]
     for bucket in buckets:
         for header in bucket.headers:
-            moved = lines.storedLineMap(header.index)
+            moved = tracks.storedTrackMap(header.index)
             if moved is None:
                 continue
             copy = tst.HeaderStorageBucket.Header()
@@ -86,9 +86,9 @@ def moveHeaders(
 
 
 def removeHiddenStates(model: tst.TableModelArchive, table: Table) -> None:
-    """Drop the hidden state of every line the model no longer holds.
+    """Drop the hidden state of every track the model no longer holds.
 
-    Keyed by identity, so a line that moved keeps its state untouched.
+    Keyed by identity, so a track that moved keeps its state untouched.
     """
     identities = set(table._rowIdentities) | set(table._columnIdentities)
     for states in model.hidden_states_owner.hidden_states:
@@ -118,16 +118,16 @@ def applyGridStructure(
     model: tst.TableModelArchive,
     maps: GridMaps,
 ) -> ConditionalPlan | None:
-    """Carry a structural edit into every archive of the table indexed by a line.
+    """Carry a structural edit into every archive of the table indexed by a track.
 
     The table model and its info are mutated for the caller to serialize, and the
     archives it points at are written here.
     """
     store = model.base_data_store
-    rowCounts, columnCounts = countLineRecords(index, store, maps)
-    # Read before the UID map is rewritten, since a broken rule records the lines
+    rowCounts, columnCounts = countTrackRecords(index, store, maps)
+    # Read before the UID map is rewritten, since a broken rule records the tracks
     # as they were stored.
-    storedRows, storedColumns = readLineIdentities(index, model)
+    storedRows, storedColumns = readTrackIdentities(index, model)
     plan = buildConditionalPlan(
         index, registry, store, maps, table.identifier,
         storedRows, storedColumns,

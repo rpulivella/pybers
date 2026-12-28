@@ -31,6 +31,8 @@ from .types import archiveVersions, findArchiveTypeId, readArchiveTypeId
 # The component every document roots at, whose version and save token a created
 # component copies.
 documentComponentId: int = 1
+# Where the package stores each file an archive uses, such as an image's data.
+dataPrefix: str = "Data/"
 
 
 class MetadataError(PybersError, RuntimeError):
@@ -102,10 +104,21 @@ class PackageRegistry:
 
     def identifierBuild(self) -> int:
         """Return an object identifier no archive in this package has used."""
-        highest = max(self.metadata.last_object_identifier, *self.index.byIdentifier)
-        self.metadata.last_object_identifier = highest + 1
+        self.metadata.last_object_identifier = self.identifierHighestFind() + 1
         self.changed = True
         return self.metadata.last_object_identifier
+
+    def identifierHighestFind(self) -> int:
+        """Return the highest object identifier this package has used."""
+        return max(self.metadata.last_object_identifier, *self.index.byIdentifier)
+
+    def identifiersAdd(self, identifiers: Collection[int]) -> None:
+        """Count identifiers the model gave as used, so no other archive takes one."""
+        if identifiers:
+            self.metadata.last_object_identifier = max(
+                self.identifierHighestFind(), *identifiers
+            )
+            self.changed = True
 
     def componentMemberFind(self, identifier: int) -> IWAFile:
         """Return the IWA member holding a component."""
@@ -156,11 +169,76 @@ class PackageRegistry:
         self.changed = True
 
     def archiveRemove(self, identifier: int) -> None:
-        """Remove an archive nothing points at any more, from the member holding it."""
+        """Remove an archive nothing references, its UUID, and data only it uses."""
         componentId = self.component(identifier)
         self.index.archiveRemove(identifier)
+        recorded = self.components[componentId].object_uuid_map_entries
+        for position in reversed(range(len(recorded))):
+            if recorded[position].identifier == identifier:
+                del recorded[position]
+        self.dataUsesRemove(componentId, identifier)
+        for component in self.components.values():
+            references = component.external_references
+            for position in reversed(range(len(references))):
+                named = references[position]
+                target = named.object_identifier or named.component_identifier
+                if target == identifier:
+                    del references[position]
         self.gained.add(componentId)
         self.changed = True
+
+    def componentRemove(self, componentId: int) -> None:
+        """Remove a component, its member, its root and every reference naming it.
+
+        Numbers removes a component once it holds nothing but an unreferenced root,
+        as `70b` removes `ObjectContainer` with the chart whose objects it held.
+        """
+        member = self.componentMemberFind(componentId)
+        self.archiveRemove(componentId)
+        for component in self.components.values():
+            references = component.external_references
+            for position in reversed(range(len(references))):
+                if references[position].component_identifier == componentId:
+                    del references[position]
+        listed = self.metadata.components
+        for position in reversed(range(len(listed))):
+            if listed[position].identifier == componentId:
+                del listed[position]
+        del self.components[componentId]
+        del self.componentsByMember[member.name]
+        self.gained.discard(componentId)
+        self.package.iwaFileRemove(member.name)
+        self.changed = True
+
+    def dataUsesRemove(self, componentId: int, identifier: int) -> None:
+        """Remove an archive's uses of stored files, and each file then unused.
+
+        Numbers keeps an image's data until its last user goes (`35b`, `35c`).
+        """
+        uses = self.components[componentId].data_references
+        unused: set[int] = set()
+        for position in reversed(range(len(uses))):
+            users = uses[position].object_reference_list
+            kept = [each for each in users if each.object_identifier != identifier]
+            if len(kept) == len(users):
+                continue
+            if kept:
+                del users[:]
+                users.extend(kept)
+                continue
+            unused.add(uses[position].data_identifier)
+            del uses[position]
+        unused -= {
+            each.data_identifier for component in self.components.values()
+            for each in component.data_references
+        }
+        datas = self.metadata.datas
+        for position in reversed(range(len(datas))):
+            if datas[position].identifier in unused:
+                self.package.otherMemberRemove(
+                    f"{dataPrefix}{datas[position].file_name}"
+                )
+                del datas[position]
 
     def locatorComponentFind(self, preferredLocator: str) -> int:
         """Return the one component a preferred locator specifies, or raise."""
@@ -208,7 +286,8 @@ class PackageRegistry:
         """Return what an archive should declare once its body points elsewhere.
 
         A reference the body gained is added, after the ones it kept in their
-        order, and one to an archive this package no longer holds is dropped. A
+        order, and one the body dropped or to an archive this package no longer
+        holds is dropped. A
         reference the body already held undeclared stays undeclared, since
         Numbers leaves some out on purpose. A created tile that went undeclared was
         a difference from what Numbers writes, measured 2026-09-21 against
@@ -221,13 +300,12 @@ class PackageRegistry:
         stored = type(body)()
         stored.ParseFromString(archive.messages[0].data)
         held = set(listMessageReferences(stored))
+        now = listMessageReferences(body)
         kept = [
             target for target in declared if self.componentFind(target) is not None
+            and (target in now or target not in held)
         ]
-        gained = [
-            target for target in listMessageReferences(body)
-            if target not in held and target not in kept
-        ]
+        gained = [target for target in now if target not in held and target not in kept]
         return kept + gained
 
     def weakReferenceAdd(self, componentId: int, target: int) -> None:

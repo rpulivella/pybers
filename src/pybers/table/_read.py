@@ -20,12 +20,13 @@ to a caller:
 Private. The table feature offers `Table` and `Cell`, not the walk that builds one.
 """
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from decimal import Decimal
 from pathlib import Path
 from typing import cast
 
 from .._generated import TSKArchives_pb2 as tsk
+from .._generated import TSPMessages_pb2 as tsp
 from .._generated import TSTArchives_pb2 as tst
 from .._persistence import CellDecodeError
 from .._persistence.cells import (
@@ -47,7 +48,9 @@ from .._persistence.rows import readStoredTiles
 from ..absence import UNCHANGED
 from ..addressing import CellRange
 from ..addressing.reference import CellAddress, originOffset
+from ..color.colors import findShortestDecimal
 from ..currency import CurrencyAmount
+from ..drawable._read import readDrawableStyle
 from ..errors import ReadError, composeFault, composeReadRejection
 from ..format._controls import readControls
 from ..format._read import currencyFormatType, readRecordControl, readRecordFormat
@@ -67,6 +70,7 @@ from .cells import Table
 from .headers import TableHeaders
 from .kinds import CellKind, CellPresentation, CellStorage, emptyStorage
 from .merges import MergeRange
+from .placement import TablePlacement
 
 # Record type bytes whose value is a four-byte key into a pooled list, not the value.
 stringTypeByte: int = 3
@@ -240,13 +244,13 @@ def readMerges(model: tst.TableModelArchive) -> list[MergeRange]:
     return merges
 
 
-def readLineIdentities(
+def readTrackIdentities(
     index: ArchiveIndex, model: tst.TableModelArchive
 ) -> tuple[list[int], list[int]]:
     """Return each row's and column's identity, in the table's own order.
 
     `*_uid_for_index` is a permutation into the sorted list, so reading that list
-    positionally selects the wrong line. See findings-03-structure.md.
+    positionally selects the wrong track. See findings-03-structure.md.
     """
     uids = index.resolve(model.base_column_row_uids, tst.ColumnRowUIDMapArchive)
     rows = [readUuidValue(uids.sorted_row_uids[at]) for at in uids.row_uid_for_index]
@@ -279,14 +283,49 @@ def readConditionFormulas(
     }
 
 
+def readTrackSizes(
+    index: ArchiveIndex, buckets: Iterable[tsp.Reference], identities: list[int]
+) -> dict[int, Decimal]:
+    """Return each sized track's height or width keyed by the track's identity.
+
+    A track storing 0 takes its table's default, so it is omitted.
+    """
+    return {
+        identities[header.index]: findShortestDecimal(header.size)
+        for bucket in buckets
+        for header in index.resolve(bucket, tst.HeaderStorageBucket).headers
+        if header.size > 0 and header.index < len(identities)
+    }
+
+
+def readHiddenTracks(
+    model: tst.TableModelArchive,
+) -> tuple[frozenset[int], frozenset[int]]:
+    """Return each hidden row's identity, then each hidden column's, whatever hid it."""
+    rows: set[int] = set()
+    columns: set[int] = set()
+    for states in model.hidden_states_owner.hidden_states:
+        for hidden, extent in (
+            (rows, states.row_hidden_state_extent),
+            (columns, states.column_hidden_state_extent),
+        ):
+            hidden.update(
+                readUuidValue(state.row_or_column_uid)
+                for state in extent.base_hidden_states
+                if state.user_hidden or state.filtered or state.pivot_hidden
+            )
+    return frozenset(rows), frozenset(columns)
+
+
 def readTable(
     index: ArchiveIndex,
     tableInfo: tst.TableInfoArchive,
     source: Path | None,
-    identifier: str = "",
-    paragraphStylesRead: dict[int, ParagraphStyleApplied] | None = None,
+    identifier: str,
+    paragraphStylesRead: dict[int, ParagraphStyleApplied],
+    zIndex: int,
 ) -> Table:
-    """Build one `Table` from its `TST.TableInfoArchive`.
+    """Build one `Table` from its `TST.TableInfoArchive`, at `zIndex` in the order.
 
     `paragraphStylesRead` is shared across a document's tables, so cells reaching one
     paragraph style archive share one object.
@@ -294,12 +333,12 @@ def readTable(
     model = index.resolve(tableInfo.tableModel, tst.TableModelArchive)
     dataStore = model.base_data_store
     strings = readStringTable(index, dataStore)
-    read = {} if paragraphStylesRead is None else paragraphStylesRead
+    read = paragraphStylesRead
     richText = readRichTextTable(index, dataStore)
     stored = readRichTexts(index, dataStore, read, {})
     formulas = readFormulaTable(index, dataStore)
     conditions = readConditionFormulas(index, dataStore)
-    rowIdentities, columnIdentities = readLineIdentities(index, model)
+    rowIdentities, columnIdentities = readTrackIdentities(index, model)
 
     # The grid size is declared by the table, never inferred from which cells hold
     # something. Seven of the documents' tables declare more rows or columns than
@@ -319,6 +358,14 @@ def readTable(
         ),
         _borders=readTableBorders(index, model, rowIdentities, columnIdentities),
         _tableStyle=readTableStyle(index, model, read),
+        _placement=TablePlacement(
+            readDrawableStyle(tableInfo.super, zIndex),
+            readTrackSizes(index, dataStore.rowHeaders.buckets, rowIdentities),
+            readTrackSizes(index, [dataStore.columnHeaders], columnIdentities),
+            findShortestDecimal(model.default_row_height),
+            findShortestDecimal(model.default_column_width),
+            *readHiddenTracks(model),
+        ),
     )
     paragraphStyles = readCellParagraphStyles(index, dataStore, read)
     formatTypes = readFormatTypes(index, dataStore)

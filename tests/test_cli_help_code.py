@@ -8,11 +8,12 @@ import click
 
 from conftest import renderPlain
 from pybers.cli._app import app
-from pybers.cli._help import formatHelp, formatHelpText
+from pybers.cli._help import formatHelp
+from pybers.cli._report import formatLiterals, formatRejection
 
 
 def testColoredHelpDropsTheBackticksAndStylesTheSpan() -> None:
-    shown = formatHelpText("Give `fonts` or a file.", colored=True)
+    shown = formatLiterals("Give `fonts` or a file.", colored=True)
     assert shown.plain == "Give fonts or a file."
     assert [(span.start, span.end, span.style) for span in shown.spans] == [
         (5, 10, "literal"),
@@ -20,7 +21,7 @@ def testColoredHelpDropsTheBackticksAndStylesTheSpan() -> None:
 
 
 def testPlainTextKeepsTheBackticks() -> None:
-    assert formatHelpText("Give `fonts` or a file.", colored=False).plain == (
+    assert formatLiterals("Give `fonts` or a file.", colored=False).plain == (
         "Give `fonts` or a file."
     )
 
@@ -39,3 +40,16 @@ def testHelpInColorShowsNoBacktick() -> None:
 
 def testPlainHelpKeepsTheBackticks() -> None:
     assert "`typefaces`" in renderShowHelp(color=False)
+
+
+def testARejectionStylesWhatAPersonTypesAndDropsItsBackticks() -> None:
+    shown = formatRejection("update", "Omit `height`, or provide `auto`.", colored=True)
+    assert shown.plain == "pybers update: Omit height, or provide auto."
+    assert [shown.plain[each.start:each.end] for each in shown.spans
+            if each.style == "literal"] == ["height", "auto"]
+
+
+def testAPipedRejectionKeepsItsBackticks() -> None:
+    assert formatRejection("update", "Omit `height`.", colored=False).plain == (
+        "pybers update: Omit `height`."
+    )

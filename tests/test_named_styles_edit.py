@@ -121,7 +121,8 @@ def testRenameToANameTheKindHoldsIsRejected(tmp_path: Path) -> None:
 
 def testEditingAStyleTheDocumentLacksIsRejectedListingThem() -> None:
     with pytest.raises(pybers.WriteError, match=(
-        "choices are Default, pybers-base, pybers-prose and pybers-heading"
+        "choices are Default, pybers-base, pybers-prose, pybers-heading and "
+        "pybers-label"
     )):
         pybers.create("en_US").paragraphStyleUpdate("Body", ParagraphStyle(fontSize=9))
 
@@ -148,6 +149,6 @@ def testNameSeveralStylesCarryIsRejectedWritingNothing(
 ) -> None:
     document, _ = openBase(tmp_path)
     before = document.styles
-    with pytest.raises(pybers.WriteError, match="is carried by 6 paragraph styles"):
+    with pytest.raises(pybers.WriteError, match="is shared by 6 paragraph styles"):
         edit(document)
     assert document.styles == before

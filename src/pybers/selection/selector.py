@@ -18,13 +18,21 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, override
 
-from pybers.addressing.reference import NamedStyleKind
+from pybers.addressing.reference import (
+    NamedStyleKind,
+    NamedStyleReference,
+    SheetReference,
+    TableReference,
+)
 from pybers.addressing.text import (
     atMarker,
     escapeMarker,
+    idMarker,
     normalizeWrittenText,
+    readEscapedText,
     referenceSeparator,
 )
+from pybers.drawable.drawables import DrawableType, DrawableTypeReference
 from pybers.errors import (
     PybersError,
     composeChoiceRejection,
@@ -43,8 +51,12 @@ from pybers.richtext.slices import (
     textMarker,
 )
 from pybers.selection.conditions import (
+    anyDepth,
     documentScheme,
+    drawableScheme,
+    drawableTypeNames,
     fontScheme,
+    hasPseudo,
     namedStyleScheme,
     nthPattern,
     pseudoNegation,
@@ -52,6 +64,9 @@ from pybers.selection.conditions import (
 from pybers.selection.scheme import SelectorScheme
 
 groupSeparator: str = ","
+# What states that a name is a sheet's or a table's, as `@paragraph-style::` does.
+sheetKind: str = f"{atMarker}sheet{referenceSeparator}"
+tableKind: str = f"{atMarker}table{referenceSeparator}"
 wildcards: str = "*?"
 pseudoName: re.Pattern[str] = re.compile(r"[a-z][a-z-]*")
 # `[name]`, `[name=value]`, `[weight>=600]`, or a quoted value an `s` flag ends.
@@ -121,13 +136,19 @@ class SelectorAttribute:
 
 @dataclass(frozen=True, slots=True)
 class SelectorPseudoClass:
-    """A condition on a cell's state or position, `:empty` or `:nth-row(2n+1)`."""
+    """A condition on a part's state or position, `:empty` or `:nth-row(2n+1)`.
+
+    `textSlice` is the text a `:has(:text("Q3"))` seeks.
+    """
 
     name: str
     argument: str | None = None
+    textSlice: SelectorTextSlice | None = None
 
     @override
     def __str__(self) -> str:
+        if self.textSlice is not None:
+            return f":{self.name}({self.textSlice})"
         if self.argument is None:
             return f":{self.name}"
         return f":{self.name}({self.argument})"
@@ -177,7 +198,8 @@ class SelectorGroup:
     `atRule` is the kind of part an `@paragraph-style::Body` or `@font::Avenir-Book`
     group selects, a kind of named style or a font, and None for a sheet, table or
     cell. Such a group has one component, the name. `textSlice` narrows each matched
-    cell to part of its text.
+    cell to part of its text. `kindStated` is the `sheet` or `table` written as
+    `@sheet::Budget` or `Budget::@table::Q3`, with the index of the component it names.
     """
 
     components: tuple[SelectorComponent, ...]
@@ -185,10 +207,15 @@ class SelectorGroup:
     conditions: tuple[SelectorCondition, ...] = ()
     atRule: NamedStyleKind | Literal["font"] | None = None
     textSlice: SelectorTextSlice | None = None
+    kindStated: tuple[str, int] | None = None
 
     @override
     def __str__(self) -> str:
-        written = referenceSeparator.join(str(each) for each in self.components)
+        shown = [str(each) for each in self.components]
+        if self.kindStated is not None:
+            kind, index = self.kindStated
+            shown.insert(index, f"{atMarker}{kind}")
+        written = referenceSeparator.join(shown)
         if self.atRule is not None:
             written = referenceSeparator.join(
                 [f"{atMarker}{self.atRule}", *([written] if written else [])]
@@ -268,6 +295,47 @@ def toSelector(
     return selector
 
 
+def findStatedPart(
+    selector: SelectorLike
+) -> (
+    SheetReference | TableReference | NamedStyleReference | DrawableTypeReference | None
+):
+    """Return the one part a selector states by kind and name, `Budget::@table::Q3`.
+
+    A drawable has no name, so its type and sheet state it, `Budget::@text-box`. None
+    for any other selector, such as one with a wildcard, a condition or no kind.
+    """
+    groups = toSelector(selector).groups
+    group = groups[0]
+    if (
+        len(groups) > 1 or group.conditions or group.textSlice is not None
+        or not group.components or not all(each.exact for each in group.components)
+    ):
+        return None
+    *holders, name = [readEscapedText(each.pattern) for each in group.components]
+    last = group.components[-1].pattern
+    if len(holders) == 1 and last.startswith(atMarker) and (
+        last.removeprefix(atMarker) in DrawableType
+    ):
+        return DrawableTypeReference(
+            SheetReference(holders[0]), DrawableType(last.removeprefix(atMarker))
+        )
+    if isinstance(group.atRule, NamedStyleKind):
+        return NamedStyleReference(group.atRule, name)
+    if group.kindStated == ("sheet", 0) and not holders:
+        return SheetReference(name)
+    if group.kindStated == ("table", len(holders)):
+        return TableReference(
+            name=name, sheet=SheetReference(holders[0]) if holders else None
+        )
+    return None
+
+
+def isDrawablePattern(pattern: str) -> bool:
+    """Report whether a component selects drawables, `@shape`, `#907404` or `**`."""
+    return pattern.startswith((atMarker, idMarker)) or pattern == anyDepth
+
+
 def findWildcard(pattern: str) -> bool:
     """Report whether a written pattern holds an unescaped `*` or `?`."""
     escaped = False
@@ -318,6 +386,8 @@ class SelectorParser:
         self.index = start
         self.end = end
         self.scheme = scheme
+        self.baseScheme = scheme
+        self.drawableSeen = False
         self.textSlice: SelectorTextSlice | None = None
 
     def fault(
@@ -341,7 +411,9 @@ class SelectorParser:
         if not self.matchesToken(":") or self.matchesToken(referenceSeparator):
             return None
         found = pseudoName.match(self.text, self.index + 1, self.end)
-        narrowings = textNarrowings if self.scheme is documentScheme else ()
+        narrowings = textNarrowings if (
+            self.scheme is documentScheme or self.scheme is drawableScheme
+        ) else ()
         if found is None or found.group() not in {
             *self.scheme.pseudoClasses, pseudoNegation, *narrowings
         }:
@@ -353,7 +425,9 @@ class SelectorParser:
         self.spacesSkip()
         if self.index >= self.end:
             raise self.fault("is an empty group", "Remove the extra comma")
-        if self.scheme is documentScheme and self.matchesToken(atMarker):
+        if self.scheme is documentScheme and self.matchesToken(atMarker) and (
+            not self.isDrawableTypeHere() and not self.matchesToken(sheetKind)
+        ):
             return self.atRuleGroupParse()
         fromRight = self.matchesToken(referenceSeparator)
         if fromRight:
@@ -361,14 +435,38 @@ class SelectorParser:
         components: list[SelectorComponent] = []
         conditions: tuple[SelectorCondition, ...] = ()
         positions = self.scheme.positions
+        kindStated: tuple[str, int] | None = None
+        if self.baseScheme is documentScheme and not fromRight and self.matchesToken(
+            sheetKind
+        ):
+            self.index += len(sheetKind)
+            kindStated = ("sheet", 0)
         while True:
-            if len(components) == len(positions):
+            if len(components) == len(positions) and self.scheme is not drawableScheme:
                 raise self.fault(
-                    f"begins a {ordinals[len(positions)]} position, and a selector "
-                    f"holds only {formatChoiceList(positions)}",
+                    f"begins a {ordinals[len(positions)]} position. A selector holds "
+                    f"only {formatChoiceList(positions)}",
                     f"Write it as `{referenceSeparator.join(positions)}`",
                 )
+            start = self.index
+            if self.baseScheme is documentScheme and not self.drawableSeen and (
+                kindStated is None and self.matchesToken(tableKind)
+            ):
+                self.index += len(tableKind)
+                if fromRight and not components:
+                    # `::@table::Q3` is Q3 of every sheet, so the sheet is any.
+                    components, fromRight = [SelectorComponent("*")], False
+                kindStated = ("table", len(components))
+                start = self.index
             component = self.componentParse()
+            self.drawableComponentValidate(component, start)
+            if kindStated is not None and kindStated[1] == len(components) and (
+                not component.pattern or self.drawableSeen
+            ):
+                raise self.fault(
+                    f"states no {kindStated[0]}'s name", "Write it after the `::`, or "
+                    "omit the `::` to select every one", start,
+                )
             components.append(component)
             if self.matchesToken(referenceSeparator):
                 self.index += len(referenceSeparator)
@@ -385,8 +483,44 @@ class SelectorParser:
                 f"`::{self.scheme.groupExample.rsplit(referenceSeparator)[-1]}`",
             )
         return SelectorGroup(
-            tuple(components), fromRight, conditions, textSlice=self.textSlice
+            tuple(components), fromRight, conditions, textSlice=self.textSlice,
+            kindStated=kindStated,
         )
+
+    def isDrawableTypeHere(self) -> bool:
+        """Report whether the `@` here begins a drawable's type, not an at-rule."""
+        found = pseudoName.match(self.text, self.index + 1, self.end)
+        return found is not None and found.group() in drawableTypeNames
+
+    def drawableComponentValidate(
+        self, component: SelectorComponent, start: int
+    ) -> None:
+        """Reject an unknown drawable type, a malformed identifier, or a name after one.
+
+        Only a group's members follow a drawable, so every later component is one.
+        """
+        pattern = component.pattern
+        if self.baseScheme is not documentScheme:
+            return
+        if not isDrawablePattern(pattern):
+            if self.drawableSeen:
+                raise self.fault(
+                    "follows a drawable, and only a group's members follow one",
+                    "Select a member by `@TYPE` or `#ID`", start,
+                )
+            self.scheme = self.baseScheme
+            return
+        self.drawableSeen = True
+        if pattern.startswith(atMarker) and pattern[1:] not in drawableTypeNames:
+            raise composeChoiceRejection(
+                SelectorError, pattern, "a drawable's type",
+                [f"{atMarker}{each}" for each in drawableTypeNames], listedAlways=True,
+            )
+        if pattern.startswith(idMarker) and not pattern[1:].isdecimal():
+            raise self.fault(
+                f"holds `{pattern}`. A drawable's identifier is a number",
+                "Write it as a number, such as `#907404`", start,
+            )
 
     def atRuleGroupParse(self) -> SelectorGroup:
         """Return the group selecting named styles or fonts, `@font::Avenir-Book`."""
@@ -410,7 +544,7 @@ class SelectorParser:
             components = (self.componentParse(),)
             if self.matchesToken(referenceSeparator):
                 raise self.fault(
-                    "begins a second name, and an at-rule selects by one",
+                    "begins a second name. An at-rule selects by only one",
                     "Write a `::` inside a name as `\\:\\:`",
                 )
         conditions = self.conditionsParse() if self.index < self.end else ()
@@ -419,6 +553,11 @@ class SelectorParser:
     def componentParse(self) -> SelectorComponent:
         """Return one position's pattern, up to `::`, a condition or the group's end."""
         start = self.index
+        # Switch schemes before reading, so `:nth-of-type` ends a drawable's component.
+        if self.baseScheme is documentScheme and isDrawablePattern(
+            self.text[start:self.end].lstrip(" ")[:2]
+        ):
+            self.scheme = drawableScheme
         written = ""
         exclusions: list[str] = []
         while self.index < self.end:
@@ -567,6 +706,25 @@ class SelectorParser:
                 f"{str(exc)[1:].removesuffix('.')}", index=start,
             ) from exc
 
+    def hasParse(self, start: int) -> SelectorTextSlice:
+        """Return the text a `:has(:text("Q3"))` here seeks."""
+        begin, finish = self.parenthesesRead()
+        inner = SelectorParser(self.text, begin, finish, self.scheme)
+        inner.spacesSkip()
+        if not inner.matchesToken(f":{textMarker}("):
+            raise self.fault(
+                f"holds a `:{hasPseudo}()` that seeks no `:{textMarker}()`",
+                f'Write it as `:{hasPseudo}(:{textMarker}("Q3"))`', start,
+            )
+        sought = inner.textSliceParse()
+        inner.spacesSkip()
+        if inner.index < inner.end:
+            raise self.fault(
+                f"holds text after the `:{textMarker}()` inside `:{hasPseudo}()`",
+                "Remove it", inner.index,
+            )
+        return sought
+
     def attributeEndFind(self) -> int:
         """Return where the `[` here closes, a `]` inside quotes not counting."""
         index = self.index + 1
@@ -606,12 +764,12 @@ class SelectorParser:
             return SelectorAttribute(name)
         if attribute.values is None and attribute.parse is None:
             raise self.fault(
-                f"gives `[{name}]` a value, and it takes none",
+                f"gives `[{name}]` a value. It takes none",
                 f"Write it as `[{name}]`", start,
             )
         if operator != "=" and not attribute.ordered:
             raise self.fault(
-                f"compares `[{name}]` with `{operator}`, and it takes only `=`",
+                f"compares `[{name}]` with `{operator}`. It takes only `=`",
                 f"Write it as `[{name}=...]`", start,
             )
         quoted = found["quoted"] is not None
@@ -636,7 +794,7 @@ class SelectorParser:
                 raise self.fault(
                     f"gives `[{name}]` `{value}`, which is not one of its values",
                     None if attribute.takes is None
-                    else f"Give `[{name}]` {attribute.takes}", start,
+                    else f"Provide `[{name}]` as {attribute.takes}", start,
                 ) from exc
         return SelectorAttribute(name, value, operator, exact, quoted)
 
@@ -649,19 +807,16 @@ class SelectorParser:
             assert found is not None
             self.index = found.end()
             begin, finish = self.parenthesesRead()
-            alternatives = tuple(
-                SelectorParser(self.text, each, last, self.scheme).conditionsParse()
+            parsers = [
+                SelectorParser(self.text, each, last, self.scheme)
                 for each, last in splitTopLevel(self.text, begin, finish)
-            )
-            for each, last in splitTopLevel(self.text, begin, finish):
-                if any(
-                    f":{narrowing}(" in self.text[each:last]
-                    for narrowing in textNarrowings
-                ):
-                    raise self.fault(
-                        "holds a slice of text inside `:not()`, which removes cells",
-                        "Narrow the cells after `:not()` instead", start,
-                    )
+            ]
+            alternatives = tuple(each.conditionsParse() for each in parsers)
+            if any(each.textSlice is not None for each in parsers):
+                raise self.fault(
+                    "holds a slice of text inside `:not()`, which removes cells",
+                    "Narrow the cells after `:not()` instead", start,
+                )
             if not all(alternatives):
                 raise self.fault(
                     "holds a `:not()` with no condition",
@@ -679,6 +834,8 @@ class SelectorParser:
         self.index = start + 1 + len(name)
         if not takes:
             return SelectorPseudoClass(name)
+        if name == hasPseudo:
+            return SelectorPseudoClass(name, textSlice=self.hasParse(start))
         begin, finish = self.parenthesesRead()
         argument = self.text[begin:finish].replace(" ", "")
         if nthPattern.fullmatch(argument) is None:
@@ -702,6 +859,8 @@ __all__ = [
     "SelectorNegation",
     "SelectorPseudoClass",
     "SelectorTextSlice",
+    "findStatedPart",
     "findWildcard",
+    "isDrawablePattern",
     "toSelector",
 ]

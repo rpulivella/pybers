@@ -47,7 +47,6 @@ from ..richtext._write import RichTextWrite
 from ..style._write import applyCellParagraphStyle, readStylePool, writeStylePool
 from ._cellstyles import readSectionVariations, writeAskedCellStyle
 from ._conditions import ConditionalPlan, writeConditionalCounts
-from ._lines import GridMaps
 from ._read import (
     readCellValue,
     readCurrencyCodes,
@@ -95,6 +94,7 @@ from ._tiles import (
     updateRow,
     writeTileRange,
 )
+from ._tracks import GridMaps
 from .cell import Cell
 from .cells import Table
 from .kinds import isSameValue
