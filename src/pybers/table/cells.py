@@ -53,6 +53,7 @@ from pybers.table.fill import CellValueFill, fillCells
 from pybers.table.headers import TableHeaders, validateHeadersFit
 from pybers.table.merges import MergeRange, addMerge
 from pybers.table.placement import TablePlacement, findRangeStyle
+from pybers.table.protection import TableReliance, validateUnprotected
 from pybers.table.relocation import moveCells
 from pybers.table.rows import TableRows
 from pybers.table.structure import (
@@ -124,6 +125,13 @@ class Table:
         default_factory=list, repr=False, compare=False, kw_only=True
     )
     _headers: TableHeaders = field(default_factory=TableHeaders, kw_only=True)
+    # What relies on its rows and columns, and the charts drawing it.
+    _reliances: tuple[TableReliance, ...] = field(
+        default=(), repr=False, compare=False, kw_only=True
+    )
+    _chartIdentifiers: frozenset[int] = field(
+        default=frozenset(), repr=False, compare=False, kw_only=True
+    )
 
     # Every stroke stored on a side of a cell, keyed by row and column identity.
     _borders: TableBorders = field(
@@ -234,6 +242,8 @@ class Table:
             held.headerColumns if headerColumns is None else headerColumns,
             held.footerRows if footerRows is None else footerRows,
         )
+        if headers != held:
+            validateUnprotected(self, "headers cannot change")
         validateHeadersFit(self, headers)
         self._headers = headers
         return headers

@@ -38,6 +38,7 @@ from pybers.formula.nodes import Formula
 from pybers.formula.restructure import FormulaRestructure, mapFormula
 from pybers.table.headers import mapHeaders, validateHeaderCounts
 from pybers.table.merges import MergeRange
+from pybers.table.protection import validateUnprotected
 
 if TYPE_CHECKING:
     from pybers.table.cell import Cell
@@ -106,6 +107,9 @@ def buildGridEdit(
                 f"would have {held + count} {axis}. Numbers allows at most {limit}",
                 notDone=nothingWritten,
             ))
+    validateUnprotected(
+        table, f"{axis} cannot be {'removed' if removing else 'added'}"
+    )
     edit = GridEdit(rows=rows, at=at, count=count, removing=removing)
     after = held - count if removing else held + count
     named = axis[:-1] if count == 1 else axis

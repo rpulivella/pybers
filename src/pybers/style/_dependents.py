@@ -24,7 +24,7 @@ from pybers._generated import TSPMessages_pb2 as tsp
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence.cells import findSlotValue, paragraphStyleSlot
-from pybers._persistence.index import ArchiveIndex, findRoot
+from pybers._persistence.index import ArchiveIndex, findRoot, iterateMessages
 from pybers._persistence.types import archiveTypes, readArchiveTypeId
 from pybers.addressing.reference import (
     CellAddress,
@@ -43,14 +43,9 @@ richTextType: int = 9
 
 def iterateReferences(message: Message) -> Iterator[tsp.Reference]:
     """Yield every reference a message holds, at any depth."""
-    for field, value in message.ListFields():
-        if field.message_type is None:
-            continue
-        for each in value if field.is_repeated else (value,):
-            if isinstance(each, tsp.Reference):
-                yield each
-            else:
-                yield from iterateReferences(each)
+    return (
+        each for each in iterateMessages(message) if isinstance(each, tsp.Reference)
+    )
 
 
 @dataclass(frozen=True, slots=True)

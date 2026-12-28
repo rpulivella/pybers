@@ -17,6 +17,7 @@ package indexed up front, which is why the index is built eagerly and in full.
 """
 
 import uuid
+from collections.abc import Iterator
 
 from google.protobuf.message import Message
 
@@ -177,6 +178,17 @@ def setUuid(message: tsp.UUID, value: int) -> None:
     message.upper = value >> halfBits
 
 
+def iterateMessages(message: Message) -> Iterator[Message]:
+    """Yield every message inside one, at any depth."""
+    for field, value in message.ListFields():
+        if field.message_type is None:
+            continue
+        for each in value if field.is_repeated else (value,):
+            if isinstance(each, Message):
+                yield each
+                yield from iterateMessages(each)
+
+
 def readUuidWords(message: tsp.CFUUIDArchive) -> int:
     """Return a UUID's value from its four words, the lowest word first."""
     return (
@@ -248,6 +260,7 @@ __all__ = [
     "setUuid",
     "findRoot",
     "findRootIdentifier",
+    "iterateMessages",
     "readDataList",
     "readUuidValue",
 ]

@@ -45,8 +45,14 @@ from ..errors import ReadError
 from ..status import ProgressListener, composeProgressCount, removeProgress
 from ..style._read import readDocumentStyles
 from ..style.typography import ParagraphStyleApplied
+from ..table._protection import (
+    listTableReliances,
+    readChartSources,
+    readPivotSources,
+)
 from ..table._read import readTable
 from ..table._tablestyle import readDocumentTableStyle
+from ..table.protection import TableReliance
 from ..timezone import TimeZoneLike, machineTimeZone, toTimeZone
 from .sheets import Document, Sheet
 
@@ -75,6 +81,7 @@ def readSheet(
     identities: dict[int, str],
     onTableRead: Callable[[], None],
     paragraphStylesRead: dict[int, ParagraphStyleApplied],
+    pivoted: set[str], charted: dict[int, set[str]],
 ) -> Sheet:
     """Build one `Sheet`, taking its tables in the sheet's own drawable order."""
     sheet = Sheet(
@@ -95,6 +102,13 @@ def readSheet(
             paragraphStylesRead, places[reference.identifier],
         )
         table._identifier = reference.identifier
+        table._reliances = (
+            *listTableReliances(index, info),
+            *((TableReliance.PIVOT_SOURCE,) if table.identifier in pivoted else ()),
+        )
+        table._chartIdentifiers = frozenset(
+            chart for chart, sources in charted.items() if table.identifier in sources
+        )
         sheet.tables.append(table)
         onTableRead()
     return sheet
@@ -155,10 +169,11 @@ def readDocument(
         onProgress(composeProgressCount("reading the tables", next(tablesRead), total))
 
     paragraphStylesRead: dict[int, ParagraphStyleApplied] = {}
+    pivoted, charted = readPivotSources(index), readChartSources(index)
     for identifier, sheetArchive in sheetArchives:
         document.sheets.append(readSheet(
             index, sheetArchive, identifier, source, identities, showTableRead,
-            paragraphStylesRead,
+            paragraphStylesRead, pivoted, charted,
         ))
     document._ownersSet()
     return document

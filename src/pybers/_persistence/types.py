@@ -96,11 +96,13 @@ archiveTypes: frozendict[int, type[Message]] = frozendict({
     6316: tst.SummaryModelArchive,  # the summary rows categories and pivots add
     6317: tst.SummaryCellVendorArchive,
     6318: tst.CategoryOrderArchive,
+    6370: tst.PivotOwnerArchive,    # what a pivot table summarizes, and how
     6372: tst.CategoryOwnerRefArchive,
     6373: tst.GroupByArchive,       # how a table's rows are grouped into categories
     6366: tst.HeaderNameMgrArchive,  # each table's slot for natural-language names
     6383: tst.GroupByArchive.GroupNodeArchive,
     10024: tswp.DropCapStyleArchive,  # a paragraph's drop cap
+    12006: tn.ChartMediatorArchive,  # the formulas reading a chart's data
     12009: tn.ThemeArchive,         # the theme and its style presets
     12050: tn.SheetStyleArchive,    # a sheet's background
     11006: tspArchive.PackageMetadata,  # every component and its external references
