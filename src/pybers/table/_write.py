@@ -179,7 +179,9 @@ class TableSave:
         # After the edits, so a header a size adds counts the cells written.
         writeTrackSizes(index, model.base_data_store, table)
         # After the edits, which leave the sidecar's size and layers as stored.
-        writeTableBorders(index, self.registry, modelIdentifier, model, table)
+        writeTableBorders(
+            index, self.registry, modelIdentifier, model, table, resized=maps.changed
+        )
         writeTableStyle(index, self.registry, modelIdentifier, model, table.tableStyle)
         moved = applyMerges(table, model, entry.dependencies.formula_owner_uid)
         headed = applyHeaders(table, model)
