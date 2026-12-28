@@ -1075,6 +1075,29 @@ option would be a pybers invention with nothing in the file to keep it.
 
 ---
 
+## One path to each selection, decided 28 December 2026
+
+PYB-349 compared every form of the selector with the others, and kept a second path to a
+result only where the language produces it on its own, as `odd` and `2n+1` do in CSS.
+
+**A whole row or column is a range open on one axis, however it was selected.**
+`Q3::3` and `Q3::*:nth-row(3)` both return it. An `@row` form was rejected, since the
+language already selected a row, and a row object for the API, since `CellRange` is one.
+
+**`*` is `**` at one depth, as in a path glob.** Both match every drawable, tables
+included, and `@table` matches tables alone.
+
+**A property that is on or off is matched by its presence**, as CSS's `[disabled]` is, so
+`[lock]` and `:not([lock])` are its two states and neither takes a value. What a cell is,
+rather than a property it states, is a pseudo-class, as `:formula` and `:conditional` are.
+
+**`@sheet::` and `@table::` state a part to create.** A selection rejects them, since a
+name alone selects the part.
+
+**A boolean in text is `true` or `false`.** CSS gives a property its own keywords where it
+has more to say than on or off, and writes its one plain boolean, `inherits` in
+`@property`, as `true` or `false`, which JSON writes too.
+
 ## Deliberately not here
 
 **The protobuf-extraction and named-styles rationale was deleted, not moved**, on
