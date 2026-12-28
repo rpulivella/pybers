@@ -136,6 +136,16 @@ pybers update budget.numbers "Summary::Costs" --table-style "body-vertical-gridl
 pybers update budget.numbers "Summary::Costs" --table-style "table-outline-color: #ff3b30ff; table-outline-title: true"
 ```
 
+`pybers update --track-style` hides whole rows and columns, and shows them again. A row or a column is selected by its number or its letter, by a pattern, or by whether it is hidden:
+
+```bash
+pybers update budget.numbers "Summary::Costs::3" --track-style "visibility: collapse"
+pybers update budget.numbers "Summary::Costs::B, Summary::Costs::*:nth-row(3n)" --track-style "visibility: collapse"
+pybers update budget.numbers "Summary::Costs::*:hidden-row" --track-style "visibility: visible"
+```
+
+A hidden row keeps its contents, which are read and edited as any other's, and a formula still counts them. `pybers show` prints `visibility: filter` or `visibility: category` where a filter or a collapsed category hides a row, and only changing that in Numbers shows it. As in Numbers, a table keeps at least one row and one column outside its headers and footers visible.
+
 `banded-rows` colors every second body row, counted from the first, beneath any fill a cell has of its own, and never a header or footer row. It takes a color, or `none` to turn banding off, which keeps the color for the next time it is on, and `banded-rows-background` changes the color alone. `pybers show` prints a band that is off as `hidden` and its color:
 
 ```bash
@@ -843,6 +853,18 @@ document.drawableStyleUpdate(selector, DrawableStyle(lock=True))
 document.save()
 ```
 
+A script hides rows and columns through the document, and reads what hides each from its table:
+
+```python
+from pybers import TrackStyle, TrackVisibility
+
+document.trackStyleUpdate("Summary::Costs::*:nth-row(3n)", TrackStyle(TrackVisibility.COLLAPSE))
+costs = document.table("Summary::Costs")
+for row in costs.select("*:hidden-row"):
+    print(row, costs.trackStyleComputed(row).visibility)  # Summary::Costs::3 collapse
+document.trackStyleUpdate("Summary::Costs::*:hidden-row", TrackStyle(TrackVisibility.VISIBLE))
+```
+
 ### Selectors
 
 One selector syntax reaches any sheet, table, range or cell, in the library, at the command line and for an agent alike, in the manner of CSS. It has three positions, sheet, table and cells, joined by `::`, and an empty position means any:
@@ -896,6 +918,7 @@ A cell takes a value of any kind, whatever it held, and reads it back as the sam
 - Merging and unmerging cells, and creating sheets and tables
 - Selecting any sheet, table, range or cell by one selector syntax, in the manner of CSS, by name, wildcard, a cell's kind, format or state, position pattern and negation
 - Reading and setting a table's header rows, header columns and footer rows
+- Hiding and showing rows and columns, and reading whether a person, a filter or a collapsed category hides each, through `import pybers` or at the command line
 - Showing any sheet, table, range or cell at the command line, as text or as its JSON form
 - Changing a document's language and region as Numbers does, in any of 335 regions
 - Writing a document or any part of one as JSON, and reading it back exactly
@@ -914,7 +937,6 @@ A cell takes a value of any kind, whatever it held, and reads it back as the sam
 - A terminal interface for browsing a document read-only ([PYB-171](https://github.com/rpulivella/pybers/issues/171))
 - Setting every family the Data Format menu offers, with each of its settings, and giving a cell a control ([PYB-231](https://github.com/rpulivella/pybers/issues/231) to [PYB-247](https://github.com/rpulivella/pybers/issues/247))
 - Named cell styles ([PYB-128](https://github.com/rpulivella/pybers/issues/128))
-- Hiding and showing rows and columns ([PYB-349](https://github.com/rpulivella/pybers/issues/349))
 - Setting a row's height and a column's width as Numbers draws them ([PYB-87](https://github.com/rpulivella/pybers/issues/87))
 - Calculating formula values, so a document read without opening Numbers shows what Numbers would ([PYB-196](https://github.com/rpulivella/pybers/issues/196), [PYB-197](https://github.com/rpulivella/pybers/issues/197), [PYB-198](https://github.com/rpulivella/pybers/issues/198))
 - A release on PyPI ([PYB-148](https://github.com/rpulivella/pybers/issues/148))

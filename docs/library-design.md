@@ -25,6 +25,7 @@ A document is a tree of mutable owners, and everything a caller holds as a value
 | `TableHeaders` | How many header rows, header columns and footer rows a table holds | Frozen |
 | `TableRows`, `TableRow` | The rows of a table, and one row's cells | View |
 | `TrackStyle` | How one row or column shows: its `TrackVisibility` | Frozen |
+| `TrackChange`, `TrackChanges` | A write's effect on one row or column, its style before and after, and on every one its selector matched, with each part it skipped | Frozen |
 | `Cell` | One cell: its value, kind, formula and presentation | Owner |
 | `CellPresentation` | How a cell shows its value: its format and its control | Frozen |
 | `CellControl` | The control a cell presents its value through, beside its format: one dataclass per control under `CellControlBase`, `CellControlUnknown` included | Frozen |
@@ -134,7 +135,7 @@ Each command answers to one public call, and the call does the work.
 
 ## Hidden rows and columns
 
-A row or a column is a `CellRange` open on one axis, `3` or `B`, whose `isTrack` is true, so no other object stands for one. `table.trackStyleFind("3")` returns the `TrackStyle` a person set, and `table.trackStyleComputed("3")` how the row shows. A person sets `visible` or `collapse`, and the computed style is `filter`, `category` or `pivot` where one of those hides the row, since that must change before the row can show. `table.select(":hidden-row")` returns every hidden row, and each feeds either call. A hidden track counts toward no size of its table, and its cells are read and edited as any other's.
+A row or a column is a `CellRange` open on one axis, `3` or `B`, whose `isTrack` is true, so no other object stands for one. `table.trackStyleFind("3")` returns the `TrackStyle` a person set, and `table.trackStyleComputed("3")` how the row shows. A person sets `visible` or `collapse`, and the computed style is `filter`, `category` or `pivot` where one of those hides the row, since that must change before the row can show. `table.select(":hidden-row")` returns every hidden row, and each feeds either call. `document.trackStyleUpdate(selector, TrackStyle(TrackVisibility.COLLAPSE))` hides every whole row and column a selector matches, and `VISIBLE` shows each. A person's own hiding always changes, and what else hides the track keeps hiding it, so showing one that only a filter, a category or a pivot hides is rejected. A table keeps one row and one column outside its headers and footers visible, as Numbers does. A hidden track counts toward no size of its table, and its cells are read and edited as any other's.
 
 ## Writing a cell
 
