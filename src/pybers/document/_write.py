@@ -41,6 +41,7 @@ from .._persistence.types import findArchiveTypeId
 from ..drawable._create import listUnsavedIdentifiers
 from ..drawable._write import writeDrawables
 from ..drawable.drawables import listDrawableTexts
+from ..drawable.placing import applyAutomaticPlaces
 from ..errors import WriteError, composeRejection, nothingWritten
 from ..richtext.edits import listStylesApplied
 from ..status import ProgressListener, composeProgressCount, removeProgress
@@ -94,6 +95,8 @@ def applyDocumentEdits(
     validateDocument(document, index)
     registry.identifiersAdd(listUnsavedIdentifiers(document, index))
     createSheets(document, registry)
+    for sheet in document.sheets:
+        applyAutomaticPlaces(sheet)
     if isNewStyleApplied(document, index):
         # A cell names a style by its archive, so one created in this save comes first.
         document.styles = writeNamedStyles(document.styles, [], index, registry)

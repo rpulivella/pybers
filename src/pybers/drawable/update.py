@@ -47,6 +47,7 @@ from pybers.drawable.geometry import (
     resolveGroupFrame,
     resolveImageCrop,
 )
+from pybers.drawable.placing import findPlacedStyle
 from pybers.drawable.text import cssNames, formatLength
 from pybers.errors import (
     WriteError,
@@ -305,19 +306,21 @@ def findComputedStyle(
         # Matched whole, since a table's name may itself hold a separator.
         for table in sheet.tables:
             if table.reference == reference:
-                return applyPosition(table, ())
-        return applyPosition(sheet.table(str(reference)), ())
+                return applyPosition(sheet, table, ())
+        return applyPosition(sheet, sheet.table(str(reference)), ())
     if isinstance(reference, str) and idMarker not in reference:
-        return applyPosition(sheet.table(reference), ())
+        return applyPosition(sheet, sheet.table(reference), ())
     drawable = sheet.drawable(reference)
-    return applyPosition(drawable, findDrawableGroups([sheet])[id(drawable)])
+    return applyPosition(
+        sheet, drawable, findDrawableGroups([sheet])[id(drawable)]
+    )
 
 
-def applyPosition(drawable: Drawable, groups: DrawableGroups) -> DrawableStyle:
-    """Return a drawable's style with where its sheet shows it, once it has a place."""
-    style = drawable.drawableStyle
-    if style.left is None or style.top is None:
-        return style
+def applyPosition(
+    sheet: Sheet, drawable: Drawable, groups: DrawableGroups
+) -> DrawableStyle:
+    """Return a drawable's style with where its sheet shows it, given a place or not."""
+    style = drawable.drawableStyle if groups else findPlacedStyle(sheet, drawable)
     position: dict[str, Any] = findDrawablePosition(drawable, style, groups)
     return replace(style, **position)
 
@@ -325,7 +328,7 @@ def applyPosition(drawable: Drawable, groups: DrawableGroups) -> DrawableStyle:
 def listComputedDrawables(sheet: Sheet) -> tuple[DrawableOther, ...]:
     """Return a sheet's drawables, each style saying where its sheet shows it."""
     return buildReplacedDrawables(sheet.drawables, {
-        id(each): replace(each, drawableStyle=applyPosition(each, groups))
+        id(each): replace(each, drawableStyle=applyPosition(sheet, each, groups))
         for each, groups in iterateDrawables(sheet.drawables)
     })
 

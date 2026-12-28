@@ -141,6 +141,7 @@ def findRangeStyle(table: Table, address: CellRangeLike) -> DrawableStyle:
 
     A row or a column spans the whole table, and a merged cell its whole merge.
     """
+    from pybers.drawable.placing import findPlacedStyle
     from pybers.table.bounds import validateRangeInside
 
     ranges = toCellRanges(address)
@@ -153,7 +154,8 @@ def findRangeStyle(table: Table, address: CellRangeLike) -> DrawableStyle:
     validateRangeInside(table, found)
     assert found.start is not None
     merge = table.mergeFind(found.start) if found.start == found.end else None
-    return table._placement.rangeStyleComputed(
+    placed = findPlacedStyle(table.sheet, table)
+    return replace(table._placement, drawableStyle=placed).rangeStyleComputed(
         table._rowIdentities, table._columnIdentities,
         found if merge is None else merge.extent,
     )

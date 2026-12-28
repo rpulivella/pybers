@@ -33,8 +33,7 @@ from ..addressing.identity import (
     formatTableUuid,
     parseTableIdentity,
 )
-from ..color.colors import findShortestDecimal
-from ..drawable._create import applyExteriorWrap, drawableGap, findFreeTop
+from ..drawable._create import applyExteriorWrap
 from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ._reset import (
     DocumentStyles,
@@ -195,6 +194,7 @@ def createTable(
     state: EngineState,
 ) -> int:
     """Create one table's archives and its engine owner, and return its info archive."""
+    # Only one a script appended by hand reaches a save without an identity.
     if not table.identifier:
         table.identifier = buildTableIdentity()
     base = parseTableIdentity(table.identifier)
@@ -318,24 +318,8 @@ def createTables(document: Document, registry: PackageRegistry) -> None:
     state = findEngineState(index, registry)
     for sheet, sheetArchive, created in pending:
         sheetId = readSheetIdentifier(sheet)
-        # Below everything saved, a table as tall as its rows, not its stale frame.
-        top = findFreeTop(
-            each for each in (*sheet.tables, *sheet.drawables)
-            if not any(each is table for table in created)
-        )
         tableIds: list[int] = []
         for table in created:
-            placed = table._placement.drawableStyle
-            if placed.left is None or placed.top is None:
-                table._placement.drawableStyle = replace(
-                    placed,
-                    left=Decimal(0) if placed.left is None else placed.left,
-                    top=findShortestDecimal(top) if placed.top is None else placed.top,
-                )
-                height = table.drawableStyle.height
-                assert isinstance(height, Decimal)
-                if placed.top is None:
-                    top += float(height) + drawableGap
             identifier = createTable(registry, table, sheetId, styles, reset, state)
             table._identifier = identifier
             tableIds.append(identifier)

@@ -16,6 +16,7 @@ Private. The JSON form's half of the document feature, beside `_read` and `_writ
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from pybers.addressing.identity import buildTableIdentity
 from pybers.document.sheets import Document, Sheet, firstPosition
 from pybers.drawable.drawables import DrawableOther
 from pybers.drawable.update import listComputedDrawables, removePositions
@@ -165,6 +166,9 @@ def buildStandInDocument(
             if not any(each is table for each in sheet.tables)
         )
     document._ownersSet()
+    for _, tables in parts:
+        for table, _, _ in tables:
+            table.identifier = table.identifier or buildTableIdentity()
     for _, tables in parts:
         for table, tableForm, where in tables:
             setFormulas(table, tableForm, where)

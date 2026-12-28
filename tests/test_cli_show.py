@@ -229,14 +229,17 @@ def testATablesBandsShowWhenItHasThem() -> None:
 def testATableShowsItsLinesUnderItsOwnLineEachPastingBack() -> None:
     table = pybers.create("en_US").sheet().tableAdd("Lines", 2, 2)
     lines = renderPlain(formatTable(table)).splitlines()
-    assert lines[1:6] == [
+    assert lines[1:8] == [
         "  Drawable style: width: 144pt; height: 48pt",
+        "  Drawable style computed: left-edge: 0pt; top-edge: 0pt; right-edge: 144pt; "
+        "bottom-edge: 48pt;",
+        "  center-x: 72pt; center-y: 24pt",
         "  Table style:",
         "    table-outline: hidden 0.35pt solid #000000ff",
         "    table-title: false",
         "    table-outline-title: false",
     ]
-    declarations = "; ".join(line.strip() for line in lines[3:17])
+    declarations = "; ".join(line.strip() for line in lines[5:19])
     assert pybers.parseTableStyle(declarations, table.tableStyle) == table.tableStyle
 
 

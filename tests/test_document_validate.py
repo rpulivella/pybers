@@ -14,6 +14,7 @@ import pytest
 import pybers
 from conftest import findDocumentPath
 from pybers import TrackStyle, TrackVisibility
+from pybers.drawable.update import findComputedStyle, listComputedDrawables
 
 hide: TrackStyle = TrackStyle(TrackVisibility.COLLAPSE)
 bodyHidden: str = "cannot have every body row hidden"
@@ -79,17 +80,45 @@ def testValidatingChangesNothing(stem: str, tmp_path: Path) -> None:
     ).read_bytes()
 
 
-def testACreatedTableIsPlacedWhenItIsSavedNotWhenItIsValidated(tmp_path: Path) -> None:
+def listComputedStyles(document: pybers.Document) -> list[pybers.DrawableStyle]:
+    """Return where each table and drawable of the first sheet shows, tables first."""
+    sheet = document.sheet()
+    return [
+        findComputedStyle(sheet, each.reference) for each in sheet.tables
+    ] + [each.drawableStyle for each in listComputedDrawables(sheet)]
+
+
+def testAnUnplacedTableIgnoresOnesPlacedAfterIt(tmp_path: Path) -> None:
     document = pybers.create("en_US")
-    first = document.sheet().tableAdd("First", 2, 2)
-    document.sheet().tableAdd("Second", 2, 2)
-    document.validate()
-    assert document.table("Second").drawableStyle.top is None
-    first.rowAdd(1, 10)
+    sheet = document.sheet()
+    sheet.tableAdd("First", 2, 2)
+    sheet.tableAdd("Placed", 2, 2, pybers.DrawableStyle(left=360, top=180))
+    assert [each.top for each in listComputedStyles(document)] == [0, 180]
     document.save(tmp_path / "placed.numbers")
-    saved = pybers.open(tmp_path / "placed.numbers")
-    top = saved.table("Second").drawableStyle.top
-    assert top is not None and top >= 12 * 24
+    assert [each.top for each in listComputedStyles(document)] == [0, 180]
+
+
+def testAnUnplacedDrawableStaysBelowATableThatGrowsUntilItIsSaved(
+    tmp_path: Path,
+) -> None:
+    document = pybers.create("en_US")
+    sheet = document.sheet()
+    first = sheet.tableAdd("First", 2, 2)
+    sheet.tableAdd("Second", 2, 2)
+    sheet.textBoxAdd("Lorem ipsum")
+    document.validate()
+    before = [each.top for each in listComputedStyles(document)]
+    first.rowAdd(1, 10)
+    computed = listComputedStyles(document)
+    assert [each.top for each in computed] == [
+        before[0], *(None if each is None else each + 10 * 24 for each in before[1:])
+    ]
+    rebuilt = pybers.parseJsonForm(pybers.formatJsonForm(document))
+    assert isinstance(rebuilt, pybers.Document)
+    assert listComputedStyles(rebuilt) == computed
+    document.save(tmp_path / "placed.numbers")
+    assert listComputedStyles(document) == computed
+    assert listComputedStyles(pybers.open(tmp_path / "placed.numbers")) == computed
 
 
 def testALongSessionOfEditsSavesOnceItIsValid(tmp_path: Path) -> None:

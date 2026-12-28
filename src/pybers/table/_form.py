@@ -23,6 +23,7 @@ from pybers.absence import UNDETERMINED, WITHHELD
 from pybers.addressing.ranges import CellRange
 from pybers.addressing.reference import CellAddress
 from pybers.drawable.drawables import DrawableStyle, positionFields
+from pybers.drawable.placing import findPlacedStyle
 from pybers.errors import PybersError, composeRejection
 from pybers.format.formats import CellFormatBase
 from pybers.formula.nodes import Formula
@@ -108,7 +109,7 @@ class TableForm:
     """One table as the JSON form holds it, its cells in row order."""
 
     name: str
-    # Omitted for a table to create, which is given one as it is saved.
+    # Omitted for a table to create, which is given a new one.
     identifier: str = field(default="", kw_only=True)
     rowCount: int
     colCount: int
@@ -149,7 +150,7 @@ def buildTableForm(table: Table, extent: CellRange | None = None) -> TableForm:
         defaultColumnWidth=placement.defaultColumnWidth,
         trackStyles=findTrackStyles(table),
         trackStylesComputed=findTrackStylesComputed(table),
-        drawableStyle=table.drawableStyle,
+        drawableStyle=findPlacedStyle(table.sheet, table),
     )
 
 

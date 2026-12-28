@@ -10,8 +10,6 @@ drawable's are (findings-07-drawables.md).
 Private. The archive half of the drawable feature.
 """
 
-from collections.abc import Iterable
-from dataclasses import replace
 from decimal import Decimal
 
 from pybers._generated import TSDArchives_pb2 as tsd
@@ -19,29 +17,20 @@ from pybers._generated import TSPMessages_pb2 as tsp
 from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence.index import ArchiveIndex, buildUuid
 from pybers._persistence.metadata import PackageRegistry, buildArchive
-from pybers.color.colors import findShortestDecimal
-from pybers.document.sheets import Document, Sheet
+from pybers.document.sheets import Document
 from pybers.drawable._read import (
     findTextBoxPreset,
     heightStatedFlag,
     widthStatedFlag,
 )
 from pybers.drawable.drawables import (
-    AUTO,
-    Drawable,
     DrawableGroup,
     DrawableTextBox,
     iterateDrawables,
 )
-from pybers.drawable.geometry import findStyleBounds
+from pybers.drawable.placing import findBottom
 from pybers.richtext._write import StyleCache, createTextStorage
-from pybers.table.placement import resetRowHeight
 
-# The space between a drawable given no place and the one above it, one row.
-drawableGap: float = resetRowHeight
-# An estimate of automatic height: `126` lays out one line of `pybers-prose` at 23.7.
-lineHeight: float = 16.0
-paddingHeight: float = 8.0
 # How text flows around a drawable, as every one Numbers inserts states it.
 wrapType: int = 4
 wrapDirection: int = 2
@@ -60,32 +49,6 @@ def applyExteriorWrap(drawable: tsd.DrawableArchive) -> None:
     wrap.fit_type = wrapFitType
     wrap.margin = wrapMargin
     wrap.alpha_threshold = wrapAlphaThreshold
-
-
-def findBottom(drawable: Drawable) -> float | None:
-    """Return a drawable's bottom edge, estimated from its lines if auto-sized.
-
-    None is returned for one given no place yet.
-    """
-    style = drawable.drawableStyle
-    bounds = findStyleBounds(style)
-    if bounds is not None:
-        return float(bounds.bottom)
-    if style.top is None:
-        return None
-    if style.height is AUTO and isinstance(drawable, DrawableTextBox):
-        return float(style.top) + paddingHeight + lineHeight * len(
-            drawable.richText.paragraphs
-        )
-    return float(style.top)
-
-
-def findFreeTop(drawables: Iterable[Drawable]) -> float:
-    """Return the first top below every drawable already placed, 0 below none."""
-    return max((
-        bottom + drawableGap for each in drawables
-        if (bottom := findBottom(each)) is not None
-    ), default=0.0)
 
 
 def buildTextBox(
@@ -219,7 +182,9 @@ def findGroupSize(group: DrawableGroup) -> tuple[float, float]:
         ))
         for each in group.drawables
     )
-    return right, max(findBottom(each) or 0.0 for each in group.drawables)
+    return right, max(
+        findBottom(each, each.drawableStyle) or 0.0 for each in group.drawables
+    )
 
 
 def createGroups(
@@ -277,7 +242,6 @@ def createTextBoxes(
             continue
         preset = findTextBoxPreset(index)
         assert sheet._identifier is not None
-        applyDrawablePlaces(sheet, [each for each, holders in created if not holders])
         placed = {
             each.identifier: each for each, _ in iterateDrawables(sheet.drawables)
         }
@@ -287,22 +251,6 @@ def createTextBoxes(
             held = placed[textBox.identifier]
             assert isinstance(held, DrawableTextBox)
             createTextBox(index, registry, parent, held, preset, cache)
-
-
-def applyDrawablePlaces(sheet: Sheet, created: Iterable[DrawableTextBox]) -> None:
-    """Give each new drawable the left and top its style leaves unset."""
-    for each in created:
-        style = each.drawableStyle
-        if style.left is not None and style.top is not None:
-            continue
-        top = findFreeTop([*sheet.tables, *sheet.drawables])
-        placed = replace(each, drawableStyle=replace(
-            style, left=Decimal(0) if style.left is None else style.left,
-            top=findShortestDecimal(top) if style.top is None else style.top,
-        ))
-        sheet.drawables = tuple(
-            placed if held is each else held for held in sheet.drawables
-        )
 
 
 def listUnsavedIdentifiers(document: Document, index: ArchiveIndex) -> list[int]:
@@ -317,6 +265,5 @@ def listUnsavedIdentifiers(document: Document, index: ArchiveIndex) -> list[int]
 
 __all__ = [
     "applyExteriorWrap", "createTextBoxes",
-    "drawableGap", "findFreeTop",
     "listUnsavedIdentifiers",
 ]
