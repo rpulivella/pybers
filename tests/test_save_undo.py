@@ -140,3 +140,12 @@ def testAFailedSaveLeavesEveryFieldAsItWasAndCanBeRetried(
     assert readState(document, {}) == before
     document.save(tmp_path / "saved.numbers")
     pybers.open(tmp_path / "saved.numbers")
+
+
+def testADocumentHoldsTheNamedStyleItsSaveCreated(tmp_path: Path) -> None:
+    document = pybers.open(findDocumentPath("00-baseline"))
+    document.sheet().tableAdd("New", 2, 2)
+    document.save(tmp_path / "saved.numbers")
+    assert document.styles == pybers.open(tmp_path / "saved.numbers").styles
+    assert pybers.formatJsonForm(document)
+    document.paragraphStyleUpdate("pybers-base", ParagraphStyle(fontSize=Decimal(20)))

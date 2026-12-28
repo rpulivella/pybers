@@ -481,7 +481,9 @@ class Sheet:
             identifier=buildOwnerIdentity(),
             document=self.document,
             _placement=TablePlacement(
-                DrawableStyle(zIndex=len(self.tables) + len(self.drawables) + 1)
+                DrawableStyle(
+                    zIndex=len(self.tables) + len(self.drawables) + 1, lock=False
+                )
             ),
             _tableStyle=applyTableReset(
                 blankTableStyle if self.document is None
