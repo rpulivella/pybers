@@ -177,6 +177,14 @@ def setUuid(message: tsp.UUID, value: int) -> None:
     message.upper = value >> halfBits
 
 
+def readUuidWords(message: tsp.CFUUIDArchive) -> int:
+    """Return a UUID's value from its four words, the lowest word first."""
+    return (
+        message.uuid_w0 | message.uuid_w1 << wordBits
+        | message.uuid_w2 << 2 * wordBits | message.uuid_w3 << 3 * wordBits
+    )
+
+
 def setUuidWords(message: tsp.CFUUIDArchive, value: int) -> None:
     """Set a UUID's four words from a value, the lowest word first."""
     message.uuid_w0 = value & wordMask

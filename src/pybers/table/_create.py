@@ -12,7 +12,6 @@ states among them. Found one group at a time, 2026-11-02, findings-10-creation.m
 Its styles are the reset in docs/decisions.md, created by `_reset`.
 """
 
-import uuid
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -29,6 +28,11 @@ from .._persistence.index import (
 )
 from .._persistence.metadata import PackageRegistry, buildArchive
 from .._persistence.types import bncDataListVersion, findArchiveTypeId
+from ..addressing.identity import (
+    buildTableIdentity,
+    formatTableUuid,
+    parseTableIdentity,
+)
 from ..color.colors import findShortestDecimal
 from ..drawable._create import applyExteriorWrap, drawableGap, findFreeTop
 from ..errors import WriteError, composeFault, composeRejection, nothingWritten
@@ -40,7 +44,7 @@ from ._reset import (
     findSlotStyle,
 )
 from ._tracks import setUids
-from .cells import Table, buildOwnerIdentity
+from .cells import Table
 from .placement import resetColumnWidth, resetRowHeight
 
 if TYPE_CHECKING:
@@ -78,24 +82,6 @@ storeLists: tuple[tuple[str, ListKind, bool], ...] = (
 )
 
 modelFields: frozenset[str] = frozenset(tst.TableModelArchive.DESCRIPTOR.fields_by_name)
-
-
-def readIdentityValue(identity: str) -> int:
-    """Return the UUID a table's formula identity spells, four words low first."""
-    words = [int(identity[start:start + 8], 16) for start in range(0, 32, 8)]
-    return words[0] | words[1] << 32 | words[2] << 64 | words[3] << 96
-
-
-def formatIdentityText(identity: str) -> str:
-    """Return the canonical UUID a table's `table_id` spells its identity as.
-
-    **`table_id` is how Numbers finds a table's calculation-engine owners.** A table
-    carrying any other value is re-identified on open: Numbers mints a fresh owner
-    family, drops every dependency tile, and the formulas in it are never evaluated.
-    Measured 2026-09-16 for PYB-86, see findings-10-creation.md.
-    """
-    value = readIdentityValue(identity)
-    return str(uuid.UUID(bytes=value.to_bytes(16, "little"))).upper()
 
 
 @dataclass(slots=True)
@@ -149,7 +135,7 @@ def buildModel(
     absent one absent rather than restoring it.
     """
     model = tst.TableModelArchive(
-        table_id=formatIdentityText(table.identifier),
+        table_id=formatTableUuid(table.identifier),
         number_of_rows=table.rowCount,
         number_of_columns=table.colCount,
         table_name=table.name,
@@ -211,8 +197,8 @@ def createTable(
 ) -> int:
     """Create one table's archives and its engine owner, and return its info archive."""
     if not table.identifier:
-        table.identifier = buildOwnerIdentity()
-    base = readIdentityValue(table.identifier)
+        table.identifier = buildTableIdentity()
+    base = parseTableIdentity(table.identifier)
     infoId, modelId, ownerId = (registry.identifierBuild() for _ in range(3))
     parts = {
         name: registry.identifierBuild()

@@ -7,7 +7,6 @@ here takes a bare row and column pair: a cell is selected by an address, or by `
 and `col=` spelled out, so the two axes cannot be passed in the wrong order.
 """
 
-import uuid
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field, fields, replace
 from types import MappingProxyType
@@ -88,22 +87,6 @@ if TYPE_CHECKING:
     from pybers.document.sheets import Document, Sheet
     from pybers.selection.matching import SelectionMatch
     from pybers.selection.selector import SelectorLike
-
-# A new table's owner identity leaves its low byte clear, because Numbers derives each
-# of a table's owners by adding the owner's kind to it, and the kinds reach 35.
-ownerBaseMask: int = ~0xFF
-
-
-def buildOwnerIdentity() -> str:
-    """Return a fresh table identity, spelled as a formula spells it, low word first.
-
-    Built from the version 4 UUID's bytes in file order, which is how every table
-    identity Numbers writes reads. Measured 2026-09-15, findings-10-creation.md.
-    """
-    value = int.from_bytes(uuid.uuid4().bytes, "little") & ownerBaseMask
-    return "".join(f"{value >> shift & 0xFFFFFFFF:08x}" for shift in (0, 32, 64, 96))
-
-
 
 @dataclass(slots=True)
 class Table:

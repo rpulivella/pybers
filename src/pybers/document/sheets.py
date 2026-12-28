@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 from pybers.absence import UNCHANGED
+from pybers.addressing.identity import buildTableIdentity
 from pybers.addressing.reference import (
     CellAddress,
     CellReference,
@@ -146,7 +147,7 @@ from pybers.table.bordersdraw import (
 )
 from pybers.table.bounds import findGridSizeRejection
 from pybers.table.cell import Cell, findWrittenValue
-from pybers.table.cells import Table, buildOwnerIdentity
+from pybers.table.cells import Table
 from pybers.table.changes import CellChange, CellChanges
 from pybers.table.placement import TablePlacement
 from pybers.table.tablestyle import (
@@ -478,7 +479,7 @@ class Sheet:
             name=unique,
             rowCount=rows,
             colCount=cols,
-            identifier=buildOwnerIdentity(),
+            identifier=buildTableIdentity(),
             document=self.document,
             _placement=TablePlacement(
                 DrawableStyle(

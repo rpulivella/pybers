@@ -32,7 +32,9 @@ from .._persistence.index import (
     formulaListType,
     readDataList,
     readUuidValue,
+    readUuidWords,
 )
+from ..addressing.identity import formatTableIdentity
 from ..addressing.reference import originOffset
 from ..errors import ReadError, composeRejection, nothingRead
 from .nodes import (
@@ -91,8 +93,7 @@ def readUuid(archive: tsp.CFUUIDArchive) -> str:
     """
     if archive.HasField("uuid_bytes"):
         return archive.uuid_bytes.hex()
-    words = (archive.uuid_w0, archive.uuid_w1, archive.uuid_w2, archive.uuid_w3)
-    return "".join(f"{word:08x}" for word in words)
+    return formatTableIdentity(readUuidWords(archive))
 
 
 def readCoordinate(value: int, absolute: bool) -> Coordinate:
