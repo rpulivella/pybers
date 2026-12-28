@@ -112,14 +112,14 @@ def formatFontDeclarations(
     ]
 
 
-# A percent of the font size, as `letter-spacing` takes one.
+# A percentage of the font size, as `letter-spacing` takes one.
 letterSpacingPattern: re.Pattern[str] = re.compile(r"(-?\d+(?:\.\d+)?)%")
 # CSS's keyword for a property's ordinary state: no features, or no added spacing.
 normalKeyword: str = "normal"
 
 
 def parseLetterSpacing(text: str) -> Decimal:
-    """Return the percent of the font size a `letter-spacing` value states, `10%`.
+    """Return the percentage of the font size a `letter-spacing` value states, `10%`.
 
     Numbers stores a fraction of the font size (120), as a CSS percentage is. An em
     inherits as a fixed length in CSS, so it is not one, and `normal` and `0` are zero.

@@ -19,11 +19,6 @@ Usage:
 `git commit` of staged changes no stamp covers.
 """
 
-__usage__ = (
-    ".venv/bin/python3 -m tools.workflow.standards_check "
-    "[--all | PATH ... | --text STRING]"
-)
-
 import argparse
 import hashlib
 import json

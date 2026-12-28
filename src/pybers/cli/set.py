@@ -178,8 +178,8 @@ def formatLocale(locale: DocumentLocale) -> Text:
     "--paragraph-style", "paragraphStyle",
     metavar="STYLE",
     help=(
-        "Paragraph style, replacing the text's own, such as `Heading` or `Heading; "
-        "font-weight: bold`, or none to remove it."
+        "Paragraph style, replacing the text's own, such as `Heading` or "
+        "`Heading; font-weight: bold`, or none to remove it."
     ),
 )
 @click.option(

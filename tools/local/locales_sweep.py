@@ -29,8 +29,6 @@ Usage:
     .venv/bin/python3 -m tools.local.locales_sweep --locales de_DE en_ZA
 """
 
-__usage__ = ".venv/bin/python3 -m tools.local.locales_sweep [options]"
-
 import argparse
 import datetime
 import json

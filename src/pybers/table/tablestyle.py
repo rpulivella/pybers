@@ -19,6 +19,7 @@ from pybers.absence import MIXED
 from pybers.addressing.reference import TableReference
 from pybers.color.colors import Color, ColorSpace
 from pybers.errors import (
+    Message,
     PybersError,
     WriteError,
     composeChoiceRejection,
@@ -94,7 +95,7 @@ class TableLine(Validated):
     })
 
 
-def findBandFillRejection(fill: Fill) -> str | None:
+def findBandFillRejection(fill: Fill) -> Message | None:
     """Return why a band's fill is not a color, the only one Numbers offers, or None."""
     if isinstance(fill, Color):
         return None
@@ -116,7 +117,7 @@ class TableBand(Validated):
 
 def buildLineRule(field: str) -> ValueRule:
     """Return the rule of a line, rejecting a hidden one Numbers cannot hide."""
-    def findRejection(line: object) -> str | None:
+    def findRejection(line: object) -> Message | None:
         if not isinstance(line, TableLine):
             return buildKindRule(field, TableLine)(line)
         if line.visible or field not in alwaysShown:
@@ -130,7 +131,7 @@ def buildLineRule(field: str) -> ValueRule:
 
 def buildBoxRule(field: str) -> ValueRule:
     """Return the rule of a section's box, which states every property of a cell's."""
-    def findRejection(box: object) -> str | None:
+    def findRejection(box: object) -> Message | None:
         if not isinstance(box, CellStyle) or None in (
             getattr(box, each.fieldName) for each in CellStyleProperty
         ):
@@ -266,11 +267,11 @@ def buildTableStyle(
     try:
         built.validate(held)
     except WriteError as exc:
-        raise TableStyleError(str(exc)) from exc
+        raise TableStyleError(exc.message) from exc
     return built
 
 
-def composeBandRejection(fill: Fill, notDone: str | None = None) -> str:
+def composeBandRejection(fill: Fill, notDone: str | None = None) -> Message:
     """Return the rejection of a band of a fill other than a color.
 
     The one place it is worded, for a script and a command alike.

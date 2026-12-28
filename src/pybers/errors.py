@@ -29,6 +29,10 @@ issuesAddress: str = "https://github.com/rpulivella/pybers/issues"
 choicesListedMost: int = 5
 
 
+class Message(str):
+    """Text a composer built, the only text a `PybersError` accepts."""
+
+
 def formatSentence(text: str) -> str:
     """Return one part of a message as a sentence, the one place a period is added.
 
@@ -42,19 +46,19 @@ def formatSentence(text: str) -> str:
 
 def composeRejection(
     place: str, cause: str, fix: str | None = None, notDone: str | None = None
-) -> str:
+) -> Message:
     """Return a rejection: the place, its cause, any fix, then what was not done.
 
     The structure every rejection shares, so no author repeats it.
     """
     parts = [formatSentence(f"{place} {cause}")]
     parts += [formatSentence(part) for part in (fix, notDone) if part is not None]
-    return " ".join(parts)
+    return Message(" ".join(parts))
 
 
 def composeTogetherRejection(
     place: str, given: Sequence[str], reason: str, notDone: str | None = None
-) -> str:
+) -> Message:
     """Return the rejection of values that exclude each other, given in one call."""
     both = "both " if len(given) == 2 else ""
     return composeRejection(
@@ -65,7 +69,7 @@ def composeTogetherRejection(
 
 def composeUnsupportedRejection(
     place: str, state: str, action: str, notDone: str | None = None
-) -> str:
+) -> Message:
     """Return the rejection of an action pybers does not support on a kind of part.
 
     `state` says what the part is, `is a chart`, and `action` is a gerund, `Removing`.
@@ -75,27 +79,34 @@ def composeUnsupportedRejection(
     )
 
 
-def composeWithheldRejection(rejection: str, notDone: str) -> str:
+def composeWithheldRejection(rejection: Message, notDone: str) -> Message:
     """Return a rejection a value's check composed, closed by the work left undone.
 
     The one place a call that cannot word its own rejection adds what was not done.
     """
-    return f"{rejection} {formatSentence(notDone)}"
+    return Message(f"{rejection} {formatSentence(notDone)}")
+
+
+def composeSaveRejection(place: object, rejection: Message) -> Message:
+    """Return the rejection of a value a save judged, its part stated first."""
+    return Message(f"{formatSentence(f'`{place}` cannot be saved')} {rejection}")
 
 
 def composeTextRejection(
     text: str, index: int, cause: str, fix: str | None = None
-) -> str:
+) -> Message:
     """Return the rejection of malformed text, its place the column counted from one."""
     return composeRejection(f"`{text}`, column {index + 1},", cause, fix)
 
 
-def composeReadRejection(path: object, cause: str, fix: str | None = None) -> str:
+def composeReadRejection(
+    path: object, cause: str, fix: str | None = None
+) -> Message:
     """Return the rejection of a file pybers cannot read as a Numbers document."""
     return composeRejection(str(path), cause, fix, nothingRead)
 
 
-def composeFault(place: str, cause: str, notDone: str | None = None) -> str:
+def composeFault(place: str, cause: str, notDone: str | None = None) -> Message:
     """Return a fault in pybers, a state it should never reach, asking for a report."""
     return composeRejection(place, cause, f"Report this at {issuesAddress}", notDone)
 
@@ -107,6 +118,12 @@ class PybersError(Exception):
     # Whether the document holds the choices, rather than pybers.
     choicesInDocument: bool = False
     notDone: str | None = None
+
+    def __init__(self, message: Message) -> None:
+        if not isinstance(message, Message):
+            raise TypeError(f"{type(self).__name__} takes a composed Message.")
+        super().__init__(message)
+        self.message = message
 
 
 def composeChoiceRejection[ErrorType: PybersError](

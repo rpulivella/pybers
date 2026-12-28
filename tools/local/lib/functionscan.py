@@ -275,7 +275,9 @@ def findSpecFactories(image: Image) -> dict[int, bool]:
     """
     stubs = image.sections.get("__TEXT,__objc_stubs")
     if stubs is None:
-        raise ExtractionError("No __objc_stubs section; the spec sends are unreadable.")
+        raise ExtractionError(
+            "No __objc_stubs section exists, so the spec sends are unreadable."
+        )
     pages: dict[int, int] = {}
     factories: dict[int, bool] = {}
     for step in range(0, stubs.size, 4):

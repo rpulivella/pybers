@@ -102,6 +102,23 @@ def testARejectedChoiceCarriesMoreThanFiveChoicesItCannotName() -> None:
     assert error.choices == tuple(choices)
 
 
+def testAnErrorRejectsTextNoComposerBuilt() -> None:
+    with pytest.raises(TypeError, match="takes a composed Message"):
+        pybers.WriteError("B4 holds a formula.")  # type: ignore[arg-type]
+
+
+def testAnErrorKeepsTheMessageItsComposerBuilt() -> None:
+    message = pybers.composeRejection("B4", "holds a formula")
+    assert pybers.WriteError(message).message is message
+
+
+def testASaveRejectionStatesItsPartFirst() -> None:
+    inner = pybers.composeRejection("A width", "cannot be negative")
+    assert errors.composeSaveRejection("Sheet 1::#5", inner) == (
+        "`Sheet 1::#5` cannot be saved. A width cannot be negative."
+    )
+
+
 def testARejectedChoiceIsTheErrorTypeAsked() -> None:
     error = pybers.composeChoiceRejection(pybers.WriteError, "zzz", "a letter", ["a"])
     assert isinstance(error, pybers.WriteError)

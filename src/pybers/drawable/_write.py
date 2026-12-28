@@ -201,7 +201,9 @@ def applyFrame(drawable: tsd.DrawableArchive, style: DrawableStyle) -> None:
 def applyPathSize(
     source: tsd.PathSourceArchive, size: tsp.Size, isTextBox: bool
 ) -> None:
-    """Write a shape's size onto its outline too, scaling a path's points (`122c`).
+    """Write a shape's size onto its outline, scaling each vertex and control point.
+
+    Numbers scales a path by the same two factors as its size (`122c`).
 
     A text box's height is 0 until Numbers lays its text out, its path never scaled.
     """
@@ -220,9 +222,9 @@ def applyPathSize(
             continue
         if isinstance(outline, tsd.BezierPathSourceArchive) and not isTextBox:
             for element in outline.path.elements:
-                for point in element.points:
-                    point.x *= size.width / natural.width if natural.width else 1
-                    point.y *= size.height / natural.height if natural.height else 1
+                for each in element.points:
+                    each.x *= size.width / natural.width if natural.width else 1
+                    each.y *= size.height / natural.height if natural.height else 1
         natural.width, natural.height = size.width, size.height
 
 

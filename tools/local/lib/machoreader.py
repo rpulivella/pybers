@@ -19,8 +19,6 @@ fields holding them, flagged by the high bit of the list's entry size. Reading a
 relative list as absolute yields offsets in the gigabytes and an exception.
 """
 
-__usage__ = "imported, never run: a module in lib/ holds no command"
-
 import bisect
 import struct
 from dataclasses import dataclass, field
@@ -247,7 +245,9 @@ class Image:
         """
         listing = self.sections.get("__DATA_CONST,__objc_classlist")
         if listing is None:
-            raise MachOError("No __objc_classlist section; this is not ObjC code.")
+            raise MachOError(
+                "No __objc_classlist section exists, so this is not ObjC code."
+            )
         classes: dict[str, ObjectiveCClass] = {}
         for slot in range(0, listing.size, 8):
             raw = struct.unpack_from("<Q", self.data, listing.offset + slot)[0]

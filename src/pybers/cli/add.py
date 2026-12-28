@@ -99,8 +99,9 @@ def parseNewPart(
 @click.option(
     "--drawable-style", "drawableStyle", metavar="STYLE",
     help=(
-        "Position and look of a new table or text box, such as `left: 360pt; top: "
-        "180pt; width: auto` (default: left 0, below everything on the sheet)."
+        "Position and look of a new table or text box, such as "
+        "`left: 360pt; top: 180pt; width: auto` "
+        "(default: left 0, below everything on the sheet)."
     ),
 )
 @click.option(

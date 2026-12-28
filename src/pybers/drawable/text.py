@@ -76,21 +76,24 @@ def formatCoordinate(coordinate: Decimal) -> str:
 
 
 def formatOpacity(opacity: Decimal) -> str:
-    """Return an opacity from 0 to 1 as the percent `show` prints, `72%`."""
+    """Return an opacity from 0 to 1 as the percentage `show` prints, `72%`."""
     return f"{(opacity * 100).normalize():f}%"
 
 
+# The two forms of an opacity, as a rejection and a selector's fix both state them.
+opacityForms: str = "a number from 0 to 1 or a percentage from 0% to 100%"
+
+
 def parseOpacity(text: str) -> Decimal:
-    """Return a percent such as `72%` as an opacity from 0 to 1."""
-    if not text.endswith("%"):
-        raise ValueError(f"{text!r} is not a percent")
+    """Return the opacity `0.72` or `72%` states, as CSS `opacity` reads both."""
+    percent = text.endswith("%")
     try:
-        percent = Decimal(text[:-1])
+        number = Decimal(text.removesuffix("%"))
     except InvalidOperation as exc:
-        raise ValueError(f"{text!r} is not a percent") from exc
-    if not percent.is_finite():
-        raise ValueError(f"{text!r} is not a percent")
-    return percent / 100
+        raise ValueError(text) from exc
+    if not number.is_finite():
+        raise ValueError(text)
+    return number / 100 if percent else number
 
 
 def iterateDeclarations(style: DrawableStyle) -> Iterator[str]:
@@ -223,8 +226,8 @@ def parseDrawableStyle(text: str) -> DrawableStyle:
         )
     except ValueError as exc:
         raise DrawableStyleError(composeRejection(
-            f"The opacity {stated['opacity']!r}", "is not a percent",
-            "Write it as `72%`",
+            f"The opacity {stated['opacity']!r}", f"is not {opacityForms}",
+            "Write it as `0.72` or `72%`",
         )) from exc
     frame = {
         name: parseFrameLength(stated[name], name)
@@ -274,5 +277,5 @@ def formatDrawableStyle(style: DrawableStyle) -> str:
 
 __all__ = [
     "DrawableStyleError", "formatDrawableStyle", "formatOpacity", "parseDrawableStyle",
-    "parseOpacity",
+    "opacityForms", "parseOpacity",
 ]

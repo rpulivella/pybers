@@ -87,6 +87,12 @@ def testOpacityComparesAsAPercent() -> None:
     ]
 
 
+def testOpacityComparesAsANumberAsCssWritesIt() -> None:
+    assert selectWritten("34-shape", "Sheet 1::**[opacity<1]") == [
+        "Sheet 1::#924010"
+    ]
+
+
 def testALockedDrawableIsSelectedByItsLock() -> None:
     locked = selectWritten("121m-drawables-locked", "Sheet 1::@drawable[lock=yes]")
     assert locked == ["Sheet 1::#907476"]
@@ -133,7 +139,8 @@ def testADrawableOutOfPlaceOrAbsentIsRejected(selector: str, cause: str) -> None
     ("Sheet 1::@shap", "is not a drawable's type"),
     ("Sheet 1::@group::B3", "follows a drawable"),
     ('Sheet 1::@shape:has("Q3")', "seeks no `:text\\(\\)`"),
-    ("Sheet 1::@shape[opacity=72]", "a percent from 0% to 100%"),
+    ("Sheet 1::@shape[opacity=72]", "a percentage from 0% to 100%"),
+    ("Sheet 1::@shape[opacity=101%]", "a percentage from 0% to 100%"),
 ])
 def testAMalformedDrawableSelectorIsRejected(selector: str, cause: str) -> None:
     with pytest.raises(pybers.SelectorError, match=cause):

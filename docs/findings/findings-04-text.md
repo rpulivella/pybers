@@ -496,7 +496,7 @@ space-filled leader.
 `default_tab_stops` is the fallback interval in points, `36.0` in the theme and changed to
 `18.0` on one paragraph. `decimal_tab` is a separate string holding the decimal character.
 
-### Indents: THREE point fields, plus a second mechanism that has no points at all
+### Indents: THREE point fields, plus a second mechanism with no length in points at all
 
 ```
 first_line_indent = 18.0     left_indent = 18.0     right_indent = 18.0      (0.25in each)

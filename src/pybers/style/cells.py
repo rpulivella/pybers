@@ -15,7 +15,7 @@ from enum import StrEnum
 from typing import ClassVar
 
 from pybers.color.colors import Color
-from pybers.errors import composeRejection
+from pybers.errors import Message, composeRejection
 from pybers.format.text import parseSettingName
 from pybers.style.fills import Fill, FillGradient, FillImage, FillNone
 from pybers.validation import Validated, ValueRule, buildKindRule, buildNumberRule
@@ -53,7 +53,7 @@ class CellStyleProperty(StrEnum):
         return parseSettingName(self.value)
 
 
-def findFillRejection(fill: object) -> str | None:
+def findFillRejection(fill: object) -> Message | None:
     """Return why a fill cannot be a background pybers writes, or None."""
     if isinstance(fill, FillGradient | FillImage):
         return composeRejection(
@@ -63,7 +63,7 @@ def findFillRejection(fill: object) -> str | None:
     return buildKindRule("background", Color, FillNone)(fill)
 
 
-def findPaddingRejection(padding: object) -> str | None:
+def findPaddingRejection(padding: object) -> Message | None:
     """Return why a padding is not one length Numbers offers, or None."""
     if isinstance(padding, tuple):
         return composeRejection(

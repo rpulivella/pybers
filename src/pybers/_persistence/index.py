@@ -114,7 +114,7 @@ class ArchiveIndex:
     def resolve[ArchiveT: Message](
         self, reference: tsp.Reference, expected: type[ArchiveT]
     ) -> ArchiveT:
-        """Return the archive a `TSP.Reference` points at, as the class named.
+        """Return the archive that a `TSP.Reference` specifies, as the class named.
 
         The expected class is required rather than inferred, and it is checked.
         A reference is a bare identifier with no type on it, so following the

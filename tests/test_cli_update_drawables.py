@@ -42,6 +42,13 @@ def testAnUpdatedDrawablePrintsAsShowPrintsItAndIsSaved(grouped: Path) -> None:
     assert "left: 72pt" in lines[2] and "opacity: 72%" in lines[2]
 
 
+def testAnOpacityGivenAsANumberPrintsAsAPercentage(grouped: Path) -> None:
+    result = runStyleUpdate(grouped, shapeA, "opacity: 0.72")
+    assert "opacity: 72%" in removeGutter(result.stdout)
+    style = pybers.open(grouped).sheet().drawable("#907404").drawableStyle
+    assert style.opacity == pybers.parseDrawableStyle("opacity: 72%").opacity
+
+
 def testABorderPrintsAsGivenAndIsSaved(grouped: Path) -> None:
     result = runStyleUpdate(grouped, shapeA, "border: 2pt dashed #ff0000ff")
     assert "border: 2pt dashed #ff0000ff" in removeGutter(result.stdout)

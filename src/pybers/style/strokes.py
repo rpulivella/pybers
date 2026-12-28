@@ -22,7 +22,7 @@ from pybers.color.colors import (
     ColorError,
     findStoredNumber,
 )
-from pybers.errors import PybersError, composeRejection
+from pybers.errors import Message, PybersError, composeRejection
 from pybers.validation import (
     ValueRule,
     buildKindRule,
@@ -56,7 +56,7 @@ def buildLengthRule(name: str) -> ValueRule:
     return buildNumberRule(name, Decimal(0), fix="Provide 0pt or a greater length")
 
 
-def raiseRejected(rejection: str | None) -> None:
+def raiseRejected(rejection: Message | None) -> None:
     """Raise a rule's rejection, since a stroke is judged as it is built."""
     if rejection is not None:
         raise StrokeError(rejection)

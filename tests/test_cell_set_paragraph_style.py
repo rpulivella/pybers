@@ -182,7 +182,7 @@ def testRemovingAPropertyOfNoVariationChangesNothing(tmp_path: Path) -> None:
 
 def testAPropertyRemovalOfAnotherKindIsRejected(tmp_path: Path) -> None:
     document, _ = createTable(tmp_path)
-    with pytest.raises(WriteError, match="a paragraph style property"):
+    with pytest.raises(WriteError, match="is text, not a ParagraphStyleProperty"):
         document.cellParagraphStylePropertyRemove(cells, "font-size")  # type: ignore[arg-type]
 
 

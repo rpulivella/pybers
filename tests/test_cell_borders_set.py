@@ -163,6 +163,11 @@ def testBordersDrawnOnACreatedTableSurviveASave(tmp_path: Path) -> None:
         ("::Lines::A1", {"position": "outline"}, WriteError,
          "'outline' is not a border position. The closest is outer."),
         ("::Lines::A1", {"style": "brush"}, WriteError, "'brush' is not"),
+        ("::Lines::A1", {"position": "outer"}, WriteError,
+         "'outer' is text, not a CellBorderPosition. Provide "
+         "`CellBorderPosition.OUTER`. Nothing was written."),
+        ("::Lines::A1", {"style": "dashed"}, WriteError,
+         "'dashed' is text, not a CellBorderStyle. Provide `CellBorderStyle.DASHED`."),
         ("::Lines::A1", {"style": CellBorderStyle.HIDDEN, "width": 1}, WriteError,
          "draws no line. It takes no width"),
         ("::Lines::A1", {"style": None, "color": Color.black}, WriteError,

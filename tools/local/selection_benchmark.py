@@ -18,8 +18,6 @@ Usage:
     .venv/bin/python3 -m tools.local.selection_benchmark --repeat 5
 """
 
-__usage__ = ".venv/bin/python3 -m tools.local.selection_benchmark [options]"
-
 import argparse
 import platform
 import time

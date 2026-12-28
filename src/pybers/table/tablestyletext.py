@@ -134,7 +134,7 @@ def parseBandFill(text: str, name: str) -> Fill:
     try:
         return parseFill(text, name)
     except CellStyleError as exc:
-        raise TableStyleError(str(exc)) from exc
+        raise TableStyleError(exc.message) from exc
 
 
 def parseTableBand(text: str, band: TableBand, name: str) -> TableBand:
@@ -246,7 +246,7 @@ def parseLineWidth(text: str, name: str) -> Decimal:
     try:
         return parseLength(text, name)
     except CellStyleError as exc:
-        raise TableStyleError(str(exc)) from exc
+        raise TableStyleError(exc.message) from exc
 
 
 def parseLineColor(text: str, name: str) -> Color:
@@ -254,7 +254,7 @@ def parseLineColor(text: str, name: str) -> Color:
     try:
         return Color.parse(text)
     except ColorError as exc:
-        raise TableStyleError(str(exc)) from exc
+        raise TableStyleError(exc.message) from exc
 
 
 def parseLonghand(
@@ -274,7 +274,7 @@ def parseLonghand(
             else replace(line.stroke, color=parseLineColor(text, name))
         )
     except StrokeError as exc:
-        raise TableStyleError(str(exc)) from exc
+        raise TableStyleError(exc.message) from exc
     return TableLine(line.visible, stroke)
 
 
@@ -344,7 +344,7 @@ def parseTableStyle(
             try:
                 stated = parseCellStyle(f"{styleProperty.value}: {value}")
             except CellStyleError as exc:
-                raise TableStyleError(str(exc)) from exc
+                raise TableStyleError(exc.message) from exc
             box = updateStyles(stated or CellStyle(), getattr(changed, field))
             section: dict[str, Any] = {field: box}
             changed = replace(changed, **section)
@@ -373,7 +373,7 @@ def parseTableStyle(
         try:
             parsed = parseParagraphStyle("; ".join(given), typefaces)
         except TextStyleError as exc:
-            raise TableStyleError(str(exc)) from exc
+            raise TableStyleError(exc.message) from exc
         overridden: dict[str, Any] = {field: replace(held, variation=updateTextStyle(
             held.variation or ParagraphStyle(), parsed
         ))}

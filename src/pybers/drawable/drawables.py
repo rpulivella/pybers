@@ -20,7 +20,7 @@ from pybers._family import FamilyMember, validateFamily
 from pybers.absence import UNDETERMINED
 from pybers.addressing.reference import DrawableReference, SheetReference
 from pybers.addressing.text import atMarker, formatReferenceText
-from pybers.errors import composeRejection
+from pybers.errors import Message, composeRejection
 from pybers.interchange._tree import jsonFormReadOnly
 from pybers.richtext.tree import RichText
 from pybers.style.cells import (
@@ -117,14 +117,14 @@ def buildSizeRule(name: str) -> ValueRule:
     return lambda value: None if value is AUTO else rule(value)
 
 
-def findViewBoxRejection(viewBox: object) -> str | None:
+def findViewBoxRejection(viewBox: object) -> Message | None:
     """Return why a value is not an image's view box or `INITIAL`, or None."""
     return None if viewBox is INITIAL else buildKindRule("view box", DrawableViewBox)(
         viewBox
     )
 
 
-def findScaleRejection(scale: object) -> str | None:
+def findScaleRejection(scale: object) -> Message | None:
     """Return why a scale is not a flip, the only one Numbers offers, or None."""
     if isinstance(scale, tuple) and len(scale) == 2 and set(scale) <= flipScales:
         return None
@@ -135,7 +135,7 @@ def findScaleRejection(scale: object) -> str | None:
     )
 
 
-def findZIndexRejection(zIndex: object) -> str | None:
+def findZIndexRejection(zIndex: object) -> Message | None:
     """Return why a z-index is not a place in any order, or None."""
     if isWholeNumber(zIndex, 1):
         return None
@@ -144,7 +144,7 @@ def findZIndexRejection(zIndex: object) -> str | None:
     )
 
 
-def findOpacityRejection(opacity: object) -> str | None:
+def findOpacityRejection(opacity: object) -> Message | None:
     """Return why an opacity is not a whole percent, or None."""
     rejection = findNumberRejection("opacity", opacity)
     if rejection is not None:

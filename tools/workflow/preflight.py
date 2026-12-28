@@ -29,8 +29,6 @@ no base for a diff. Needing neither is why this runs unchanged in CI on a
 default shallow checkout.
 """
 
-__usage__ = ".venv/bin/python3 -m tools.workflow.preflight [--gate NAME ...]"
-
 import argparse
 import contextlib
 import io

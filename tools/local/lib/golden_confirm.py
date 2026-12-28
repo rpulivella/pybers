@@ -291,7 +291,7 @@ def findSigningIdentity(requested: str | None) -> str:
     ]
     if len(development) != 1:
         raise GoldenConfirmError(
-            f"found {len(development)} Apple Development identities; pass --identity "
+            f"found {len(development)} Apple Development identities. Pass --identity "
             "with one fingerprint from `security find-identity -v -p codesigning`. "
             "Xcode, Settings, Accounts creates one when there is none"
         )
@@ -386,10 +386,10 @@ def requestHelper(
                     )
         except subprocess.TimeoutExpired as exc:
             raise GoldenConfirmError(
-                f"the helper ran past its deadline and wrote no result; see {logPath}"
+                f"the helper ran past its deadline and wrote no result. See {logPath}"
             ) from exc
         if not resultPath.is_file():
-            raise GoldenConfirmError(f"the helper wrote no result; see {logPath}")
+            raise GoldenConfirmError(f"the helper wrote no result. See {logPath}")
         result: dict[str, Any] = json.loads(resultPath.read_text())
     if result.get("sourceHash") != readHelperSourceHash():
         raise GoldenConfirmError(
@@ -602,7 +602,7 @@ def readTicketKey() -> str:
     if not number:
         raise GoldenConfirmError(
             f"branch {branch.stdout.strip() or '(detached)'} names no ticket, so the "
-            "report has no folder; switch to a <type>/<N>-<title> branch"
+            "report has no folder. Switch to a <type>/<N>-<title> branch"
         )
     return f"{prefix}-{number}"
 

@@ -14,13 +14,9 @@ docs/findings/findings-03-structure.md.
 import. That is what establishes that a covered record never holds a value.
 
 The XML is wrapped between attributes, where whitespace is insignificant, so
-what a parser sees is unaffected by the line breaks.
+what a parser sees is unaffected by the line breaks. Run this file, then open the .xlsx
+in Numbers and save it as `22e-merge-imported.numbers`.
 """
-
-__usage__ = (
-    "python3 tests/fixtures/22e-merge-imported.py, then open the .xlsx in "
-    "Numbers and Save As 22e-merge-imported.numbers"
-)
 
 import zipfile
 from pathlib import Path

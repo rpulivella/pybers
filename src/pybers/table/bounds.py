@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from pybers.addressing.ranges import CellRange, CellRangeLike, toCellRanges
 from pybers.addressing.reference import CellAddress
 from pybers.addressing.text import ReferenceError
-from pybers.errors import composeRejection
+from pybers.errors import Message, composeRejection
 
 if TYPE_CHECKING:
     from pybers.table.cells import Table
@@ -35,7 +35,7 @@ def listRangePositions(table: Table, address: CellRangeLike) -> list[CellAddress
     ]
 
 
-def findCellsMiss(table: Table, cells: CellAddress | CellRange) -> str | None:
+def findCellsMiss(table: Table, cells: CellAddress | CellRange) -> Message | None:
     """Return why a table holds no such cell or range, or None when it does.
 
     The one place that decides it, for a selection, `table.cell` and a move alike. A

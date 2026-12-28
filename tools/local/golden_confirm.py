@@ -36,8 +36,6 @@ Runs on the repository's venv, which holds rich and pybers, and needs the Xcode
 command line tools for `helper-build`.
 """
 
-__usage__ = ".venv/bin/python3 -m tools.local.golden_confirm <command> [options]"
-
 import argparse
 import shutil
 import sys

@@ -5,7 +5,7 @@ Each region's formatting symbols, by locale identifier. Machine output, do not e
 
 Written by tools/local/locales_extract.py from macOS 26.6.1, ICU
 78.1, CLDR 48 and CoreFoundation 5026.60.
-A correction made here is destroyed by the next extraction; correct the
+A correction made here is destroyed by the next extraction. Correct the
 extractor instead.
 
 Each entry holds every field of `TSK.FormattingSymbolsArchive` in the

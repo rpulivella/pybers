@@ -63,7 +63,19 @@ bannedSamples: list[str] = [
     "The call refuses the value.",
     "A refusal names the cell.",
     "Each value was refused outright.",
+    "Provide a number of points.",
+    "It read the degrees of a rotation.",
+    "The opacity is not a percent.",
 ]
+
+
+@pytest.mark.parametrize("sentence", [
+    "It is 12 points wide.", "It is a length in points.",
+    "Half a percent is too coarse.", "A percent format remembers a currency.",
+    "It is rotated 30 degrees.",
+])
+def testAUnitBesideItsQuantityPasses(sentence: str) -> None:
+    assert findMessages(f"{sentence}\n") == []
 
 
 @pytest.mark.parametrize("sentence", bannedSamples)
@@ -290,6 +302,25 @@ def testEveryPlaceAPersonReadsIsChecked(source: str) -> None:
 ])
 def testAStringThatIsNotAPhraseIsNotChecked(source: str) -> None:
     assert findInSource(source) == []
+
+
+@pytest.mark.parametrize("source", [
+    'raise WriteError("the helper wrote no result; see the log")\n',
+    'print("Is the helper on the path at all? It reads nothing")\n',
+])
+def testAMessageWithASemicolonOrAQuestionFails(source: str) -> None:
+    assert "a message takes no semicolon and asks no question" in findInSource(source)
+
+
+@pytest.mark.parametrize("source", [
+    'click.option("--x", help="a style such as `left: 1pt; top: 2pt` in full")\n',
+    'url = f"/issues/{number}/comments?per_page=100 for each page"\n',
+    '# A comment may hold a semicolon; it is not a message.\n',
+])
+def testACodeSpanAQueryOrACommentKeepsItsMarks(source: str) -> None:
+    assert "a message takes no semicolon and asks no question" not in findInSource(
+        source
+    )
 
 
 def testATestsStringsAreSamplesAndItsCommentsAreProse() -> None:

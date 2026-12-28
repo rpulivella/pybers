@@ -167,7 +167,7 @@ def testABrushIsCarriedAndNeverBuilt() -> None:
         ({"width": Decimal("NaN")}, "is not a finite number"),
         ({"color": "#000000ff"}, "color '#000000ff' is not a `Color`"),
         ({"pattern": "dashed"}, "pattern 'dashed' is not a `StrokePattern`"),
-        ({"cap": "round"}, "cap 'round' is not a `StrokeCap`. Provide one of butt"),
+        ({"cap": "round"}, "cap 'round' is text, not a StrokeCap. Provide `StrokeCap"),
         ({"join": StrokeCap.ROUND}, "is not a `StrokeJoin`"),
     ],
 )

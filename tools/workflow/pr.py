@@ -44,8 +44,6 @@ Usage:
 Runs on the repository's venv.
 """
 
-__usage__ = ".venv/bin/python3 -m tools.workflow.pr <command> [options]"
-
 import argparse
 import sys
 from pathlib import Path
@@ -900,7 +898,7 @@ def buildParser() -> argparse.ArgumentParser:
         "--method",
         default="merge",
         choices=validMergeMethods,
-        help="merge keeps every commit (the default); squash collapses them to one",
+        help="merge keeps every commit (the default), and squash collapses them to one",
     )
     mergeParser.add_argument(
         "--delete-branch",

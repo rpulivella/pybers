@@ -11,8 +11,6 @@ Usage:
     .venv/bin/python3 -m tools.workflow.deps report
 """
 
-__usage__ = ".venv/bin/python3 -m tools.workflow.deps <command> [options]"
-
 import argparse
 import sys
 

@@ -14,7 +14,12 @@ from typing import TYPE_CHECKING
 
 from pybers.absence import UNCHANGED, UNDETERMINED
 from pybers.addressing.reference import CellReference
-from pybers.errors import composeRejection, formatChoiceList, nothingWritten
+from pybers.errors import (
+    Message,
+    composeRejection,
+    formatChoiceList,
+    nothingWritten,
+)
 from pybers.format._read import findFormatOfType
 from pybers.format._write import findAutomaticFormat, findFormatEntry
 from pybers.format.controls import CellControl, controlFormatFamilies
@@ -45,7 +50,7 @@ writableFormats: tuple[CellFormatShown, ...] = (
 
 def findFormatMisfit(
     cell: Cell | None, where: CellReference, cellFormat: CellFormat, value: CellValue
-) -> str | None:
+) -> Message | None:
     """Return why a format cannot show the value a cell would hold, or None if it can.
 
     An empty cell takes any format, as Numbers keeps one on a cell it emptied, and so
@@ -75,7 +80,7 @@ def findControlRejection(
     control: CellControl,
     cellFormat: CellFormat | UNCHANGED,
     value: CellValue,
-) -> str:
+) -> Message:
     """Return why pybers declines to give a cell a control, stating any format misfit.
 
     A control shows its value through a format, which must be one it uses, as
@@ -109,7 +114,7 @@ def findFormatRejection(
     cellFormat: CellFormat,
     value: CellValue,
     control: CellControl | None,
-) -> str | None:
+) -> Message | None:
     """Return why pybers cannot give a cell a format, or None when it can.
 
     A format sits in its family's slot over whatever the cell holds, a value, an

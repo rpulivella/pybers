@@ -327,6 +327,12 @@ def testADrawableStyleReadsEachFrameAndFlagDeclaration() -> None:
     )
 
 
+@pytest.mark.parametrize("opacity", ["0.72", "72%", ".72"])
+def testAnOpacityReadsAsANumberOrAPercentage(opacity: str) -> None:
+    style = pybers.parseDrawableStyle(f"opacity: {opacity}")
+    assert style.opacity == Decimal("0.72")
+
+
 def testABoxPropertyReadsAsACellStyleDoes() -> None:
     declarations = "background: #3a7bd5ff; padding: 6pt; vertical-align: middle"
     box = pybers.parseCellStyle(declarations)
@@ -339,7 +345,8 @@ def testABoxPropertyReadsAsACellStyleDoes() -> None:
 
 @pytest.mark.parametrize(("text", "cause"), [
     ("rotate: 15", "is not an angle in degrees"),
-    ("opacity: 1.5", "is not a percent"),
+    ("opacity: half", "is not a number from 0 to 1 or a percentage"),
+    ("opacity: %", "is not a number from 0 to 1 or a percentage"),
     ("z-index: first", "is not a whole number"),
     ("lock: maybe", "is not a lock value"),
     ("left: auto", "is not a length in points"),

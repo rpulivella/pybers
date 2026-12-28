@@ -49,7 +49,7 @@ The stored unit is **1/72 inch, the PostScript point**, confirmed at three scale
 orders of magnitude apart and on both axes. **One arrow-key nudge is exactly 1.0 point.**
 
 The third column is where a reader goes wrong. The stored positions are perfectly uniform, one point apart,
-but the inches Numbers *shows* step `0.01, 0.03, 0.04, 0.06`, deltas of 0.02, 0.01, 0.02.
+but the measurements in inches Numbers *shows* step `0.01, 0.03, 0.04, 0.06`, deltas of 0.02, 0.01, 0.02.
 The UI rounds `n/72` to two decimals, so its readout is neither uniform nor reversible.
 **Any value taken from the displayed inch figure is wrong**: reading `0.01 in` back yields
 0.72 points where the file holds 1.0, and the object moves.
@@ -169,11 +169,11 @@ text-box rectangle does not, because a rectangle has no aspect to preserve, `2.9
 `0.1969` in the last row. A reader cannot infer a single scale factor either; it has to
 map the extent on each axis independently.
 
-### Control points fall OUTSIDE the shape, so min/max over stored points is wrong
+### Control points fall OUTSIDE the shape, so min/max over a path's stored coordinates is wrong
 
 The ellipse `[12]` is the counter-example that matters. Taking the minimum and maximum of
-every point stored in the path gives `(-4.882, -4.882)-(104.882, 104.882)`, and taking only
-the on-path endpoints gives `(14.645, 14.645)-(85.355, 85.355)`. **Neither is the shape.**
+every vertex and control point in the path gives `(-4.882, -4.882)-(104.882, 104.882)`, and
+taking only the vertices gives `(14.645, 14.645)-(85.355, 85.355)`. **Neither is the shape.**
 
 It is a circle of radius 50 centered at `(50, 50)`, drawn as four `curveTo` elements whose
 nodes sit at the 45-degree diagonals (`50 ± 50/√2` is exactly 14.645 and 85.355) with
@@ -252,7 +252,7 @@ and fill once they are grouped.
 `geometry.size` and again in its outline, `naturalSize` or a callout's `natural_size`, and
 the two agree on all 66 shapes in `34`, `121`, `122` and their edits. Beside the size:
 
-- **A bezier path's points are scaled** by the same two factors.
+- **A Bézier path's vertices and control points are scaled** by the same two factors.
 - **A quote bubble's tail moves with its bottom edge**, from 76.8 to 72.8 as the height goes
   from 64 to 60, and its `corner_radius` from 33 to 31. A callout changes neither.
 
@@ -565,8 +565,8 @@ Polygon            scalar_path_source    type 1, scalar 5, the number of sides
 Star               point_path_source     type 100, point (5, 0.382), points and inner radius
 ```
 
-**A shape's library item is its path source and, for a fixed path, the points it holds**:
-a rectangle and a diamond store the same four `lineTo` elements at different points, and
+**A shape's library item is its path source and, for a fixed path, its vertices**: a
+rectangle and a diamond store the same four `lineTo` elements at different vertices, and
 so do the two triangles at three. No shape has a kind of its own for a special case of
 it, so a square is a rectangle and a circle an oval with equal width and height. A path
 a person edits becomes `editable_bezier_path_source` (`34`), which names no library item.

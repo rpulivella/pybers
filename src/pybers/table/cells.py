@@ -212,7 +212,7 @@ class Table:
             try:
                 findAppliedNamed(self.document.styles, applied)
             except WriteError as exc:
-                raise TableStyleError(str(exc)) from exc
+                raise TableStyleError(exc.message) from exc
         self._tableStyle = after
         return TableStyleChange(self.reference, before, after)
 

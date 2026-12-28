@@ -80,8 +80,9 @@ from pybers.cli.show import ShownPart, findPart
 @click.option(
     "--drawable-style", "drawableStyle", metavar="STYLE",
     help=(
-        "Drawable properties to change, as `pybers show` prints them, such as `left: "
-        "72pt; rotate: 15deg`, or an edge or a center, such as `right-edge: 600pt`, "
+        "Drawable properties to change, as `pybers show` prints them, such as "
+        "`left: 72pt; rotate: 15deg`, or an edge or a center, such as "
+        "`right-edge: 600pt`, "
         "placed on the sheet. An angle rotates counterclockwise."
     ),
 )

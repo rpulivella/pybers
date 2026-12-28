@@ -25,6 +25,7 @@ from pybers.absence import UNDETERMINED
 from pybers.addressing.text import formatQuotedReferenceText
 from pybers.color.colors import Color
 from pybers.errors import (
+    Message,
     PybersError,
     WriteError,
     composeChoiceRejection,
@@ -491,7 +492,7 @@ def buildStatedRule(name: str, rule: ValueRule) -> ValueRule:
     No Fill and the line height as nothing (114b-initial-and-lists-saved), so pybers
     carries them through and never writes them.
     """
-    def findRejection(value: object) -> str | None:
+    def findRejection(value: object) -> Message | None:
         if value is not INITIAL:
             return rule(value)
         return composeRejection(
@@ -502,7 +503,7 @@ def buildStatedRule(name: str, rule: ValueRule) -> ValueRule:
     return findRejection
 
 
-def findLineHeightRejection(value: object) -> str | None:
+def findLineHeightRejection(value: object) -> Message | None:
     """Return why a line height is not one Numbers draws, or None.
 
     Numbers drops an exact height of zero or less (findings-04-text.md).
@@ -560,8 +561,8 @@ class TextStyleBase(Validated):
 
     `font` holds a PostScript name, given directly or as a `TypefaceFont`. A
     property set explicitly to none is `INITIAL`, and `archiveFields` holds every other
-    stored field, by its archive field name. `letterSpacing` is a percent of the font
-    size, and `baselineShift` is signed points, positive raising the text.
+    stored field, by its archive field name. `letterSpacing` is a percentage of the font
+    size, and `baselineShift` a signed length in points, positive raising the text.
     `_boldGuessed` is true where `fontWeight` came from the font's weight, since
     macOS's verdict on it is unrecorded, so a document's own evidence may replace it.
     `_fontGiven` is the `TypefaceFont` a caller gave, so its file is found again.

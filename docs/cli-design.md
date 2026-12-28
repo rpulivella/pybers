@@ -184,7 +184,7 @@ pybers remove FILE 'Sheet 1::@line:nth-of-type(1)'                           the
   | `width`, `height` | A length, or `auto` for a text box sized to its text |
   | `rotate` | An angle, such as `30deg`, rotating counterclockwise as Numbers' inspector does, where CSS rotates clockwise |
   | `scale` | `-1 1` for a horizontal flip, `1` for none |
-  | `opacity` | A percentage in whole percent, such as `72%` |
+  | `opacity` | A number from 0 to 1 or a percentage, in whole percent, such as `0.72` or `72%` |
   | `z-index` | A position in the order, counted from one at the back |
   | `lock`, `aspect-ratio-lock` | `yes` or `no` |
   | `background`, `padding`, `vertical-align` | As `--cell-style` takes them |

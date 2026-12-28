@@ -794,7 +794,7 @@ class SelectorParser:
                 raise self.fault(
                     f"gives `[{name}]` `{value}`, which is not one of its values",
                     None if attribute.takes is None
-                    else f"Give `[{name}]` {attribute.takes}", start,
+                    else f"Provide `[{name}]` as {attribute.takes}", start,
                 ) from exc
         return SelectorAttribute(name, value, operator, exact, quoted)
 

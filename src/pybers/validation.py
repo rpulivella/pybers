@@ -22,15 +22,18 @@ from enum import Enum
 from typing import Any, ClassVar, Protocol, override
 
 from pybers.errors import (
+    Message,
     WriteError,
+    composeChoiceRejection,
     composeRejection,
+    composeSaveRejection,
     composeWithheldRejection,
     formatChoiceList,
     nothingWritten,
 )
 
 # Returns why a value is rejected, or None. An unset field is never given to its rule.
-type ValueRule = Callable[[Any], str | None]
+type ValueRule = Callable[[Any], Message | None]
 
 
 class SupportsValidate(Protocol):
@@ -40,7 +43,7 @@ class SupportsValidate(Protocol):
         """Raise a `WriteError` unless each property is valid or already `held`."""
 
 
-def findNoRejection(value: object) -> str | None:
+def findNoRejection(value: object) -> Message | None:
     """Accept a value checked as it is built, or kept as the document stored it."""
     return None
 
@@ -52,7 +55,7 @@ def isWholeNumber(value: object, least: int) -> bool:
 
 def findNumberRejection(
     name: str, value: object, kinds: tuple[type, ...] = (Decimal,)
-) -> str | None:
+) -> Message | None:
     """Return why a value is not a finite number of the kinds given, or None."""
     if isinstance(value, bool) or not isinstance(value, kinds) or not (
         value.is_finite() if isinstance(value, Decimal)
@@ -70,7 +73,7 @@ def buildNumberRule(
     fix: str | None = None,
 ) -> ValueRule:
     """Return the rule of a finite number, not below `least`, nor at it if exclusive."""
-    def findRejection(value: Any) -> str | None:
+    def findRejection(value: Any) -> Message | None:
         rejection = findNumberRejection(name, value)
         if rejection is not None:
             return rejection
@@ -83,6 +86,40 @@ def buildNumberRule(
     return findRejection
 
 
+def findTextRejection(
+    place: str, value: object, kinds: tuple[type, ...]
+) -> Message | None:
+    """Return the rejection of text equal to an enum member's value, or None.
+
+    A `StrEnum` member equals its text, so the closest choice would be the text itself.
+    """
+    if not isinstance(value, str) or isinstance(value, Enum):
+        return None
+    for kind in kinds:
+        if issubclass(kind, Enum):
+            for member in kind:
+                if member.value == value:
+                    return composeRejection(
+                        place, f"is text, not a {kind.__name__}",
+                        f"Provide `{kind.__name__}.{member.name}`",
+                    )
+    return None
+
+
+def findEnumMember[Member: Enum](
+    value: object, kind: type[Member], noun: str
+) -> Member:
+    """Return a value an edit took if it is a member of `kind`, or reject it."""
+    if isinstance(value, kind):
+        return value
+    rejection = findTextRejection(repr(value), value, (kind,))
+    if rejection is not None:
+        raise WriteError(composeWithheldRejection(rejection, nothingWritten))
+    raise composeChoiceRejection(
+        WriteError, value, noun, [str(each.value) for each in kind], nothingWritten
+    )
+
+
 def buildKindRule(name: str, *kinds: type, called: str | None = None) -> ValueRule:
     """Return the rule of a value of one of some types, listing an enum's choices.
 
@@ -90,9 +127,12 @@ def buildKindRule(name: str, *kinds: type, called: str | None = None) -> ValueRu
     """
     shown = called or "` or a `".join(each.__name__ for each in kinds)
 
-    def findRejection(value: object) -> str | None:
+    def findRejection(value: object) -> Message | None:
         if isinstance(value, kinds):
             return None
+        textRejection = findTextRejection(f"The {name} {value!r}", value, kinds)
+        if textRejection is not None:
+            return textRejection
         choices = [
             str(each.value) for kind in kinds if issubclass(kind, Enum) for each in kind
         ]
@@ -136,7 +176,7 @@ class Validated:
         if rejection is not None:
             raise WriteError(composeWithheldRejection(rejection, nothingWritten))
 
-    def rejectionFind(self, *held: Any) -> str | None:
+    def rejectionFind(self, *held: Any) -> Message | None:
         """Return why the first property its rule does not take is rejected, or None.
 
         A property equal to one in `held`, the document's own, is kept and not judged.
@@ -166,7 +206,7 @@ def validateSaved(
     try:
         value.validate(*held)
     except WriteError as exc:
-        raise WriteError(f"`{place}` cannot be saved. {exc}") from exc
+        raise WriteError(composeSaveRejection(place, exc.message)) from exc
 
 
 __all__ = [

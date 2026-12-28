@@ -67,7 +67,7 @@ def parseFill(text: str, name: str = "background") -> Fill:
     try:
         return Color.parse(text)
     except ColorError as exc:
-        raise CellStyleError(str(exc)) from exc
+        raise CellStyleError(exc.message) from exc
 
 
 def parseLength(

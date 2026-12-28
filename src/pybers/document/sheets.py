@@ -157,7 +157,7 @@ from pybers.table.tablestyle import (
     sectionFields,
 )
 from pybers.timezone import TimeZoneLike, machineTimeZone, toTimeZone
-from pybers.validation import Validated
+from pybers.validation import Validated, findEnumMember
 
 if TYPE_CHECKING:
     # Guarded so that importing the model never drags in the persistence layer.
@@ -226,12 +226,10 @@ def validateStyleStated(
 
 def buildParagraphPropertyRemoval(styleProperty: object) -> ParagraphStyleBuilder:
     """Return the edit that clears one property from a paragraph's overrides."""
-    if not isinstance(styleProperty, ParagraphStyleProperty):
-        raise composeChoiceRejection(
-            WriteError, styleProperty, "a paragraph style property",
-            [each.value for each in ParagraphStyleProperty], nothingWritten,
-        )
-    return lambda own, section: removeStyleAppliedProperty(own, styleProperty)
+    removed = findEnumMember(
+        styleProperty, ParagraphStyleProperty, "a paragraph style property"
+    )
+    return lambda own, section: removeStyleAppliedProperty(own, removed)
 
 
 def buildCharacterPropertyRemoval(
@@ -1214,11 +1212,9 @@ class Document:
 
         The cell then shows what its table states for that property.
         """
-        if not isinstance(styleProperty, CellStyleProperty):
-            raise composeChoiceRejection(
-                WriteError, styleProperty, "a cell style property",
-                [each.value for each in CellStyleProperty], nothingWritten,
-            )
+        styleProperty = findEnumMember(
+            styleProperty, CellStyleProperty, "a cell style property"
+        )
         return self._cellsWrite(
             selector, UNCHANGED, format=UNCHANGED, control=UNCHANGED,
             cellStyleBuilder=lambda own: (
@@ -1243,7 +1239,7 @@ class Document:
             return resolveStyleFont(self._fontBoldApply(variation))
         except TextStyleError as exc:
             raise WriteError(
-                composeWithheldRejection(str(exc), nothingWritten)
+                composeWithheldRejection(exc.message, nothingWritten)
             ) from exc
 
     def _paragraphStyleReduce(
@@ -1536,16 +1532,9 @@ class Document:
         from pybers.selection.matching import findBlockTarget
 
         stroke = None
-        if not isinstance(position, CellBorderPosition):
-            raise composeChoiceRejection(
-                WriteError, position, "a border position",
-                [each.value for each in CellBorderPosition], nothingWritten,
-            )
-        if style is not None and not isinstance(style, CellBorderStyle):
-            raise composeChoiceRejection(
-                WriteError, style, "a border style",
-                [each.value for each in CellBorderStyle], nothingWritten,
-            )
+        position = findEnumMember(position, CellBorderPosition, "a border position")
+        if style is not None:
+            style = findEnumMember(style, CellBorderStyle, "a border style")
         if style in (None, CellBorderStyle.HIDDEN) and (
             width is not None or color is not None
         ):
@@ -1559,7 +1548,7 @@ class Document:
         if isinstance(width, bool) or not isinstance(width, Decimal | int | None):
             raise WriteError(composeRejection(
                 repr(width), "is not a border width",
-                "Give a number of points as a `Decimal` or an `int`", nothingWritten,
+                "Provide a width in points as a `Decimal` or an `int`", nothingWritten,
             ))
         if style is not None:
             try:
@@ -1569,7 +1558,7 @@ class Document:
                 )
             except StrokeError as exc:
                 raise WriteError(
-                    composeWithheldRejection(str(exc), nothingWritten)
+                    composeWithheldRejection(exc.message, nothingWritten)
                 ) from exc
         table, block = findBlockTarget(self, selector, "border")
         block = findMergedBlock(table, block)

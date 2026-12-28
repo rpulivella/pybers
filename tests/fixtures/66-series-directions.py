@@ -12,13 +12,9 @@ one has a case per column, its seeds in rows 10 and 11 (row 12 too for the case 
 three), and the horizontal one is the same turned on its side, seeds in columns J
 and K, its cases from row 2.
 A single-cell case is dragged from its first seed alone. The label says what each case
-tests and is never a seed.
+tests and is never a seed. Run this file, then open each CSV in Numbers and save it
+as its .numbers.
 """
-
-__usage__ = (
-    "python3 tests/fixtures/66-series-directions.py, then open each CSV in Numbers "
-    "and Save As its .numbers"
-)
 
 import csv
 from pathlib import Path

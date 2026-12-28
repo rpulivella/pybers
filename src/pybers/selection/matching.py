@@ -44,6 +44,7 @@ from pybers.addressing.text import (
 from pybers.document.sheets import Document, SelectionError, Sheet
 from pybers.drawable.drawables import DrawableOther
 from pybers.errors import (
+    Message,
     composeRejection,
     composeTextRejection,
     nothingWritten,
@@ -217,7 +218,7 @@ def matchCells(
     ]
     expand = bool(group.conditions or exclusions or group.textSlice)
     matches: list[PartMatch] = []
-    misses: list[str] = []
+    misses: list[Message] = []
     for sheet, table in tables:
         extent = table.extent
         if selected is None:
@@ -286,7 +287,7 @@ def findTextSlices(
     try:
         start, end = resolveTextSlice(narrowing.textSlice, text, place)
     except RichTextError as exc:
-        raise SelectionError(str(exc)) from exc
+        raise SelectionError(exc.message) from exc
     return [slice(start, end)]
 
 
@@ -815,7 +816,9 @@ def findExtendTarget(
             nothingWritten,
         ))
     if not table.isAddressable(address):
-        raise ReferenceError(str(findCellsMiss(table, address)))
+        miss = findCellsMiss(table, address)
+        assert miss is not None
+        raise ReferenceError(miss)
     return table, address
 
 

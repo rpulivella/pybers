@@ -187,6 +187,32 @@ britishSpellings: tuple[tuple[re.Pattern[str], str], ...] = (
 # space matches the unwrapped half and misses the wrapped half in silence. Measured
 # 2026-09-01: "worth stating plainly" failed on one line and PASSED across two, which
 # is how it reached a pull request body through a gate that reported clean.
+# The units this repository measures in, the data the unit rule reads.
+measurementUnits: tuple[str, ...] = (
+    "points", "pts", "degrees", "percent", "inches", "centimeters", "millimeters",
+    "picas",
+)
+# Nouns a unit modifies, as in a percent format, where the pair is no quantity.
+unitNouns: tuple[str, ...] = (
+    "meters?", "figures?", "plots?", "values?", "readings?", "measurements?",
+    "sensors?", "axis", "axes", "columns?", "scales?", "ranges?", "units?", "cells?",
+    "formats?", "signs?", "fields?", "sizes?", "documents?",
+)
+
+
+def buildUnitRule(units: tuple[str, ...], nouns: tuple[str, ...]) -> re.Pattern[str]:
+    """Return the rule for a unit standing for its quantity, `a number of points`.
+
+    The rule is the same in every repository, and only its units and nouns differ.
+    A count such as `half a percent` and a unit before a noun both pass.
+    """
+    return re.compile(
+        r"\b(?:the|(?<!of\s)(?<!half\s)a|an|of|some|more|less|much|enough|any|no)\s+"
+        rf"(?:{'|'.join(units)})\b(?!\s+(?:{'|'.join(nouns)})\b)",
+        re.I,
+    )
+
+
 bannedPhrases: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bload[-\s]bearing\b", re.I), "banned phrase"),
     (re.compile(r"\bworth\s+stating\s+plainly\b", re.I), "banned phrase"),
@@ -206,6 +232,8 @@ bannedPhrases: tuple[tuple[re.Pattern[str], str], ...] = (
      "banned phrase, state the claim directly"),
     (re.compile(r"\bcorp(?:us|uses|ora)\b", re.I),
      "use reference materials, context files or archive"),
+    (buildUnitRule(measurementUnits, unitNouns),
+     "a unit used as the quantity, write a length in points or a width of 12pt"),
     (re.compile(r"\bhand[-\s]+cod(?:e|ed|es|ing)\b|\bbuilt\s+by\s+hand\b", re.I),
      "misrepresents how the code is made"),
 )
@@ -735,10 +763,24 @@ def checkDocstringShape(path: Path, tree: ast.Module, findings: list[Finding]) -
 # DISPATCH
 # ─────────────────────────────────────────────────────────────────────────────
 
+# A semicolon, or a question mark closing a sentence, outside a code span.
+messageMarkRe = re.compile(r";|\?(?=\s|$)")
+codeSpanRe = re.compile(r"`[^`\n]*`")
+
+
+def checkMessageMarks(path: Path, messages: str, findings: list[Finding]) -> None:
+    """A message states one fact a sentence, and never asks."""
+    bare = codeSpanRe.sub(lambda span: " " * len(span.group(0)), messages)
+    for match in messageMarkRe.finditer(bare):
+        findings.append(("FAIL", path, findLineNumber(bare, match.start()),
+                         "a message takes no semicolon and asks no question"))
+
+
 def checkFile(path: Path, findings: list[Finding], text: str | None = None) -> None:
     """Run every check that applies to one file."""
     body = readFileText(path) if text is None else text
     suffix = path.suffix
+    messages = ""
 
     if suffix == ".py":
         # Two views: docstrings and comments, then the strings a user sees.
@@ -749,7 +791,8 @@ def checkFile(path: Path, findings: list[Finding], text: str | None = None) -> N
         prose = readPythonProse(body)
         # A test's strings are samples, many of them faults on purpose.
         if "tests" not in path.parts:
-            prose = mergeViews(prose, readStringProse(body))
+            messages = readStringProse(body)
+            prose = mergeViews(prose, messages)
         # A file that does not parse still has comments worth checking, and
         # reporting the syntax error is ruff's job rather than this gate's.
         with contextlib.suppress(SyntaxError):
@@ -761,6 +804,7 @@ def checkFile(path: Path, findings: list[Finding], text: str | None = None) -> N
     # Both of these take the RAW body rather than the prose view.
     checkCoAuthored(path, body, local)
     checkHardBreak(path, body, local)
+    checkMessageMarks(path, messages, local)
     for check in (checkContractions, checkBritish, checkEmDash, checkBannedPhrases,
                   checkImprecisePhrases, checkSentenceOpener, checkWeakLet,
                   checkNamesVerb, checkRejectInfinitive,

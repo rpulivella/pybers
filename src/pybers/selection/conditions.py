@@ -11,6 +11,7 @@ is read as an empty cell, so `:empty` reaches the cells a sparse table never sto
 
 import functools
 import re
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from pybers.absence import UNDETERMINED
@@ -22,8 +23,9 @@ from pybers.drawable.drawables import (
     DrawableShapeType,
     DrawableTextBox,
     DrawableType,
+    findOpacityRejection,
 )
-from pybers.drawable.text import parseOpacity
+from pybers.drawable.text import opacityForms, parseOpacity
 from pybers.format.controls import CellControlType
 from pybers.format.formats import CellFormatFamily, findFormatShown
 from pybers.selection.scheme import (
@@ -121,6 +123,14 @@ def readParagraphStyles(drawable: Drawable) -> object:
     return frozenset(each.paragraphStyle.name for each in drawable.richText.paragraphs)
 
 
+def parseOpacityCondition(text: str) -> Decimal:
+    """Return the opacity a condition compares, rejecting one no drawable can hold."""
+    opacity = parseOpacity(text)
+    if findOpacityRejection(opacity) is not None:
+        raise ValueError(text)
+    return opacity
+
+
 def readOpacity(drawable: Drawable) -> object:
     opacity = drawable.drawableStyle.opacity
     return 1 if opacity is None else opacity
@@ -136,8 +146,8 @@ drawableAttributes: frozendict[str, SelectorAttributeField[Drawable]] = frozendi
         takes="a color, such as `#3a7bd5ff`",
     ),
     "opacity": SelectorAttributeField(
-        readOpacity, parse=parseOpacity, ordered=True,
-        takes="a percent from 0% to 100%, such as `72%`",
+        readOpacity, parse=parseOpacityCondition, ordered=True,
+        takes=f"{opacityForms}, such as `0.72` or `72%`",
     ),
     "lock": SelectorAttributeField(
         lambda drawable: "yes" if drawable.drawableStyle.lock else "no", ("yes", "no")

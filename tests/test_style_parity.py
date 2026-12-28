@@ -147,6 +147,7 @@ values: tuple[tuple[str, str, Style, bool], ...] = (
     ("drawable", "z-index: 0", DrawableStyle(zIndex=0), False),
     ("drawable", "opacity: 120%", DrawableStyle(opacity=Decimal("1.2")), False),
     ("drawable", "opacity: -5%", DrawableStyle(opacity=Decimal("-0.05")), False),
+    ("drawable", "opacity: 1.2", DrawableStyle(opacity=Decimal("1.2")), False),
     ("drawable", "padding: -4pt", DrawableStyle(padding=Decimal(-4)), False),
     ("drawable", "object-view-box: xywh(0pt 0pt 0pt 10pt)", DrawableStyle(
         objectViewBox=pybers.DrawableViewBox(

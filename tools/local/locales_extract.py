@@ -26,8 +26,6 @@ Usage:
 Reads the libraries through `ctypes` and runs nothing else. macOS only.
 """
 
-__usage__ = ".venv/bin/python3 -m tools.local.locales_extract [options]"
-
 import argparse
 import platform
 from pathlib import Path

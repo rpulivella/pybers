@@ -206,7 +206,7 @@ in number slots without saying what they were. 264 to 266 are not seen, and neit
 any custom format for text, dates, currency or durations.
 
 **The family follows the format, and the kind follows the type byte**, so the two
-disagree by design: a percentage is a number displayed as a percent, a checkbox is a
+disagree by design: a percentage is a number displayed with a percent sign, a checkbox is a
 boolean displayed as a checkbox, and a star rating, a slider, a stepper and a pop-up
 menu are all numbers. The slider, stepper and pop-up menu in `11-value-types-noformats`
 display with family 256; what makes them controls is byte 9 `0x04`, not their format.

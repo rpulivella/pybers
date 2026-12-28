@@ -40,7 +40,7 @@ One record holds an explicit bit over an archive identical to Automatic:
 ### Byte 7 `0x08`: a currency format chosen for a currency amount
 
 Set on all 296 records that are type 10 and carry byte 6 `0x02`, and on no other record.
-The 25 records holding a chosen currency format without being type 10, a percent that
+The 25 records holding a chosen currency format without being type 10, a percent format that
 remembers a currency, leave it clear, and so do the two type 10 records whose currency
 came from a formula rather than a choice, `88-formula-currency-results` `C1` and `D1`.
 Every type 10 record displays with the currency kind. A currency amount a person
@@ -414,9 +414,9 @@ its family's slot until a result of that kind arrives:
 
 | formula before | the record given | what Numbers saved |
 | --- | --- | --- |
-| `=SUM(A1:A10)` in `20-formula-shapes`, a number | the percent in its number slot, chosen | the percent kept, its entry completed with 0 decimal places, negative style 0 and no separator |
-| `=IF(SUM(A1:A5)>10,"big","small")`, text | the percent in its number slot, its text slot removed and its displayed kind left specifying it | the text slot restored and shown in Automatic, the percent kept in the number slot |
-| `=A1/10` pybers created, no result yet | the percent in its number slot, not chosen, no displayed kind | calculated to 0.5, shown in percent from that slot, and marked chosen |
+| `=SUM(A1:A10)` in `20-formula-shapes`, a number | the percent format in its number slot, chosen | the percent format kept, its entry completed with 0 decimal places, negative style 0 and no separator |
+| `=IF(SUM(A1:A5)>10,"big","small")`, text | the percent format in its number slot, its text slot removed and its displayed kind left specifying it | the text slot restored and shown in Automatic, the percent format kept in the number slot |
+| `=A1/10` pybers created, no result yet | the percent format in its number slot, not chosen, no displayed kind | calculated to 0.5, shown in percent from that slot, and marked chosen |
 
 None drew a chip or an alert. pybers therefore writes a format given to any formula into
 its family's slot, chosen, whatever the formula's result, since Numbers decides which slot
