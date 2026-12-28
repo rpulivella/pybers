@@ -113,7 +113,7 @@ def testATableShowingNoColumnRejectsAWidth() -> None:
     document = pybers.open(findDocumentPath(structure))
     table = document.sheet().table("Table 1")
     table._placement.hiddenColumns = dict.fromkeys(
-        table._columnIdentities, (pybers.TrackVisibilitySource.PERSON,)
+        table._columnIdentities, (pybers.TrackVisibility.COLLAPSE,)
     )
     with pytest.raises(pybers.WriteError) as caught:
         document.drawableStyleUpdate(
@@ -129,7 +129,7 @@ def testHidingARowIsRejectedOnSave(tmp_path: Path) -> None:
     document = pybers.open(findDocumentPath(structure))
     table = document.sheet().table("Table 1")
     table._placement.hiddenRows[table._rowIdentities[0]] = (
-        pybers.TrackVisibilitySource.PERSON,
+        pybers.TrackVisibility.COLLAPSE,
     )
     with pytest.raises(pybers.WriteError) as caught:
         document.save(tmp_path / "hidden.numbers")

@@ -78,7 +78,7 @@ from pybers.table.tracks import (
     TrackStyle,
     buildTrackStyle,
     buildTrackStyleComputed,
-    findTrackSources,
+    findTrackHiding,
     findTrackStyles,
 )
 
@@ -529,11 +529,11 @@ class Table:
 
     def trackStyleFind(self, address: CellRangeLike) -> TrackStyle:
         """Return the style a person set on one row or column, such as `3` or `B`."""
-        return buildTrackStyle(findTrackSources(self, address))
+        return buildTrackStyle(findTrackHiding(self, address))
 
     def trackStyleComputed(self, address: CellRangeLike) -> TrackStyle:
         """Return how one row or column shows, and what hides it, a filter included."""
-        return buildTrackStyleComputed(findTrackSources(self, address))
+        return buildTrackStyleComputed(findTrackHiding(self, address))
 
     def cellFillComputed(self, address: CellReferenceLike) -> Fill:
         """Return the fill a cell displays, `FillNone` where it displays none.

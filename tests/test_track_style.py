@@ -4,18 +4,23 @@
 Reading which rows and columns a table hides, and what hides each.
 
 Numbers made every document read here. `129h` hides row 3 by a person and rows 1 to 3
-by a filter, `129c` column B by a person, and `130c` every header and footer.
+by a filter, `129c` column B by a person, and `130c` every header and footer. In
+`131b`, `Table 1-1` groups its rows into categories, and West, rows 4 and 5, is
+collapsed.
 """
+
+from pathlib import Path
 
 import pytest
 
 import pybers
 from conftest import findDocumentPath, runShowCommand
-from pybers import TrackStyle, TrackVisibility, TrackVisibilitySource
+from pybers import TrackStyle, TrackVisibility
 
 visible, collapse = TrackVisibility.VISIBLE, TrackVisibility.COLLAPSE
-person, filtered = TrackVisibilitySource.PERSON, TrackVisibilitySource.FILTER
+filtered, category = TrackVisibility.FILTER, TrackVisibility.CATEGORY
 filterAndPerson: str = "129h-filter-and-person-hide-a-row"
+pivot: str = "131b-pivot-tracks-hidden"
 
 
 def readTable(stem: str) -> pybers.Table:
@@ -26,24 +31,21 @@ def listSelected(stem: str, selector: str) -> list[str]:
     return [str(each).split("::")[-1] for each in readTable(stem).select(selector)]
 
 
-@pytest.mark.parametrize(("row", "stated", "shown", "sources"), [
-    ("1", visible, collapse, (filtered,)),
-    ("3", collapse, collapse, (person, filtered)),
-    ("4", visible, visible, ()),
+@pytest.mark.parametrize(("row", "stated", "shown"), [
+    ("1", visible, filtered), ("3", collapse, filtered), ("4", visible, visible),
 ])
 def testARowStatesWhatAPersonSetAndComputesWhatShows(
-    row: str, stated: TrackVisibility, shown: TrackVisibility,
-    sources: tuple[TrackVisibilitySource, ...],
+    row: str, stated: TrackVisibility, shown: TrackVisibility
 ) -> None:
     table = readTable(filterAndPerson)
     assert table.trackStyleFind(row) == TrackStyle(stated)
-    assert table.trackStyleComputed(row) == TrackStyle(shown, sources)
+    assert table.trackStyleComputed(row) == TrackStyle(shown)
 
 
 def testAColumnReadsAsARowDoes() -> None:
     table = readTable("129c-column-hidden")
-    assert table.trackStyleComputed("B") == TrackStyle(collapse, (person,))
-    assert table.trackStyleComputed("A") == TrackStyle(visible, ())
+    assert table.trackStyleComputed("B") == TrackStyle(collapse)
+    assert table.trackStyleComputed("A") == TrackStyle(visible)
 
 
 @pytest.mark.parametrize("address", ["A1", "A3:E3", "3:4", "A:B", "3, 4"])
@@ -80,8 +82,8 @@ def testAFormKeepsWhatAPersonHidAndShowsWhatOnlyAFilterDid() -> None:
     rebuilt = pybers.parseJsonForm(text)
     assert isinstance(rebuilt, pybers.Document)
     table = rebuilt.table()
-    assert table.trackStyleComputed("3") == TrackStyle(collapse, (person,))
-    assert table.trackStyleComputed("1") == TrackStyle(visible, ())
+    assert table.trackStyleComputed("3") == TrackStyle(collapse)
+    assert table.trackStyleComputed("1") == TrackStyle(visible)
     assert table == document.table()
 
 
@@ -92,22 +94,75 @@ def testTwoTablesHidingDifferentRowsAreNotEqual() -> None:
 def testAScriptListsWhyEachRowIsHidden() -> None:
     table = readTable(filterAndPerson)
     found = {
-        str(track): table.trackStyleComputed(track).visibilitySources
+        str(track): table.trackStyleComputed(track).visibility
         for track in table.select(":hidden-row")
         if isinstance(track, pybers.CellRange)
     }
-    assert found["Sheet 1::Table 1::3"] == (person, filtered)
+    assert found["Sheet 1::Table 1::3"] is filtered
+
+
+def testARowOfACollapsedCategoryIsHiddenByIt() -> None:
+    table = pybers.open(findDocumentPath(pivot)).table("Table 1-1")
+    assert [str(each).split("::")[-1] for each in table.select(":hidden-row")] == [
+        "4", "5"
+    ]
+    assert [table.cell(f"A{row}").value for row in (4, 5)] == ["West", "West"]
+    assert table.trackStyleComputed("4") == TrackStyle(category)
+    assert table.trackStyleFind("4") == TrackStyle(visible)
+
+
+def testAnUncategorizedTableAndAPivotHideNoRow() -> None:
+    document = pybers.open(findDocumentPath(pivot))
+    for name in ("Table 1", "Table 1 Pivot"):
+        assert document.table(name).select(":hidden-row") == ()
+
+
+@pytest.mark.parametrize(("stem", "table", "row"), [
+    ("129b-row-hidden", "Table 1", "4"), (filterAndPerson, "Table 1", "1"),
+    (filterAndPerson, "Table 1", "3"), (pivot, "Table 1-1", "4"),
+])
+def testACellInAHiddenRowIsEditedAndStaysHidden(
+    stem: str, table: str, row: str, tmp_path: Path
+) -> None:
+    document = pybers.open(findDocumentPath(stem))
+    before = document.table(table).trackStyleComputed(row)
+    changes = document.cellSet(
+        f"Sheet 1::{table}::B{row}", "edited", cellStyle=pybers.CellStyle(padding=9)
+    )
+    assert changes.changed and not changes.skipped
+    document.save(tmp_path / "edited.numbers")
+    saved = pybers.open(tmp_path / "edited.numbers").table(table)
+    assert saved.cell(f"B{row}").value == "edited"
+    assert saved.trackStyleComputed(row) == before
+
+
+@pytest.mark.parametrize("visibility", [filtered, category, TrackVisibility.PIVOT])
+def testAVisibilityOnlyComputedIsNeverSet(visibility: TrackVisibility) -> None:
+    with pytest.raises(pybers.WriteError) as raised:
+        TrackStyle(visibility).validate()
+    assert "Provide `visible` or `collapse` instead" in str(raised.value)
+
+
+def testAFormulaWithNoTextLeavesTheRestOfItsDocumentReadable() -> None:
+    document = pybers.open(findDocumentPath(pivot))
+    assert document.table("Table 1 Pivot").cell("C2").formulaText is pybers.UNDETERMINED
+    text = pybers.formatJsonForm(document)
+    rebuilt = pybers.parseJsonForm(text)
+    assert isinstance(rebuilt, pybers.Document)
+    total = rebuilt.table("Table 1 Pivot").cell("C2")
+    assert total.formula == document.table("Table 1 Pivot").cell("C2").formula
+    assert "Formula text: unknown" in runShowCommand(findDocumentPath(pivot)).stdout
 
 
 @pytest.mark.parametrize(("stem", "track", "lines"), [
     (filterAndPerson, "4", []),
     ("129b-row-hidden", "4", ["Track style: visibility: collapse"]),
     (filterAndPerson, "1", [
-        "Track style computed: visibility: collapse; visibility-sources: filter",
+        "Track style computed: visibility: filter",
     ]),
     (filterAndPerson, "3", [
         "Track style: visibility: collapse",
-        "Track style computed: visibility: collapse; visibility-sources: person filter",
+        "Track style computed: visibility: filter",
     ]),
     (filterAndPerson, "3:4", []),
 ])

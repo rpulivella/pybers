@@ -321,17 +321,17 @@ def formatHiddenTracks(table: pybers.Table, selector: str, noun: str) -> str:
 def formatTrackStyles(table: pybers.Table, extent: pybers.CellRange) -> Group:
     """Return a hidden row's or column's style, and what else hides it, else nothing.
 
-    A visible track prints neither, and one only a person hid prints its style alone,
-    since its computed style would say nothing more.
+    A visible track prints neither, and a computed style equal to the one a person set
+    says nothing more, so it is omitted.
     """
     if not extent.isTrack:
         return Group()
     stated = table.trackStyleFind(extent)
     computed = table.trackStyleComputed(extent)
     fields = []
-    if stated.visibility is pybers.TrackVisibility.COLLAPSE:
+    if stated.visibility is not pybers.TrackVisibility.VISIBLE:
         fields.append(("Track style", stated))
-    if set(computed.visibilitySources or ()) - {pybers.TrackVisibilitySource.PERSON}:
+    if computed != stated:
         fields.append(("Track style computed", computed))
     return Group(*(
         formatFields(childIndent, (label, pybers.formatTrackStyle(style)))

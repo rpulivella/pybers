@@ -140,11 +140,13 @@ def validateHiddenTracks(document: Document, index: ArchiveIndex) -> None:
     """Reject a table hiding a row or column its file shows, or showing one it hides."""
     for sheet in document.sheets:
         for table in sheet.tables:
-            storedRows, storedColumns = readHiddenTracks(tst.TableModelArchive())
+            storedRows, storedColumns = readHiddenTracks(
+                index, tst.TableModelArchive()
+            )
             if table._identifier is not None:
                 info = index.identifierResolve(table._identifier, tst.TableInfoArchive)
                 storedRows, storedColumns = readHiddenTracks(
-                    index.resolve(info.tableModel, tst.TableModelArchive)
+                    index, index.resolve(info.tableModel, tst.TableModelArchive)
                 )
             placement = table._placement
             rows, columns = set(table._rowIdentities), set(table._columnIdentities)

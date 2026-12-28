@@ -21,7 +21,7 @@ from pybers.color.colors import findStoredNumber
 from pybers.drawable.drawables import DrawableStyle
 from pybers.drawable.geometry import findPosition
 from pybers.errors import composeRejection
-from pybers.table.tracks import TrackVisibilitySource
+from pybers.table.tracks import TrackVisibility
 
 if TYPE_CHECKING:
     from pybers.table.cells import Table
@@ -43,10 +43,10 @@ class TablePlacement:
     defaultRowHeight: Decimal = Decimal(resetRowHeight)
     defaultColumnWidth: Decimal = Decimal(resetColumnWidth)
     # What hides each hidden row and column, by identity.
-    hiddenRows: dict[int, tuple[TrackVisibilitySource, ...]] = field(
+    hiddenRows: dict[int, tuple[TrackVisibility, ...]] = field(
         default_factory=dict
     )
-    hiddenColumns: dict[int, tuple[TrackVisibilitySource, ...]] = field(
+    hiddenColumns: dict[int, tuple[TrackVisibility, ...]] = field(
         default_factory=dict
     )
 

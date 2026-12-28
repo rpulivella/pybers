@@ -435,8 +435,8 @@ as the whole document would.
 
 **A track is rebuilt by what a person set, never by what a filter did.** `rowStyles` and
 `columnStyles` hold each track a person hid, and `rowStylesComputed` and
-`columnStylesComputed` are read-only and hold each one not showing, with what hides it.
-The form holds no filter, so a row only a filter hid is rebuilt visible: recording it as
+`columnStylesComputed` are read-only and hold each one not showing, by what hides it.
+The form holds no filter and no category, so a row only one of those hid is rebuilt visible: recording it as
 hidden by a person would be untrue, and a filter applied again hides it again.
 
 **Automatic is a member of the format family, holding the format it chose.** The chosen

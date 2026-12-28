@@ -53,7 +53,6 @@ from pybers.table.tablestyle import TableStyle
 from pybers.table.tracks import (
     TrackStyle,
     TrackVisibility,
-    TrackVisibilitySource,
     findTrackStyles,
     findTrackStylesComputed,
 )
@@ -173,13 +172,13 @@ def findSizesByNumber(
 
 def buildHiddenTracks(
     styles: Mapping[int, TrackStyle], identities: list[int], first: int
-) -> dict[int, tuple[TrackVisibilitySource, ...]]:
+) -> dict[int, tuple[TrackVisibility, ...]]:
     """Return each track a form hides by identity, all hidden by a person.
 
     A track only a filter or a pivot hid is shown, since the form holds neither.
     """
     return {
-        identities[number - first]: (TrackVisibilitySource.PERSON,)
+        identities[number - first]: (TrackVisibility.COLLAPSE,)
         for number, style in styles.items()
         if style.visibility is TrackVisibility.COLLAPSE
     }

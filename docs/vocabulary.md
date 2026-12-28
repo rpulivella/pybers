@@ -95,9 +95,9 @@ Each noun below keeps one meaning across the library, the command line and the d
 | fill | What paints an area: a color, a gradient or an image | CSS `background` |
 | stroke | How a line is drawn: its width, color and pattern | SVG `stroke` |
 | track | A row or a column of a table, either one | CSS Grid track |
-| visibility | Whether a track shows, `visible` or `collapse`, the one property of a track's style | CSS `visibility` |
-| collapse | The visibility of a track that does not show and takes no space. A track whose computed visibility is `collapse` is called hidden, as Numbers' Hide Row calls it, since Numbers collapses only a category's group | CSS `visibility: collapse` |
-| visibility source | What hides a track: a person, a filter or a pivot, any of which is enough | Numbers' Hide Row, Filter and Pivot Table |
+| visibility | Whether a track shows, the one property of a track's style: `visible`, or `collapse` where a person hid it. A computed one is `filter`, `category` or `pivot` where that hides it, whether or not a person did too | CSS `visibility`, OpenDocument `table:visibility` |
+| collapse | The visibility of a track that does not show and takes no space. A track whose computed visibility is anything but `visible` is called hidden, as Numbers' Hide Row calls it, since Numbers collapses only a category's group | CSS `visibility: collapse` |
+| category | A group of rows sharing a value, which a person collapses to hide its rows | Numbers' Categories |
 | line | A stroke a table draws for itself, a gridline, a separator or its outline, or a drawable that is only a stroke, a line on a sheet | SVG `line` |
 | border | A stroke a part draws along its edge: a cell on each of its sides apart, and a shape or a line as one stroke | CSS `border` |
 | band | A color painted on every second body row | Numbers' Alternating Row Color |

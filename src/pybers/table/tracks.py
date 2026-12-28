@@ -4,12 +4,13 @@
 How a table shows one of its rows or columns: whether it is visible, and what hides it.
 
 A track is a whole row or a whole column, and its style states what a person set. What
-shows is computed, since a filter or a pivot hides a track that a person left visible.
+shows is computed, since a filter, a collapsed category or a pivot hides a track that a
+person left visible.
 Each is reached by the `CellRange` that selects the track, `3` or `B`.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, ClassVar
 
@@ -17,7 +18,6 @@ from pybers.addressing.ranges import CellRangeLike, toCellRanges
 from pybers.addressing.reference import firstColumn, firstRow
 from pybers.addressing.text import ReferenceError
 from pybers.errors import Message, composeRejection
-from pybers.interchange._tree import jsonFormReadOnly
 from pybers.validation import Validated, ValueRule, buildKindRule
 
 if TYPE_CHECKING:
@@ -25,64 +25,74 @@ if TYPE_CHECKING:
 
 
 class TrackVisibility(StrEnum):
-    """Whether a row or a column shows, by CSS's `visibility` keywords for a track."""
+    """Whether a row or a column shows, and when it does not, what hides it.
+
+    A person sets `visible` or `collapse`, CSS's keywords for a track. The others are
+    computed, each named for what hides the track, as OpenDocument names `filter`.
+    """
 
     VISIBLE = "visible"
     COLLAPSE = "collapse"
-
-
-class TrackVisibilitySource(StrEnum):
-    """What hides a row or a column."""
-
-    PERSON = "person"
     FILTER = "filter"
+    CATEGORY = "category"
     PIVOT = "pivot"
 
 
-def findSourcesRejection(sources: object) -> Message | None:
-    """Reject the sources a caller gives, which pybers reads and never sets."""
+# The values a person sets, every other one being what a document computes.
+settableVisibilities: tuple[TrackVisibility, ...] = (
+    TrackVisibility.VISIBLE, TrackVisibility.COLLAPSE,
+)
+
+
+# What hides a track, in the order a computed style names it.
+hidingOrder: tuple[TrackVisibility, ...] = (
+    TrackVisibility.FILTER, TrackVisibility.CATEGORY, TrackVisibility.PIVOT,
+    TrackVisibility.COLLAPSE,
+)
+
+
+def findVisibilityRejection(visibility: object) -> Message | None:
+    """Return why a visibility cannot be set, or None."""
+    if visibility in settableVisibilities or not isinstance(
+        visibility, TrackVisibility
+    ):
+        return buildKindRule("visibility", TrackVisibility)(visibility)
     return composeRejection(
-        "The property `visibility-sources`", "is read from a document and never set",
-        "Provide `visibility` instead",
+        f"The visibility `{visibility}`", f"is what a {visibility} gives a track, and "
+        "is never set", "Provide `visible` or `collapse` instead",
     )
 
 
 @dataclass(frozen=True, slots=True)
 class TrackStyle(Validated):
-    """How a row or a column shows, None for each property not stated.
-
-    `visibilitySources` is what hides it, given only by a computed style.
-    """
+    """How a row or a column shows, None where a call leaves it unstated."""
 
     visibility: TrackVisibility | None = None
-    visibilitySources: tuple[TrackVisibilitySource, ...] | None = field(
-        default=None, metadata={jsonFormReadOnly: True}
-    )
 
     rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
-        "visibility": buildKindRule("visibility", TrackVisibility),
-        "visibilitySources": findSourcesRejection,
+        "visibility": findVisibilityRejection,
     })
 
 
-def buildTrackStyle(sources: tuple[TrackVisibilitySource, ...]) -> TrackStyle:
-    """Return the style a person set on a track these sources hide."""
+def buildTrackStyle(hidden: tuple[TrackVisibility, ...]) -> TrackStyle:
+    """Return the style a person set on a track, given everything hiding it."""
     return TrackStyle(
-        TrackVisibility.COLLAPSE if TrackVisibilitySource.PERSON in sources
+        TrackVisibility.COLLAPSE if TrackVisibility.COLLAPSE in hidden
         else TrackVisibility.VISIBLE
     )
 
 
-def buildTrackStyleComputed(sources: tuple[TrackVisibilitySource, ...]) -> TrackStyle:
-    """Return how a track these sources hide shows, hidden by any one of them."""
-    return TrackStyle(
-        TrackVisibility.COLLAPSE if sources else TrackVisibility.VISIBLE, sources
-    )
+def buildTrackStyleComputed(hidden: tuple[TrackVisibility, ...]) -> TrackStyle:
+    """Return how a track shows, given everything hiding it.
+
+    A person's `collapse` comes last, so what else must change to show it is named.
+    """
+    return TrackStyle(hidden[0] if hidden else TrackVisibility.VISIBLE)
 
 
-def findTrackSources(
+def findTrackHiding(
     table: Table, address: CellRangeLike
-) -> tuple[TrackVisibilitySource, ...]:
+) -> tuple[TrackVisibility, ...]:
     """Return what hides the one row or column an address selects, nothing if shown."""
     from pybers.table.bounds import validateRangeInside
 
@@ -105,7 +115,7 @@ def findTrackSources(
 
 def listHiddenTracks(
     table: Table, rows: bool
-) -> dict[int, tuple[TrackVisibilitySource, ...]]:
+) -> dict[int, tuple[TrackVisibility, ...]]:
     """Return what hides each hidden row, or each column, by its number from one."""
     placement = table._placement
     hidden, identities, first = (
@@ -122,34 +132,29 @@ def listHiddenTracks(
 def findTrackStyles(table: Table, rows: bool) -> frozendict[int, TrackStyle]:
     """Return the style of each row, or each column, a person hid, by its number."""
     return frozendict({
-        number: buildTrackStyle(sources)
-        for number, sources in listHiddenTracks(table, rows).items()
-        if TrackVisibilitySource.PERSON in sources
+        number: buildTrackStyle(hidden)
+        for number, hidden in listHiddenTracks(table, rows).items()
+        if TrackVisibility.COLLAPSE in hidden
     })
 
 
 def findTrackStylesComputed(table: Table, rows: bool) -> frozendict[int, TrackStyle]:
     """Return the computed style of each row, or column, not showing, by its number."""
     return frozendict({
-        number: buildTrackStyleComputed(sources)
-        for number, sources in listHiddenTracks(table, rows).items()
+        number: buildTrackStyleComputed(hidden)
+        for number, hidden in listHiddenTracks(table, rows).items()
     })
 
 
 def formatTrackStyle(trackStyle: TrackStyle) -> str:
     """Return a row's or column's style as CSS declarations, `visibility: collapse`."""
-    declarations = []
-    if trackStyle.visibility is not None:
-        declarations.append(f"visibility: {trackStyle.visibility}")
-    if trackStyle.visibilitySources:
-        declarations.append(
-            f"visibility-sources: {' '.join(trackStyle.visibilitySources)}"
-        )
-    return "; ".join(declarations)
+    if trackStyle.visibility is None:
+        return ""
+    return f"visibility: {trackStyle.visibility}"
 
 
 __all__ = [
-    "TrackStyle", "TrackVisibility", "TrackVisibilitySource", "buildTrackStyle",
-    "buildTrackStyleComputed", "findTrackSources", "findTrackStyles",
-    "findTrackStylesComputed", "formatTrackStyle", "listHiddenTracks",
+    "TrackStyle", "TrackVisibility", "buildTrackStyle",
+    "buildTrackStyleComputed", "findTrackHiding", "findTrackStyles",
+    "findTrackStylesComputed", "formatTrackStyle", "hidingOrder", "listHiddenTracks",
 ]

@@ -71,7 +71,7 @@ from .headers import TableHeaders
 from .kinds import CellKind, CellPresentation, CellStorage, emptyStorage
 from .merges import MergeRange
 from .placement import TablePlacement
-from .tracks import TrackVisibilitySource
+from .tracks import TrackVisibility, hidingOrder
 
 # Record type bytes whose value is a four-byte key into a pooled list, not the value.
 stringTypeByte: int = 3
@@ -300,28 +300,79 @@ def readTrackSizes(
 
 
 def readHiddenTracks(
-    model: tst.TableModelArchive,
+    index: ArchiveIndex, model: tst.TableModelArchive
 ) -> tuple[
-    dict[int, tuple[TrackVisibilitySource, ...]],
-    dict[int, tuple[TrackVisibilitySource, ...]],
+    dict[int, tuple[TrackVisibility, ...]], dict[int, tuple[TrackVisibility, ...]]
 ]:
     """Return what hides each hidden row by its identity, then each hidden column."""
-    rows: dict[int, tuple[TrackVisibilitySource, ...]] = {}
-    columns: dict[int, tuple[TrackVisibilitySource, ...]] = {}
-    for states in model.hidden_states_owner.hidden_states:
-        for hidden, extent in (
-            (rows, states.row_hidden_state_extent),
-            (columns, states.column_hidden_state_extent),
-        ):
+    hidden: list[dict[int, tuple[TrackVisibility, ...]]] = []
+    for name in ("row_hidden_state_extent", "column_hidden_state_extent"):
+        found: dict[int, set[TrackVisibility]] = {}
+        for states in model.hidden_states_owner.hidden_states:
+            extent: tst.HiddenStateExtentArchive = getattr(states, name)
             for state in extent.base_hidden_states:
-                sources = tuple(source for source, stated in (
-                    (TrackVisibilitySource.PERSON, state.user_hidden),
-                    (TrackVisibilitySource.FILTER, state.filtered),
-                    (TrackVisibilitySource.PIVOT, state.pivot_hidden),
-                ) if stated)
-                if sources:
-                    hidden[readUuidValue(state.row_or_column_uid)] = sources
+                track = readUuidValue(state.row_or_column_uid)
+                found.setdefault(track, set()).update(
+                    each for each, stated in (
+                        (TrackVisibility.COLLAPSE, state.user_hidden),
+                        (TrackVisibility.FILTER, state.filtered),
+                        (TrackVisibility.PIVOT, state.pivot_hidden),
+                    ) if stated
+                )
+            for row in readCollapsedRows(index, model, extent):
+                found.setdefault(row, set()).add(TrackVisibility.CATEGORY)
+        hidden.append({
+            track: tuple(each for each in hidingOrder if each in stated)
+            for track, stated in found.items() if stated
+        })
+    rows, columns = hidden
     return rows, columns
+
+
+def readCollapsedRows(
+    index: ArchiveIndex, model: tst.TableModelArchive,
+    extent: tst.HiddenStateExtentArchive,
+) -> set[int]:
+    """Return the identity of each row in a category a person collapsed.
+
+    Numbers records the collapsed group and marks none of its rows. A pivot's groups
+    hold no rows of its own table, so a collapsed one gives none.
+    """
+    collapsed = {readUuidValue(each) for each in extent.collapsed_group_uids}
+    if not collapsed or not model.HasField("category_owner"):
+        return set()
+    rows: set[int] = set()
+    owner = index.resolve(model.category_owner, tst.CategoryOwnerRefArchive)
+    for reference in owner.group_by:
+        groupBy = index.resolve(reference, tst.GroupByArchive)
+        if not groupBy.is_enabled:
+            continue
+        identities = [readUuidValue(each) for each in groupBy.row_uid_lookup.uuids]
+        root = groupBy.group_node_root
+        if groupBy.HasField("group_node_root_ref"):
+            root = index.resolve(
+                groupBy.group_node_root_ref, tst.GroupByArchive.GroupNodeArchive
+            )
+        pending = [(root, False)]
+        while pending:
+            group, within = pending.pop()
+            within = within or readUuidValue(group.group_uid) in collapsed
+            if within:
+                rows.update(
+                    identities[position]
+                    for entry in group.row_lookup_uids.entries
+                    for position in range(
+                        entry.range_begin,
+                        (entry.range_end if entry.HasField("range_end")
+                         else entry.range_begin) + 1,
+                    )
+                )
+            members = [*group.child, *(
+                index.resolve(each, tst.GroupByArchive.GroupNodeArchive)
+                for each in group.child_ref
+            )]
+            pending += [(each, within) for each in members]
+    return rows
 
 
 def readTable(
@@ -371,7 +422,7 @@ def readTable(
             readTrackSizes(index, [dataStore.columnHeaders], columnIdentities),
             findShortestDecimal(model.default_row_height),
             findShortestDecimal(model.default_column_width),
-            *readHiddenTracks(model),
+            *readHiddenTracks(index, model),
         ),
     )
     paragraphStyles = readCellParagraphStyles(index, dataStore, read)

@@ -3701,7 +3701,7 @@
     },
     "TrackStyle": {
       "type": "object",
-      "description": "How a row or a column shows, None for each property not stated.",
+      "description": "How a row or a column shows, None where a call leaves it unstated.",
       "properties": {
         "visibility": {
           "anyOf": [
@@ -3712,20 +3712,6 @@
               "type": "null"
             }
           ]
-        },
-        "visibilitySources": {
-          "anyOf": [
-            {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/TrackVisibilitySource"
-              }
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "readOnly": true
         }
       },
       "required": [],
@@ -3734,13 +3720,9 @@
     "TrackVisibility": {
       "enum": [
         "visible",
-        "collapse"
-      ]
-    },
-    "TrackVisibilitySource": {
-      "enum": [
-        "person",
+        "collapse",
         "filter",
+        "category",
         "pivot"
       ]
     },

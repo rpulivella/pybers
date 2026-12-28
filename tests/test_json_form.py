@@ -64,7 +64,7 @@ def showFilteredTracks(document: pybers.Document) -> None:
 
     The form holds no filter, so it rebuilds a track by what a person set alone.
     """
-    person = pybers.TrackVisibilitySource.PERSON
+    person = pybers.TrackVisibility.COLLAPSE
     for sheet in document.sheets:
         for table in sheet.tables:
             for hidden in (
