@@ -20,9 +20,9 @@ from pybers.table.trackchanges import TrackChange, TrackChanges
 from pybers.table.tracks import (
     TrackStyle,
     TrackVisibility,
+    findBodyHiddenRejection,
     findTrackHiding,
-    hidingOrder,
-    listHiddenTracks,
+    setTrackStyle,
 )
 
 if TYPE_CHECKING:
@@ -58,27 +58,6 @@ def validateShowable(track: CellRange, hidden: tuple[TrackVisibility, ...]) -> N
     ))
 
 
-def validateBodyShown(table: Table, hiding: set[int], rows: bool) -> None:
-    """Reject hiding the last visible row or column outside a table's headers.
-
-    Numbers disables Hide Row and Hide Column there, whatever headers and footers
-    would still show (findings-03-structure.md).
-    """
-    headers = table.headers
-    first, last = (
-        (headers.headerRows + 1, table.rowCount - headers.footerRows) if rows
-        else (headers.headerColumns + 1, table.colCount)
-    )
-    body = set(range(first, last + 1))
-    hidden = listHiddenTracks(table, rows).keys() | hiding
-    if hiding & body and body <= hidden:
-        noun = "row" if rows else "column"
-        raise WriteError(composeRejection(
-            f"`{table.reference}`", f"cannot have every body {noun} hidden",
-            f"Leave at least one body {noun} visible", nothingWritten,
-        ))
-
-
 def updateTrackStyles(
     document: Document, selector: SelectorLike, trackStyle: TrackStyle
 ) -> TrackChanges:
@@ -101,6 +80,7 @@ def updateTrackStyles(
     skipped: list[PartSkip] = []
     changes: dict[CellRange, TrackChange] = {}
     hiding: dict[tuple[int, bool], tuple[Table, set[int]]] = {}
+    setting: list[tuple[Table, CellRange]] = []
     for part in selectParts(document, selector):
         table, extent = part.table, part.reference
         if table is None or not isinstance(extent, CellRange) or not (
@@ -125,32 +105,15 @@ def updateTrackStyles(
                 (id(table), track.startRow is not None), (table, set())
             )
             numbers.add(number)
+            setting.append((table, replace(track, table=None)))
     if collapsing:
         for (_, rows), (table, numbers) in hiding.items():
-            validateBodyShown(table, numbers, rows)
-    for (_, rows), (table, numbers) in hiding.items():
-        applyVisibility(table, numbers, rows, collapsing)
+            rejection = findBodyHiddenRejection(table, rows, numbers)
+            if rejection is not None:
+                raise WriteError(rejection)
+    for table, track in setting:
+        setTrackStyle(table, track, trackStyle)
     return TrackChanges(tuple(changes.values()), tuple(skipped))
-
-
-def applyVisibility(
-    table: Table, numbers: set[int], rows: bool, collapsing: bool
-) -> None:
-    """Record that a person hides or shows each row or column, by its number."""
-    placement = table._placement
-    held, identities = (
-        (placement.hiddenRows, table._rowIdentities) if rows
-        else (placement.hiddenColumns, table._columnIdentities)
-    )
-    for number in numbers:
-        identity = identities[number - 1]
-        stated = {*held.get(identity, ())} - {TrackVisibility.COLLAPSE}
-        if collapsing:
-            stated.add(TrackVisibility.COLLAPSE)
-        if stated:
-            held[identity] = tuple(each for each in hidingOrder if each in stated)
-        else:
-            held.pop(identity, None)
 
 
 __all__ = ["updateTrackStyles"]

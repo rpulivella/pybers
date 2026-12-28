@@ -169,10 +169,9 @@ class Table:
         return all(
             getattr(self, each.name) == getattr(other, each.name)
             for each in fields(self) if each.compare
-        ) and all(
-            findTrackStyles(self, rows) == findTrackStyles(other, rows)
-            for rows in (True, False)
-        ) and findCellBordersByPosition(self) == findCellBordersByPosition(other)
+        ) and findTrackStyles(self) == findTrackStyles(other) and (
+            findCellBordersByPosition(self) == findCellBordersByPosition(other)
+        )
 
     def _cellStyleInheritedFind(self, address: CellAddress) -> CellStyle:
         """Return the cell style a cell at `address` inherits from its section."""

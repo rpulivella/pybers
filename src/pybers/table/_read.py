@@ -21,6 +21,7 @@ Private. The table feature offers `Table` and `Cell`, not the walk that builds o
 """
 
 from collections.abc import Iterable, Iterator, Mapping
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import cast
@@ -375,6 +376,41 @@ def readCollapsedRows(
     return rows
 
 
+@dataclass(frozen=True, slots=True)
+class TableTracks:
+    """A table's rows and columns as its file holds them, in order, and its place."""
+
+    rowIdentities: list[int]
+    columnIdentities: list[int]
+    headers: TableHeaders
+    placement: TablePlacement
+
+
+def readTableTracks(
+    index: ArchiveIndex, tableInfo: tst.TableInfoArchive, zIndex: int
+) -> TableTracks:
+    """Read which rows and columns a table holds, their sizes and what hides each."""
+    model = index.resolve(tableInfo.tableModel, tst.TableModelArchive)
+    dataStore = model.base_data_store
+    rowIdentities, columnIdentities = readTrackIdentities(index, model)
+    return TableTracks(
+        rowIdentities, columnIdentities,
+        TableHeaders(
+            model.number_of_header_rows,
+            model.number_of_header_columns,
+            model.number_of_footer_rows,
+        ),
+        TablePlacement(
+            readDrawableStyle(tableInfo.super, zIndex),
+            readTrackSizes(index, dataStore.rowHeaders.buckets, rowIdentities),
+            readTrackSizes(index, [dataStore.columnHeaders], columnIdentities),
+            findShortestDecimal(model.default_row_height),
+            findShortestDecimal(model.default_column_width),
+            *readHiddenTracks(index, model),
+        ),
+    )
+
+
 def readTable(
     index: ArchiveIndex,
     tableInfo: tst.TableInfoArchive,
@@ -396,7 +432,8 @@ def readTable(
     stored = readRichTexts(index, dataStore, read, {})
     formulas = readFormulaTable(index, dataStore)
     conditions = readConditionFormulas(index, dataStore)
-    rowIdentities, columnIdentities = readTrackIdentities(index, model)
+    tracks = readTableTracks(index, tableInfo, zIndex)
+    rowIdentities, columnIdentities = tracks.rowIdentities, tracks.columnIdentities
 
     # The grid size is declared by the table, never inferred from which cells hold
     # something. Seven of the documents' tables declare more rows or columns than
@@ -409,21 +446,10 @@ def readTable(
         identifier=identifier,
         _rowIdentities=rowIdentities,
         _columnIdentities=columnIdentities,
-        _headers=TableHeaders(
-            model.number_of_header_rows,
-            model.number_of_header_columns,
-            model.number_of_footer_rows,
-        ),
+        _headers=tracks.headers,
         _borders=readTableBorders(index, model, rowIdentities, columnIdentities),
         _tableStyle=readTableStyle(index, model, read),
-        _placement=TablePlacement(
-            readDrawableStyle(tableInfo.super, zIndex),
-            readTrackSizes(index, dataStore.rowHeaders.buckets, rowIdentities),
-            readTrackSizes(index, [dataStore.columnHeaders], columnIdentities),
-            findShortestDecimal(model.default_row_height),
-            findShortestDecimal(model.default_column_width),
-            *readHiddenTracks(index, model),
-        ),
+        _placement=tracks.placement,
     )
     paragraphStyles = readCellParagraphStyles(index, dataStore, read)
     formatTypes = readFormatTypes(index, dataStore)

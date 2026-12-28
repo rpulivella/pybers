@@ -3339,22 +3339,10 @@
             "$ref": "#/$defs/CellForm"
           }
         },
-        "rowHeights": {
+        "trackSizes": {
           "type": "object",
           "additionalProperties": {
             "type": "number"
-          },
-          "propertyNames": {
-            "pattern": "^-?[0-9]+$"
-          }
-        },
-        "columnWidths": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "number"
-          },
-          "propertyNames": {
-            "pattern": "^-?[0-9]+$"
           }
         },
         "defaultRowHeight": {
@@ -3363,41 +3351,16 @@
         "defaultColumnWidth": {
           "type": "number"
         },
-        "rowStyles": {
+        "trackStyles": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/TrackStyle"
-          },
-          "propertyNames": {
-            "pattern": "^-?[0-9]+$"
           }
         },
-        "columnStyles": {
+        "trackStylesComputed": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/TrackStyle"
-          },
-          "propertyNames": {
-            "pattern": "^-?[0-9]+$"
-          }
-        },
-        "rowStylesComputed": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/TrackStyle"
-          },
-          "propertyNames": {
-            "pattern": "^-?[0-9]+$"
-          },
-          "readOnly": true
-        },
-        "columnStylesComputed": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/TrackStyle"
-          },
-          "propertyNames": {
-            "pattern": "^-?[0-9]+$"
           },
           "readOnly": true
         },

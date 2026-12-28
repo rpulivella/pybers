@@ -7,12 +7,13 @@ Its own module so that copying, filling and moving import it at the top: the tab
 needs these too, and reaching them through `cells` made each a cycle.
 """
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from pybers.addressing.ranges import CellRange, CellRangeLike, toCellRanges
-from pybers.addressing.reference import CellAddress
+from pybers.addressing.reference import CellAddress, lastColumn, lastRow
 from pybers.addressing.text import ReferenceError
-from pybers.errors import Message, composeRejection
+from pybers.errors import Message, composeRejection, nothingWritten
+from pybers.validation import isWholeNumber
 
 if TYPE_CHECKING:
     from pybers.table.cells import Table
@@ -74,3 +75,16 @@ def validateRangeInside(table: Table, item: CellRange) -> None:
     miss = findCellsMiss(table, item)
     if miss is not None:
         raise ReferenceError(miss)
+
+
+def findGridSizeRejection(rows: object, columns: object) -> Message | None:
+    """Return why a table cannot be made with these counts, or None."""
+    for axis, count, limit in (
+        ("rows", rows, lastRow), ("columns", columns, lastColumn)
+    ):
+        if not isWholeNumber(count, 1) or cast(int, count) > limit:
+            return composeRejection(
+                f"A count of {count!r} {axis}", "is not valid",
+                f"Provide a whole number from 1 to {limit}", nothingWritten,
+            )
+    return None

@@ -127,7 +127,7 @@ def testATableShowingNoColumnRejectsAWidth() -> None:
 
 def testAFormCarriesEachHiddenRowAndColumnByNumber() -> None:
     form = buildTableForm(readTable(findDocumentPath(structure)))
-    assert (list(form.rowStyles), list(form.columnStyles)) == ([9], [8])
+    assert [str(each) for each in form.trackStyles] == ["9", "H"]
 
 
 def testACreatedTableTakesItsWidth(tmp_path: Path) -> None:

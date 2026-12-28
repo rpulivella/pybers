@@ -433,9 +433,16 @@ the rest as empty stand-ins. Whether Numbers writes a table's name bare or with 
 depends on every table in the document, so a part read alone parses its formulas exactly
 as the whole document would.
 
-**A track is rebuilt by what a person set, never by what a filter did.** `rowStyles` and
-`columnStyles` hold each track a person hid, and `rowStylesComputed` and
-`columnStylesComputed` are read-only and hold each one not showing, by what hides it.
+**A form builds a document through the calls a script makes.** A table's headers, merges,
+sizes and styles each go through the model's own call, so a form reaches no state a script
+cannot, and the reader holds no rule of its own. A row or a column is keyed by its address,
+`"3"` or `"B"`, as a cell is, since an address of row 0 cannot exist where a number can. A
+style is held as given, since a document Numbers made may hold one pybers would not set,
+and the save judges it.
+
+**A track is rebuilt by what a person set, never by what a filter did.** `trackStyles`
+holds each track a person hid, and `trackStylesComputed` is read-only and holds each one
+not showing, by what hides it. `trackSizes` holds each row's height and column's width.
 The form holds no filter and no category, so a row only one of those hid is rebuilt visible: recording it as
 hidden by a person would be untrue, and a filter applied again hides it again.
 

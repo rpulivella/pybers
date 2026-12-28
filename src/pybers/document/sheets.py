@@ -41,8 +41,6 @@ from pybers.addressing.reference import (
     SheetReference,
     TableReference,
     TextSliceReference,
-    lastColumn,
-    lastRow,
 )
 from pybers.addressing.text import formatQuotedReferenceText
 from pybers.color.colors import Color
@@ -146,6 +144,7 @@ from pybers.table.bordersdraw import (
     findBlockRing,
     findMergedBlock,
 )
+from pybers.table.bounds import findGridSizeRejection
 from pybers.table.cell import Cell, findWrittenValue
 from pybers.table.cells import Table, buildOwnerIdentity
 from pybers.table.changes import CellChange, CellChanges
@@ -466,20 +465,9 @@ class Sheet:
                 repr(name), "is not a table name", "Give a name of one character or "
                 "more", nothingWritten,
             ))
-        for axis, count, limit in (
-            ("rows", rows, lastRow), ("columns", cols, lastColumn)
-        ):
-            if (
-                not isinstance(count, int)
-                or isinstance(count, bool)
-                or not firstPosition <= count <= limit
-            ):
-                raise SelectionError(composeRejection(
-                    f"A count of {count!r} {axis}",
-                    "is not valid",
-                    f"Provide a whole number from 1 to {limit}",
-                    nothingWritten,
-                ))
+        rejection = findGridSizeRejection(rows, cols)
+        if rejection is not None:
+            raise SelectionError(rejection)
         taken = {table.name.casefold() for table in self.tables}
         unique = name
         suffix = 0

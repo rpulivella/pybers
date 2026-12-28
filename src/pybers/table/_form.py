@@ -13,14 +13,15 @@ table names it was written with, so the cell's own names decide.
 Private. The JSON form's half of the table feature, beside `_read` and `_write`.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import ClassVar
 
 from pybers.absence import UNDETERMINED, WITHHELD
 from pybers.addressing.ranges import CellRange
-from pybers.addressing.reference import CellAddress, firstColumn, firstRow
+from pybers.addressing.reference import CellAddress
 from pybers.drawable.drawables import DrawableStyle
 from pybers.errors import PybersError, composeRejection
 from pybers.format.formats import CellFormatBase
@@ -38,6 +39,7 @@ from pybers.table.borders import (
     CellBorderSide,
     borderOrderInitial,
 )
+from pybers.table.bounds import findGridSizeRejection
 from pybers.table.cell import Cell, CellValue
 from pybers.table.cells import Table
 from pybers.table.headers import TableHeaders
@@ -52,9 +54,11 @@ from pybers.table.placement import TablePlacement, resetColumnWidth, resetRowHei
 from pybers.table.tablestyle import TableStyle
 from pybers.table.tracks import (
     TrackStyle,
-    TrackVisibility,
     findTrackStyles,
     findTrackStylesComputed,
+    listTrackSizes,
+    setTrackSize,
+    setTrackStyle,
 )
 
 # Kinds whose cell holds no value, so a value of None needs no formula to explain it.
@@ -110,19 +114,14 @@ class TableForm:
     tableStyle: TableStyle
     mergeRanges: tuple[MergeRange, ...]
     cells: tuple[CellForm, ...]
-    # Each sized row or column by its number from one, every other taking its default.
-    rowHeights: frozendict[int, Decimal] = frozendict()
-    columnWidths: frozendict[int, Decimal] = frozendict()
+    # Each sized row or column by its address, every other taking its default.
+    trackSizes: frozendict[CellRange, Decimal] = frozendict()
     defaultRowHeight: Decimal = Decimal(resetRowHeight)
     defaultColumnWidth: Decimal = Decimal(resetColumnWidth)
-    # Each row or column a person hid, by its number from one, every other visible.
-    rowStyles: frozendict[int, TrackStyle] = frozendict()
-    columnStyles: frozendict[int, TrackStyle] = frozendict()
-    # Each row or column that does not show, and what hides it.
-    rowStylesComputed: frozendict[int, TrackStyle] = field(
-        default=frozendict(), metadata={jsonFormReadOnly: True}
-    )
-    columnStylesComputed: frozendict[int, TrackStyle] = field(
+    # Each row or column a person hid, by its address, every other visible.
+    trackStyles: frozendict[CellRange, TrackStyle] = frozendict()
+    # Each row or column that does not show, by what hides it.
+    trackStylesComputed: frozendict[CellRange, TrackStyle] = field(
         default=frozendict(), metadata={jsonFormReadOnly: True}
     )
     # Its width and height are its visible tracks' sums, computed on writing.
@@ -143,45 +142,13 @@ def buildTableForm(table: Table, extent: CellRange | None = None) -> TableForm:
             buildCellForm(cell) for address, cell in cells
             if extent is None or extent.covers(address)
         ),
-        rowHeights=findSizesByNumber(
-            placement.rowHeights, table._rowIdentities, firstRow
-        ),
-        columnWidths=findSizesByNumber(
-            placement.columnWidths, table._columnIdentities, firstColumn
-        ),
+        trackSizes=listTrackSizes(table),
         defaultRowHeight=placement.defaultRowHeight,
         defaultColumnWidth=placement.defaultColumnWidth,
-        rowStyles=findTrackStyles(table, rows=True),
-        columnStyles=findTrackStyles(table, rows=False),
-        rowStylesComputed=findTrackStylesComputed(table, rows=True),
-        columnStylesComputed=findTrackStylesComputed(table, rows=False),
+        trackStyles=findTrackStyles(table),
+        trackStylesComputed=findTrackStylesComputed(table),
         drawableStyle=table.drawableStyle,
     )
-
-
-def findSizesByNumber(
-    sizes: dict[int, Decimal], identities: list[int], first: int
-) -> frozendict[int, Decimal]:
-    """Return each sized row's or column's size by its number, the first `first`."""
-    return frozendict({
-        number: sizes[identity]
-        for number, identity in enumerate(identities, start=first)
-        if identity in sizes
-    })
-
-
-def buildHiddenTracks(
-    styles: Mapping[int, TrackStyle], identities: list[int], first: int
-) -> dict[int, tuple[TrackVisibility, ...]]:
-    """Return each track a form hides by identity, all hidden by a person.
-
-    A track only a filter or a pivot hid is shown, since the form holds neither.
-    """
-    return {
-        identities[number - first]: (TrackVisibility.COLLAPSE,)
-        for number, style in styles.items()
-        if style.visibility is TrackVisibility.COLLAPSE
-    }
 
 
 def buildCellForm(cell: Cell) -> CellForm:
@@ -228,24 +195,57 @@ def isTextRoundTripped(
         return False
 
 
+@contextmanager
+def qualifyFaults(path: str) -> Iterator[None]:
+    """Turn what a model call rejects into a rejection of the form's part at a path."""
+    try:
+        yield
+    except JsonFormError:
+        raise
+    except PybersError as exc:
+        raise composeFormRejection(
+            path, f"does not read: {str(exc).removesuffix('.')}"
+        ) from exc
+
+
 def buildTable(form: TableForm, path: str) -> Table:
-    """Return the table a form describes, its formulas left for `setFormulas`."""
+    """Return the table a form describes, its formulas left for `setFormulas`.
+
+    Built by the calls a script makes, so each judges its own part and no form reaches
+    a state a script could not. A table's style and a cell's hold whatever Numbers
+    stored, and the save judges them.
+    """
+    rejection = findGridSizeRejection(form.rowCount, form.colCount)
+    if rejection is not None:
+        raise composeFormRejection(
+            path, f"does not read: {rejection.removesuffix('.')}"
+        )
     table = Table(
         name=form.name, rowCount=form.rowCount, colCount=form.colCount,
-        mergeRanges=list(form.mergeRanges), identifier=form.identifier,
-        _headers=form.headers, _tableStyle=form.tableStyle,
+        identifier=form.identifier, _tableStyle=form.tableStyle,
     )
     table._placement = TablePlacement(
         DrawableStyle() if form.drawableStyle is None
         else replace(form.drawableStyle, width=None, height=None),
-        {table._rowIdentities[number - firstRow]: size
-         for number, size in form.rowHeights.items()},
-        {table._columnIdentities[number - firstColumn]: size
-         for number, size in form.columnWidths.items()},
-        form.defaultRowHeight, form.defaultColumnWidth,
-        buildHiddenTracks(form.rowStyles, table._rowIdentities, firstRow),
-        buildHiddenTracks(form.columnStyles, table._columnIdentities, firstColumn),
+        defaultRowHeight=form.defaultRowHeight,
+        defaultColumnWidth=form.defaultColumnWidth,
     )
+    with qualifyFaults(f"{path}.headers"):
+        if form.headers != table.headers:
+            table.headersSet(
+                headerRows=form.headers.headerRows,
+                headerColumns=form.headers.headerColumns,
+                footerRows=form.headers.footerRows,
+            )
+    for index, merge in enumerate(form.mergeRanges):
+        with qualifyFaults(f"{path}.mergeRanges[{index}]"):
+            table.mergeAdd(merge.extent)
+    for track, size in form.trackSizes.items():
+        with qualifyFaults(f"{path}.trackSizes.{track}"):
+            setTrackSize(table, track, size)
+    for track, trackStyle in form.trackStyles.items():
+        with qualifyFaults(f"{path}.trackStyles.{track}"):
+            setTrackStyle(table, track, trackStyle)
     for index, cellForm in enumerate(form.cells):
         addCell(table, cellForm, f"{path}.cells[{index}]")
         addBorders(table, cellForm)
@@ -314,12 +314,12 @@ def addCell(table: Table, form: CellForm, path: str) -> None:
         raise JsonFormError(composeRejection(
             f"{path}.richText", "does not hold the text its value holds",
         ))
-    try:
+    if form.address in table.cells:
+        raise JsonFormError(composeRejection(
+            path, f"is a second cell at {form.address}", "Provide each cell once"
+        ))
+    with qualifyFaults(path):
         cell = table.cell(form.address)
-    except PybersError as exc:
-        raise composeFormRejection(
-            path, f"does not read: {str(exc).removesuffix('.')}"
-        ) from exc
     cell._stored = CellStorage(
         form.kind, form.presentation, form.unrecognizedTypeCode, form.cellStyle,
         form.paragraphStyle, form.richText,
@@ -371,12 +371,8 @@ def setFormulas(table: Table, form: TableForm, path: str) -> None:
                 f"{where}.formulaText", "is UNDETERMINED with no formula nodes",
                 "Provide the nodes in `formula`",
             ))
-        try:
+        with qualifyFaults(f"{where}.formulaText"):
             cell.formulaSet(text)
-        except PybersError as exc:
-            raise composeFormRejection(
-                f"{where}.formulaText", f"does not read: {str(exc).removesuffix('.')}"
-            ) from exc
 
 
 __all__ = [

@@ -12,6 +12,7 @@ Private. `pybers.document._write` is its one caller.
 
 from collections.abc import Iterator
 
+from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence.index import ArchiveIndex
 from pybers.absence import UNCHANGED
 from pybers.addressing.reference import (
@@ -34,11 +35,16 @@ from pybers.drawable.update import (
     validateShapeWrap,
     validateTextBoxSize,
 )
+from pybers.errors import WriteError, composeSaveRejection
 from pybers.richtext.edits import listStylesApplied
 from pybers.style._read import readDocumentStyles
 from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
+from pybers.table._read import TableTracks, readTableTracks
 from pybers.table.cell import Cell
+from pybers.table.cells import Table
+from pybers.table.kinds import emptyStorage
 from pybers.table.tablestyle import sectionFields
+from pybers.table.tracks import findBodyHiddenRejection, findTrackSizeRejection
 from pybers.validation import validateSaved
 
 
@@ -75,7 +81,10 @@ def validateCells(document: Document) -> None:
     # Cells edited together share a style, so each is judged once.
     passed: set[int] = set()
     for _, table, cell in document.cellsIterate():
-        stored = cell._stored
+        # Only a record in the file is exempt, and a cell never saved has none.
+        stored = cell._stored if (
+            cell._origin is not None or cell._copiedFrom is not None
+        ) else emptyStorage
         box = cell._cellStyleAsked
         if box is not UNCHANGED and box is not None and id(box) not in passed:
             validateSaved(cell.reference, box, stored.cellStyle)
@@ -129,11 +138,62 @@ def validateDrawables(document: Document, index: ArchiveIndex) -> None:
                     validateSaved(reference, applied, *held)
 
 
-def validateDocument(document: Document, index: ArchiveIndex) -> None:
-    """Validate every style the save would change but a table's, judged as it is read.
+def findStoredTracks(table: Table, index: ArchiveIndex) -> TableTracks | None:
+    """Return a table's rows and columns as its file holds them, None if in no file."""
+    if table._identifier is None:
+        return None
+    info = index.identifierResolve(table._identifier, tst.TableInfoArchive)
+    return readTableTracks(index, info, table.drawableStyle.zIndex or 0)
+
+
+def isHidingStored(table: Table, stored: TableTracks) -> bool:
+    """Report whether a table's file already hides the rows and columns it hides."""
+    placement = table._placement
+    return (
+        table._rowIdentities == stored.rowIdentities
+        and table._columnIdentities == stored.columnIdentities
+        and table.headers == stored.headers
+        and placement.hiddenRows == stored.placement.hiddenRows
+        and placement.hiddenColumns == stored.placement.hiddenColumns
+    )
+
+
+def validateTables(document: Document, index: ArchiveIndex) -> None:
+    """Validate each table's place, its rows' and columns' sizes and what it hides.
+
+    A table hiding its whole body is judged here and where it is hidden, since removing
+    a row or making one a header reaches the same state, which the next edit may leave.
     """
+    for sheet in document.sheets:
+        for table in sheet.tables:
+            stored = findStoredTracks(table, index)
+            placement = table._placement
+            validateSaved(
+                table.reference, placement.drawableStyle,
+                None if stored is None else stored.placement.drawableStyle,
+            )
+            held = {} if stored is None else {
+                **stored.placement.rowHeights, **stored.placement.columnWidths
+            }
+            for identity, size in (
+                *placement.rowHeights.items(), *placement.columnWidths.items()
+            ):
+                rejection = findTrackSizeRejection(size)
+                if rejection is not None and held.get(identity) != size:
+                    raise WriteError(composeSaveRejection(table.reference, rejection))
+            if stored is not None and isHidingStored(table, stored):
+                continue
+            for rows in (True, False):
+                hidden = findBodyHiddenRejection(table, rows)
+                if hidden is not None:
+                    raise WriteError(hidden)
+
+
+def validateDocument(document: Document, index: ArchiveIndex) -> None:
+    """Validate everything the save would change, a table's style as it is written."""
     validateNamedStyles(document, index)
     validateCells(document)
+    validateTables(document, index)
     validateDrawables(document, index)
 
 

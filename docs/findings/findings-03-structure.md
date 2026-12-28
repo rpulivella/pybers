@@ -913,7 +913,10 @@ Numbers draws 11 rows, totals included, where the table model holds 7. No docume
 header row, one header column and one footer row, and `130c` hides all six, each an entry as a
 body track's is. Numbers disables Hide Row while the selection holds every visible body row,
 and Hide Column while it holds every body column, even where headers would remain. Numbers
-Creator Studio 15.4 showed both on 28 December 2026, which leaves no document to keep.
+Creator Studio 15.4 showed both on 28 December 2026, which leaves no document to keep. Every
+other way there is closed too: with rows 1 to 5 of six hidden, Numbers disables Delete Row on
+row 6, where with rows 1 to 4 hidden it deletes it, and with rows 2 to 6 hidden it rejects
+making row 1 a header, as an "Invalid header row count".
 
 **A sum counts a hidden track.** In `129b` and `129c` `=SUM(A3:A6)` stays 100 and `=SUM(A1:B1)`
 stays 3, and `129g` keeps both with rows 1 to 3 filtered out.

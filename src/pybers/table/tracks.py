@@ -5,25 +5,27 @@ How a table shows one of its rows or columns: whether it is visible, and what hi
 
 A track is a whole row or a whole column, and its style states what a person set. What
 shows is computed, since a filter, a collapsed category or a pivot hides a track that a
-person left visible.
-Each is reached by the `CellRange` that selects the track, `3` or `B`.
+person left visible. Each is reached by the `CellRange` that selects it, `3` or `B`.
 """
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING, ClassVar
 
-from pybers.addressing.ranges import CellRangeLike, toCellRanges
+from pybers.addressing.ranges import CellRange, CellRangeLike, toCellRanges
 from pybers.addressing.reference import firstColumn, firstRow
 from pybers.addressing.text import ReferenceError
 from pybers.errors import (
     Message,
     PybersError,
+    WriteError,
     composeChoiceRejection,
     composeRejection,
+    nothingWritten,
 )
-from pybers.validation import Validated, ValueRule, buildKindRule
+from pybers.validation import Validated, ValueRule, buildKindRule, buildNumberRule
 
 if TYPE_CHECKING:
     from pybers.table.cells import Table
@@ -57,6 +59,12 @@ settableVisibilities: tuple[TrackVisibility, ...] = (
 hidingOrder: tuple[TrackVisibility, ...] = (
     TrackVisibility.FILTER, TrackVisibility.CATEGORY, TrackVisibility.PIVOT,
     TrackVisibility.COLLAPSE,
+)
+
+
+# The size Numbers offers a track, any length greater than zero.
+findTrackSizeRejection: ValueRule = buildNumberRule(
+    "track size", Decimal(0), exclusive=True, fix="Provide a length greater than 0pt"
 )
 
 
@@ -99,10 +107,11 @@ def buildTrackStyleComputed(hidden: tuple[TrackVisibility, ...]) -> TrackStyle:
     return TrackStyle(hidden[0] if hidden else TrackVisibility.VISIBLE)
 
 
-def findTrackHiding(
-    table: Table, address: CellRangeLike
-) -> tuple[TrackVisibility, ...]:
-    """Return what hides the one row or column an address selects, nothing if shown."""
+def findTrackIdentity(table: Table, address: CellRangeLike) -> tuple[bool, int]:
+    """Return whether an address selects a row, and its row's or column's identity.
+
+    The one place an address becomes a track, so one a table lacks reaches no state.
+    """
     from pybers.table.bounds import validateRangeInside
 
     ranges = toCellRanges(address)
@@ -113,13 +122,70 @@ def findTrackHiding(
             "Select one, such as `3` or `B`",
         ))
     validateRangeInside(table, found)
-    placement = table._placement
     if found.startRow is not None:
-        identity = table._rowIdentities[found.startRow - firstRow]
-        return placement.hiddenRows.get(identity, ())
+        return True, table._rowIdentities[found.startRow - firstRow]
     assert found.startCol is not None
-    identity = table._columnIdentities[found.startCol - firstColumn]
-    return placement.hiddenColumns.get(identity, ())
+    return False, table._columnIdentities[found.startCol - firstColumn]
+
+
+def findTrackHiding(
+    table: Table, address: CellRangeLike
+) -> tuple[TrackVisibility, ...]:
+    """Return what hides the one row or column an address selects, nothing if shown."""
+    isRow, identity = findTrackIdentity(table, address)
+    placement = table._placement
+    hidden = placement.hiddenRows if isRow else placement.hiddenColumns
+    return hidden.get(identity, ())
+
+
+def setTrackStyle(table: Table, address: CellRangeLike, trackStyle: TrackStyle) -> None:
+    """Record what a person sets on one row or column, whatever else hides it."""
+    trackStyle.validate()
+    isRow, identity = findTrackIdentity(table, address)
+    placement = table._placement
+    held = placement.hiddenRows if isRow else placement.hiddenColumns
+    stated = {*held.get(identity, ())} - {TrackVisibility.COLLAPSE}
+    if trackStyle.visibility is TrackVisibility.COLLAPSE:
+        stated.add(TrackVisibility.COLLAPSE)
+    if stated:
+        held[identity] = tuple(each for each in hidingOrder if each in stated)
+    else:
+        held.pop(identity, None)
+
+
+def setTrackSize(table: Table, address: CellRangeLike, size: Decimal) -> None:
+    """Record the height of one row, or the width of one column, in points."""
+    rejection = findTrackSizeRejection(size)
+    if rejection is not None:
+        raise WriteError(rejection)
+    isRow, identity = findTrackIdentity(table, address)
+    placement = table._placement
+    sizes = placement.rowHeights if isRow else placement.columnWidths
+    sizes[identity] = size
+
+
+def findBodyHiddenRejection(
+    table: Table, rows: bool, hiding: Collection[int] = ()
+) -> Message | None:
+    """Return why a table cannot hide its whole body on one axis, or None.
+
+    `hiding` is each row or column an edit is about to hide. Numbers disables Hide Row
+    and Hide Column there, whatever headers and footers would still show
+    (findings-03-structure.md).
+    """
+    headers = table.headers
+    first, last = (
+        (headers.headerRows + 1, table.rowCount - headers.footerRows) if rows
+        else (headers.headerColumns + 1, table.colCount)
+    )
+    body = set(range(first, last + 1))
+    if not body or not body <= listHiddenTracks(table, rows).keys() | {*hiding}:
+        return None
+    noun = "row" if rows else "column"
+    return composeRejection(
+        f"`{table.reference}`", f"cannot have every body {noun} hidden",
+        f"Leave at least one body {noun} visible", nothingWritten,
+    )
 
 
 def listHiddenTracks(
@@ -138,20 +204,43 @@ def listHiddenTracks(
     }
 
 
-def findTrackStyles(table: Table, rows: bool) -> frozendict[int, TrackStyle]:
-    """Return the style of each row, or each column, a person hid, by its number."""
+def buildTrackReference(number: int, rows: bool) -> CellRange:
+    """Return the address of one whole row, or one whole column, by its number."""
+    if rows:
+        return CellRange(number, None, number, None)
+    return CellRange(None, number, None, number)
+
+
+def findTrackStyles(table: Table) -> frozendict[CellRange, TrackStyle]:
+    """Return the style of each row, then each column, a person hid, by its address."""
     return frozendict({
-        number: buildTrackStyle(hidden)
+        buildTrackReference(number, rows): buildTrackStyle(hidden)
+        for rows in (True, False)
         for number, hidden in listHiddenTracks(table, rows).items()
         if TrackVisibility.COLLAPSE in hidden
     })
 
 
-def findTrackStylesComputed(table: Table, rows: bool) -> frozendict[int, TrackStyle]:
-    """Return the computed style of each row, or column, not showing, by its number."""
+def findTrackStylesComputed(table: Table) -> frozendict[CellRange, TrackStyle]:
+    """Return the computed style of each row, then column, not showing, by address."""
     return frozendict({
-        number: buildTrackStyleComputed(hidden)
+        buildTrackReference(number, rows): buildTrackStyleComputed(hidden)
+        for rows in (True, False)
         for number, hidden in listHiddenTracks(table, rows).items()
+    })
+
+
+def listTrackSizes(table: Table) -> frozendict[CellRange, Decimal]:
+    """Return each sized row's height, then each sized column's width, by address."""
+    placement = table._placement
+    return frozendict({
+        buildTrackReference(number, rows): sizes[identity]
+        for rows, sizes, identities, first in (
+            (True, placement.rowHeights, table._rowIdentities, firstRow),
+            (False, placement.columnWidths, table._columnIdentities, firstColumn),
+        )
+        for number, identity in enumerate(identities, start=first)
+        if identity in sizes
     })
 
 
@@ -179,7 +268,9 @@ def parseTrackStyle(text: str) -> TrackStyle:
 
 __all__ = [
     "TrackStyle", "TrackStyleError", "TrackVisibility", "buildTrackStyle",
-    "buildTrackStyleComputed", "findTrackHiding", "findTrackStyles",
+    "buildTrackStyleComputed", "findBodyHiddenRejection", "findTrackHiding",
+    "findTrackSizeRejection", "findTrackStyles",
     "findTrackStylesComputed", "formatTrackStyle", "hidingOrder", "listHiddenTracks",
-    "parseTrackStyle",
+    "listTrackSizes",
+    "parseTrackStyle", "setTrackSize", "setTrackStyle",
 ]
