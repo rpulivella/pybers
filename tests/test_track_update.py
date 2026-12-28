@@ -252,3 +252,14 @@ def testTheCommandSkipsARangeOfCells(path: Path) -> None:
     )
     assert "is a range of cells, not a whole row or column" in result.stderr
     assert "Nothing written: every match skipped" in result.stderr
+
+
+def testAFilterMayHideEveryRowWhileAPersonHidesTheRest(tmp_path: Path) -> None:
+    document = openDocument("130-header-tracks-base")
+    table = document.table()
+    table._placement.hiddenRows = dict.fromkeys(
+        table._rowIdentities[2:6], (TrackVisibility.FILTER,)
+    )
+    document.trackStyleUpdate("Sheet 1::Table 1::1, Sheet 1::Table 1::C", hide)
+    document.save(tmp_path / "filtered.numbers")
+    assert listHidden(table) == ["1", "3", "4", "5", "6", "C"]

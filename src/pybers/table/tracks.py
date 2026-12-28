@@ -167,10 +167,11 @@ def setTrackSize(table: Table, address: CellRangeLike, size: Decimal) -> None:
 def findBodyHiddenRejection(
     table: Table, rows: bool, hiding: Collection[int] = ()
 ) -> Message | None:
-    """Return why a table cannot hide its whole body on one axis, or None.
+    """Return why a person cannot hide a table's whole body on one axis, or None.
 
-    `hiding` is each row or column an edit is about to hide. Numbers disables Hide Row
-    and Hide Column there, whatever headers and footers would still show
+    `hiding` is each row or column an edit is about to hide, judged with whatever else
+    hides one, as Numbers disables Hide Row on the last one showing. A filter may hide
+    every row, so with nothing to hide only a person's hiding is judged
     (findings-03-structure.md).
     """
     headers = table.headers
@@ -179,7 +180,13 @@ def findBodyHiddenRejection(
         else (headers.headerColumns + 1, table.colCount)
     )
     body = set(range(first, last + 1))
-    if not body or not body <= listHiddenTracks(table, rows).keys() | {*hiding}:
+    if hiding and body.isdisjoint(hiding):
+        return None
+    hidden = {*hiding} | {
+        number for number, causes in listHiddenTracks(table, rows).items()
+        if hiding or TrackVisibility.COLLAPSE in causes
+    }
+    if not body or not body <= hidden:
         return None
     noun = "row" if rows else "column"
     return composeRejection(
