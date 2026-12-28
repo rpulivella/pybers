@@ -856,6 +856,7 @@ One selector syntax reaches any sheet, table, range or cell, in the library, at 
 | `::Q3::B4` | Cell `B4` of every table named `Q3`, filled from the right after a leading `::` |
 | `::B3` | Cell `B3` of every table |
 | `[kind=number]` | Every number in the document |
+| `Budget::Q3::*:nth-row(3n)` | Every third row, each as a row, such as `Budget::Q3::3` |
 | `Budget::Q*[kind=number]` | Every number in the tables on `Budget` whose names start with `Q` |
 | `Budget::Q*:not(Q4)::B:nth-row(2n):not(:empty)` | Every second row of column `B` holding something, in each quarter but the fourth |
 | `Budget::*`, `Budget::@table` | Everything placed on `Budget`, its tables included, and its tables alone |
@@ -871,7 +872,7 @@ for found in document.select("Summary::Costs[kind=number]"):
     print(found)  # Summary::Costs::B4, one reference per cell
 
 print(document.sheet("Summary").select("Costs::B2:B6"))  # a tuple holding one CellRange
-print(len(costs.select(":header")), "header cells")
+print(costs.select(":header"))  # each header row, as a CellRange
 ```
 
 An exact name matching nothing lists what the document holds instead, while a pattern or a condition matching nothing returns nothing. The full rules are in [`docs/library-design.md`](docs/library-design.md), under Addresses.

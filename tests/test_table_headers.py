@@ -168,11 +168,9 @@ def testTheJsonFormCarriesTheBands() -> None:
 def testAScriptSelectsTheHeaderItSet() -> None:
     table = buildTable(4, 3)
     table.headersSet(headerRows=1)
-    selected = table.select(":header")
-    assert all(isinstance(each, pybers.CellReference) for each in selected)
-    assert [
-        str(each.address) for each in selected if isinstance(each, pybers.CellReference)
-    ] == ["A1", "B1", "C1"]
+    row, = table.select(":header")
+    assert isinstance(row, pybers.CellRange)
+    assert (row.startRow, row.endRow, row.colsUnbounded) == (1, 1, True)
 
 
 @pytest.mark.parametrize(("row", "col", "expected"), [

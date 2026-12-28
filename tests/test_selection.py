@@ -166,8 +166,8 @@ def testEachAttributeIsMappedOnceToTheFieldItReads() -> None:
 # AC 09
 
 @pytest.mark.parametrize(("selector", "written"), [
-    ("Budget::Q1:: :header", ["A1", "B1", "C1"]),
-    ("Budget::Q1:: :footer", ["A4", "B4", "C4"]),
+    ("Budget::Q1::A:B:header", ["A1", "B1"]),
+    ("Budget::Q1::A:B:footer", ["A4", "B4"]),
     ("Budget::Q1:: :formula", ["B4"]),
     ("Budget::Q1:: :empty:nth-column(1)", ["A2", "A3", "A4"]),
 ])
@@ -188,7 +188,7 @@ def testAMergedCellIsSelectedAtItsAnchorOnce(ledger: pybers.Document) -> None:
 
 @pytest.mark.parametrize(("pattern", "rows"), [
     ("2n", [2, 4]), ("odd", [1, 3]), ("even", [2, 4]), ("2n+3", [3]),
-    ("-n+2", [1, 2]), ("3", [3]), ("n", [1, 2, 3, 4]),
+    ("-n+2", [1, 2]), ("3", [3]),
 ])
 def testAPositionIsMatchedByPatternCountedFromOne(
     ledger: pybers.Document, pattern: str, rows: list[int]
@@ -199,9 +199,56 @@ def testAPositionIsMatchedByPatternCountedFromOne(
 
 def testEveryThirdColumnIsSelected() -> None:
     table = pybers.create("en_US").sheet().tableAdd("Wide", 1, 7)
-    assert [
-        each.col for each in listCellAddresses(table.select(":nth-column(3n+1)"))
-    ] == [1, 4, 7]
+    assert listWritten(table.select("A1:G1:nth-column(3n+1):not(:empty)")) == []
+    assert listWritten(table.select(":nth-column(3n+1)")) == [
+        "Sheet 1::Wide::A", "Sheet 1::Wide::D", "Sheet 1::Wide::G"
+    ]
+
+
+# PYB-349 AC 9
+
+@pytest.mark.parametrize(("selector", "written"), [
+    ("*:nth-row(2n)", ["2", "4"]), ("*:nth-column(odd)", ["A", "C"]),
+    ("*:header", ["1"]), ("*:footer", ["4"]), ("*:not(:header, :footer)", ["2", "3"]),
+    ("*:not(3)", ["1", "2", "4"]), ("*:not(B)", ["A", "C"]), ("A:nth-row(n)", ["A"]),
+])
+def testAPlaceCoveringWholeTracksReturnsThem(
+    ledger: pybers.Document, selector: str, written: list[str]
+) -> None:
+    table = ledger.sheet("Budget").table("Q1")
+    found = table.select(selector)
+    assert listWritten(found) == [f"Budget::Q1::{each}" for each in written]
+    assert ledger.select(", ".join(listWritten(found))) == found
+
+
+@pytest.mark.parametrize(("selector", "written"), [
+    ("B:nth-row(2n)", ["B2", "B4"]), ("3:nth-column(2)", ["B3"]),
+    ("*:nth-row(2):nth-column(2)", ["B2"]), ("B1:nth-row(1)", ["B1"]),
+    ("*:nth-row(1)[kind=text]", ["A1"]),
+])
+def testAPlaceCoveringPartOfATrackReturnsItsCells(
+    ledger: pybers.Document, selector: str, written: list[str]
+) -> None:
+    found = ledger.sheet("Budget").table("Q1").select(selector)
+    assert [str(each) for each in listCellAddresses(found)] == written
+
+
+def testARowOfOneKindIsStillItsCells() -> None:
+    table = pybers.create("en_US").sheet().tableAdd("Even", 2, 2)
+    for address in ("A1", "B1"):
+        table.cell(address).value = Decimal(1)
+    found = table.select("[kind=number]")
+    assert [str(each) for each in listCellAddresses(found)] == ["A1", "B1"]
+
+
+def testAWriteReachesTheSameCellsThroughAWholeRowOrItsCells() -> None:
+    def writeRows(selector: str) -> list[str]:
+        changes = buildLedger().cellSet(selector, 7)
+        return [str(each.reference) for each in changes.changes]
+
+    assert writeRows("Budget::Q1::*:nth-row(2n)") == writeRows(
+        "Budget::Q1::*:nth-row(2n):not([kind=boolean])"
+    )
 
 
 # AC 11

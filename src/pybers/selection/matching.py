@@ -59,6 +59,7 @@ from pybers.selection.conditions import (
     fontScheme,
     matchPseudoClass,
     namedStyleScheme,
+    placePseudoClasses,
     positionNames,
     readDrawableText,
 )
@@ -75,9 +76,12 @@ from pybers.selection.resolver import (
 from pybers.selection.scheme import SelectorNameMatch, SelectorScheme
 from pybers.selection.selector import (
     SelectorComponent,
+    SelectorCondition,
     SelectorError,
     SelectorGroup,
     SelectorLike,
+    SelectorNegation,
+    SelectorPseudoClass,
     SelectorTextSlice,
     fontAtRule,
     isDrawablePattern,
@@ -178,19 +182,16 @@ def readCellsComponent(
         )) from exc
 
 
-def listCells(
+def listAddresses(
     table: Table,
     area: CellRange,
     group: SelectorGroup,
     exclusions: list[CellAddress | CellRange],
 ) -> list[CellAddress]:
-    """Return each cell of an area meeting a group's conditions, a merge once."""
+    """Return each address of an area meeting a group's conditions, merges ignored."""
     found = []
     cells = table.cells
     for address in area:
-        merge = table.mergeFind(address) if table.mergeRanges else None
-        if merge is not None and merge.anchor != address:
-            continue
         if any(
             each == address if isinstance(each, CellAddress) else each.covers(address)
             for each in exclusions
@@ -203,6 +204,36 @@ def listCells(
         ):
             found.append(address)
     return found
+
+
+def isPlaceCondition(condition: SelectorCondition) -> bool:
+    """Report whether a condition reads only a cell's place, never what it holds."""
+    match condition:
+        case SelectorPseudoClass(name=name):
+            return name in placePseudoClasses
+        case SelectorNegation(alternatives=alternatives):
+            return all(isPlaceCondition(each) for one in alternatives for each in one)
+        case _:
+            return False
+
+
+def findWholeTracks(
+    table: Table, group: SelectorGroup, addresses: list[CellAddress]
+) -> list[CellRange]:
+    """Return the rows, or else the columns, that addresses chosen by place fill.
+
+    Empty where they fill neither, or where a condition reads what a cell holds, since
+    a row that happens to be all numbers is still its cells.
+    """
+    if not all(isPlaceCondition(each) for each in group.conditions):
+        return []
+    rows = sorted({each.row for each in addresses})
+    if len(addresses) == len(rows) * table.colCount:
+        return [CellRange(row, None, row, None) for row in rows]
+    columns = sorted({each.col for each in addresses})
+    if len(addresses) == len(columns) * table.rowCount:
+        return [CellRange(None, column, None, column) for column in columns]
+    return []
 
 
 def matchCells(
@@ -239,7 +270,16 @@ def matchCells(
             CellRange.fromReferences(area, area) if isinstance(area, CellAddress)
             else area.resolve(extent)
         )
-        for address in listCells(table, bounded, group, exclusions):
+        addresses = listAddresses(table, bounded, group, exclusions)
+        if group.textSlice is None and not isinstance(area, CellAddress) and (
+            tracks := findWholeTracks(table, group, addresses)
+        ):
+            matches += [PartMatch(sheet, table, each) for each in tracks]
+            continue
+        for address in addresses:
+            merge = table.mergeFind(address) if table.mergeRanges else None
+            if merge is not None and merge.anchor != address:
+                continue
             if group.textSlice is None:
                 matches.append(PartMatch(sheet, table, address))
                 continue

@@ -181,6 +181,11 @@ pseudoClasses: frozendict[str, bool] = frozendict({
     "header": False, "footer": False, "nth-row": True, "nth-column": True,
 })
 
+# The pseudo-classes that read only a cell's place, so they can cover a whole track.
+placePseudoClasses: frozenset[str] = frozenset({
+    "header", "footer", "nth-row", "nth-column",
+})
+
 # What a document's selector selects from: its sheets, tables and cells.
 documentScheme: SelectorScheme[Cell | None] = SelectorScheme(
     positions=positionNames, attributes=selectorAttributes,
@@ -286,6 +291,7 @@ __all__ = [
     "fontScheme",
     "namedStyleScheme",
     "matchPseudoClass",
+    "placePseudoClasses",
     "matchNth",
     "nthPattern",
     "positionNames",
