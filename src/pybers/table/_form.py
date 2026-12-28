@@ -18,7 +18,7 @@ from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import ClassVar
 
-from pybers.absence import WITHHELD
+from pybers.absence import UNDETERMINED, WITHHELD
 from pybers.addressing.ranges import CellRange
 from pybers.addressing.reference import CellAddress, firstColumn, firstRow
 from pybers.drawable.drawables import DrawableStyle
@@ -71,7 +71,7 @@ class CellForm:
     address: CellAddress
     value: CellValue
     kind: CellKind
-    formulaText: str | None
+    formulaText: str | UNDETERMINED | None
     valueCached: bool | None = field(default=None, metadata={jsonFormReadOnly: True})
     presentation: CellPresentation
     cellStyle: CellStyle | None = None
@@ -189,7 +189,7 @@ def buildCellForm(cell: Cell) -> CellForm:
     """Return a cell's form, its nodes carried only when its text would lose them."""
     text, stored = cell.formulaText, cell.formula
     formula: Formula | WITHHELD | None = stored
-    if stored is not None and text is not None and isTextRoundTripped(
+    if stored is not None and isinstance(text, str) and isTextRoundTripped(
         text, cell.address, cell.tableNames, stored
     ):
         formula = WITHHELD
@@ -367,6 +367,11 @@ def setFormulas(table: Table, form: TableForm, path: str) -> None:
                     f"show, {cell.formulaText!r}",
                 ))
             continue
+        if text is UNDETERMINED:
+            raise JsonFormError(composeRejection(
+                f"{where}.formulaText", "is UNDETERMINED with no formula nodes",
+                "Provide the nodes in `formula`",
+            ))
         try:
             cell.formulaSet(text)
         except PybersError as exc:

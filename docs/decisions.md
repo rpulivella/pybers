@@ -423,7 +423,9 @@ and `formatFamily` for the format family PYB-145 builds.
 is the text Numbers displays. Where it would not parse back to the stored nodes, such as a
 formula holding typed whitespace or a broken reference, `formula` carries the nodes by
 their type codes, and otherwise `"WITHHELD"`. A reader uses the nodes only when they show
-as the text, and rejects the cell otherwise.
+as the text, and rejects the cell otherwise. A formula that has no text, such as a pivot
+table's total, reads `"UNDETERMINED"` beside its nodes, so one cell never keeps the rest
+of its document from being read.
 
 **A part carries its document's table directory.** A sheet, table, range or cell lists
 every table of its document, with its sheet and size, and reading the part back rebuilds

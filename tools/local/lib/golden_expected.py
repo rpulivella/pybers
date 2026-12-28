@@ -125,7 +125,8 @@ def readExpectedCell(
     menu = (formatMenuCurrency(value.currency, document)
             if isinstance(value, CurrencyAmount) else None)
     return ExpectedCell(
-        cell=str(cell.address), kind=cell.kind, value=value, formula=cell.formulaText,
+        cell=str(cell.address), kind=cell.kind, value=value,
+        formula=None if cell.formulaText is None else str(cell.formulaText),
         format=presentation.format,
         control=presentation.control, currencyMenu=menu,
         label=None if label is None else str(label),

@@ -50,7 +50,7 @@ def readTableState(table: pybers.Table) -> tuple[object, ...]:
 def readFormulaTexts(document: pybers.Document) -> dict[str, str | None]:
     """Return every cell of every table by its qualified address and what it holds."""
     return {
-        f"{table.name}::{reference}": cell.formulaText or str(cell.value)
+        f"{table.name}::{reference}": str(cell.formulaText or cell.value)
         for sheet in document.sheets
         for table in sheet.tables
         for reference, cell in table.cells.items()

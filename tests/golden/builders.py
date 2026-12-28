@@ -86,7 +86,7 @@ def findShownText(table: pybers.Table, address: pybers.CellAddress) -> str:
         return f"covered by the merge {merge.extent}"
     cell = table.cell(address)
     if cell.formula is not None:
-        return cell.formulaText or ""
+        return str(cell.formulaText or "")
     return pybers.formatCellValue(cell.value)
 
 

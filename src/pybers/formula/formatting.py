@@ -44,6 +44,7 @@ from pybers.formula.nodes import (
     FormulaNode,
     FormulaRange,
     FormulaReference,
+    FormulaTextError,
     FormulaUnknownCall,
     FormulaVariable,
     additionNodeType,
@@ -291,7 +292,7 @@ class FormulaFormatter:
         elif kind in operatorPrecedence:
             self.operatorWrite(kind)
         else:
-            raise FormulaError(composeRejection(
+            raise FormulaTextError(composeRejection(
                 f"Node type {kind}", "has no written form, so a formula holding it "
                 "is kept as it is and cannot be shown as text",
             ))

@@ -94,7 +94,10 @@ def removeTypedWhitespace(formula: Formula) -> list[tuple[int, object]]:
 def listDocumentFormulas() -> list[
     tuple[str, str, Formula, CellAddress, frozendict[str, str]]
 ]:
-    """Return every formula in every document, with what rendering one needs."""
+    """Return every formula with text in every document, and what rendering one needs.
+
+    `testOnlyAPivotsTotalsHaveNoText` names each of the others.
+    """
     found: list[tuple[str, str, Formula, CellAddress, frozendict[str, str]]] = []
     for path in allDocuments:
         document = openSharedDocument(path)
@@ -102,12 +105,28 @@ def listDocumentFormulas() -> list[
             names = sheet.tableIdentities
             for table in sheet.tables:
                 for reference, cell in table.cells.items():
-                    if cell.formula is not None:
+                    if cell.formula is not None and (
+                        cell.formulaText is not pybers.UNDETERMINED
+                    ):
                         found.append(
                             (path.stem, str(reference), cell.formula,
                              reference, names)
                         )
     return found
+
+
+def testOnlyAPivotsTotalsHaveNoText() -> None:
+    textless = {
+        (path.stem, table.name, str(address))
+        for path in allDocuments
+        for sheet in openSharedDocument(path).sheets
+        for table in sheet.tables
+        for address, cell in table.cells.items()
+        if cell.formulaText is pybers.UNDETERMINED
+    }
+    assert textless == {
+        ("131b-pivot-tracks-hidden", "Table 1 Pivot", f"C{row}") for row in range(2, 8)
+    }
 
 
 # ── AC 1: text becomes the AST it describes ──────────────────────────────────

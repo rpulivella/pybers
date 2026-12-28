@@ -79,7 +79,7 @@ def openShapes() -> pybers.Document:
 def readFormulaTexts(table: Table) -> dict[str, str | None]:
     """Return every formula a table holds, as text, keyed by its cell."""
     return {
-        str(reference): cell.formulaText
+        str(reference): str(cell.formulaText)
         for reference, cell in sorted(
             table.cells.items(), key=lambda pair: pair[0].asRowColumn()
         )

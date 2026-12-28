@@ -28,7 +28,7 @@ from pybers.format.formats import (
     findFormatShown,
 )
 from pybers.formula.formatting import formatFormula
-from pybers.formula.nodes import Formula
+from pybers.formula.nodes import Formula, FormulaTextError
 from pybers.formula.parse import parseFormula
 from pybers.richtext.tree import RichText
 from pybers.style.cells import CellStyle, findOverrides
@@ -226,18 +226,21 @@ class Cell:
     )
 
     @property
-    def formulaText(self) -> str | None:
+    def formulaText(self) -> str | UNDETERMINED | None:
         """This cell's formula as Numbers displays it, or None when it holds none.
 
-        Assignable: `cell.formulaText = "=SUM(B1:B5)"` parses against this cell,
-        which is what an unlocked reference is an offset from, so the wrong host
-        cannot be passed. Use `formulaSet` to select an address rather than write it.
+        `UNDETERMINED` for one that has no text, such as a pivot table's total.
+        Assigning text parses it here. `formulaSet` also takes an address by name.
         """
         if self.formula is None:
             return None
-        return formatFormula(
-            self.formula, self.address, tables=self.tableNames, sizes=self._tableSizes
-        )
+        try:
+            return formatFormula(
+                self.formula, self.address, tables=self.tableNames,
+                sizes=self._tableSizes,
+            )
+        except FormulaTextError:
+            return UNDETERMINED
 
     @formulaText.setter
     def formulaText(self, text: str) -> None:

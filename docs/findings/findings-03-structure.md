@@ -894,8 +894,20 @@ identifier plus 4, and the column extent is the identifier plus 11.
 
 **A filter sets `filtered` on the same entry a person sets `user_hidden` on.** `129g` filters
 out rows 1 to 3, each an entry with `filtered: true`. `129h` hides row 3 first, and its one
-entry then holds both flags. A pivot's `pivot_hidden` remains unmeasured. A hidden track keeps
-its `size`, and hiding does not zero it.
+entry then holds both flags. A hidden track keeps its `size`, and hiding does not zero it.
+
+**Collapsing a category marks its group, and none of its rows.** `131b` groups `Table 1-1` by
+Region and collapses West, which adds West's group UUID to the row extent's
+`collapsed_group_uids` and leaves `base_hidden_states` empty. The table's `category_owner`
+reaches a `GroupByArchive`, whose group tree gives West's `row_lookup_uids` as positions in
+its `row_uid_lookup`, a list of row UUIDs, which give rows 4 and 5. A table without categories
+holds the same archives with `is_enabled` false.
+
+**A collapsed pivot group is recorded alike and hides none of the table's own rows.** The
+pivot in `131b` collapses East, its group is absent from the pivot's own group tree, and
+Numbers draws 11 rows, totals included, where the table model holds 7. No document sets
+`pivot_hidden`. Each of the pivot's totals is a formula of the one node type 66,
+`CATEGORY_REF_NODE`, which has no text.
 
 **Any header or footer can be hidden, and the body cannot be hidden whole.** `130b` hides one
 header row, one header column and one footer row, and `130c` hides all six, each an entry as a

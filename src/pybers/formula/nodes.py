@@ -159,6 +159,10 @@ class FormulaError(PybersError, ValueError):
     """A formula that could not be read, or an edit that would corrupt one."""
 
 
+class FormulaTextError(FormulaError):
+    """A formula holding a node that has no text, such as a pivot table's total."""
+
+
 @dataclass(frozen=True, slots=True)
 class Coordinate:
     """One axis of a reference, and the only thing that knows what its number is.

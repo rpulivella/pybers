@@ -201,6 +201,13 @@ def formatParagraphStyleFields(cell: pybers.Cell) -> list[tuple[str, str]]:
     return fields
 
 
+def formatFormulaText(text: str | pybers.UNDETERMINED | None) -> str:
+    """Return a formula's text, `unknown` for one that has none, or `none`."""
+    if text is None:
+        return "none"
+    return text if isinstance(text, str) else "unknown"
+
+
 def formatFormat(cellFormat: pybers.CellFormat | pybers.UNDETERMINED | None) -> str:
     """Return a format as its text form, which `pybers set --cell-format` reads."""
     return "none" if cellFormat is None else pybers.formatCellFormat(cellFormat)
@@ -220,7 +227,7 @@ def formatCell(cell: pybers.Cell, indent: int = 0) -> Group:
             inner,
             ("Value", pybers.formatTextField(pybers.formatCellValue(cell.value))),
             ("Kind", cell.kind.value),
-            ("Formula text", "none" if text is None else text),
+            ("Formula text", formatFormulaText(text)),
             ("Value cached", pybers.formatBoolean(cell.valueCached)),
         ),
         formatFields(

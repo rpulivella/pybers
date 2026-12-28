@@ -68,7 +68,7 @@ def readSavedCell(cell: pybers.Cell, entry: object) -> SavedCell:
     shown = cell.presentation
     return SavedCell(
         value=pybers.formatCellValue(cell.value), kind=cell.kind.value,
-        formula=cell.formulaText or "none",
+        formula=str(cell.formulaText or "none"),
         format="none" if shown.format is None
         else pybers.formatCellFormat(shown.format),
         control="none" if shown.control is None

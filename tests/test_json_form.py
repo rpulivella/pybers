@@ -230,7 +230,7 @@ def testAFormulaItsTextReproducesIsWithheld() -> None:
 def testAFormulaNamingAnotherSheetsTableReadsBackFromItsTableAlone() -> None:
     document = pybers.open(findDocumentPath("20-formula-shapes"))
     cell = next(cell for _, _, cell in document.cellsIterate()
-                if cell.formulaText is not None and "::" in cell.formulaText
+                if isinstance(cell.formulaText, str) and "::" in cell.formulaText
                 and cell.formula is not None
                 and not {32, 33} & {node.nodeType for node in cell.formula.nodes})
     text = pybers.formatJsonForm(cell.table)
