@@ -17,11 +17,20 @@ from typing import TYPE_CHECKING, ClassVar
 from pybers.addressing.ranges import CellRangeLike, toCellRanges
 from pybers.addressing.reference import firstColumn, firstRow
 from pybers.addressing.text import ReferenceError
-from pybers.errors import Message, composeRejection
+from pybers.errors import (
+    Message,
+    PybersError,
+    composeChoiceRejection,
+    composeRejection,
+)
 from pybers.validation import Validated, ValueRule, buildKindRule
 
 if TYPE_CHECKING:
     from pybers.table.cells import Table
+
+
+class TrackStyleError(PybersError, ValueError):
+    """Text that states no track style."""
 
 
 class TrackVisibility(StrEnum):
@@ -153,8 +162,24 @@ def formatTrackStyle(trackStyle: TrackStyle) -> str:
     return f"visibility: {trackStyle.visibility}"
 
 
+def parseTrackStyle(text: str) -> TrackStyle:
+    """Return the style text states, `visibility: collapse`, as `show` prints it."""
+    from pybers.style.text import readDeclarations
+
+    stated = readDeclarations(
+        text, ("visibility",), TrackStyleError, "a track style property"
+    )["visibility"]
+    if stated not in settableVisibilities:
+        raise composeChoiceRejection(
+            TrackStyleError, stated, "a visibility",
+            [each.value for each in settableVisibilities],
+        )
+    return TrackStyle(TrackVisibility(stated))
+
+
 __all__ = [
-    "TrackStyle", "TrackVisibility", "buildTrackStyle",
+    "TrackStyle", "TrackStyleError", "TrackVisibility", "buildTrackStyle",
     "buildTrackStyleComputed", "findTrackHiding", "findTrackStyles",
     "findTrackStylesComputed", "formatTrackStyle", "hidingOrder", "listHiddenTracks",
+    "parseTrackStyle",
 ]

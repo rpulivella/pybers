@@ -169,6 +169,8 @@ if TYPE_CHECKING:
     from pybers.selection.matching import SelectionMatch
     from pybers.selection.selector import SelectorLike
     from pybers.style._dependents import ReferenceMap
+    from pybers.table.trackchanges import TrackChanges
+    from pybers.table.tracks import TrackStyle
 
 # Given a cell's own style, the style a write assigns it.
 type CellStyleBuilder = Callable[[CellStyle | None], CellStyle | None]
@@ -1072,6 +1074,18 @@ class Document:
                 if skip is not None:
                     found[skip] = None
         return list(found)
+
+    def trackStyleUpdate(
+        self, selector: SelectorLike, trackStyle: TrackStyle
+    ) -> TrackChanges:
+        """Hide or show every whole row and column a selector matches.
+
+        `TrackStyle(TrackVisibility.COLLAPSE)` hides each. Showing one that only a
+        filter, a category or a pivot hides is rejected, and any other part skipped.
+        """
+        from pybers.table.trackedits import updateTrackStyles
+
+        return updateTrackStyles(self, selector, trackStyle)
 
     def drawableStyleUpdate(
         self, selector: SelectorLike, drawableStyle: DrawableStyle

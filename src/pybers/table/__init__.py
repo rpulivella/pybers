@@ -46,10 +46,13 @@ from pybers.table.tablestyle import (
     TableStyleError,
 )
 from pybers.table.tablestyletext import formatTableStyle, parseTableStyle
+from pybers.table.trackchanges import TrackChange, TrackChanges
 from pybers.table.tracks import (
     TrackStyle,
+    TrackStyleError,
     TrackVisibility,
     formatTrackStyle,
+    parseTrackStyle,
 )
 
 __all__ = [
@@ -73,7 +76,10 @@ __all__ = [
     "TableStyle",
     "TableStyleChange",
     "TableStyleError",
+    "TrackChange",
+    "TrackChanges",
     "TrackStyle",
+    "TrackStyleError",
     "TrackVisibility",
     "TableRow",
     "TableRows",
@@ -83,4 +89,5 @@ __all__ = [
     "formatTrackStyle",
     "parseCellValue",
     "parseTableStyle",
+    "parseTrackStyle",
 ]

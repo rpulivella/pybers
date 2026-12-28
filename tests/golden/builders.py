@@ -2263,6 +2263,46 @@ def setCellRichText(document: pybers.Document) -> None:
     )
 
 
+# Each table, what its first cell says to look for, and the tracks hidden in it.
+hiddenTrackCases: tuple[tuple[str, str, str], ...] = (
+    ("Rows and columns", "rows 3, 5 and 6 and column C are hidden",
+     "{0}::3, {0}::5:6, {0}::C"),
+    ("Headers", "header row 2, header column B and footer row 8 are hidden",
+     "{0}::2, {0}::B, {0}::8"),
+    ("Shown again", "nothing is hidden, since row 4 and column B were shown again",
+     "{0}::4, {0}::B"),
+    ("Row added above", "row 5 is hidden, which was row 4 until a row was added at 2",
+     "{0}::4"),
+)
+
+
+def setTrackStyles(document: pybers.Document) -> None:
+    """Hide rows and columns in tables whose every other cell holds its address."""
+    hide = pybers.TrackStyle(pybers.TrackVisibility.COLLAPSE)
+    show = pybers.TrackStyle(pybers.TrackVisibility.VISIBLE)
+    for name, label, tracks in hiddenTrackCases:
+        table = document.sheet().tableAdd(name, rows=8, cols=5)
+        table.tableStyleSet(tableTitle=True)
+        if name == "Headers":
+            table.headersSet(headerRows=2, headerColumns=2, footerRows=1)
+        for row in range(2, 9):
+            for col in range(1, 6):
+                address = pybers.CellAddress(row, col)
+                table.cell(address).value = str(address)
+        table.cell("A1").value = label
+        selector = tracks.format(table.reference)
+        document.trackStyleUpdate(selector, hide)
+        if name == "Shown again":
+            document.trackStyleUpdate(selector, show)
+        if name == "Row added above":
+            table.rowAdd(2)
+            table.cell("A2").value = "added"
+    total = document.sheet().table("Rows and columns")
+    for row in range(2, 9):
+        total.cell(f"E{row}").value = Decimal(row)
+    total.cell("E1").formulaSet("=SUM(E2:E8)")
+
+
 createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-blank-by-pybers", None, writeNothing),
     GoldenBuilder("00-created-sheets-added-by-pybers", None, addSheets),
@@ -2270,6 +2310,7 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-formulas-in-tables-by-pybers", None,
                   addCreatedFormulaTables),
     GoldenBuilder("00-created-headers-set-by-pybers", None, setHeaders),
+    GoldenBuilder("00-created-tracks-hidden-by-pybers", None, setTrackStyles),
     GoldenBuilder("00-created-formats-chosen-by-pybers", None, chooseFormats),
     GoldenBuilder("00-created-formula-formats-chosen-by-pybers", None,
                   chooseFormulaFormats),

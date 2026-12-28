@@ -58,6 +58,7 @@ from ._relocation import (
 from ._structure import applyGridStructure, listModelFormulas
 from ._tablestyle import readTableStyle, writeSectionParagraphStyles, writeTableStyle
 from ._tracks import buildGridMaps
+from ._visibility import writeHiddenTracks
 from .cells import Table
 
 if TYPE_CHECKING:
@@ -185,10 +186,15 @@ class TableSave:
         writeTableStyle(index, self.registry, modelIdentifier, model, table.tableStyle)
         moved = applyMerges(table, model, entry.dependencies.formula_owner_uid)
         headed = applyHeaders(table, model)
+        hidden = writeHiddenTracks(
+            model, tableInfo, table, entry.dependencies.formula_owner_uid
+        )
+        if hidden:
+            index.archiveWrite(reference.identifier, tableInfo)
         reshaped = (
             maps.changed or moves or copies or edits.tilesCreated or edits.listsCreated
         )
-        if moved or swallowed or reshaped or headed:
+        if moved or swallowed or reshaped or headed or hidden:
             # A structural edit, a moved block or a created tile changes the tiles and
             # buckets, which the model has to declare as it points at them.
             if reshaped:

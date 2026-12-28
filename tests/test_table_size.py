@@ -125,21 +125,6 @@ def testATableShowingNoColumnRejectsAWidth() -> None:
     )
 
 
-def testHidingARowIsRejectedOnSave(tmp_path: Path) -> None:
-    document = pybers.open(findDocumentPath(structure))
-    table = document.sheet().table("Table 1")
-    table._placement.hiddenRows[table._rowIdentities[0]] = (
-        pybers.TrackVisibility.COLLAPSE,
-    )
-    with pytest.raises(pybers.WriteError) as caught:
-        document.save(tmp_path / "hidden.numbers")
-    assert str(caught.value) == (
-        "Hiding or showing a row or column of `Sheet 1::Table 1` is not supported. "
-        "Nothing was written."
-    )
-    assert not (tmp_path / "hidden.numbers").exists()
-
-
 def testAFormCarriesEachHiddenRowAndColumnByNumber() -> None:
     form = buildTableForm(readTable(findDocumentPath(structure)))
     assert (list(form.rowStyles), list(form.columnStyles)) == ([9], [8])

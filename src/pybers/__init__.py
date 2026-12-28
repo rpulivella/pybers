@@ -279,7 +279,10 @@ lazy from pybers.table import (
     TableStyle,
     TableStyleChange,
     TableStyleError,
+    TrackChange,
+    TrackChanges,
     TrackStyle,
+    TrackStyleError,
     TrackVisibility,
     formatCellBorders,
     formatCellValue,
@@ -287,6 +290,7 @@ lazy from pybers.table import (
     formatTrackStyle,
     parseCellValue,
     parseTableStyle,
+    parseTrackStyle,
 )
 lazy from pybers.timezone import MachineTimeZone, TimeZoneError, TimeZoneLike
 lazy from pybers.typeface import (
@@ -350,6 +354,7 @@ __all__ = [
     "parseJsonForm",
     "parseCellValue",
     "parseTableStyle",
+    "parseTrackStyle",
     "Color",
     "ColorError",
     "ColorSpace",
@@ -537,7 +542,10 @@ __all__ = [
     "TableStyle",
     "TableStyleChange",
     "TableStyleError",
+    "TrackChange",
+    "TrackChanges",
     "TrackStyle",
+    "TrackStyleError",
     "TrackVisibility",
     "Sheet",
     "Table",
