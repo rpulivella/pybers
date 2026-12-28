@@ -29,6 +29,29 @@ def testATypeSelectsTheSheetsTopLevelBackToFront() -> None:
     ]
 
 
+def testAPropertyThatIsOnMatchesByItsPresence() -> None:
+    stem = "121m-drawables-locked"
+    every = selectWritten(stem, "Sheet 1::@drawable")
+    locked = selectWritten(stem, "Sheet 1::@drawable[lock]")
+    unlocked = selectWritten(stem, "Sheet 1::@drawable:not([lock])")
+    assert locked and unlocked
+    assert sorted(locked + unlocked) == sorted(every)
+
+
+@pytest.mark.parametrize(("selector", "name"), [
+    ("Sheet 1::@drawable[lock=yes]", "lock"),
+    ("Sheet 1::@drawable[aspect-ratio-lock=no]", "aspect-ratio-lock"),
+    ("@paragraph-style::*[listed=no]", "listed"),
+])
+def testAPropertyMatchedByItsPresenceTakesNoValue(selector: str, name: str) -> None:
+    with pytest.raises(pybers.SelectorError) as raised:
+        pybers.Selector.parse(selector)
+    assert str(raised.value).endswith(
+        f"gives `[{name}]` a value. It takes none. Write it as `[{name}]`, or "
+        f"`:not([{name}])` for its opposite."
+    )
+
+
 def testAStarSelectsEveryDrawableOnTheTopLevel() -> None:
     stem = "121f-drawables-grouped"
     assert selectWritten(stem, "Sheet 1::*") == selectWritten(
@@ -115,7 +138,7 @@ def testOpacityComparesAsANumberAsCssWritesIt() -> None:
 
 
 def testALockedDrawableIsSelectedByItsLock() -> None:
-    locked = selectWritten("121m-drawables-locked", "Sheet 1::@drawable[lock=yes]")
+    locked = selectWritten("121m-drawables-locked", "Sheet 1::@drawable[lock]")
     assert locked == ["Sheet 1::#907476"]
 
 

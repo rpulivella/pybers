@@ -145,11 +145,10 @@ drawableAttributes: frozendict[str, SelectorAttributeField[Drawable]] = frozendi
         takes=f"{opacityForms}, such as `0.72` or `72%`",
     ),
     "lock": SelectorAttributeField(
-        lambda drawable: "yes" if drawable.drawableStyle.lock else "no", ("yes", "no")
+        lambda drawable: drawable.drawableStyle.lock or None
     ),
     "aspect-ratio-lock": SelectorAttributeField(
-        lambda drawable: "yes" if drawable.drawableStyle.aspectRatioLock else "no",
-        ("yes", "no"),
+        lambda drawable: drawable.drawableStyle.aspectRatioLock or None
     ),
     "paragraph-style": SelectorAttributeField(
         readParagraphStyles, parse=str, text=True, takes="a paragraph style's name"
@@ -201,10 +200,10 @@ namedStyleScheme: SelectorScheme[ParagraphStyleNamed | CharacterStyleNamed] = (
     SelectorScheme(
         positions=("name",),
         attributes=frozendict(listed=SelectorAttributeField(
-            lambda named: "yes" if named.listed else "no", ("yes", "no")
+            lambda named: named.listed or None
         )),
         pseudoClasses=frozendict(), nameMatch=SelectorNameMatch.EXACT,
-        groupExample="@paragraph-style::Body", conditionExamples=("[listed=no]",),
+        groupExample="@paragraph-style::Body", conditionExamples=("[listed]",),
         exclusionExample="Heading*:not(Heading 1)",
     )
 )

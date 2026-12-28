@@ -157,7 +157,7 @@ A named paragraph or character style is selected as `@paragraph-style::NAME` or 
 
 ```bash
 pybers show report.numbers "@paragraph-style"                       # every paragraph style
-pybers show report.numbers "@character-style::*[listed=no]"         # the ones no menu offers
+pybers show report.numbers "@character-style::*:not([listed])"      # the ones no menu offers
 pybers add report.numbers "@paragraph-style::Heading Fira" --paragraph-style "font-family: Fira Sans; font-weight: 600; font-size: 18pt" --source Body
 pybers update report.numbers "@paragraph-style::Heading*" --paragraph-style "font-size: 20pt"
 pybers rename report.numbers "@character-style::Book Title" "Title Italic"
@@ -862,10 +862,10 @@ One selector syntax reaches any sheet, table, range or cell, in the library, at 
 | `Budget::*`, `Budget::@table` | Everything placed on `Budget`, its tables included, and its tables alone |
 | `Budget::*, Notes::Table 1` | Several selectors at once |
 | `Budget::Q3::B4:text("Total" i)`, `Budget::Q3::B4:slice(6:13)` | Every `Total` in a cell's text, ignoring case, and the characters from position 6 to 13 |
-| `@paragraph-style::Body`, `@character-style::*[listed=no]` | A named style, and every character style no menu lists |
+| `@paragraph-style::Body`, `@character-style::*:not([listed])` | A named style, and every character style no menu lists |
 | `@font`, `@font::Avenir*` | Every font the document's styles state, and those whose PostScript names start with `Avenir` |
 
-A condition reads what pybers models, `[kind=duration]`, `[format=currency]` or `[control=slider]`, and a pseudo-class a cell's state or place: `:empty`, `:formula`, `:merged`, `:conditional`, `:header`, `:footer`, `:nth-row(2n+1)` and `:nth-column(3n)`. A backslash takes a character literally, so a sheet named `Q3, draft` is `Q3\, draft`. `document.select`, `sheet.select` and `table.select` read a selector relative to their owner, as a path is read, and return a tuple of references, changing nothing:
+A condition reads what pybers models, `[kind=duration]`, `[format=currency]` or `[control=slider]`, and a pseudo-class a cell's state or place: `:empty`, `:formula`, `:merged`, `:conditional`, `:header`, `:footer`, `:nth-row(2n+1)` and `:nth-column(3n)`. A property that is on or off is matched by its presence, `Budget::@shape[lock]` every locked shape and `Budget::@shape:not([lock])` every other. A backslash takes a character literally, so a sheet named `Q3, draft` is `Q3\, draft`. `document.select`, `sheet.select` and `table.select` read a selector relative to their owner, as a path is read, and return a tuple of references, changing nothing:
 
 ```python
 for found in document.select("Summary::Costs[kind=number]"):

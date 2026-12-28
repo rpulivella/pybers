@@ -26,10 +26,11 @@ class SelectorNameMatch(Enum):
 class SelectorAttributeField[ItemT]:
     """What one attribute reads from an item, and the values it takes.
 
-    `values` lists its choices, or `parse` reads a free value, which `takes` describes
-    in words. An `ordered` one also compares with `<`, `<=`, `>` and `>=`, and a `text`
-    one compares by the scheme's name rule. A `read` returning a frozenset meets a
-    condition when any of its values does.
+    `values` lists its choices, `parse` reads a free value, which `takes` describes in
+    words, and neither means its presence is the condition, `[lock]`. An `ordered` one
+    also compares with `<`, `<=`, `>` and `>=`, and a `text` one compares by the
+    scheme's name rule. A `read` returning a frozenset meets a condition when any of
+    its values does.
     """
 
     read: Callable[[ItemT], object]

@@ -26,7 +26,7 @@ def buildCharacter(name: str) -> NamedStyleReference:
 
 
 @pytest.mark.parametrize("text", [
-    "@paragraph-style", "@paragraph-style::Body", "@character-style::*[listed=no]",
+    "@paragraph-style", "@paragraph-style::Body", "@character-style::*:not([listed])",
     "Budget::Q3, @paragraph-style::Heading Fira",
 ])
 def testSelectorTextReadsBackAsWritten(text: str) -> None:
@@ -49,7 +49,7 @@ def testNameMatchesWithItsCaseAsNumbersHoldsTwoStyles() -> None:
 
 
 def testListedConditionSelectsTheStylesNoMenuOffers() -> None:
-    unlisted = base.select("@paragraph-style::*[listed=no]")
+    unlisted = base.select("@paragraph-style::*:not([listed])")
     assert buildParagraph("Default") in unlisted
     assert buildParagraph("Body") not in unlisted
 
