@@ -23,6 +23,7 @@ learn by being wrong:
 """
 
 import datetime
+import functools
 from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
@@ -1917,6 +1918,8 @@ class Document:
                 self._references = (self._package, read, readReferenceMap(read))
             _, index, references = self._references
         found: list[PartDependent] = []
+        carried: list[PartDependent] = []
+        users: list[PartDependent] = []
         if isinstance(reference, FontReference):
             for kind, held in (
                 (NamedStyleKind.PARAGRAPH, self.styles.paragraphStyles),
@@ -1930,9 +1933,13 @@ class Document:
                     for each in held if each.properties.font == reference.postScriptName
                 ]
             if index is not None and references is not None:
-                found += listFontDependents(
+                carried += listFontDependents(
                     index, reference.postScriptName, references
                 )
+            users += self._textStyleUsersFind(
+                lambda applied: applied.variation is not None
+                and applied.variation.font == reference.postScriptName
+            )
         else:
             held = (
                 self.styles.paragraphStyles
@@ -1945,9 +1952,23 @@ class Document:
                 if each._identifier is not None and references is not None and (
                     index is not None
                 ):
-                    found += listStyleDependents(index, each._identifier, references)
-                found += self._textStyleUsersFind(each)
-        return tuple(dict.fromkeys(found))
+                    carried += listStyleDependents(
+                        index, each._identifier, references
+                    )
+                users += self._textStyleUsersFind(
+                    functools.partial(isFollowingNamedStyle, named=each)
+                )
+        # The model answers for the text it holds, and the file for every other part.
+        texts = {
+            text for sheet in self.sheets
+            for text, _ in listDrawableTexts(sheet.name, sheet.drawables)
+        }
+        found += [
+            each for each in carried
+            if each.kind not in (PartDependentKind.CELL, PartDependentKind.TEXT_SPAN)
+            and each.reference not in texts
+        ]
+        return tuple(dict.fromkeys([*found, *users]))
 
     def _paragraphStylesIterate(
         self,
@@ -1984,19 +2005,28 @@ class Document:
                             if each.characterStyle is not None:
                                 yield table, cell, each.characterStyle
 
+    def _stylesAppliedIterate(
+        self,
+    ) -> Iterator[ParagraphStyleApplied | CharacterStyleApplied]:
+        """Yield each style applied to a table's text and to a drawable's."""
+        for _, _, paragraph in self._paragraphStylesIterate():
+            yield paragraph
+        for _, _, character in self._characterStylesIterate():
+            yield character
+        for sheet in self.sheets:
+            for _, richText in listDrawableTexts(sheet.name, sheet.drawables):
+                yield from listStylesApplied(richText)
+
     def _textStyleUsersFind(
-        self, named: ParagraphStyleNamed | CharacterStyleNamed
+        self, isUser: Callable[[ParagraphStyleApplied | CharacterStyleApplied], bool]
     ) -> list[PartDependent]:
-        """Return each table, cell and span of text this model sets in a named style."""
-        users: Iterator[tuple[
-            Table, str | Cell, ParagraphStyleApplied | CharacterStyleApplied
-        ]] = (
-            self._paragraphStylesIterate() if isinstance(named, ParagraphStyleNamed)
-            else self._characterStylesIterate()
-        )
+        """Return each table, cell, span and drawable whose applied style is a match."""
         found: list[PartDependent] = []
+        users: tuple[tuple[
+            Table, str | Cell, ParagraphStyleApplied | CharacterStyleApplied
+        ], ...] = (*self._paragraphStylesIterate(), *self._characterStylesIterate())
         for table, place, applied in users:
-            if not isFollowingNamedStyle(applied, named):
+            if not isUser(applied):
                 continue
             if isinstance(place, str):
                 found.append(PartDependent(PartDependentKind.TABLE, table.reference))
@@ -2009,8 +2039,7 @@ class Document:
             PartDependent(PartDependentKind.DRAWABLE, reference)
             for sheet in self.sheets
             for reference, richText in listDrawableTexts(sheet.name, sheet.drawables)
-            if any(isFollowingNamedStyle(each, named)
-                   for each in listStylesApplied(richText))
+            if any(isUser(each) for each in listStylesApplied(richText))
         ]
         return list(dict.fromkeys(found))
 

@@ -303,6 +303,8 @@ def applySave(
     # Assigned after the file is written, so a failed save leaves the model unchanged.
     document.styles = styles
     document._styleRemovals.clear()
+    # The save changed the package these were read from.
+    document._references = None
     for sheet in document.sheets:
         # Matched to the file's order only now, since a save pairs the two by position.
         sheet.tables.sort(key=lambda each: each.drawableStyle.zIndex or 0)
