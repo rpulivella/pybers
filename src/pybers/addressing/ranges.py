@@ -223,6 +223,13 @@ class CellRange:
         return self.endCol - self.startCol + 1
 
     @property
+    def isTrack(self) -> bool:
+        """Report whether this is one whole row, `3`, or one whole column, `B`."""
+        return (self.colsUnbounded and self.rowSpan == 1) or (
+            self.rowsUnbounded and self.colSpan == 1
+        )
+
+    @property
     def start(self) -> CellReference | None:
         """Return the top-left cell, or None when either axis is unbounded.
 

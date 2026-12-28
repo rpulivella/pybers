@@ -21,6 +21,7 @@ from pybers.color.colors import findStoredNumber
 from pybers.drawable.drawables import DrawableStyle
 from pybers.drawable.geometry import findPosition
 from pybers.errors import composeRejection
+from pybers.table.tracks import TrackVisibilitySource
 
 if TYPE_CHECKING:
     from pybers.table.cells import Table
@@ -41,8 +42,13 @@ class TablePlacement:
     columnWidths: dict[int, Decimal] = field(default_factory=dict)
     defaultRowHeight: Decimal = Decimal(resetRowHeight)
     defaultColumnWidth: Decimal = Decimal(resetColumnWidth)
-    hiddenRows: frozenset[int] = frozenset()
-    hiddenColumns: frozenset[int] = frozenset()
+    # What hides each hidden row and column, by identity.
+    hiddenRows: dict[int, tuple[TrackVisibilitySource, ...]] = field(
+        default_factory=dict
+    )
+    hiddenColumns: dict[int, tuple[TrackVisibilitySource, ...]] = field(
+        default_factory=dict
+    )
 
     def styleFind(
         self, rows: Iterable[int], columns: Iterable[int]

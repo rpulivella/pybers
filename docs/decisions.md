@@ -431,6 +431,12 @@ the rest as empty stand-ins. Whether Numbers writes a table's name bare or with 
 depends on every table in the document, so a part read alone parses its formulas exactly
 as the whole document would.
 
+**A track is rebuilt by what a person set, never by what a filter did.** `rowStyles` and
+`columnStyles` hold each track a person hid, and `rowStylesComputed` and
+`columnStylesComputed` are read-only and hold each one not showing, with what hides it.
+The form holds no filter, so a row only a filter hid is rebuilt visible: recording it as
+hidden by a person would be untrue, and a filter applied again hides it again.
+
 **Automatic is a member of the format family, holding the format it chose.** The chosen
 bit and a format's settings are independent in the file, and an Automatic format holds
 settings of its own, so a bare `automatic` would lose both. `CellFormatAutomatic` carries

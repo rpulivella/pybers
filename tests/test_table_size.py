@@ -112,7 +112,9 @@ def testAResizedTableMovesNoOtherDrawable() -> None:
 def testATableShowingNoColumnRejectsAWidth() -> None:
     document = pybers.open(findDocumentPath(structure))
     table = document.sheet().table("Table 1")
-    table._placement.hiddenColumns = frozenset(table._columnIdentities)
+    table._placement.hiddenColumns = dict.fromkeys(
+        table._columnIdentities, (pybers.TrackVisibilitySource.PERSON,)
+    )
     with pytest.raises(pybers.WriteError) as caught:
         document.drawableStyleUpdate(
             "Sheet 1::Table 1", DrawableStyle(width=Decimal(600))
@@ -126,7 +128,9 @@ def testATableShowingNoColumnRejectsAWidth() -> None:
 def testHidingARowIsRejectedOnSave(tmp_path: Path) -> None:
     document = pybers.open(findDocumentPath(structure))
     table = document.sheet().table("Table 1")
-    table._placement.hiddenRows |= {table._rowIdentities[0]}
+    table._placement.hiddenRows[table._rowIdentities[0]] = (
+        pybers.TrackVisibilitySource.PERSON,
+    )
     with pytest.raises(pybers.WriteError) as caught:
         document.save(tmp_path / "hidden.numbers")
     assert str(caught.value) == (
@@ -138,7 +142,7 @@ def testHidingARowIsRejectedOnSave(tmp_path: Path) -> None:
 
 def testAFormCarriesEachHiddenRowAndColumnByNumber() -> None:
     form = buildTableForm(readTable(findDocumentPath(structure)))
-    assert (form.hiddenRows, form.hiddenColumns) == ((9,), (8,))
+    assert (list(form.rowStyles), list(form.columnStyles)) == ([9], [8])
 
 
 def testACreatedTableTakesItsWidth(tmp_path: Path) -> None:

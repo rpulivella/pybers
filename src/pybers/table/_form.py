@@ -50,6 +50,13 @@ from pybers.table.kinds import (
 from pybers.table.merges import MergeRange
 from pybers.table.placement import TablePlacement, resetColumnWidth, resetRowHeight
 from pybers.table.tablestyle import TableStyle
+from pybers.table.tracks import (
+    TrackStyle,
+    TrackVisibility,
+    TrackVisibilitySource,
+    findTrackStyles,
+    findTrackStylesComputed,
+)
 
 # Kinds whose cell holds no value, so a value of None needs no formula to explain it.
 valuelessKinds: frozenset[CellKind] = frozenset(
@@ -109,8 +116,16 @@ class TableForm:
     columnWidths: frozendict[int, Decimal] = frozendict()
     defaultRowHeight: Decimal = Decimal(resetRowHeight)
     defaultColumnWidth: Decimal = Decimal(resetColumnWidth)
-    hiddenRows: tuple[int, ...] = ()
-    hiddenColumns: tuple[int, ...] = ()
+    # Each row or column a person hid, by its number from one, every other visible.
+    rowStyles: frozendict[int, TrackStyle] = frozendict()
+    columnStyles: frozendict[int, TrackStyle] = frozendict()
+    # Each row or column that does not show, and what hides it.
+    rowStylesComputed: frozendict[int, TrackStyle] = field(
+        default=frozendict(), metadata={jsonFormReadOnly: True}
+    )
+    columnStylesComputed: frozendict[int, TrackStyle] = field(
+        default=frozendict(), metadata={jsonFormReadOnly: True}
+    )
     # Its width and height are its visible tracks' sums, computed on writing.
     drawableStyle: DrawableStyle | None = field(
         default=None, metadata={jsonFormReadOnly: True}
@@ -137,12 +152,10 @@ def buildTableForm(table: Table, extent: CellRange | None = None) -> TableForm:
         ),
         defaultRowHeight=placement.defaultRowHeight,
         defaultColumnWidth=placement.defaultColumnWidth,
-        hiddenRows=findHiddenNumbers(
-            placement.hiddenRows, table._rowIdentities, firstRow
-        ),
-        hiddenColumns=findHiddenNumbers(
-            placement.hiddenColumns, table._columnIdentities, firstColumn
-        ),
+        rowStyles=findTrackStyles(table, rows=True),
+        columnStyles=findTrackStyles(table, rows=False),
+        rowStylesComputed=findTrackStylesComputed(table, rows=True),
+        columnStylesComputed=findTrackStylesComputed(table, rows=False),
         drawableStyle=table.drawableStyle,
     )
 
@@ -158,14 +171,18 @@ def findSizesByNumber(
     })
 
 
-def findHiddenNumbers(
-    hidden: frozenset[int], identities: list[int], first: int
-) -> tuple[int, ...]:
-    """Return each hidden row's or column's number, the first one `first`."""
-    return tuple(
-        number for number, identity in enumerate(identities, start=first)
-        if identity in hidden
-    )
+def buildHiddenTracks(
+    styles: Mapping[int, TrackStyle], identities: list[int], first: int
+) -> dict[int, tuple[TrackVisibilitySource, ...]]:
+    """Return each track a form hides by identity, all hidden by a person.
+
+    A track only a filter or a pivot hid is shown, since the form holds neither.
+    """
+    return {
+        identities[number - first]: (TrackVisibilitySource.PERSON,)
+        for number, style in styles.items()
+        if style.visibility is TrackVisibility.COLLAPSE
+    }
 
 
 def buildCellForm(cell: Cell) -> CellForm:
@@ -227,13 +244,8 @@ def buildTable(form: TableForm, path: str) -> Table:
         {table._columnIdentities[number - firstColumn]: size
          for number, size in form.columnWidths.items()},
         form.defaultRowHeight, form.defaultColumnWidth,
-        frozenset(
-            table._rowIdentities[number - firstRow] for number in form.hiddenRows
-        ),
-        frozenset(
-            table._columnIdentities[number - firstColumn]
-            for number in form.hiddenColumns
-        ),
+        buildHiddenTracks(form.rowStyles, table._rowIdentities, firstRow),
+        buildHiddenTracks(form.columnStyles, table._columnIdentities, firstColumn),
     )
     for index, cellForm in enumerate(form.cells):
         addCell(table, cellForm, f"{path}.cells[{index}]")

@@ -15,7 +15,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from pybers.absence import UNDETERMINED
-from pybers.addressing.reference import CellAddress
+from pybers.addressing.reference import CellAddress, firstColumn, firstRow
 from pybers.drawable.drawables import (
     Drawable,
     DrawableImage,
@@ -178,11 +178,12 @@ drawableScheme: SelectorScheme[Drawable] = SelectorScheme(
 pseudoClasses: frozendict[str, bool] = frozendict({
     "empty": False, "formula": False, "merged": False, "conditional": False,
     "header": False, "footer": False, "nth-row": True, "nth-column": True,
+    "hidden-row": False, "hidden-column": False,
 })
 
 # The pseudo-classes that read only a cell's place, so they can cover a whole track.
 placePseudoClasses: frozenset[str] = frozenset({
-    "header", "footer", "nth-row", "nth-column",
+    "header", "footer", "nth-row", "nth-column", "hidden-row", "hidden-column",
 })
 
 # What a document's selector selects from: its sheets, tables and cells.
@@ -267,6 +268,14 @@ def matchPseudoClass(
         case "footer":
             return TableSection.FOOTER_ROW in headers.sectionsFind(
                 address, table.rowCount
+            )
+        case "hidden-row":
+            return table._rowIdentities[address.row - firstRow] in (
+                table._placement.hiddenRows
+            )
+        case "hidden-column":
+            return table._columnIdentities[address.col - firstColumn] in (
+                table._placement.hiddenColumns
             )
         case "nth-row":
             assert argument is not None

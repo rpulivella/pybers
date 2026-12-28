@@ -140,16 +140,20 @@ def validateHiddenTracks(document: Document, index: ArchiveIndex) -> None:
     """Reject a table hiding a row or column its file shows, or showing one it hides."""
     for sheet in document.sheets:
         for table in sheet.tables:
-            stored: tuple[frozenset[int], frozenset[int]] = (frozenset(), frozenset())
+            storedRows, storedColumns = readHiddenTracks(tst.TableModelArchive())
             if table._identifier is not None:
                 info = index.identifierResolve(table._identifier, tst.TableInfoArchive)
-                stored = readHiddenTracks(
+                storedRows, storedColumns = readHiddenTracks(
                     index.resolve(info.tableModel, tst.TableModelArchive)
                 )
             placement = table._placement
             rows, columns = set(table._rowIdentities), set(table._columnIdentities)
-            if (placement.hiddenRows & rows, placement.hiddenColumns & columns) != (
-                stored[0] & rows, stored[1] & columns
+            if any(
+                held.get(each) != stored.get(each)
+                for held, stored, tracks in (
+                    (placement.hiddenRows, storedRows, rows),
+                    (placement.hiddenColumns, storedColumns, columns),
+                ) for each in tracks
             ):
                 raise WriteError(composeRejection(
                     f"Hiding or showing a row or column of `{table.reference}`",

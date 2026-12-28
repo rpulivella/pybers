@@ -593,7 +593,7 @@ def validateTableSize(reference: str, table: Table, changed: Sequence[str]) -> N
         ("width", table._columnIdentities, placement.hiddenColumns, "column"),
         ("height", table._rowIdentities, placement.hiddenRows, "row"),
     ):
-        if field in changed and set(lines) <= hidden:
+        if field in changed and set(lines) <= hidden.keys():
             raise WriteError(composeRejection(
                 f"Changing `{field}` on `{reference}`",
                 f"is not supported, since every {kind} is hidden",

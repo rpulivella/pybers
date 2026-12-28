@@ -71,6 +71,7 @@ from .headers import TableHeaders
 from .kinds import CellKind, CellPresentation, CellStorage, emptyStorage
 from .merges import MergeRange
 from .placement import TablePlacement
+from .tracks import TrackVisibilitySource
 
 # Record type bytes whose value is a four-byte key into a pooled list, not the value.
 stringTypeByte: int = 3
@@ -300,21 +301,27 @@ def readTrackSizes(
 
 def readHiddenTracks(
     model: tst.TableModelArchive,
-) -> tuple[frozenset[int], frozenset[int]]:
-    """Return each hidden row's identity, then each hidden column's, whatever hid it."""
-    rows: set[int] = set()
-    columns: set[int] = set()
+) -> tuple[
+    dict[int, tuple[TrackVisibilitySource, ...]],
+    dict[int, tuple[TrackVisibilitySource, ...]],
+]:
+    """Return what hides each hidden row by its identity, then each hidden column."""
+    rows: dict[int, tuple[TrackVisibilitySource, ...]] = {}
+    columns: dict[int, tuple[TrackVisibilitySource, ...]] = {}
     for states in model.hidden_states_owner.hidden_states:
         for hidden, extent in (
             (rows, states.row_hidden_state_extent),
             (columns, states.column_hidden_state_extent),
         ):
-            hidden.update(
-                readUuidValue(state.row_or_column_uid)
-                for state in extent.base_hidden_states
-                if state.user_hidden or state.filtered or state.pivot_hidden
-            )
-    return frozenset(rows), frozenset(columns)
+            for state in extent.base_hidden_states:
+                sources = tuple(source for source, stated in (
+                    (TrackVisibilitySource.PERSON, state.user_hidden),
+                    (TrackVisibilitySource.FILTER, state.filtered),
+                    (TrackVisibilitySource.PIVOT, state.pivot_hidden),
+                ) if stated)
+                if sources:
+                    hidden[readUuidValue(state.row_or_column_uid)] = sources
+    return rows, columns
 
 
 def readTable(

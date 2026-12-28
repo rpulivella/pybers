@@ -74,6 +74,13 @@ from pybers.table.tablestyle import (
     resetTableStyle,
     sectionFields,
 )
+from pybers.table.tracks import (
+    TrackStyle,
+    buildTrackStyle,
+    buildTrackStyleComputed,
+    findTrackSources,
+    findTrackStyles,
+)
 
 if TYPE_CHECKING:
     # Guarded because `sheet` imports this module, and the link back is a type
@@ -152,16 +159,19 @@ class Table:
 
     @override
     def __eq__(self, other: object) -> bool:
-        """Compare every field equality covers, and the borders each cell shows.
+        """Compare every field equality covers, each cell's borders and hidden tracks.
 
-        Borders are kept by track identity, which a table read from its JSON form does
-        not share, so they compare by position.
+        Both are kept by track identity, which a table read from its JSON form does not
+        share, so they compare by position.
         """
         if not isinstance(other, Table):
             return NotImplemented
         return all(
             getattr(self, each.name) == getattr(other, each.name)
             for each in fields(self) if each.compare
+        ) and all(
+            findTrackStyles(self, rows) == findTrackStyles(other, rows)
+            for rows in (True, False)
         ) and findCellBordersByPosition(self) == findCellBordersByPosition(other)
 
     def _cellStyleInheritedFind(self, address: CellAddress) -> CellStyle:
@@ -516,6 +526,14 @@ class Table:
     def rangePositionComputed(self, address: CellRangeLike) -> DrawableStyle:
         """Return the frame of a cell, row or range, and where its sheet shows it."""
         return findRangeStyle(self, address)
+
+    def trackStyleFind(self, address: CellRangeLike) -> TrackStyle:
+        """Return the style a person set on one row or column, such as `3` or `B`."""
+        return buildTrackStyle(findTrackSources(self, address))
+
+    def trackStyleComputed(self, address: CellRangeLike) -> TrackStyle:
+        """Return how one row or column shows, and what hides it, a filter included."""
+        return buildTrackStyleComputed(findTrackSources(self, address))
 
     def cellFillComputed(self, address: CellReferenceLike) -> Fill:
         """Return the fill a cell displays, `FillNone` where it displays none.
