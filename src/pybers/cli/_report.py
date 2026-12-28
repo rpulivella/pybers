@@ -105,11 +105,6 @@ def applyIndent(shown: RenderableType, indent: int) -> RenderableType:
     return shown if not indent else IndentedLine(shown, indent)
 
 
-def formatYesNo(flag: bool) -> str:
-    """Return a flag as `yes` or `no`."""
-    return "yes" if flag else "no"
-
-
 def formatSegments(
     indent: int, label: str, name: str, *segments: str, badge: Text | None = None,
     fields: Sequence[tuple[str, str]] = (),
@@ -323,6 +318,12 @@ def findUnchangedReason(
     return "every match skipped" if skipped else "nothing matched"
 
 
+def formatUnsupported(table: pybers.Table) -> Text:
+    """Return what JSON does not hold of a table, `Unsupported: Budget::Q3  filter`."""
+    held = ", ".join(table.unsupported)
+    return formatLine("Unsupported", f"{table.reference}{segmentGap}{held}")
+
+
 def formatSkip(skip: pybers.PartSkip) -> Text:
     """Return a part a call skipped, `Skipped: Budget::Q3::B4  holds a formula`."""
     return formatLine("Skipped", f"{skip.place}{segmentGap}{skip.reason}")
@@ -340,6 +341,7 @@ __all__ = [
     "formatCount", "formatCountShown", "formatFields", "formatHeading",
     "formatLine", "formatListed", "formatNote", "formatParts", "formatRejection",
     "formatSection", "formatSections", "formatSegments", "formatSkip",
+    "formatUnsupported",
     "formatTree", "formatTreeNode",
-    "formatYesNo", "listChildren", "sectionMarker", "segmentGap",
+    "listChildren", "sectionMarker", "segmentGap",
 ]

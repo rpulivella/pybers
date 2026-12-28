@@ -1,0 +1,31 @@
+# How Numbers makes 130c-every-header-and-footer-hidden: both header rows, both header columns and both footer rows hidden from the Table menu.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 130c-every-header-and-footer-hidden`.
+
+base = "130-header-tracks-base"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "select"
+range = "C1:C2"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Hide 2 Rows"
+
+[[step]]
+action = "select"
+range = "A3:B3"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Hide 2 Columns"
+
+[[step]]
+action = "select"
+range = "C7:C8"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Hide 2 Rows"

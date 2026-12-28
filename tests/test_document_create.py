@@ -70,7 +70,7 @@ def readBodies(package: NumbersPackage) -> dict[str, Message]:
 
 
 def readWithoutIdentities(package: NumbersPackage) -> list[tuple[int, bytes]]:
-    """Return every archive's body, the UUID each object is known by left out."""
+    """Return every archive's body, the UUID each object is known by omitted."""
     bodies = []
     for member in package.iwaFiles:
         for archive in member.archives:

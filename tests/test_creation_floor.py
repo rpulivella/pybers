@@ -6,7 +6,7 @@ A created sheet and table hold only what Numbers needs, each field as Numbers wr
 Every archive pybers builds is paired with the one Numbers wrote for an inserted
 table in `48-table-inserted` and an inserted sheet in `49-sheet-inserted`. A field
 pybers holds carries Numbers' value, apart from identities, placement and the pybers
-reset, and a field it leaves out is one the ladder in findings-10-creation.md found
+reset, and a field it omits is one the ladder in findings-10-creation.md found
 Numbers rebuilds or does without.
 """
 
@@ -54,7 +54,7 @@ expectedDifferences: dict[str, frozenset[str]] = {
     }),
 }
 
-# What pybers leaves out, each found by a rung of the PYB-276 ladder.
+# What pybers omits, each found by a rung of the PYB-276 ladder.
 ownerDependencies: frozenset[str] = frozenset({
     "cell_dependencies", "cell_errors", "range_dependencies", "spill_range_sizes",
     "tiled_cell_dependencies", "tiled_range_dependencies", "uuid_references",
@@ -117,7 +117,7 @@ recordedOmissions: dict[str, frozenset[str]] = {
         "layout_direction", "page_order", "should_print_comments",
         "uses_single_header_footer", "userDefinedGuideStorage",
     }),
-    # The page number Numbers puts in the center footer, which the reset leaves out.
+    # The page number Numbers puts in the center footer, which the reset omits.
     "footer-center": frozenset({
         "text", "table_attachment.entries.character_index",
         "table_attachment.entries.object",
@@ -202,7 +202,7 @@ def findSheetParts(index: ArchiveIndex, position: int) -> dict[str, Message]:
 def readPartDifferences(
     built: dict[str, Message], numbers: dict[str, Message]
 ) -> dict[str, tuple[set[str], set[str], set[str]]]:
-    """Return, by role, the fields differing, held only by pybers, and left out."""
+    """Return, by role, the fields differing, held only by pybers, and omitted."""
     found = {}
     for role, message in built.items():
         mine, theirs = listFieldValues(message), listFieldValues(numbers[role])

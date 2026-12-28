@@ -78,7 +78,7 @@ def testAPropertyATypeLacksIsReportedAndTheRestApply(grouped: Path) -> None:
 
 
 def testACellAmongDrawablesIsSkippedOnce(grouped: Path) -> None:
-    result = runStyleUpdate(grouped, f"Sheet 1::Table 1::A1, {shapeE}", "lock: yes")
+    result = runStyleUpdate(grouped, f"Sheet 1::Table 1::A1, {shapeE}", "lock: true")
     assert result.stderr.count("Skipped:") == 1
     assert pybers.open(grouped).sheet().drawable("#907476").drawableStyle.lock
 
@@ -90,11 +90,11 @@ def testASelectorMatchingNothingWritesNothing(grouped: Path) -> None:
 
 
 def testALockedDrawableIsRejectedWithItsUnlocking(grouped: Path) -> None:
-    runStyleUpdate(grouped, shapeE, "lock: yes")
+    runStyleUpdate(grouped, shapeE, "lock: true")
     result = runStyleUpdate(grouped, shapeE, "left: 0pt")
     assert result.exit_code == 1
-    assert "Unlock it first with `lock: no`" in result.stderr
-    assert runStyleUpdate(grouped, shapeE, "lock: no").exit_code == 0
+    assert "Unlock it first with `lock: false`" in result.stderr
+    assert runStyleUpdate(grouped, shapeE, "lock: false").exit_code == 0
 
 
 def testAPreviewPrintsTheStyleAndWritesNothing(grouped: Path) -> None:

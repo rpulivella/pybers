@@ -423,13 +423,39 @@ and `formatFamily` for the format family PYB-145 builds.
 is the text Numbers displays. Where it would not parse back to the stored nodes, such as a
 formula holding typed whitespace or a broken reference, `formula` carries the nodes by
 their type codes, and otherwise `"WITHHELD"`. A reader uses the nodes only when they show
-as the text, and rejects the cell otherwise.
+as the text, and rejects the cell otherwise. A formula that has no text, such as a pivot
+table's total, reads `"UNDETERMINED"` beside its nodes, so one cell never keeps the rest
+of its document from being read.
 
 **A part carries its document's table directory.** A sheet, table, range or cell lists
 every table of its document, with its sheet and size, and reading the part back rebuilds
 the rest as empty stand-ins. Whether Numbers writes a table's name bare or with its sheet
 depends on every table in the document, so a part read alone parses its formulas exactly
 as the whole document would.
+
+**A form builds a document through the calls a script makes.** A table's headers, merges,
+sizes and styles each go through the model's own call, so a form reaches no state a script
+cannot, and the reader holds no rule of its own. A row or a column is keyed by its address,
+`"3"` or `"B"`, as a cell is, since an address of row 0 cannot exist where a number can. A
+style is held as given, since a document Numbers made may hold one pybers would not set,
+and the save judges it.
+
+**A track is rebuilt by what a person set, never by what a filter did.** `trackStyles`
+holds each track a person hid, and `trackStylesComputed` is read-only and holds each one
+not showing, by what hides it. `trackSizes` holds each row's height and column's width.
+The form holds no filter and no category, so a row only one of those hid is rebuilt visible: recording it as
+hidden by a person would be untrue, and a filter applied again hides it again.
+
+**A form lists what pybers cannot write, and never holds it.** A table's `unsupported` is
+its model's own property, such as `filter` or `conditional highlighting`. Raw archive data
+in the form would tie a reader to one version of Numbers. `pybers show` prints the list
+beside its JSON, and rebuilding a document from the form warns of each, through Python's
+`warnings`, which a script already knows how to silence or raise.
+
+**A table that something unsupported relies on keeps its rows, columns and headers.** A
+filter finds its column by position, so removing a column to its left would leave it
+filtering another. Following the change means understanding the feature, and rejecting it
+needs only its presence, so pybers rejects it until it supports the feature.
 
 **Automatic is a member of the format family, holding the format it chose.** The chosen
 bit and a format's settings are independent in the file, and an Automatic format holds
@@ -1074,6 +1100,52 @@ container, and Numbers' Distribute moves drawables once and stores nothing, so a
 option would be a pybers invention with nothing in the file to keep it.
 
 ---
+
+## When an edit fails, decided 28 December 2026
+
+A script or an agent may hold one document open through hundreds of edits, so an error is
+raised where it helps the caller most, and no path writes a broken file.
+
+**What can never be right fails as it is given**: an address that cannot exist, a negative
+padding, one call hiding every row. The error then points at its own line.
+
+**What a later edit may put right fails on saving.** Numbers never deletes a table's last
+visible row, yet a script removing it may be about to add another, and rejecting it midway
+would decline work that ends well. The save is the only door to a file, so it judges where every edit led.
+
+**A rejected save writes nothing and loses nothing.** The document stays in memory as it
+was, to be put right and saved again.
+
+**`document.validate()` is the save, stopped before the file.** A long session asks it at
+any time. It takes the save's own path, since a second list of rules would drift from the
+first, and leaves the document unchanged.
+
+**Only a value already in the document's file is exempt**, since Numbers stores values
+pybers would not write. A document read from no file holds nothing in one, so everything in
+it is judged.
+
+## One path to each selection, decided 28 December 2026
+
+PYB-349 compared every form of the selector with the others, and kept a second path to a
+result only where the language produces it on its own, as `odd` and `2n+1` do in CSS.
+
+**A whole row or column is a range open on one axis, however it was selected.**
+`Q3::3` and `Q3::*:nth-row(3)` both return it. An `@row` form was rejected, since the
+language already selected a row, and a row object for the API, since `CellRange` is one.
+
+**`*` is `**` at one depth, as in a path glob.** Both match every drawable, tables
+included, and `@table` matches tables alone.
+
+**A property that is on or off is matched by its presence**, as CSS's `[disabled]` is, so
+`[lock]` and `:not([lock])` are its two states and neither takes a value. What a cell is,
+rather than a property it states, is a pseudo-class, as `:formula` and `:conditional` are.
+
+**`@sheet::` and `@table::` state a part to create.** A selection rejects them, since a
+name alone selects the part.
+
+**A boolean in text is `true` or `false`.** CSS gives a property its own keywords where it
+has more to say than on or off, and writes its one plain boolean, `inherits` in
+`@property`, as `true` or `false`, which JSON writes too.
 
 ## Deliberately not here
 

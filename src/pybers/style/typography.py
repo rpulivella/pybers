@@ -497,7 +497,7 @@ def buildStatedRule(name: str, rule: ValueRule) -> ValueRule:
             return rule(value)
         return composeRejection(
             f"The {name} initial", "is not supported",
-            "Leave the property unstated so the text beneath decides, or give "
+            "Omit the property so the text beneath decides, or give "
             "text a transparent color",
         )
     return findRejection

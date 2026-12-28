@@ -14,7 +14,7 @@ from decimal import Decimal
 
 from pybers.color.colors import Color, ColorError
 from pybers.errors import PybersError, composeChoiceRejection, composeRejection
-from pybers.format.text import splitDeclarations
+from pybers.format.text import booleanTexts, splitDeclarations
 from pybers.style.cells import (
     CellStyle,
     CellStylePaddingSides,
@@ -132,11 +132,11 @@ def readDeclarations(
     return stated
 
 
-def parseYesNo(text: str, name: str, error: type[PybersError]) -> bool:
-    """Return the flag `yes` or `no` specifies for a property, rejecting any other."""
-    if text not in ("yes", "no"):
-        raise composeChoiceRejection(error, text, f"a {name} value", ["yes", "no"])
-    return text == "yes"
+def parseBoolean(text: str, name: str, error: type[PybersError]) -> bool:
+    """Return the boolean text specifies for a property, rejecting any other."""
+    if text not in booleanTexts:
+        raise composeChoiceRejection(error, text, f"a {name} value", [*booleanTexts])
+    return booleanTexts[text]
 
 
 def parseCellStyle(text: str) -> CellStyle | None:
@@ -163,6 +163,6 @@ def parseCellStyle(text: str) -> CellStyle | None:
 
 __all__ = [
     "CellStyleError", "formatCellStyle", "formatFill", "formatPadding",
-    "parseCellStyle", "parseFill", "parseLength", "parsePadding", "parseYesNo",
+    "parseCellStyle", "parseFill", "parseBoolean", "parseLength", "parsePadding",
     "readDeclarations",
 ]

@@ -156,12 +156,13 @@ def createStrokeSidecar(
 
 def writeTableBorders(
     index: ArchiveIndex, registry: PackageRegistry, modelId: int,
-    model: tst.TableModelArchive, table: Table,
+    model: tst.TableModelArchive, table: Table, *, resized: bool,
 ) -> None:
     """Rewrite a table's sidecar from its borders, when what it holds differs.
 
     A created table has no sidecar until Numbers saves it, and gains one here only
-    once it holds a border.
+    once it holds a border. The size a sidecar states changes only with the table's,
+    since a pivot's counts the totals its table does not hold (`131b`).
     """
     if not model.HasField("stroke_sidecar"):
         if not table._borders.edges:
@@ -170,10 +171,7 @@ def writeTableBorders(
     sidecarId = model.stroke_sidecar.identifier
     sidecar = index.resolve(model.stroke_sidecar, tst.StrokeSidecarArchive)
     wanted = buildWantedEdges(table)
-    sized = (sidecar.row_count, sidecar.column_count) == (
-        table.rowCount, table.colCount
-    )
-    if sized and sidecar.max_order == table._borders.maxOrder and all(
+    if not resized and sidecar.max_order == table._borders.maxOrder and all(
         readStoredEdges(index, listLayerReferences(sidecar, name)) == wanted[name]
         for _, name in sideLists
     ):
@@ -209,8 +207,9 @@ def writeTableBorders(
         spent.extend(held[len(lines):])
         del references[:]
         references.extend(tsp.Reference(identifier=each) for each in placed)
-    sidecar.row_count = table.rowCount
-    sidecar.column_count = table.colCount
+    if resized or not sidecar.HasField("row_count"):
+        sidecar.row_count = table.rowCount
+        sidecar.column_count = table.colCount
     sidecar.max_order = table._borders.maxOrder
     index.archiveWrite(
         sidecarId, sidecar,

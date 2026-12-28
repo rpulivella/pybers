@@ -1002,7 +1002,8 @@ def readSavedFormulas(saved: Path) -> dict[tuple[str, str], dict[str, str]]:
     """Return each formula of the copy Numbers saved, by table and cell."""
     return {
         (sheet.name, table.name): {
-            str(address): cell.formulaText for address, cell in table.cells.items()
+            str(address): str(cell.formulaText)
+            for address, cell in table.cells.items()
             if cell.formulaText is not None
         }
         for sheet in pybers.open(saved).sheets for table in sheet.tables

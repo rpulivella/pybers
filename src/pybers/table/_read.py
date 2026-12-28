@@ -21,6 +21,7 @@ Private. The table feature offers `Table` and `Cell`, not the walk that builds o
 """
 
 from collections.abc import Iterable, Iterator, Mapping
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import cast
@@ -51,6 +52,7 @@ from ..addressing.reference import CellAddress, originOffset
 from ..color.colors import findShortestDecimal
 from ..currency import CurrencyAmount
 from ..drawable._read import readDrawableStyle
+from ..drawable.drawables import DrawableType, findOfferedStyle
 from ..errors import ReadError, composeFault, composeReadRejection
 from ..format._controls import readControls
 from ..format._read import currencyFormatType, readRecordControl, readRecordFormat
@@ -71,6 +73,7 @@ from .headers import TableHeaders
 from .kinds import CellKind, CellPresentation, CellStorage, emptyStorage
 from .merges import MergeRange
 from .placement import TablePlacement
+from .tracks import TrackVisibility, hidingOrder
 
 # Record type bytes whose value is a four-byte key into a pooled list, not the value.
 stringTypeByte: int = 3
@@ -299,22 +302,116 @@ def readTrackSizes(
 
 
 def readHiddenTracks(
-    model: tst.TableModelArchive,
-) -> tuple[frozenset[int], frozenset[int]]:
-    """Return each hidden row's identity, then each hidden column's, whatever hid it."""
+    index: ArchiveIndex, model: tst.TableModelArchive
+) -> tuple[
+    dict[int, tuple[TrackVisibility, ...]], dict[int, tuple[TrackVisibility, ...]]
+]:
+    """Return what hides each hidden row by its identity, then each hidden column."""
+    hidden: list[dict[int, tuple[TrackVisibility, ...]]] = []
+    for name in ("row_hidden_state_extent", "column_hidden_state_extent"):
+        found: dict[int, set[TrackVisibility]] = {}
+        for states in model.hidden_states_owner.hidden_states:
+            extent: tst.HiddenStateExtentArchive = getattr(states, name)
+            for state in extent.base_hidden_states:
+                track = readUuidValue(state.row_or_column_uid)
+                found.setdefault(track, set()).update(
+                    each for each, stated in (
+                        (TrackVisibility.COLLAPSE, state.user_hidden),
+                        (TrackVisibility.FILTER, state.filtered),
+                        (TrackVisibility.PIVOT, state.pivot_hidden),
+                    ) if stated
+                )
+            for row in readCollapsedRows(index, model, extent):
+                found.setdefault(row, set()).add(TrackVisibility.CATEGORY)
+        hidden.append({
+            track: tuple(each for each in hidingOrder if each in stated)
+            for track, stated in found.items() if stated
+        })
+    rows, columns = hidden
+    return rows, columns
+
+
+def readCollapsedRows(
+    index: ArchiveIndex, model: tst.TableModelArchive,
+    extent: tst.HiddenStateExtentArchive,
+) -> set[int]:
+    """Return the identity of each row in a category a person collapsed.
+
+    Numbers records the collapsed group and marks none of its rows. A pivot's groups
+    hold no rows of its own table, so a collapsed one gives none.
+    """
+    collapsed = {readUuidValue(each) for each in extent.collapsed_group_uids}
+    if not collapsed or not model.HasField("category_owner"):
+        return set()
     rows: set[int] = set()
-    columns: set[int] = set()
-    for states in model.hidden_states_owner.hidden_states:
-        for hidden, extent in (
-            (rows, states.row_hidden_state_extent),
-            (columns, states.column_hidden_state_extent),
-        ):
-            hidden.update(
-                readUuidValue(state.row_or_column_uid)
-                for state in extent.base_hidden_states
-                if state.user_hidden or state.filtered or state.pivot_hidden
+    owner = index.resolve(model.category_owner, tst.CategoryOwnerRefArchive)
+    for reference in owner.group_by:
+        groupBy = index.resolve(reference, tst.GroupByArchive)
+        if not groupBy.is_enabled:
+            continue
+        identities = [readUuidValue(each) for each in groupBy.row_uid_lookup.uuids]
+        root = groupBy.group_node_root
+        if groupBy.HasField("group_node_root_ref"):
+            root = index.resolve(
+                groupBy.group_node_root_ref, tst.GroupByArchive.GroupNodeArchive
             )
-    return frozenset(rows), frozenset(columns)
+        pending = [(root, False)]
+        while pending:
+            group, within = pending.pop()
+            within = within or readUuidValue(group.group_uid) in collapsed
+            if within:
+                rows.update(
+                    identities[position]
+                    for entry in group.row_lookup_uids.entries
+                    for position in range(
+                        entry.range_begin,
+                        (entry.range_end if entry.HasField("range_end")
+                         else entry.range_begin) + 1,
+                    )
+                )
+            members = [*group.child, *(
+                index.resolve(each, tst.GroupByArchive.GroupNodeArchive)
+                for each in group.child_ref
+            )]
+            pending += [(each, within) for each in members]
+    return rows
+
+
+@dataclass(frozen=True, slots=True)
+class TableTracks:
+    """A table's rows and columns as its file holds them, in order, and its place."""
+
+    rowIdentities: list[int]
+    columnIdentities: list[int]
+    headers: TableHeaders
+    placement: TablePlacement
+
+
+def readTableTracks(
+    index: ArchiveIndex, tableInfo: tst.TableInfoArchive, zIndex: int
+) -> TableTracks:
+    """Read which rows and columns a table holds, their sizes and what hides each."""
+    model = index.resolve(tableInfo.tableModel, tst.TableModelArchive)
+    dataStore = model.base_data_store
+    rowIdentities, columnIdentities = readTrackIdentities(index, model)
+    return TableTracks(
+        rowIdentities, columnIdentities,
+        TableHeaders(
+            model.number_of_header_rows,
+            model.number_of_header_columns,
+            model.number_of_footer_rows,
+        ),
+        TablePlacement(
+            findOfferedStyle(
+                DrawableType.TABLE, readDrawableStyle(tableInfo.super, zIndex)
+            ),
+            readTrackSizes(index, dataStore.rowHeaders.buckets, rowIdentities),
+            readTrackSizes(index, [dataStore.columnHeaders], columnIdentities),
+            findShortestDecimal(model.default_row_height),
+            findShortestDecimal(model.default_column_width),
+            *readHiddenTracks(index, model),
+        ),
+    )
 
 
 def readTable(
@@ -338,7 +435,8 @@ def readTable(
     stored = readRichTexts(index, dataStore, read, {})
     formulas = readFormulaTable(index, dataStore)
     conditions = readConditionFormulas(index, dataStore)
-    rowIdentities, columnIdentities = readTrackIdentities(index, model)
+    tracks = readTableTracks(index, tableInfo, zIndex)
+    rowIdentities, columnIdentities = tracks.rowIdentities, tracks.columnIdentities
 
     # The grid size is declared by the table, never inferred from which cells hold
     # something. Seven of the documents' tables declare more rows or columns than
@@ -351,21 +449,10 @@ def readTable(
         identifier=identifier,
         _rowIdentities=rowIdentities,
         _columnIdentities=columnIdentities,
-        _headers=TableHeaders(
-            model.number_of_header_rows,
-            model.number_of_header_columns,
-            model.number_of_footer_rows,
-        ),
+        _headers=tracks.headers,
         _borders=readTableBorders(index, model, rowIdentities, columnIdentities),
         _tableStyle=readTableStyle(index, model, read),
-        _placement=TablePlacement(
-            readDrawableStyle(tableInfo.super, zIndex),
-            readTrackSizes(index, dataStore.rowHeaders.buckets, rowIdentities),
-            readTrackSizes(index, [dataStore.columnHeaders], columnIdentities),
-            findShortestDecimal(model.default_row_height),
-            findShortestDecimal(model.default_column_width),
-            *readHiddenTracks(model),
-        ),
+        _placement=tracks.placement,
     )
     paragraphStyles = readCellParagraphStyles(index, dataStore, read)
     formatTypes = readFormatTypes(index, dataStore)

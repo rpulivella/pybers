@@ -40,7 +40,7 @@ class CheckFailure:
 
     `message` is WITHHELD for an error pybers does not raise itself, because its
     text was never audited and may quote the document. `error` is the exception itself,
-    left out of `repr` and equality, so a caller can raise it with its traceback.
+    omitted from `repr` and equality, so a caller can raise it with its traceback.
     """
 
     errorType: str

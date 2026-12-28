@@ -1,0 +1,15 @@
+# How Numbers makes 129c-column-hidden: column B hidden from the Table menu.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 129c-column-hidden`.
+
+base = "129-tracks-base"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "select"
+range = "B1"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Hide Column"

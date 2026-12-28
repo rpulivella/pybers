@@ -286,6 +286,9 @@
               "type": "string"
             },
             {
+              "const": "UNDETERMINED"
+            },
+            {
               "type": "null"
             }
           ]
@@ -877,7 +880,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 27
+          "const": 28
         },
         "sheetName": {
           "anyOf": [
@@ -1249,7 +1252,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 27
+          "const": 28
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1315,7 +1318,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 27
+          "const": 28
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1405,7 +1408,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 27
+          "const": 28
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -2135,7 +2138,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 27
+          "const": 28
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -2745,7 +2748,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 27
+          "const": 28
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -2867,7 +2870,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 27
+          "const": 28
         },
         "sheetName": {
           "anyOf": [
@@ -3016,7 +3019,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 27
+          "const": 28
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -3336,22 +3339,10 @@
             "$ref": "#/$defs/CellForm"
           }
         },
-        "rowHeights": {
+        "trackSizes": {
           "type": "object",
           "additionalProperties": {
             "type": "number"
-          },
-          "propertyNames": {
-            "pattern": "^-?[0-9]+$"
-          }
-        },
-        "columnWidths": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "number"
-          },
-          "propertyNames": {
-            "pattern": "^-?[0-9]+$"
           }
         },
         "defaultRowHeight": {
@@ -3360,16 +3351,23 @@
         "defaultColumnWidth": {
           "type": "number"
         },
-        "hiddenRows": {
-          "type": "array",
-          "items": {
-            "type": "integer"
+        "trackStyles": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/TrackStyle"
           }
         },
-        "hiddenColumns": {
+        "trackStylesComputed": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/TrackStyle"
+          },
+          "readOnly": true
+        },
+        "unsupported": {
           "type": "array",
           "items": {
-            "type": "integer"
+            "type": "string"
           }
         },
         "drawableStyle": {
@@ -3386,7 +3384,6 @@
       },
       "required": [
         "name",
-        "identifier",
         "rowCount",
         "colCount",
         "headers",
@@ -3419,7 +3416,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 27
+          "const": 28
         },
         "sheetName": {
           "anyOf": [
@@ -3670,6 +3667,33 @@
         "title-case"
       ]
     },
+    "TrackStyle": {
+      "type": "object",
+      "description": "How a row or a column shows, None where a call leaves it unstated.",
+      "properties": {
+        "visibility": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TrackVisibility"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "TrackVisibility": {
+      "enum": [
+        "visible",
+        "collapse",
+        "filter",
+        "category",
+        "pivot"
+      ]
+    },
     "TypefaceFeatures": {
       "type": "object",
       "description": "The features a font can draw, as Numbers' Typography panel offers them.",
@@ -3866,7 +3890,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 27
+          "const": 28
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

@@ -88,11 +88,11 @@ def findDocumentStyles(index: ArchiveIndex) -> DocumentStyles:
     presetReference = presets.table_style_presets[0]
     preset = index.resolve(presetReference, tstStyles.TableStylePresetArchive)
     network = index.resolve(preset.style_network, tst.TableStyleNetworkArchive)
-    stylesheet = index.resolve(network.table_style, tst.TableStyleArchive)
     return DocumentStyles(
         preset=presetReference.identifier,
         network=network,
-        stylesheet=stylesheet.super.stylesheet.identifier,
+        # The document's own, since Numbers can omit it from a style it saved (106b).
+        stylesheet=int(findRoot(index).stylesheet.identifier),
     )
 
 

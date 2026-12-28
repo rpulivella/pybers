@@ -22,6 +22,7 @@ is unmerged rather than kept, both measured in `57-anchors-*` and `57-collapse-*
 """
 
 import uuid
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from pybers.addressing.ranges import CellRange
@@ -38,6 +39,7 @@ from pybers.formula.nodes import Formula
 from pybers.formula.restructure import FormulaRestructure, mapFormula
 from pybers.table.headers import mapHeaders, validateHeaderCounts
 from pybers.table.merges import MergeRange
+from pybers.table.protection import validateUnprotected
 
 if TYPE_CHECKING:
     from pybers.table.cell import Cell
@@ -106,6 +108,9 @@ def buildGridEdit(
                 f"would have {held + count} {axis}. Numbers allows at most {limit}",
                 notDone=nothingWritten,
             ))
+    validateUnprotected(
+        table, f"{axis} cannot be {'removed' if removing else 'added'}"
+    )
     edit = GridEdit(rows=rows, at=at, count=count, removing=removing)
     after = held - count if removing else held + count
     named = axis[:-1] if count == 1 else axis
@@ -282,4 +287,25 @@ def updateGrid(table: Table, edit: GridEdit) -> list[Cell]:
     else:
         table._columnIdentities = identities
         table.colCount = len(identities)
+    if not edit.removing:
+        addInheritedConditions(table, edit)
     return broken
+
+
+def addInheritedConditions(table: Table, edit: GridEdit) -> None:
+    """Give each added cell the highlighting of the cell it displaced, as Numbers does.
+
+    Measured in `57-conditions-row-inserted` and `57-conditions-column-inserted`.
+    """
+    displaced = edit.at + edit.count
+    for address, cell in list(table.cells.items()):
+        if not cell._conditions or displaced != (
+            address.row if edit.rows else address.col
+        ):
+            continue
+        for track in range(edit.at, displaced):
+            added = table.cell(
+                replace(address, row=track) if edit.rows
+                else replace(address, col=track)
+            )
+            added._conditions = cell._conditions

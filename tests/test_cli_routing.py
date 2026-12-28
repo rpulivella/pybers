@@ -20,7 +20,7 @@ runner: CliRunner = CliRunner()
 def testAFileAloneRunsCheckWithNames() -> None:
     result = runner.invoke(app, [str(baselinePath)])
     assert result.exit_code == 0
-    assert "Readable: yes" in result.stdout
+    assert "Readable: true" in result.stdout
     assert "└ Table 1: 1 row × 1 column" in result.stdout
 
 

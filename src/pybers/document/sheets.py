@@ -23,6 +23,7 @@ learn by being wrong:
 """
 
 import datetime
+import functools
 from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
@@ -31,6 +32,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 from pybers.absence import UNCHANGED
+from pybers.addressing.identity import buildTableIdentity
 from pybers.addressing.reference import (
     CellAddress,
     CellReference,
@@ -41,8 +43,6 @@ from pybers.addressing.reference import (
     SheetReference,
     TableReference,
     TextSliceReference,
-    lastColumn,
-    lastRow,
 )
 from pybers.addressing.text import formatQuotedReferenceText
 from pybers.color.colors import Color
@@ -146,14 +146,16 @@ from pybers.table.bordersdraw import (
     findBlockRing,
     findMergedBlock,
 )
+from pybers.table.bounds import findGridSizeRejection
 from pybers.table.cell import Cell, findWrittenValue
-from pybers.table.cells import Table, buildOwnerIdentity
+from pybers.table.cells import Table
 from pybers.table.changes import CellChange, CellChanges
 from pybers.table.placement import TablePlacement
 from pybers.table.tablestyle import (
     TableStyle,
     applyTableReset,
     blankTableStyle,
+    resetParagraphStyleName,
     sectionFields,
 )
 from pybers.timezone import TimeZoneLike, machineTimeZone, toTimeZone
@@ -169,6 +171,8 @@ if TYPE_CHECKING:
     from pybers.selection.matching import SelectionMatch
     from pybers.selection.selector import SelectorLike
     from pybers.style._dependents import ReferenceMap
+    from pybers.table.trackchanges import TrackChanges
+    from pybers.table.tracks import TrackStyle
 
 # Given a cell's own style, the style a write assigns it.
 type CellStyleBuilder = Callable[[CellStyle | None], CellStyle | None]
@@ -464,20 +468,9 @@ class Sheet:
                 repr(name), "is not a table name", "Give a name of one character or "
                 "more", nothingWritten,
             ))
-        for axis, count, limit in (
-            ("rows", rows, lastRow), ("columns", cols, lastColumn)
-        ):
-            if (
-                not isinstance(count, int)
-                or isinstance(count, bool)
-                or not firstPosition <= count <= limit
-            ):
-                raise SelectionError(composeRejection(
-                    f"A count of {count!r} {axis}",
-                    "is not valid",
-                    f"Provide a whole number from 1 to {limit}",
-                    nothingWritten,
-                ))
+        rejection = findGridSizeRejection(rows, cols)
+        if rejection is not None:
+            raise SelectionError(rejection)
         taken = {table.name.casefold() for table in self.tables}
         unique = name
         suffix = 0
@@ -488,10 +481,12 @@ class Sheet:
             name=unique,
             rowCount=rows,
             colCount=cols,
-            identifier=buildOwnerIdentity(),
+            identifier=buildTableIdentity(),
             document=self.document,
             _placement=TablePlacement(
-                DrawableStyle(zIndex=len(self.tables) + len(self.drawables) + 1)
+                DrawableStyle(
+                    zIndex=len(self.tables) + len(self.drawables) + 1, lock=False
+                )
             ),
             _tableStyle=applyTableReset(
                 blankTableStyle if self.document is None
@@ -511,6 +506,8 @@ class Sheet:
             except PybersError:
                 self.tables.remove(table)
                 raise
+        if self.document is not None:
+            addTableTextStyle(self.document)
         return table
 
     def groupAdd(self, selector: SelectorLike) -> DrawableChanges:
@@ -540,6 +537,19 @@ class Sheet:
 
 # The suffix of every Numbers document, a package or a single file alike.
 documentSuffix: str = ".numbers"
+
+
+def addTableTextStyle(document: Document) -> None:
+    """Give a document the named style a new table's text follows, if it holds none."""
+    from pybers.document._theme import readCreatedStyles
+
+    held = document.styles.paragraphStyles
+    if any(each.name == resetParagraphStyleName for each in held):
+        return
+    document.styles = replace(document.styles, paragraphStyles=(*held, *(
+        each for each in readCreatedStyles().paragraphStyles
+        if each.name == resetParagraphStyleName
+    )))
 
 
 @dataclass(slots=True)
@@ -1072,6 +1082,18 @@ class Document:
                 if skip is not None:
                     found[skip] = None
         return list(found)
+
+    def trackStyleUpdate(
+        self, selector: SelectorLike, trackStyle: TrackStyle
+    ) -> TrackChanges:
+        """Hide or show every whole row and column a selector matches.
+
+        `TrackStyle(TrackVisibility.COLLAPSE)` hides each. Showing one that only a
+        filter, a category or a pivot hides is rejected, and any other part skipped.
+        """
+        from pybers.table.trackedits import updateTrackStyles
+
+        return updateTrackStyles(self, selector, trackStyle)
 
     def drawableStyleUpdate(
         self, selector: SelectorLike, drawableStyle: DrawableStyle
@@ -1896,6 +1918,8 @@ class Document:
                 self._references = (self._package, read, readReferenceMap(read))
             _, index, references = self._references
         found: list[PartDependent] = []
+        carried: list[PartDependent] = []
+        users: list[PartDependent] = []
         if isinstance(reference, FontReference):
             for kind, held in (
                 (NamedStyleKind.PARAGRAPH, self.styles.paragraphStyles),
@@ -1909,9 +1933,13 @@ class Document:
                     for each in held if each.properties.font == reference.postScriptName
                 ]
             if index is not None and references is not None:
-                found += listFontDependents(
+                carried += listFontDependents(
                     index, reference.postScriptName, references
                 )
+            users += self._textStyleUsersFind(
+                lambda applied: applied.variation is not None
+                and applied.variation.font == reference.postScriptName
+            )
         else:
             held = (
                 self.styles.paragraphStyles
@@ -1924,9 +1952,23 @@ class Document:
                 if each._identifier is not None and references is not None and (
                     index is not None
                 ):
-                    found += listStyleDependents(index, each._identifier, references)
-                found += self._textStyleUsersFind(each)
-        return tuple(dict.fromkeys(found))
+                    carried += listStyleDependents(
+                        index, each._identifier, references
+                    )
+                users += self._textStyleUsersFind(
+                    functools.partial(isFollowingNamedStyle, named=each)
+                )
+        # The model answers for the text it holds, and the file for every other part.
+        texts = {
+            text for sheet in self.sheets
+            for text, _ in listDrawableTexts(sheet.name, sheet.drawables)
+        }
+        found += [
+            each for each in carried
+            if each.kind not in (PartDependentKind.CELL, PartDependentKind.TEXT_SPAN)
+            and each.reference not in texts
+        ]
+        return tuple(dict.fromkeys([*found, *users]))
 
     def _paragraphStylesIterate(
         self,
@@ -1963,19 +2005,28 @@ class Document:
                             if each.characterStyle is not None:
                                 yield table, cell, each.characterStyle
 
+    def _stylesAppliedIterate(
+        self,
+    ) -> Iterator[ParagraphStyleApplied | CharacterStyleApplied]:
+        """Yield each style applied to a table's text and to a drawable's."""
+        for _, _, paragraph in self._paragraphStylesIterate():
+            yield paragraph
+        for _, _, character in self._characterStylesIterate():
+            yield character
+        for sheet in self.sheets:
+            for _, richText in listDrawableTexts(sheet.name, sheet.drawables):
+                yield from listStylesApplied(richText)
+
     def _textStyleUsersFind(
-        self, named: ParagraphStyleNamed | CharacterStyleNamed
+        self, isUser: Callable[[ParagraphStyleApplied | CharacterStyleApplied], bool]
     ) -> list[PartDependent]:
-        """Return each table, cell and span of text this model sets in a named style."""
-        users: Iterator[tuple[
-            Table, str | Cell, ParagraphStyleApplied | CharacterStyleApplied
-        ]] = (
-            self._paragraphStylesIterate() if isinstance(named, ParagraphStyleNamed)
-            else self._characterStylesIterate()
-        )
+        """Return each table, cell, span and drawable whose applied style is a match."""
         found: list[PartDependent] = []
+        users: tuple[tuple[
+            Table, str | Cell, ParagraphStyleApplied | CharacterStyleApplied
+        ], ...] = (*self._paragraphStylesIterate(), *self._characterStylesIterate())
         for table, place, applied in users:
-            if not isFollowingNamedStyle(applied, named):
+            if not isUser(applied):
                 continue
             if isinstance(place, str):
                 found.append(PartDependent(PartDependentKind.TABLE, table.reference))
@@ -1988,8 +2039,7 @@ class Document:
             PartDependent(PartDependentKind.DRAWABLE, reference)
             for sheet in self.sheets
             for reference, richText in listDrawableTexts(sheet.name, sheet.drawables)
-            if any(isFollowingNamedStyle(each, named)
-                   for each in listStylesApplied(richText))
+            if any(isUser(each) for each in listStylesApplied(richText))
         ]
         return list(dict.fromkeys(found))
 
@@ -2126,3 +2176,13 @@ class Document:
         from pybers.document._write import writeDocument
 
         writeDocument(self, path, onProgress or removeProgress)
+
+    def validate(self, *, onProgress: ProgressListener | None = None) -> None:
+        """Raise what saving now would raise, writing nothing and changing nothing.
+
+        For a script or an agent making many edits before it saves. An edit that can
+        never be right is rejected as it is made, and this judges where they all lead.
+        """
+        from pybers.document._write import applySave
+
+        applySave(self, None, onProgress or removeProgress)

@@ -29,6 +29,50 @@ def testATypeSelectsTheSheetsTopLevelBackToFront() -> None:
     ]
 
 
+def testAPropertyThatIsOnMatchesByItsPresence() -> None:
+    stem = "121m-drawables-locked"
+    every = selectWritten(stem, "Sheet 1::@drawable")
+    locked = selectWritten(stem, "Sheet 1::@drawable[lock]")
+    unlocked = selectWritten(stem, "Sheet 1::@drawable:not([lock])")
+    assert locked and unlocked
+    assert sorted(locked + unlocked) == sorted(every)
+
+
+@pytest.mark.parametrize(("selector", "name"), [
+    ("Sheet 1::@drawable[lock=yes]", "lock"),
+    ("Sheet 1::@drawable[aspect-ratio-lock=no]", "aspect-ratio-lock"),
+    ("@paragraph-style::*[listed=no]", "listed"),
+])
+def testAPropertyMatchedByItsPresenceTakesNoValue(selector: str, name: str) -> None:
+    with pytest.raises(pybers.SelectorError) as raised:
+        pybers.Selector.parse(selector)
+    assert str(raised.value).endswith(
+        f"gives `[{name}]` a value. It takes none. Write it as `[{name}]`, or "
+        f"`:not([{name}])` for its opposite."
+    )
+
+
+def testAStarSelectsEveryDrawableOnTheTopLevel() -> None:
+    stem = "121f-drawables-grouped"
+    assert selectWritten(stem, "Sheet 1::*") == selectWritten(
+        stem, "Sheet 1::@drawable"
+    )
+    assert set(selectWritten(stem, "Sheet 1::*")) < set(
+        selectWritten(stem, "Sheet 1::**")
+    )
+
+
+def testAStarWithoutATableLeavesTheOtherDrawables() -> None:
+    assert selectWritten(
+        "121f-drawables-grouped", "Sheet 1::*:not(Table 1)"
+    ) == selectWritten("121f-drawables-grouped", "Sheet 1::@drawable")[1:]
+
+
+def testAStarBeforeCellsReadsTablesAlone() -> None:
+    stem = "121f-drawables-grouped"
+    assert selectWritten(stem, "Sheet 1::*::A1") == ["Sheet 1::Table 1::A1"]
+
+
 def testATableSelectedAsADrawableMatchesAsATable() -> None:
     assert pybers.open(findDocumentPath("121f-drawables-grouped")).select(
         "::@table"
@@ -94,7 +138,7 @@ def testOpacityComparesAsANumberAsCssWritesIt() -> None:
 
 
 def testALockedDrawableIsSelectedByItsLock() -> None:
-    locked = selectWritten("121m-drawables-locked", "Sheet 1::@drawable[lock=yes]")
+    locked = selectWritten("121m-drawables-locked", "Sheet 1::@drawable[lock]")
     assert locked == ["Sheet 1::#907476"]
 
 
@@ -196,3 +240,9 @@ def testADescriptionSelectsOnlyTheImageGivenOne() -> None:
     assert selectWritten("124-images-described", "Sheet 1::@image[description]") == [
         "Sheet 1::#907253"
     ]
+
+
+def testASkippedDrawableIsCalledADrawable() -> None:
+    document = pybers.open(findDocumentPath("121-drawables-base"))
+    changes = document.cellSet("Sheet 1::@shape:nth-of-type(1)", 1)
+    assert [each.reason for each in changes.skipped] == ["is a drawable, not a cell"]

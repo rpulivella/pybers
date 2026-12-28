@@ -7,6 +7,7 @@ The created document holds what the form describes, and a rejection states what 
 cannot create.
 """
 
+import json
 from decimal import Decimal
 from pathlib import Path
 
@@ -203,3 +204,23 @@ def testADocumentHoldingNoSheetIsRejected(tmp_path: Path) -> None:
 
     with pytest.raises(pybers.WriteError, match="requires at least one sheet"):
         document.save(tmp_path / "rejected.numbers")
+
+
+def testATableWhoseFormOmitsItsIdentifierIsGivenOne(tmp_path: Path) -> None:
+    document = pybers.create("en_US")
+    document.sheet().tableAdd("Costs", 2, 2)
+    tree = json.loads(formatJsonForm(document))
+    del tree["document"]["sheets"][0]["tables"][0]["identifier"]
+    read = parseJsonForm(json.dumps(tree))
+    assert isinstance(read, pybers.Document)
+    read.save(tmp_path / "saved.numbers")
+    assert pybers.open(tmp_path / "saved.numbers").table("Costs").identifier
+
+
+def testALineIsRejectedAsOnePybersCannotCreate(tmp_path: Path) -> None:
+    document = parseJsonForm(
+        formatJsonForm(pybers.open(findDocumentPath("44-line-ends")))
+    )
+    assert isinstance(document, pybers.Document)
+    with pytest.raises(pybers.WriteError, match="Creating drawables other than tables"):
+        document.save(tmp_path / "saved.numbers")

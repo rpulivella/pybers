@@ -17,6 +17,8 @@ runs:
         # version here keeps the claim in a single place, so raising the floor
         # needs no edit to this file.
         python-version-file: pyproject.toml
+        # The newest release the floor allows, not the newest the runner has cached.
+        check-latest: true
 
     - name: Install the project
       shell: bash

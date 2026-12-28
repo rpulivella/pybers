@@ -7,7 +7,7 @@ A drawable takes the properties Numbers' inspector offers its type
 (findings-07-drawables.md). A given property its type lacks is reported as skipped, and
 the others still apply. A property pybers reads and does not yet write is rejected only
 when its value would change. A locked drawable, or a member of a locked group, rejects
-every change but `lock: no`.
+every change but `lock: false`.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -32,7 +32,10 @@ from pybers.drawable.drawables import (
     horizontalFlip,
     iterateDrawables,
     noFlip,
+    offeredFields,
     positionFields,
+    readOnlyFields,
+    writtenFields,
 )
 from pybers.drawable.geometry import (
     applyGroupSize,
@@ -44,7 +47,8 @@ from pybers.drawable.geometry import (
     resolveGroupFrame,
     resolveImageCrop,
 )
-from pybers.drawable.text import drawableProperties, formatLength
+from pybers.drawable.placing import findPlacedStyle
+from pybers.drawable.text import cssNames, formatLength
 from pybers.errors import (
     WriteError,
     composeRejection,
@@ -52,7 +56,6 @@ from pybers.errors import (
     formatChoiceList,
     nothingWritten,
 )
-from pybers.format.text import parseSettingName
 from pybers.selection.drawables import findDrawableType
 from pybers.selection.selector import SelectorLike
 from pybers.status import PartSkip
@@ -75,53 +78,10 @@ type DrawableGroups = tuple[DrawableGroup, ...]
 # A drawable to change, with its sheet and the reference its change reports.
 type DrawableTarget = tuple[Sheet, Drawable, DrawableReference | TableReference]
 
-# Each property by its field name and its CSS name, in the order `show` prints them.
-cssNames: dict[str, str] = {parseSettingName(each): each for each in drawableProperties}
 placeFieldsByAxis: tuple[tuple[str, ...], ...] = (
     ("left", "leftEdge", "centerX", "rightEdge"),
     ("top", "topEdge", "centerY", "bottomEdge"),
 )
-# What a part reports and a caller states only as it stands.
-readOnlyFields: tuple[str, ...] = ("naturalWidth", "naturalHeight")
-frameFields: frozenset[str] = frozenset({
-    "left", "top", "width", "height", *positionFields,
-})
-transformFields: frozenset[str] = frozenset({"rotate", "scale", "aspectRatioLock"})
-placeFields: frozenset[str] = frozenset({"lock", "zIndex"})
-boxFields: frozenset[str] = frozenset({
-    "background", "padding", "verticalAlign", "textWrap",
-})
-shapeFields: frozenset[str] = (
-    frameFields | transformFields | placeFields | boxFields | {"opacity", "border"}
-)
-# What Numbers' inspector offers each type (findings-07-drawables.md).
-offeredFields: dict[DrawableType, frozenset[str]] = {
-    DrawableType.TABLE: frameFields | placeFields,
-    DrawableType.GROUP: frameFields | transformFields | placeFields,
-    DrawableType.IMAGE: frameFields | transformFields | placeFields | {
-        "opacity", "border", "objectViewBox", "naturalWidth", "naturalHeight",
-    },
-    DrawableType.LINE: frozenset({
-        "left", "top", *positionFields, "rotate", "scale", "opacity", "border",
-        "markerStart", "markerEnd",
-    }) | placeFields,
-    DrawableType.SHAPE: shapeFields,
-    DrawableType.TEXT_BOX: shapeFields,
-    DrawableType.CHART: frozenset({"left", "top", *positionFields}),
-    DrawableType.UNKNOWN: frozenset(),
-}
-# The subset pybers writes.
-writtenFields: dict[DrawableType, frozenset[str]] = {
-    DrawableType.TABLE: frozenset({"left", "top", "width", "height"}) | placeFields,
-    DrawableType.GROUP: frozenset({"left", "top", "width", "height"})
-    | transformFields | placeFields,
-} | {
-    DrawableType.SHAPE: shapeFields - {"textWrap"},
-    DrawableType.TEXT_BOX: shapeFields,
-    DrawableType.IMAGE: offeredFields[DrawableType.IMAGE] - set(readOnlyFields),
-    DrawableType.LINE: offeredFields[DrawableType.LINE] - {"markerStart", "markerEnd"},
-    DrawableType.CHART: offeredFields[DrawableType.CHART],
-}
 halfRotation: Decimal = Decimal(180)
 fullRotation: Decimal = Decimal(360)
 
@@ -303,11 +263,11 @@ def validateUnlocked(
     if any(group.drawableStyle.lock for group in groups):
         raise WriteError(composeRejection(
             f"`{reference}`", "sits in a locked group",
-            "Unlock its group first with `lock: no`", nothingWritten,
+            "Unlock its group first with `lock: false`", nothingWritten,
         ))
     if drawable.drawableStyle.lock:
         raise WriteError(composeRejection(
-            f"`{reference}`", "is locked", "Unlock it first with `lock: no`",
+            f"`{reference}`", "is locked", "Unlock it first with `lock: false`",
             nothingWritten,
         ))
 
@@ -346,19 +306,21 @@ def findComputedStyle(
         # Matched whole, since a table's name may itself hold a separator.
         for table in sheet.tables:
             if table.reference == reference:
-                return applyPosition(table, ())
-        return applyPosition(sheet.table(str(reference)), ())
+                return applyPosition(sheet, table, ())
+        return applyPosition(sheet, sheet.table(str(reference)), ())
     if isinstance(reference, str) and idMarker not in reference:
-        return applyPosition(sheet.table(reference), ())
+        return applyPosition(sheet, sheet.table(reference), ())
     drawable = sheet.drawable(reference)
-    return applyPosition(drawable, findDrawableGroups([sheet])[id(drawable)])
+    return applyPosition(
+        sheet, drawable, findDrawableGroups([sheet])[id(drawable)]
+    )
 
 
-def applyPosition(drawable: Drawable, groups: DrawableGroups) -> DrawableStyle:
-    """Return a drawable's style with where its sheet shows it, once it has a place."""
-    style = drawable.drawableStyle
-    if style.left is None or style.top is None:
-        return style
+def applyPosition(
+    sheet: Sheet, drawable: Drawable, groups: DrawableGroups
+) -> DrawableStyle:
+    """Return a drawable's style with where its sheet shows it, given a place or not."""
+    style = drawable.drawableStyle if groups else findPlacedStyle(sheet, drawable)
     position: dict[str, Any] = findDrawablePosition(drawable, style, groups)
     return replace(style, **position)
 
@@ -366,7 +328,7 @@ def applyPosition(drawable: Drawable, groups: DrawableGroups) -> DrawableStyle:
 def listComputedDrawables(sheet: Sheet) -> tuple[DrawableOther, ...]:
     """Return a sheet's drawables, each style saying where its sheet shows it."""
     return buildReplacedDrawables(sheet.drawables, {
-        id(each): replace(each, drawableStyle=applyPosition(each, groups))
+        id(each): replace(each, drawableStyle=applyPosition(sheet, each, groups))
         for each, groups in iterateDrawables(sheet.drawables)
     })
 
@@ -380,6 +342,26 @@ def removePositions(
         id(each): replace(each, drawableStyle=replace(each.drawableStyle, **cleared))
         for each, _ in iterateDrawables(drawables)
     })
+
+
+def validateOffered(
+    reference: object, kind: DrawableType, drawableStyle: DrawableStyle,
+    held: DrawableStyle | None,
+) -> None:
+    """Reject a property a type of drawable has none of, such as a table's padding.
+
+    One its file already holds is kept, as a line's stored size is.
+    """
+    lacking = [
+        f"`{name}`" for each, name in cssNames.items()
+        if each not in offeredFields[kind]
+        and getattr(drawableStyle, each) not in (None, getattr(held, each, None))
+    ]
+    if lacking:
+        raise WriteError(composeRejection(
+            f"`{reference}`", f"is a {kind.noun}, which has no "
+            f"{formatChoiceList(lacking)}", "Omit it", nothingWritten,
+        ))
 
 
 def composeSliceSkip(reference: object) -> PartSkip:
@@ -562,7 +544,7 @@ def findUpdate(
         validateUnlocked(reference, drawable, groups)
     unwritten = [
         each for each in changed
-        if each not in writtenFields.get(kind, frozenset())
+        if each not in writtenFields[kind]
         or kind is not DrawableType.TEXT_BOX
         and AUTO in (getattr(before, each), getattr(after, each))
     ]
@@ -593,7 +575,7 @@ def validateTableSize(reference: str, table: Table, changed: Sequence[str]) -> N
         ("width", table._columnIdentities, placement.hiddenColumns, "column"),
         ("height", table._rowIdentities, placement.hiddenRows, "row"),
     ):
-        if field in changed and set(lines) <= hidden:
+        if field in changed and set(lines) <= hidden.keys():
             raise WriteError(composeRejection(
                 f"Changing `{field}` on `{reference}`",
                 f"is not supported, since every {kind} is hidden",
@@ -712,6 +694,8 @@ def applyStyles(
             for each, _ in iterateDrawables(sheet.drawables)
             if id(each) in styles and styles[id(each)] != each.drawableStyle
         })
+        # The list is in the order drawn, as the file keeps it.
+        sheet.tables.sort(key=findZIndex)
 
 
 __all__ = [

@@ -1,0 +1,39 @@
+# How Numbers makes 129l-row-and-column-shown-in-a-created-table: row 2 and column B hidden, then every hidden row and column shown again, in a table pybers created.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 129l-row-and-column-shown-in-a-created-table`.
+
+base = "00-created-tables-added-by-pybers"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "select"
+range = "A2"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Hide Row"
+
+[[step]]
+action = "select"
+range = "B1"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Hide Column"
+
+[[step]]
+action = "select"
+range = "A1"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Unhide All Rows"
+
+[[step]]
+action = "select"
+range = "A1"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Unhide All Columns"

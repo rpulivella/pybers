@@ -21,7 +21,11 @@ gone, rather than as an error.
 """
 
 import tempfile
+from collections.abc import Iterator
+from copy import copy
+from dataclasses import dataclass, fields, is_dataclass
 from pathlib import Path
+from typing import Any
 
 from .._engine import requestRecalculation
 from .._generated import TNArchives_pb2 as tn
@@ -36,7 +40,8 @@ from .._persistence.index import ArchiveIndex, findRoot
 from .._persistence.types import findArchiveTypeId
 from ..drawable._create import listUnsavedIdentifiers
 from ..drawable._write import writeDrawables
-from ..drawable.drawables import DrawableOther, listDrawableTexts
+from ..drawable.drawables import listDrawableTexts
+from ..drawable.placing import applyAutomaticPlaces
 from ..errors import WriteError, composeRejection, nothingWritten
 from ..richtext.edits import listStylesApplied
 from ..status import ProgressListener, composeProgressCount, removeProgress
@@ -45,16 +50,20 @@ from ..style._write import writeNamedStyles
 from ..style.typography import DocumentStyles, ParagraphStyleApplied
 from ..table._write import TableSave, openTableSave
 from ..table.cells import Table
+from ..table.tablestyle import resetParagraphStyleName
 from ._create import buildModelPackage, createSheets
 from ._locale import writeLocale
 from ._validate import validateDocument
-from .sheets import Document, Sheet, documentSuffix
+from .sheets import Document, documentSuffix
 
 
 def isNewStyleApplied(document: Document, index: ArchiveIndex) -> bool:
     """Report whether any part asks for a named style the file does not hold yet."""
     held = readDocumentStyles(index)
-    paragraphs = {each.name for each in held.paragraphStyles}
+    # A new table's own text style is created with it.
+    paragraphs = {each.name for each in held.paragraphStyles} | {
+        resetParagraphStyleName
+    }
     characters = {each.name for each in held.characterStyles}
     return any(
         applied.name not in paragraphs
@@ -83,9 +92,11 @@ def applyDocumentEdits(
     """
     index = ArchiveIndex(package)
     registry = PackageRegistry(index)
-    registry.identifiersAdd(listUnsavedIdentifiers(document, index))
     validateDocument(document, index)
+    registry.identifiersAdd(listUnsavedIdentifiers(document, index))
     createSheets(document, registry)
+    for sheet in document.sheets:
+        applyAutomaticPlaces(sheet)
     if isNewStyleApplied(document, index):
         # A cell names a style by its archive, so one created in this save comes first.
         document.styles = writeNamedStyles(document.styles, [], index, registry)
@@ -109,7 +120,10 @@ def applyDocumentEdits(
                 f"its file and {len(sheet.tables)} in the model, and adding or "
                 "removing a table this way is not supported", notDone=nothingWritten,
             ))
-        for table, tableReference in zip(sheet.tables, tableReferences, strict=True):
+        references = {each.identifier: each for each in tableReferences}
+        for table in sheet.tables:
+            assert table._identifier is not None
+            tableReference = references[table._identifier]
             tables.tableWrite(table, tableReference)
             written.append((table, tableReference.identifier))
             onProgress(composeProgressCount("writing the tables", len(written), total))
@@ -178,13 +192,59 @@ def writeAtomically(
         raise
 
 
-def listIdentifiable(document: Document) -> list[Sheet | Table]:
-    """Return every sheet and table, each of which records the archive it has."""
-    items: list[Sheet | Table] = []
-    for sheet in document.sheets:
-        items.append(sheet)
-        items.extend(sheet.tables)
-    return items
+def iterateMutable(document: Document) -> Iterator[Any]:
+    """Yield every part of a model that can change, found by walking it.
+
+    A frozen part cannot change, and the package keeps a snapshot of its own.
+    """
+    pending: list[Any] = [document]
+    seen: set[int] = {id(document._package)}
+    while pending:
+        part = pending.pop()
+        if id(part) in seen:
+            continue
+        seen.add(id(part))
+        if isinstance(part, dict):
+            pending.extend(part.values())
+        elif isinstance(part, list):
+            pending.extend(part)
+        elif is_dataclass(part):
+            kind: Any = type(part)
+            if kind.__dataclass_params__.frozen:
+                continue
+            yield part
+            pending.extend(getattr(part, each.name) for each in fields(part))
+
+
+@dataclass(frozen=True, slots=True)
+class ModelSnapshot:
+    """Every field of every part of a document that can change, at one moment.
+
+    Nothing a save changes is named here, so a part or a field added later is restored
+    without anyone remembering to say so.
+    """
+
+    held: list[tuple[Any, str, Any, Any]]
+
+    @classmethod
+    def fromDocument(cls, document: Document) -> ModelSnapshot:
+        """Record each field, and what each list and dictionary holds."""
+        return cls([
+            (part, each.name, value,
+             copy(value) if isinstance(value, list | dict) else None)
+            for part in iterateMutable(document) for each in fields(part)
+            for value in (getattr(part, each.name),)
+        ])
+
+    def apply(self) -> None:
+        """Put every field back, and every list and dictionary as it was filled."""
+        for part, name, value, filled in self.held:
+            if isinstance(value, list):
+                value[:] = filled
+            elif isinstance(value, dict):
+                value.clear()
+                value.update(filled)
+            setattr(part, name, value)
 
 
 def removeStalePreviews(package: NumbersPackage, snapshot: PackageSnapshot) -> None:
@@ -212,45 +272,42 @@ def writeDocument(
     function exists separately so the model layer can stay free of any import of
     the persistence layer.
     """
-    target = resolveSaveTarget(document, path)
+    applySave(document, resolveSaveTarget(document, path), onProgress)
+
+
+def applySave(
+    document: Document, target: Path | None, onProgress: ProgressListener
+) -> None:
+    """Carry every edit into the package and write it, or, given no target, undo it.
+
+    One path for `Document.save` and `Document.validate`, so what the second accepts
+    the first writes.
+    """
+    model = ModelSnapshot.fromDocument(document)
     # A document built in memory, from its JSON form among others, is created on save.
-    created = document._package is None
-    if created:
+    if document._package is None:
         document._package = buildModelPackage(document)
     package = document._package
     assert package is not None
-    # Created sheets and tables change both the package and the model's identifiers,
-    # so a save that fails part way undoes both rather than leaving a retry to
-    # create them twice.
     snapshot = package.snapshot()
-    identified = {
-        id(item) for item in listIdentifiable(document) if item._identifier is not None
-    }
-    # A new text box given no place takes one as it is saved.
-    placed: list[tuple[Sheet, tuple[DrawableOther, ...]]] = [
-        (sheet, sheet.drawables) for sheet in document.sheets
-    ]
     try:
         tables, styles = applyDocumentEdits(document, package, onProgress)
-        removeStalePreviews(package, snapshot)
-        writeAtomically(package, target, onProgress)
+        if target is not None:
+            removeStalePreviews(package, snapshot)
+            writeAtomically(package, target, onProgress)
     except Exception:
         package.restore(snapshot)
-        for item in listIdentifiable(document):
-            if id(item) not in identified:
-                item._identifier = None
-        for sheet, drawables in placed:
-            sheet.drawables = drawables
-        if created:
-            document._package = None
-            document.sheets[0]._identifier = None
+        model.apply()
         raise
+    if target is None:
+        package.restore(snapshot)
+        model.apply()
+        return
     # Assigned after the file is written, so a failed save leaves the model unchanged.
     document.styles = styles
     document._styleRemovals.clear()
-    for sheet in document.sheets:
-        # Matched to the file's order only now, since a save pairs the two by position.
-        sheet.tables.sort(key=lambda each: each.drawableStyle.zIndex or 0)
+    # The save changed the package these were read from.
+    document._references = None
     updateCellOrigins(document)
     tables.storageUpdate(target)
 
@@ -279,4 +336,4 @@ def updateCellOrigins(document: Document) -> None:
 # its job done, so it is named for the call site rather than for a caller who does
 # not exist. Stated rather than assumed, because a published package makes every
 # undeclared name someone else's dependency.
-__all__ = ["WriteError", "writeDocument"]
+__all__ = ["WriteError", "applySave", "writeDocument"]

@@ -145,7 +145,7 @@ def fillAndSave(
 
 
 def testAFillNamingNoReferenceRuleIsATypeError() -> None:
-    """PYB-118 AC 1: the reference rule has no default, so leaving it out cannot run."""
+    """PYB-118 AC 1: the reference rule has no default, so omitting it cannot run."""
     _, table = openTable("20-formula-shapes")
     with pytest.raises(TypeError, match="references"):
         table.cellsFill("A11", "A11:D11", values=repeat)  # type: ignore[call-arg]

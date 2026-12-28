@@ -127,7 +127,7 @@ def testALockedDrawableIsNotRemoved() -> None:
     document = pybers.open(findDocumentPath("121k-drawables-group-locked"))
     before = document.sheet().drawables
     for selector in ("Sheet 1::@group", "Sheet 1::@group::@shape"):
-        with pytest.raises(pybers.WriteError, match="lock: no"):
+        with pytest.raises(pybers.WriteError, match="lock: false"):
             document.drawableRemove(selector)
     assert document.sheet().drawables == before
 

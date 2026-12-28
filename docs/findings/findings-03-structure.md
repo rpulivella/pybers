@@ -242,7 +242,7 @@ kept byte offsets. The row's own `has_wide_offsets` decides.
 **An archive declares what it points at.** A created tile has to be added to the
 table model's declared references, and a removed one dropped, or the model no
 longer matches what Numbers writes. A reference the body already held undeclared
-stays so, since Numbers leaves some out.
+stays so, since Numbers omits some.
 
 **Conditional highlighting is rewritten, not moved.** A rule is a rule set a cell
 specifies by key, and its operands follow the formula rule axis by axis. A locked axis
@@ -864,10 +864,10 @@ TableModelArchive.hidden_states_owner.hidden_states[]
    .column_hidden_state_extent.base_hidden_states[]   ... same shape
 ```
 
-A table with nothing hidden has the same structure with `base_hidden_states` **empty**. Every
-table also carries a `HiddenStateFormulaOwnerArchive` and a `FilterSetArchive` whether or not
-anything is hidden, so their presence proves nothing, only a non-empty `base_hidden_states`
-does.
+A table Numbers saved holds the same structure with nothing hidden, `base_hidden_states`
+**empty**, beside a `HiddenStateFormulaOwnerArchive` and a `FilterSetArchive` for each axis, so
+their presence proves nothing, and only a non-empty `base_hidden_states` does. A table pybers
+created holds none of them until Numbers saves it (`99b`).
 
 **Rows and columns are identified by UUID, not index**, the same identity-based design that
 makes cross-table formula references survive edits. Resolving a UUID to an index needs
@@ -883,10 +883,43 @@ row    uid_for_index = [1, 6, 2, 3, 5, 4, 0]    the hidden uid is row index 3
 Reading the sorted list positionally reports the wrong column. **Sorted order is not document
 order** and the map has to be applied.
 
-`user_hidden` distinguishes manual hiding from filter hiding, which is the sibling
-`filter_set` mechanism (`is_enabled: False` throughout the documents). A row can therefore be
-hidden two independent ways, and a hidden row **keeps its `size`**, hiding does not zero the
-height.
+**Hiding adds one entry and showing removes it.** `129b` hides row 4, which adds one entry with
+`user_hidden: true` to the row extent, and `129d` hides and shows a row and a column, which
+leaves both extents empty. The table's two `HiddenStateFormulaOwnerArchive`s, the formula owners
+of kinds 4 and 11, are identical in all three. A created table behaves alike (`129j`, `129l`).
+
+**Every identifier the structure needs is the table's own plus an offset.** The owner, the
+hidden states, the row extent and `TableInfoArchive.hidden_states_uuid` are the table's
+identifier plus 4, and the column extent is the identifier plus 11.
+
+**A filter sets `filtered` on the same entry a person sets `user_hidden` on.** `129g` filters
+out rows 1 to 3, each an entry with `filtered: true`. `129h` hides row 3 first, and its one
+entry then holds both flags. A hidden track keeps its `size`, and hiding does not zero it.
+
+**Collapsing a category marks its group, and none of its rows.** `131b` groups `Table 1-1` by
+Region and collapses West, which adds West's group UUID to the row extent's
+`collapsed_group_uids` and leaves `base_hidden_states` empty. The table's `category_owner`
+reaches a `GroupByArchive`, whose group tree gives West's `row_lookup_uids` as positions in
+its `row_uid_lookup`, a list of row UUIDs, which give rows 4 and 5. A table without categories
+holds the same archives with `is_enabled` false.
+
+**A collapsed pivot group is recorded alike and hides none of the table's own rows.** The
+pivot in `131b` collapses East, its group is absent from the pivot's own group tree, and
+Numbers draws 11 rows, totals included, where the table model holds 7. No document sets
+`pivot_hidden`. Each of the pivot's totals is a formula of the one node type 66,
+`CATEGORY_REF_NODE`, which has no text.
+
+**Any header or footer can be hidden, and the body cannot be hidden whole.** `130b` hides one
+header row, one header column and one footer row, and `130c` hides all six, each an entry as a
+body track's is. Numbers disables Hide Row while the selection holds every visible body row,
+and Hide Column while it holds every body column, even where headers would remain. Numbers
+Creator Studio 15.4 showed both on 28 December 2026, which leaves no document to keep. Every
+other way there is closed too: with rows 1 to 5 of six hidden, Numbers disables Delete Row on
+row 6, where with rows 1 to 4 hidden it deletes it, and with rows 2 to 6 hidden it rejects
+making row 1 a header, as an "Invalid header row count".
+
+**A sum counts a hidden track.** In `129b` and `129c` `=SUM(A3:A6)` stays 100 and `=SUM(A1:B1)`
+stays 3, and `129g` keeps both with rows 1 to 3 filtered out.
 
 ## Headers, footers and frozen panes are plain scalars
 

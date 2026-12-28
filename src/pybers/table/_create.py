@@ -12,7 +12,6 @@ states among them. Found one group at a time, 2026-11-02, findings-10-creation.m
 Its styles are the reset in docs/decisions.md, created by `_reset`.
 """
 
-import uuid
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -29,8 +28,12 @@ from .._persistence.index import (
 )
 from .._persistence.metadata import PackageRegistry, buildArchive
 from .._persistence.types import bncDataListVersion, findArchiveTypeId
-from ..color.colors import findShortestDecimal
-from ..drawable._create import applyExteriorWrap, drawableGap, findFreeTop
+from ..addressing.identity import (
+    buildTableIdentity,
+    formatTableUuid,
+    parseTableIdentity,
+)
+from ..drawable._create import applyExteriorWrap
 from ..errors import WriteError, composeFault, composeRejection, nothingWritten
 from ._reset import (
     DocumentStyles,
@@ -40,8 +43,7 @@ from ._reset import (
     findSlotStyle,
 )
 from ._tracks import setUids
-from .cells import Table, buildOwnerIdentity
-from .placement import resetColumnWidth, resetRowHeight
+from .cells import Table
 
 if TYPE_CHECKING:
     # Guarded because the document feature imports this one to create its tables.
@@ -78,24 +80,6 @@ storeLists: tuple[tuple[str, ListKind, bool], ...] = (
 )
 
 modelFields: frozenset[str] = frozenset(tst.TableModelArchive.DESCRIPTOR.fields_by_name)
-
-
-def readIdentityValue(identity: str) -> int:
-    """Return the UUID a table's formula identity spells, four words low first."""
-    words = [int(identity[start:start + 8], 16) for start in range(0, 32, 8)]
-    return words[0] | words[1] << 32 | words[2] << 64 | words[3] << 96
-
-
-def formatIdentityText(identity: str) -> str:
-    """Return the canonical UUID a table's `table_id` spells its identity as.
-
-    **`table_id` is how Numbers finds a table's calculation-engine owners.** A table
-    carrying any other value is re-identified on open: Numbers mints a fresh owner
-    family, drops every dependency tile, and the formulas in it are never evaluated.
-    Measured 2026-09-16 for PYB-86, see findings-10-creation.md.
-    """
-    value = readIdentityValue(identity)
-    return str(uuid.UUID(bytes=value.to_bytes(16, "little"))).upper()
 
 
 @dataclass(slots=True)
@@ -149,7 +133,7 @@ def buildModel(
     absent one absent rather than restoring it.
     """
     model = tst.TableModelArchive(
-        table_id=formatIdentityText(table.identifier),
+        table_id=formatTableUuid(table.identifier),
         number_of_rows=table.rowCount,
         number_of_columns=table.colCount,
         table_name=table.name,
@@ -157,8 +141,8 @@ def buildModel(
         header_columns_frozen=True,
         repeating_header_rows_enabled=True,
         repeating_header_columns_enabled=True,
-        default_row_height=resetRowHeight,
-        default_column_width=resetColumnWidth,
+        default_row_height=float(table._placement.defaultRowHeight),
+        default_column_width=float(table._placement.defaultColumnWidth),
     )
     store = model.base_data_store
     store.rowHeaders.bucketHashFunction = bucketHashFunction
@@ -210,9 +194,10 @@ def createTable(
     state: EngineState,
 ) -> int:
     """Create one table's archives and its engine owner, and return its info archive."""
+    # Only one a script appended by hand reaches a save without an identity.
     if not table.identifier:
-        table.identifier = buildOwnerIdentity()
-    base = readIdentityValue(table.identifier)
+        table.identifier = buildTableIdentity()
+    base = parseTableIdentity(table.identifier)
     infoId, modelId, ownerId = (registry.identifierBuild() for _ in range(3))
     parts = {
         name: registry.identifierBuild()
@@ -297,14 +282,22 @@ def findPendingTables(
             table._identifier for table in sheet.tables
             if table._identifier is not None
         ]
-        if kept != stored:
+        # An edit orders the list by z-index, so any other order is a caller's own.
+        order = [
+            table.drawableStyle.zIndex or 0 for table in sheet.tables
+            if table._identifier is not None
+        ]
+        if sorted(kept) != sorted(stored) or order != sorted(order):
             raise WriteError(composeRejection(
                 f"The tables of {sheet.name}", "are not the document's tables in "
                 "its order, and removing or reordering a table is not supported",
                 notDone=nothingWritten,
             ))
-        created = sheet.tables[len(kept):]
-        if any(table._identifier is not None for table in created):
+        created = [table for table in sheet.tables if table._identifier is None]
+        if any(
+            table._identifier is None and table.drawableStyle.zIndex is None
+            for table in sheet.tables[:len(kept)]
+        ):
             raise WriteError(composeRejection(
                 f"A new table on {sheet.name}", "sits before a table already in the "
                 "document", "Add it after the existing tables", nothingWritten,
@@ -333,24 +326,8 @@ def createTables(document: Document, registry: PackageRegistry) -> None:
     state = findEngineState(index, registry)
     for sheet, sheetArchive, created in pending:
         sheetId = readSheetIdentifier(sheet)
-        # Below everything saved, a table as tall as its rows, not its stale frame.
-        top = findFreeTop(
-            each for each in (*sheet.tables, *sheet.drawables)
-            if not any(each is table for table in created)
-        )
         tableIds: list[int] = []
         for table in created:
-            placed = table._placement.drawableStyle
-            if placed.left is None or placed.top is None:
-                table._placement.drawableStyle = replace(
-                    placed,
-                    left=Decimal(0) if placed.left is None else placed.left,
-                    top=findShortestDecimal(top) if placed.top is None else placed.top,
-                )
-                height = table.drawableStyle.height
-                assert isinstance(height, Decimal)
-                if placed.top is None:
-                    top += float(height) + drawableGap
             identifier = createTable(registry, table, sheetId, styles, reset, state)
             table._identifier = identifier
             tableIds.append(identifier)

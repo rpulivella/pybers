@@ -114,7 +114,7 @@ commandPattern: re.Pattern[str] = re.compile(
 
 
 def listCodeStrings(tree: ast.Module) -> list[ast.Constant]:
-    """Return every string a module's code holds, its docstrings left out."""
+    """Return every string a module's code holds, its docstrings omitted."""
     docstrings = {
         id(node.body[0].value) for node in ast.walk(tree)
         if isinstance(node, ast.Module | ast.ClassDef | ast.FunctionDef)

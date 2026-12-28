@@ -11,7 +11,7 @@ the group's whole order from one at the back, tables included
 
 from abc import ABC
 from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING, ClassVar, cast, final, override
@@ -99,16 +99,6 @@ horizontalFlip: tuple[Decimal, Decimal] = (Decimal(-1), Decimal(1))
 flipScales: frozenset[Decimal] = frozenset({Decimal(1), Decimal(-1)})
 
 
-# Where a drawable shows on its sheet, taken by an update and reported when computed.
-positionFields: tuple[str, ...] = (
-    "leftEdge", "topEdge", "rightEdge", "bottomEdge", "centerX", "centerY",
-)
-numberFields: frozenset[str] = frozenset({
-    "left", "top", "width", "height", "rotate", "opacity", *positionFields,
-    "naturalWidth", "naturalHeight",
-})
-
-
 def buildSizeRule(name: str) -> ValueRule:
     """Return the rule of a width or a height, which a text box may leave automatic."""
     rule = buildNumberRule(
@@ -181,6 +171,164 @@ class DrawableViewBox(Validated):
     })
 
 
+class DrawablePropertyStorage(StrEnum):
+    """Where a document keeps a drawable's property, which decides what writes it."""
+
+    DRAWABLE = "drawable"
+    STYLE = "style"
+    ORDER = "order"
+    MASK = "mask"
+    LINE_END = "line-end"
+    # A text box wraps its text unless its width is automatic, which alone is stored.
+    WIDTH = "width"
+    # Computed from the frame: an update takes one, and only a computed style states it.
+    COMPUTED = "computed"
+    # A fact of what the drawable holds, which no caller changes.
+    CONTENT = "content"
+
+
+@dataclass(frozen=True, slots=True)
+class DrawableProperty:
+    """One property of a `DrawableStyle`: its rule, who offers it and who keeps it.
+
+    `offered` is each type whose inspector in Numbers has it (findings-07-drawables.md),
+    and `unwritten` each of those pybers reads and cannot change yet.
+    """
+
+    rule: ValueRule
+    storage: DrawablePropertyStorage
+    offered: frozenset[DrawableType]
+    unwritten: frozenset[DrawableType] = frozenset()
+    # Whether a whole number given for it is held as a `Decimal`.
+    isDecimal: bool = False
+
+
+textTypes: frozenset[DrawableType] = frozenset({
+    DrawableType.SHAPE, DrawableType.TEXT_BOX,
+})
+imageTypes: frozenset[DrawableType] = frozenset({DrawableType.IMAGE})
+lineTypes: frozenset[DrawableType] = frozenset({DrawableType.LINE})
+lookTypes: frozenset[DrawableType] = textTypes | imageTypes | lineTypes
+turnedTypes: frozenset[DrawableType] = lookTypes | {DrawableType.GROUP}
+orderedTypes: frozenset[DrawableType] = turnedTypes | {DrawableType.TABLE}
+sizedTypes: frozenset[DrawableType] = orderedTypes - lineTypes
+placedTypes: frozenset[DrawableType] = orderedTypes | {DrawableType.CHART}
+
+
+def buildComputedPlace(name: str) -> DrawableProperty:
+    """Return the property of an edge or a center, where a sheet shows a drawable."""
+    return DrawableProperty(
+        buildNumberRule(name), DrawablePropertyStorage.COMPUTED, placedTypes,
+        isDecimal=True,
+    )
+
+
+# Every property, declared here alone and in the order its text form prints.
+drawableStyleProperties: frozendict[str, DrawableProperty] = frozendict({
+    "left": DrawableProperty(
+        buildNumberRule("left"), DrawablePropertyStorage.DRAWABLE, placedTypes,
+        isDecimal=True,
+    ),
+    "top": DrawableProperty(
+        buildNumberRule("top"), DrawablePropertyStorage.DRAWABLE, placedTypes,
+        isDecimal=True,
+    ),
+    "width": DrawableProperty(
+        buildSizeRule("width"), DrawablePropertyStorage.DRAWABLE, sizedTypes,
+        isDecimal=True,
+    ),
+    "height": DrawableProperty(
+        buildSizeRule("height"), DrawablePropertyStorage.DRAWABLE, sizedTypes,
+        isDecimal=True,
+    ),
+    "leftEdge": buildComputedPlace("left edge"),
+    "topEdge": buildComputedPlace("top edge"),
+    "rightEdge": buildComputedPlace("right edge"),
+    "bottomEdge": buildComputedPlace("bottom edge"),
+    "centerX": buildComputedPlace("center x"),
+    "centerY": buildComputedPlace("center y"),
+    "objectViewBox": DrawableProperty(
+        findViewBoxRejection, DrawablePropertyStorage.MASK, imageTypes
+    ),
+    "naturalWidth": DrawableProperty(
+        buildNumberRule("natural width"), DrawablePropertyStorage.CONTENT, imageTypes,
+        unwritten=imageTypes, isDecimal=True,
+    ),
+    "naturalHeight": DrawableProperty(
+        buildNumberRule("natural height"), DrawablePropertyStorage.CONTENT, imageTypes,
+        unwritten=imageTypes, isDecimal=True,
+    ),
+    "rotate": DrawableProperty(
+        buildNumberRule("rotation"), DrawablePropertyStorage.DRAWABLE, turnedTypes,
+        isDecimal=True,
+    ),
+    "scale": DrawableProperty(
+        findScaleRejection, DrawablePropertyStorage.DRAWABLE, turnedTypes
+    ),
+    "zIndex": DrawableProperty(
+        findZIndexRejection, DrawablePropertyStorage.ORDER, orderedTypes
+    ),
+    "opacity": DrawableProperty(
+        findOpacityRejection, DrawablePropertyStorage.STYLE, lookTypes, isDecimal=True
+    ),
+    "lock": DrawableProperty(
+        buildKindRule("lock", bool), DrawablePropertyStorage.DRAWABLE, orderedTypes
+    ),
+    "aspectRatioLock": DrawableProperty(
+        buildKindRule("aspect ratio lock", bool), DrawablePropertyStorage.DRAWABLE,
+        turnedTypes - lineTypes,
+    ),
+    "background": DrawableProperty(
+        CellStyle.rules["background"], DrawablePropertyStorage.STYLE, textTypes
+    ),
+    "padding": DrawableProperty(
+        CellStyle.rules["padding"], DrawablePropertyStorage.STYLE, textTypes
+    ),
+    "verticalAlign": DrawableProperty(
+        CellStyle.rules["verticalAlign"], DrawablePropertyStorage.STYLE, textTypes
+    ),
+    "textWrap": DrawableProperty(
+        CellStyle.rules["textWrap"], DrawablePropertyStorage.WIDTH, textTypes,
+        unwritten=frozenset({DrawableType.SHAPE}),
+    ),
+    "border": DrawableProperty(
+        buildKindRule("border", Stroke), DrawablePropertyStorage.STYLE, lookTypes
+    ),
+    "markerStart": DrawableProperty(
+        buildKindRule("start marker", str), DrawablePropertyStorage.LINE_END, lineTypes,
+        unwritten=lineTypes,
+    ),
+    "markerEnd": DrawableProperty(
+        buildKindRule("end marker", str), DrawablePropertyStorage.LINE_END, lineTypes,
+        unwritten=lineTypes,
+    ),
+})
+
+
+def listStoredProperties(storage: DrawablePropertyStorage) -> tuple[str, ...]:
+    """Return the field of each property a document keeps in one place."""
+    return tuple(
+        name for name, each in drawableStyleProperties.items()
+        if each.storage is storage
+    )
+
+
+positionFields: tuple[str, ...] = listStoredProperties(DrawablePropertyStorage.COMPUTED)
+readOnlyFields: tuple[str, ...] = listStoredProperties(DrawablePropertyStorage.CONTENT)
+offeredFields: frozendict[DrawableType, frozenset[str]] = frozendict({
+    kind: frozenset(
+        name for name, each in drawableStyleProperties.items() if kind in each.offered
+    )
+    for kind in DrawableType
+})
+writtenFields: frozendict[DrawableType, frozenset[str]] = frozendict({
+    kind: frozenset(
+        name for name in offered if kind not in drawableStyleProperties[name].unwritten
+    )
+    for kind, offered in offeredFields.items()
+})
+
+
 @dataclass(frozen=True, slots=True, init=False)
 class DrawableStyle(Validated):
     """A drawable's place, size and look, None for each property not stated.
@@ -235,24 +383,7 @@ class DrawableStyle(Validated):
     )
 
     rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
-        **CellStyle.rules,
-        "left": buildNumberRule("left"), "top": buildNumberRule("top"),
-        "width": buildSizeRule("width"), "height": buildSizeRule("height"),
-        "leftEdge": buildNumberRule("left edge"),
-        "rightEdge": buildNumberRule("right edge"),
-        "topEdge": buildNumberRule("top edge"),
-        "bottomEdge": buildNumberRule("bottom edge"),
-        "centerX": buildNumberRule("center x"), "centerY": buildNumberRule("center y"),
-        "rotate": buildNumberRule("rotation"),
-        "scale": findScaleRejection, "zIndex": findZIndexRejection,
-        "lock": buildKindRule("lock", bool),
-        "aspectRatioLock": buildKindRule("aspect ratio lock", bool),
-        "opacity": findOpacityRejection, "border": buildKindRule("border", Stroke),
-        "markerStart": buildKindRule("start marker", str),
-        "markerEnd": buildKindRule("end marker", str),
-        "objectViewBox": findViewBoxRejection,
-        "naturalWidth": buildNumberRule("natural width"),
-        "naturalHeight": buildNumberRule("natural height"),
+        name: each.rule for name, each in drawableStyleProperties.items()
     })
 
     def __init__(
@@ -279,23 +410,14 @@ class DrawableStyle(Validated):
         naturalHeight: Decimal | int | None = None,
     ) -> None:
         """Hold each property given, a whole number as a `Decimal`."""
-        for name, value in (
-            ("left", left), ("top", top), ("width", width), ("height", height),
-            ("rotate", rotate), ("opacity", opacity), ("scale", scale),
-            ("zIndex", zIndex), ("lock", lock), ("aspectRatioLock", aspectRatioLock),
-            ("background", background), ("padding", padding),
-            ("verticalAlign", verticalAlign), ("textWrap", textWrap),
-            ("border", border), ("markerStart", markerStart), ("markerEnd", markerEnd),
-            ("leftEdge", leftEdge), ("rightEdge", rightEdge), ("topEdge", topEdge),
-            ("bottomEdge", bottomEdge), ("centerX", centerX), ("centerY", centerY),
-            ("objectViewBox", objectViewBox), ("naturalWidth", naturalWidth),
-            ("naturalHeight", naturalHeight),
-        ):
-            if name in numberFields and (
+        given = locals()
+        for each in fields(DrawableStyle):
+            value = given[each.name]
+            if drawableStyleProperties[each.name].isDecimal and (
                 isinstance(value, int) and not isinstance(value, bool)
             ):
                 value = Decimal(value)
-            object.__setattr__(self, name, value)
+            object.__setattr__(self, each.name, value)
 
     @property
     def box(self) -> CellStyle:
@@ -467,11 +589,21 @@ def listDrawableTexts(
     ]
 
 
+def findOfferedStyle(kind: DrawableType, drawableStyle: DrawableStyle) -> DrawableStyle:
+    """Return a style without any property its type of drawable has none of."""
+    return replace(drawableStyle, **{
+        each.name: None for each in fields(DrawableStyle)
+        if each.name not in offeredFields[kind]
+    })
+
+
 __all__ = [
-    "applyBox", "horizontalFlip", "iterateDrawables", "noFlip", "positionFields",
-    "AUTO", "Drawable", "DrawableBase", "DrawableChart",
+    "applyBox", "AUTO", "Drawable", "DrawableBase", "DrawableChart",
     "DrawableGroup", "DrawableImage", "DrawableLine", "DrawableOther",
-    "DrawableShape", "DrawableShapeType", "DrawableStyle", "DrawableTextBox",
-    "DrawableType", "DrawableTypeReference",
-    "DrawableUnknown", "DrawableViewBox", "listDrawableReferences", "listDrawableTexts",
+    "DrawableProperty", "DrawablePropertyStorage", "DrawableShape",
+    "DrawableShapeType", "DrawableStyle", "drawableStyleProperties",
+    "DrawableTextBox", "DrawableType", "DrawableTypeReference", "DrawableUnknown",
+    "DrawableViewBox", "findOfferedStyle", "horizontalFlip", "iterateDrawables",
+    "listDrawableReferences", "listDrawableTexts", "listStoredProperties", "noFlip",
+    "offeredFields", "positionFields", "readOnlyFields", "writtenFields",
 ]

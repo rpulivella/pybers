@@ -129,6 +129,10 @@ def validateHeadersFit(table: Table, headers: TableHeaders) -> None:
     A cell carrying a record from a file may carry a style its header or footer
     parents, which pybers does not re-parent, so moving one is rejected.
     """
+    from pybers.table.protection import validateUnprotected
+
+    if headers != table.headers:
+        validateUnprotected(table, "headers cannot change")
     validateHeaderCounts(
         headers, table.rowCount, table.colCount,
         f"Setting the headers of {table.reference}",

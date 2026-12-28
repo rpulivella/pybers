@@ -170,6 +170,14 @@ called. A name is approved by the maintainer before a ticket relies on it.
 - A no-op must report accurately and must not write anything.
 - Preserve document invariants on every failure path. Partial success is either
   resumable and reported as such, or rolled back.
+- **What a save writes must read back as the document that was saved**, its contents and
+  its style alike, however many times it is opened and saved. Its bytes may change. A
+  difference is a defect, or must be declared once with its reason, and a test must fail
+  on a declared difference that no longer occurs.
+- **An edit captures a decision, and a save only translates it and persists it to
+  storage.** The model must answer every question about what it models, saved or not,
+  and a save must choose nothing a caller could have requested. The package read from
+  the file answers only for what the model lacks.
 - Carry through what is not understood. An unrecognized cell type, node type or archive
   survives a round trip rather than being dropped or interpreted.
 - Never damage a document to make an operation succeed. Reject and say exactly why.

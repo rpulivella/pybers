@@ -458,7 +458,7 @@ def buildReference(
 ) -> FormulaReference:
     """Return the single-cell reference an address selects, from the cell holding it.
 
-    An axis the address left out stays out, which is how `SUM(A)` stores a column
+    An axis the address omits stays omitted, which is how `SUM(A)` stores a column
     and no row at all.
     """
     column = (

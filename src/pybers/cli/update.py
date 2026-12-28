@@ -48,8 +48,8 @@ from pybers.cli.show import ShownPart, findPart
 @click.argument(
     "selector", cls=PybersArgument, shell_complete=listSelectorCompletions,
     help=(
-        "Cells, tables, drawables or named styles to update, such as "
-        "`Budget::Q3::B2:B9` or `Budget::@shape`."
+        "Cells, rows, columns, tables, drawables or named styles to update, such as "
+        "`Budget::Q3::B2:B9`, `Budget::Q3::3` or `Budget::@shape`."
     ),
 )
 @click.option(
@@ -61,6 +61,13 @@ from pybers.cli.show import ShownPart, findPart
     help=(
         "Table lines, banding and section styles to change, as `pybers show` prints "
         "them, such as `table-outline: 1pt solid #000000ff; banded-rows: none`."
+    ),
+)
+@click.option(
+    "--track-style", "trackStyle", metavar="STYLE",
+    help=(
+        "Whether whole rows or columns show, `visibility: collapse` to hide them "
+        "or `visibility: visible` to show them."
     ),
 )
 @click.option(
@@ -97,7 +104,8 @@ from pybers.cli.show import ShownPart, findPart
 @click.pass_context
 def runUpdate(
     context: click.Context, file: Path, selector: str, cellStyle: str | None,
-    tableStyle: str | None, paragraphStyle: str | None, characterStyle: str | None,
+    tableStyle: str | None, trackStyle: str | None, paragraphStyle: str | None,
+    characterStyle: str | None,
     drawableStyle: str | None, typefacesPath: Path | None, output: Path | None,
     preview: bool, extend: bool, outputFormat: OutputFormat,
 ) -> None:
@@ -106,13 +114,13 @@ def runUpdate(
         pybers.NamedStyleKind.PARAGRAPH: paragraphStyle,
         pybers.NamedStyleKind.CHARACTER: characterStyle,
     }
-    if cellStyle is None and tableStyle is None and drawableStyle is None and (
-        not any(styleTexts.values())
-    ):
+    if all(
+        each is None for each in (cellStyle, tableStyle, trackStyle, drawableStyle)
+    ) and not any(styleTexts.values()):
         raise composeUsageRejection(
-            "SELECTOR", "is given with nothing to update", "Give a --cell-style, a "
-            "--table-style, a --drawable-style, a --paragraph-style or a "
-            "--character-style",
+            "SELECTOR", "is given with nothing to update", "Provide a --cell-style, a "
+            "--table-style, a --track-style, a --drawable-style, a --paragraph-style "
+            "or a --character-style",
             pybers.nothingWritten,
         )
     target = findSaveTarget(file, output, preview)
@@ -151,7 +159,16 @@ def runUpdate(
                 changes += document.cellCharacterStyleUpdate(selector, character)
             if texts:
                 written += document.drawableCharacterStyleUpdate(selector, character)
-        shown: list[ShownPart] = []
+        tracks = pybers.TrackChanges(())
+        if trackStyle is not None:
+            tracks = document.trackStyleUpdate(
+                selector, pybers.parseTrackStyle(trackStyle)
+            )
+        shown: list[ShownPart] = [
+            findPart(document, each.reference) for each in tracks.changes
+            if each.changed
+        ]
+        untracked = {each.place: each for each in tracks.skipped}
         skipped: list[pybers.PartSkip] = []
         placed: set[str] = set()
         drawables = {str(each) for each in matches if isDrawablePart(each)}
@@ -206,6 +223,11 @@ def runUpdate(
                     or characterStyle is not None
                 ):
                     pass
+                case pybers.CellReference() | pybers.CellRange() if (
+                    trackStyle is not None
+                ):
+                    if str(match) in untracked:
+                        skipped.append(untracked[str(match)])
                 case pybers.TextSliceReference() if characterStyle is not None or (
                     paragraphStyle is not None
                 ):
@@ -224,8 +246,10 @@ def runUpdate(
         document, pybers.CellChanges(changes.changes, tuple(skipped)), shown,
         outputFormat,
     )
+    settled = "already set"
     showStatus(composeOutcome(
-        changed, target, findUnchangedReason(matches, changes, skipped, "already set")
+        changed, target, settled if tracks.changes
+        else findUnchangedReason(matches, changes, skipped, settled)
     ))
 
 

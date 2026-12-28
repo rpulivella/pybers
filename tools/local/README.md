@@ -82,7 +82,7 @@ filled cell of every table as pybers reads it back from that form, and written a
 `expectations.md`, to read beside the copy, and `expectations.json`, the JSON form itself.
 
 Every cell of every table is read through AppleScript for its value, formula, format,
-fill and alignment, and a cell the expectations leave out must be empty. A currency or a control is read in
+fill and alignment, and a cell the expectations omit must be empty. A currency or a control is read in
 the inspector too, since only the inspector shows its settings.
 
 ## A measurement's recipe

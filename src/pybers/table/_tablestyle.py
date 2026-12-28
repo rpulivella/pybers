@@ -16,6 +16,7 @@ Private. Part of the table feature's archive half.
 """
 
 from collections.abc import Mapping
+from typing import Any
 
 from google.protobuf.message import Message
 
@@ -51,6 +52,7 @@ from pybers.table.tablestyle import (
     TableStyle,
     blankTableStyle,
     sectionFields,
+    tableLines,
 )
 
 # Each line's visibility, None where no control hides it, and the stroke fields it
@@ -149,19 +151,15 @@ def buildReadTableStyle(
     texts: Mapping[str, ParagraphStyleApplied], title: bool, outlineTitle: bool,
 ) -> TableStyle:
     """Return a table style from its resolved chain and what each section shows."""
+    sections: dict[str, Any] = {
+        **{field: readTableLine(chain, field) for field in tableLines},
+        **boxes, **texts,
+    }
     return TableStyle(
-        **{field: readTableLine(chain, field) for field in lineFields},
+        **sections,
         tableTitle=title,
         tableOutlineTitle=outlineTitle,
         bandedRows=readTableBand(chain),
-        bodyCellStyle=boxes["bodyCellStyle"],
-        headerRowsCellStyle=boxes["headerRowsCellStyle"],
-        headerColumnsCellStyle=boxes["headerColumnsCellStyle"],
-        footerRowsCellStyle=boxes["footerRowsCellStyle"],
-        bodyParagraphStyle=texts["bodyParagraphStyle"],
-        headerRowsParagraphStyle=texts["headerRowsParagraphStyle"],
-        headerColumnsParagraphStyle=texts["headerColumnsParagraphStyle"],
-        footerRowsParagraphStyle=texts["footerRowsParagraphStyle"],
     )
 
 

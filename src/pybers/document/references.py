@@ -120,7 +120,7 @@ def mapTablesByIdentity(document: Document) -> dict[str, Table]:
     """Return every table in a document, keyed by the identity a formula reaches it by.
 
     A table a script constructs has no identity until a document gives it one, and one
-    that has none is left out rather than filed under the empty string.
+    that has none is omitted rather than filed under the empty string.
     """
     return {
         table.identifier: table

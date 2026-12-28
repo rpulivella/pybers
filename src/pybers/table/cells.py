@@ -7,13 +7,13 @@ here takes a bare row and column pair: a cell is selected by an address, or by `
 and `col=` spelled out, so the two axes cannot be passed in the wrong order.
 """
 
-import uuid
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field, fields, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, override
 
 from pybers.absence import MIXED
+from pybers.addressing.identity import parseTableIdentity
 from pybers.addressing.ranges import CellRange, CellRangeLike, toCellRanges
 from pybers.addressing.reference import (
     CellAddress,
@@ -51,8 +51,9 @@ from pybers.table.cell import Cell
 from pybers.table.copy import copyCells
 from pybers.table.fill import CellValueFill, fillCells
 from pybers.table.headers import TableHeaders, validateHeadersFit
-from pybers.table.merges import MergeRange
+from pybers.table.merges import MergeRange, addMerge
 from pybers.table.placement import TablePlacement, findRangeStyle
+from pybers.table.protection import TableReliance, listUnsupported
 from pybers.table.relocation import moveCells
 from pybers.table.rows import TableRows
 from pybers.table.structure import (
@@ -74,6 +75,13 @@ from pybers.table.tablestyle import (
     resetTableStyle,
     sectionFields,
 )
+from pybers.table.tracks import (
+    TrackStyle,
+    buildTrackStyle,
+    buildTrackStyleComputed,
+    findTrackHiding,
+    findTrackStyles,
+)
 
 if TYPE_CHECKING:
     # Guarded because `sheet` imports this module, and the link back is a type
@@ -81,22 +89,6 @@ if TYPE_CHECKING:
     from pybers.document.sheets import Document, Sheet
     from pybers.selection.matching import SelectionMatch
     from pybers.selection.selector import SelectorLike
-
-# A new table's owner identity leaves its low byte clear, because Numbers derives each
-# of a table's owners by adding the owner's kind to it, and the kinds reach 35.
-ownerBaseMask: int = ~0xFF
-
-
-def buildOwnerIdentity() -> str:
-    """Return a fresh table identity, spelled as a formula spells it, low word first.
-
-    Built from the version 4 UUID's bytes in file order, which is how every table
-    identity Numbers writes reads. Measured 2026-09-15, findings-10-creation.md.
-    """
-    value = int.from_bytes(uuid.uuid4().bytes, "little") & ownerBaseMask
-    return "".join(f"{value >> shift & 0xFFFFFFFF:08x}" for shift in (0, 32, 64, 96))
-
-
 
 @dataclass(slots=True)
 class Table:
@@ -133,6 +125,13 @@ class Table:
         default_factory=list, repr=False, compare=False, kw_only=True
     )
     _headers: TableHeaders = field(default_factory=TableHeaders, kw_only=True)
+    # What relies on its rows and columns, and the charts drawing it.
+    _reliances: tuple[TableReliance, ...] = field(
+        default=(), repr=False, compare=False, kw_only=True
+    )
+    _chartIdentifiers: frozenset[int] = field(
+        default=frozenset(), repr=False, compare=False, kw_only=True
+    )
 
     # Every stroke stored on a side of a cell, keyed by row and column identity.
     _borders: TableBorders = field(
@@ -144,7 +143,9 @@ class Table:
     )
 
     def __post_init__(self) -> None:
-        """Identify every track of a table that arrived without identities."""
+        """Identify every track that arrived without identities, and judge its own."""
+        if self.identifier:
+            parseTableIdentity(self.identifier)
         if not self._rowIdentities:
             self._rowIdentities = buildTrackIdentities(self.rowCount)
         if not self._columnIdentities:
@@ -152,17 +153,19 @@ class Table:
 
     @override
     def __eq__(self, other: object) -> bool:
-        """Compare every field equality covers, and the borders each cell shows.
+        """Compare every field equality covers, each cell's borders and hidden tracks.
 
-        Borders are kept by track identity, which a table read from its JSON form does
-        not share, so they compare by position.
+        Both are kept by track identity, which a table read from its JSON form does not
+        share, so they compare by position.
         """
         if not isinstance(other, Table):
             return NotImplemented
         return all(
             getattr(self, each.name) == getattr(other, each.name)
             for each in fields(self) if each.compare
-        ) and findCellBordersByPosition(self) == findCellBordersByPosition(other)
+        ) and findTrackStyles(self) == findTrackStyles(other) and (
+            findCellBordersByPosition(self) == findCellBordersByPosition(other)
+        )
 
     def _cellStyleInheritedFind(self, address: CellAddress) -> CellStyle:
         """Return the cell style a cell at `address` inherits from its section."""
@@ -185,6 +188,11 @@ class Table:
     def drawableStyle(self) -> DrawableStyle:
         """Return where the table sits, its locks and its order, sized by its tracks."""
         return self._placement.styleFind(self._rowIdentities, self._columnIdentities)
+
+    @property
+    def unsupported(self) -> tuple[str, ...]:
+        """Return what a save keeps in this table that pybers cannot write itself."""
+        return listUnsupported(self)
 
     @property
     def tableStyle(self) -> TableStyle:
@@ -449,27 +457,7 @@ class Table:
         where its own merge covers (`22-merge-2x2`). A merge imported from Excel keeps
         a style-only record at each, which a save preserves.
         """
-        extent = self._boundedRangeResolve(address, "merge")
-        # Numbers offers no merge of one cell, so none is written unconfirmed.
-        if extent.start == extent.end:
-            raise ReferenceError(composeRejection(
-                str(extent), "is one cell. A merge requires at least two",
-                notDone=nothingWritten,
-            ))
-        merge = MergeRange(extent)
-        # Checked before anything is discarded, so a rejected merge changes nothing.
-        for existing in self.mergeRanges:
-            if any(existing.covers(reference) for reference in merge.extent):
-                raise ReferenceError(composeRejection(
-                    str(merge.extent), f"overlaps the merge {existing.extent}",
-                    "Remove that merge first",
-                    nothingWritten,
-                ))
-        self.mergeRanges.append(merge)
-        for reference in merge.extent:
-            if reference != merge.anchor:
-                self._cells.pop(reference, None)
-        return merge
+        return addMerge(self, self._boundedRangeResolve(address, "merge"))
 
     def mergeRemove(self, address: CellReferenceLike) -> MergeRange:
         """Unmerge the block occupying a cell, and return the merge that was removed.
@@ -536,6 +524,14 @@ class Table:
     def rangePositionComputed(self, address: CellRangeLike) -> DrawableStyle:
         """Return the frame of a cell, row or range, and where its sheet shows it."""
         return findRangeStyle(self, address)
+
+    def trackStyleFind(self, address: CellRangeLike) -> TrackStyle:
+        """Return the style a person set on one row or column, such as `3` or `B`."""
+        return buildTrackStyle(findTrackHiding(self, address))
+
+    def trackStyleComputed(self, address: CellRangeLike) -> TrackStyle:
+        """Return how one row or column shows, and what hides it, a filter included."""
+        return buildTrackStyleComputed(findTrackHiding(self, address))
 
     def cellFillComputed(self, address: CellReferenceLike) -> Fill:
         """Return the fill a cell displays, `FillNone` where it displays none.

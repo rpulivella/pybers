@@ -28,9 +28,11 @@ from pybers.drawable._read import (
 from pybers.drawable.drawables import (
     DrawableShape,
     DrawableTextBox,
+    DrawableType,
     iterateDrawables,
 )
 from pybers.drawable.update import (
+    validateOffered,
     validatePlaceResolved,
     validateShapeWrap,
     validateTextBoxSize,
@@ -38,15 +40,23 @@ from pybers.drawable.update import (
 from pybers.errors import (
     WriteError,
     composeRejection,
+    composeSaveRejection,
     nothingWritten,
 )
 from pybers.richtext.edits import listStylesApplied
 from pybers.style._read import readDocumentStyles
-from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
-from pybers.table._read import readHiddenTracks
+from pybers.style.typography import (
+    CharacterStyleApplied,
+    ParagraphStyleApplied,
+    findAppliedNamed,
+)
+from pybers.table._read import TableTracks, readTableTracks
 from pybers.table.cell import Cell
-from pybers.table.tablestyle import sectionFields
-from pybers.validation import validateSaved
+from pybers.table.cells import Table
+from pybers.table.kinds import emptyStorage
+from pybers.table.tablestyle import resetParagraphStyleName, sectionFields
+from pybers.table.tracks import findBodyHiddenRejection, findTrackSizeRejection
+from pybers.validation import isWholeNumber, validateSaved
 
 
 def validateNamedStyles(document: Document, index: ArchiveIndex) -> None:
@@ -82,7 +92,10 @@ def validateCells(document: Document) -> None:
     # Cells edited together share a style, so each is judged once.
     passed: set[int] = set()
     for _, table, cell in document.cellsIterate():
-        stored = cell._stored
+        # Only a record in the file is exempt, and a cell never saved has none.
+        stored = cell._stored if (
+            cell._origin is not None or cell._copiedFrom is not None
+        ) else emptyStorage
         box = cell._cellStyleAsked
         if box is not UNCHANGED and box is not None and id(box) not in passed:
             validateSaved(cell.reference, box, stored.cellStyle)
@@ -119,6 +132,17 @@ def validateDrawables(document: Document, index: ArchiveIndex) -> None:
             if was == drawable or drawable.identifier is None:
                 continue
             reference = DrawableReference(sheet.name, drawable.identifier)
+            if not isWholeNumber(drawable.identifier, 1):
+                raise WriteError(composeRejection(
+                    f"`{reference}`", "has an identifier less than 1",
+                    "Provide a whole number greater than 0", nothingWritten,
+                ))
+            # One pybers cannot create is rejected for that alone, as the save does.
+            if was is not None or isinstance(drawable, DrawableTextBox):
+                validateOffered(
+                    reference, drawable.drawableType, drawable.drawableStyle,
+                    None if was is None else was.drawableStyle,
+                )
             validatePlaceResolved(f"{reference}", drawable.drawableStyle)
             validateSaved(
                 reference, drawable.drawableStyle,
@@ -136,34 +160,113 @@ def validateDrawables(document: Document, index: ArchiveIndex) -> None:
                     validateSaved(reference, applied, *held)
 
 
-def validateHiddenTracks(document: Document, index: ArchiveIndex) -> None:
-    """Reject a table hiding a row or column its file shows, or showing one it hides."""
+def findStoredTracks(table: Table, index: ArchiveIndex) -> TableTracks | None:
+    """Return a table's rows and columns as its file holds them, None if in no file."""
+    if table._identifier is None:
+        return None
+    info = index.identifierResolve(table._identifier, tst.TableInfoArchive)
+    return readTableTracks(index, info, table.drawableStyle.zIndex or 0)
+
+
+def isHidingStored(table: Table, stored: TableTracks) -> bool:
+    """Report whether a table's file already hides the rows and columns it hides."""
+    placement = table._placement
+    return (
+        table._rowIdentities == stored.rowIdentities
+        and table._columnIdentities == stored.columnIdentities
+        and table.headers == stored.headers
+        and placement.hiddenRows == stored.placement.hiddenRows
+        and placement.hiddenColumns == stored.placement.hiddenColumns
+    )
+
+
+def isNameStored(table: Table, index: ArchiveIndex) -> bool:
+    """Report whether a table's file already gives it the name it has."""
+    if table._identifier is None:
+        return False
+    info = index.identifierResolve(table._identifier, tst.TableInfoArchive)
+    model = index.resolve(info.tableModel, tst.TableModelArchive)
+    return bool(model.table_name == table.name)
+
+
+def validateTableNames(document: Document, index: ArchiveIndex) -> None:
+    """Reject two tables of one name on a sheet, or of one identity in the document.
+
+    Numbers compares names without regard to case, and a formula finds a table by its
+    identity alone. Two names the file already holds are kept.
+    """
+    identities: set[str] = set()
     for sheet in document.sheets:
+        named: dict[str, list[Table]] = {}
         for table in sheet.tables:
-            stored: tuple[frozenset[int], frozenset[int]] = (frozenset(), frozenset())
-            if table._identifier is not None:
-                info = index.identifierResolve(table._identifier, tst.TableInfoArchive)
-                stored = readHiddenTracks(
-                    index.resolve(info.tableModel, tst.TableModelArchive)
-                )
-            placement = table._placement
-            rows, columns = set(table._rowIdentities), set(table._columnIdentities)
-            if (placement.hiddenRows & rows, placement.hiddenColumns & columns) != (
-                stored[0] & rows, stored[1] & columns
-            ):
+            named.setdefault(table.name.casefold(), []).append(table)
+            if table.identifier and table.identifier in identities:
                 raise WriteError(composeRejection(
-                    f"Hiding or showing a row or column of `{table.reference}`",
-                    "is not supported", notDone=nothingWritten,
+                    f"`{table.reference}`", "shares its identifier with another table",
+                    "Omit one for a new one", nothingWritten,
+                ))
+            identities.add(table.identifier)
+        for shared in named.values():
+            renamed = [each for each in shared if not isNameStored(each, index)]
+            if len(shared) > 1 and renamed:
+                raise WriteError(composeRejection(
+                    f"`{renamed[-1].reference}`", "shares its name with another table "
+                    "on its sheet", "Rename one of them", nothingWritten,
                 ))
 
 
-def validateDocument(document: Document, index: ArchiveIndex) -> None:
-    """Validate every style the save would change but a table's, judged as it is read.
+def validateTables(document: Document, index: ArchiveIndex) -> None:
+    """Validate each table's place, its rows' and columns' sizes and what it hides.
+
+    A table hiding its whole body is judged here and where it is hidden, since removing
+    a row or making one a header reaches the same state, which the next edit may leave.
     """
+    for sheet in document.sheets:
+        for table in sheet.tables:
+            stored = findStoredTracks(table, index)
+            placement = table._placement
+            validateSaved(
+                table.reference, placement.drawableStyle,
+                None if stored is None else stored.placement.drawableStyle,
+            )
+            held = {} if stored is None else {
+                **stored.placement.rowHeights, **stored.placement.columnWidths
+            }
+            for identity, size in (
+                *placement.rowHeights.items(), *placement.columnWidths.items()
+            ):
+                rejection = findTrackSizeRejection(size)
+                if rejection is not None and held.get(identity) != size:
+                    raise WriteError(composeSaveRejection(table.reference, rejection))
+            validateOffered(
+                table.reference, DrawableType.TABLE, placement.drawableStyle,
+                None if stored is None else stored.placement.drawableStyle,
+            )
+            for size in (placement.defaultRowHeight, placement.defaultColumnWidth):
+                rejection = findTrackSizeRejection(size)
+                if rejection is not None and stored is None:
+                    raise WriteError(composeSaveRejection(table.reference, rejection))
+            if stored is None:
+                for section in sectionFields.values():
+                    applied = getattr(table.tableStyle, section.paragraphStyle)
+                    # The save creates the reset's own style with the table.
+                    if applied.name != resetParagraphStyleName:
+                        findAppliedNamed(document.styles, applied)
+            if stored is not None and isHidingStored(table, stored):
+                continue
+            for rows in (True, False):
+                hidden = findBodyHiddenRejection(table, rows)
+                if hidden is not None:
+                    raise WriteError(hidden)
+
+
+def validateDocument(document: Document, index: ArchiveIndex) -> None:
+    """Validate everything the save would change, a table's style as it is written."""
     validateNamedStyles(document, index)
     validateCells(document)
+    validateTableNames(document, index)
+    validateTables(document, index)
     validateDrawables(document, index)
-    validateHiddenTracks(document, index)
 
 
 __all__ = ["validateDocument"]

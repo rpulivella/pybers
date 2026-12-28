@@ -1,0 +1,121 @@
+# How Numbers makes 131-pivot-source-base: a table of one header row naming three columns, for a pivot table to group.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 131-pivot-source-base`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "tableExtend"
+range = "C7"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "header row count"
+value = "1"
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "Region"
+
+[[step]]
+action = "valueSet"
+range = "B1"
+value = "Product"
+
+[[step]]
+action = "valueSet"
+range = "C1"
+value = "Amount"
+
+[[step]]
+action = "valueSet"
+range = "A2"
+value = "East"
+
+[[step]]
+action = "valueSet"
+range = "B2"
+value = "Apples"
+
+[[step]]
+action = "valueSet"
+range = "C2"
+value = "10"
+
+[[step]]
+action = "valueSet"
+range = "A3"
+value = "East"
+
+[[step]]
+action = "valueSet"
+range = "B3"
+value = "Pears"
+
+[[step]]
+action = "valueSet"
+range = "C3"
+value = "20"
+
+[[step]]
+action = "valueSet"
+range = "A4"
+value = "West"
+
+[[step]]
+action = "valueSet"
+range = "B4"
+value = "Apples"
+
+[[step]]
+action = "valueSet"
+range = "C4"
+value = "30"
+
+[[step]]
+action = "valueSet"
+range = "A5"
+value = "West"
+
+[[step]]
+action = "valueSet"
+range = "B5"
+value = "Pears"
+
+[[step]]
+action = "valueSet"
+range = "C5"
+value = "40"
+
+[[step]]
+action = "valueSet"
+range = "A6"
+value = "North"
+
+[[step]]
+action = "valueSet"
+range = "B6"
+value = "Apples"
+
+[[step]]
+action = "valueSet"
+range = "C6"
+value = "50"
+
+[[step]]
+action = "valueSet"
+range = "A7"
+value = "North"
+
+[[step]]
+action = "valueSet"
+range = "B7"
+value = "Pears"
+
+[[step]]
+action = "valueSet"
+range = "C7"
+value = "60"

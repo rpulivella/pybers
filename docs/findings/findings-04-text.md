@@ -338,7 +338,7 @@ lists (support.apple.com/122869, support.apple.com/127491) give what each platfo
 
 **Seravek is a document-support font on macOS and iOS alike.** Apple defines those as
 "available only to documents that already use the font, or to apps that request the font
-by name." CoreText leaves Seravek out of the families it offers every app, and returns it
+by name." CoreText omits Seravek from the families it offers every app, and returns it
 when a document names it. Athelas, Iowan Old Style, Marion, Superclarendon and Rockwell
 are the same. SF Pro and New York cannot be named in a document: requesting either
 returns Times New Roman.
@@ -1004,7 +1004,7 @@ A text box with no list still carries a `table_list_style` entry pointing at a
 `ListStyleArchive` **named `'None'`**. Likewise `table_drop_cap_style` is present on all
 fifteen with an entry that has a `character_index` and no `object`.
 
-"No list" and "no drop cap" are things Numbers writes down rather than leaves out, and a
+"No list" and "no drop cap" are things Numbers writes down rather than omits, and a
 writer that omits the table is not producing the same document. This matches the
 `StandinCaptionArchive` pattern in
 [findings-07-drawables.md](findings-07-drawables.md), where an empty message is written purely

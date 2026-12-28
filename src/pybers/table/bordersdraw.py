@@ -37,7 +37,7 @@ def formatCellBorders(cell: Cell) -> str:
 
     `border: 1pt dashed #000000ff` where all four sides agree, else a longhand per
     side, `border-top: 1pt dashed #000000ff; border-left: hidden`, a side storing
-    nothing left out.
+    nothing omitted.
     """
     borders = {side: getattr(cell.borders, side.value) for side in CellBorderSide}
     strokes = {

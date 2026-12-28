@@ -12,7 +12,8 @@ The box and the border print as a cell's do (docs/cli-design.md).
 """
 
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, fields
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -22,16 +23,18 @@ from pybers.drawable.drawables import (
     DrawableStyle,
     DrawableViewBox,
     applyBox,
+    drawableStyleProperties,
     positionFields,
 )
 from pybers.errors import PybersError, composeRejection
-from pybers.style.cells import CellStyleProperty
+from pybers.format.text import formatBoolean, formatSettingName
+from pybers.style.cells import CellStyle, CellStyleProperty
 from pybers.style.strokes import formatStroke, parseStroke
 from pybers.style.text import (
     formatCellStyle,
+    parseBoolean,
     parseCellStyle,
     parseLength,
-    parseYesNo,
     readDeclarations,
 )
 from pybers.style.typography import INITIAL
@@ -42,23 +45,17 @@ noScale: tuple[Decimal, Decimal] = (Decimal(1), Decimal(1))
 fullOpacity: Decimal = Decimal(1)
 autoKeyword: str = "auto"
 anglePattern: re.Pattern[str] = re.compile(r"(-?\d+(?:\.\d+)?)deg")
-boxProperties: tuple[str, ...] = tuple(each.value for each in CellStyleProperty)
-positionProperties: tuple[str, ...] = (
-    "left-edge", "top-edge", "right-edge", "bottom-edge", "center-x", "center-y",
-)
 unknownKeyword: str = "unknown"
 noneKeyword: str = "none"
 viewBoxPattern: re.Pattern[str] = re.compile(
     r"xywh\(\s*(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s*\)"
 )
-viewBoxFields: tuple[str, ...] = ("x", "y", "width", "height")
-# Every declaration `formatDrawableStyle` prints, and `z-index`, in the order it prints.
-drawableProperties: tuple[str, ...] = (
-    "left", "top", "width", "height", *positionProperties, "object-view-box",
-    "natural-width", "natural-height", "rotate", "scale", "z-index",
-    "opacity", "lock",
-    "aspect-ratio-lock", *boxProperties, "border", "marker-start", "marker-end",
-)
+viewBoxFields: tuple[str, ...] = tuple(each.name for each in fields(DrawableViewBox))
+# Every property's CSS name by its field, in the order `formatDrawableStyle` prints.
+cssNames: frozendict[str, str] = frozendict({
+    each: formatSettingName(each) for each in drawableStyleProperties
+})
+boxFields: frozenset[str] = frozenset(each.fieldName for each in CellStyleProperty)
 
 
 class DrawableStyleError(PybersError, ValueError):
@@ -94,49 +91,6 @@ def parseOpacity(text: str) -> Decimal:
     if not number.is_finite():
         raise ValueError(text)
     return number / 100 if percent else number
-
-
-def iterateDeclarations(style: DrawableStyle) -> Iterator[str]:
-    """Yield each declaration a style states beyond its initial values, frame first."""
-    for name, length in (
-        ("left", style.left), ("top", style.top),
-        ("width", style.width), ("height", style.height),
-    ):
-        if length is not None:
-            yield f"{name}: {formatLength(length)}"
-    for name, field in zip(positionProperties, positionFields, strict=True):
-        position = getattr(style, field)
-        if position is not None:
-            yield f"{name}: " + (
-                unknownKeyword if position is UNDETERMINED
-                else formatCoordinate(position)
-            )
-    if style.objectViewBox is not None:
-        yield f"object-view-box: {formatViewBox(style.objectViewBox)}"
-    for name, natural in (
-        ("natural-width", style.naturalWidth), ("natural-height", style.naturalHeight),
-    ):
-        if natural is not None:
-            yield f"{name}: {formatPoints(natural)}"
-    if style.rotate is not None and style.rotate != noRotation:
-        yield f"rotate: {style.rotate.normalize():f}deg"
-    if style.scale is not None and style.scale != noScale:
-        yield "scale: " + " ".join(f"{each.normalize():f}" for each in style.scale)
-    if style.opacity is not None and style.opacity != fullOpacity:
-        yield f"opacity: {formatOpacity(style.opacity)}"
-    if style.lock:
-        yield "lock: yes"
-    if style.aspectRatioLock:
-        yield "aspect-ratio-lock: yes"
-    box = formatCellStyle(style.box)
-    if box:
-        yield box
-    if style.border is not None:
-        yield f"border: {formatStroke(style.border)}"
-    markers = (("marker-start", style.markerStart), ("marker-end", style.markerEnd))
-    for name, marker in markers:
-        if marker is not None:
-            yield f"{name}: {marker}"
 
 
 def formatViewBox(viewBox: DrawableViewBox | INITIAL) -> str:
@@ -209,64 +163,102 @@ def parseZIndex(text: str) -> int:
         )) from exc
 
 
+def formatPosition(position: Decimal | UNDETERMINED) -> str:
+    """Return where a sheet shows a drawable, `unknown` where nothing states it."""
+    return unknownKeyword if position is UNDETERMINED else formatCoordinate(position)
+
+
+def parsePlace(text: str, name: str) -> Decimal:
+    """Return a place or a natural size in points."""
+    return parseLength(text, name, fix="Write it as `72pt`")
+
+
+def parseOpacityDeclaration(text: str, name: str) -> Decimal:
+    """Return an opacity, rejecting text that is neither of its two forms."""
+    try:
+        return parseOpacity(text)
+    except ValueError as exc:
+        raise DrawableStyleError(composeRejection(
+            f"The {name} {text!r}", f"is not {opacityForms}",
+            "Write it as `0.72` or `72%`",
+        )) from exc
+
+
+@dataclass(frozen=True, slots=True)
+class DrawablePropertyText:
+    """How one property is written and read as text, and the value `show` omits."""
+
+    formatter: Callable[[Any], str]
+    parser: Callable[[str, str], Any]
+    initial: object = None
+
+
+frameText: DrawablePropertyText = DrawablePropertyText(formatLength, parseFrameLength)
+positionText: DrawablePropertyText = DrawablePropertyText(formatPosition, parsePlace)
+naturalText: DrawablePropertyText = DrawablePropertyText(formatPoints, parsePlace)
+booleanText: DrawablePropertyText = DrawablePropertyText(
+    formatBoolean, lambda text, name: parseBoolean(text, name, DrawableStyleError),
+    initial=False,
+)
+markerText: DrawablePropertyText = DrawablePropertyText(str, lambda text, name: text)
+writtenTexts: frozendict[str, DrawablePropertyText] = frozendict({
+    "left": frameText, "top": frameText, "width": frameText, "height": frameText,
+    **dict.fromkeys(positionFields, positionText),
+    "objectViewBox": DrawablePropertyText(
+        formatViewBox, lambda text, name: parseViewBox(text)
+    ),
+    "naturalWidth": naturalText, "naturalHeight": naturalText,
+    "rotate": DrawablePropertyText(
+        lambda angle: f"{angle.normalize():f}deg", lambda text, name: parseAngle(text),
+        initial=noRotation,
+    ),
+    "scale": DrawablePropertyText(
+        lambda scale: " ".join(f"{each.normalize():f}" for each in scale),
+        lambda text, name: parseScale(text), initial=noScale,
+    ),
+    "zIndex": DrawablePropertyText(str, lambda text, name: parseZIndex(text)),
+    "opacity": DrawablePropertyText(
+        formatOpacity, parseOpacityDeclaration, initial=fullOpacity
+    ),
+    "lock": booleanText, "aspectRatioLock": booleanText,
+    "border": DrawablePropertyText(formatStroke, lambda text, name: parseStroke(text)),
+    "markerStart": markerText, "markerEnd": markerText,
+})
+# Read by every property, so one declared without its text fails as pybers is imported.
+propertyTexts: frozendict[str, DrawablePropertyText] = frozendict({
+    each: writtenTexts[each] for each in drawableStyleProperties
+    if each not in boxFields
+})
+
+
+def iterateDeclarations(style: DrawableStyle) -> Iterator[str]:
+    """Yield each declaration a style states beyond its initial values, frame first."""
+    for field, name in cssNames.items():
+        value = getattr(style, field)
+        if value is None or field == "zIndex":
+            continue
+        if field in boxFields:
+            yield formatCellStyle(CellStyle(**{field: value}))
+        elif value != propertyTexts[field].initial:
+            yield f"{name}: {propertyTexts[field].formatter(value)}"
+
+
 def parseDrawableStyle(text: str) -> DrawableStyle:
     """Return the drawable style CSS declarations specify, as `pybers show` prints one.
 
     `left: 72pt; rotate: 15deg; opacity: 72%`. The box properties read as a cell's do.
     """
     stated = readDeclarations(
-        text, drawableProperties, DrawableStyleError, "a drawable style property"
+        text, tuple(cssNames.values()), DrawableStyleError, "a drawable style property"
     )
     box = parseCellStyle("; ".join(
-        f"{name}: {value}" for name, value in stated.items() if name in boxProperties
-    )) if any(name in boxProperties for name in stated) else None
-    try:
-        opacity = (
-            None if "opacity" not in stated else parseOpacity(stated["opacity"])
-        )
-    except ValueError as exc:
-        raise DrawableStyleError(composeRejection(
-            f"The opacity {stated['opacity']!r}", f"is not {opacityForms}",
-            "Write it as `0.72` or `72%`",
-        )) from exc
-    frame = {
-        name: parseFrameLength(stated[name], name)
-        for name in ("left", "top", "width", "height") if name in stated
-    }
-    left, top = frame.get("left"), frame.get("top")
-    assert left is not AUTO and top is not AUTO
-    position: dict[str, Any] = {
-        field: parseLength(stated[name], name, fix="Write it as `72pt`")
-        for name, field in zip(positionProperties, positionFields, strict=True)
-        if name in stated
-    }
-    natural: dict[str, Any] = {
-        field: parseLength(stated[name], name, fix="Write it as `72pt`")
-        for name, field in (
-            ("natural-width", "naturalWidth"), ("natural-height", "naturalHeight"),
-        )
-        if name in stated
-    }
-    style = DrawableStyle(
-        **position,
-        left=left, top=top, width=frame.get("width"), height=frame.get("height"),
-        rotate=None if "rotate" not in stated else parseAngle(stated["rotate"]),
-        scale=None if "scale" not in stated else parseScale(stated["scale"]),
-        zIndex=None if "z-index" not in stated else parseZIndex(stated["z-index"]),
-        lock=None if "lock" not in stated else parseYesNo(
-            stated["lock"], "lock", DrawableStyleError
-        ),
-        aspectRatioLock=None if "aspect-ratio-lock" not in stated else parseYesNo(
-            stated["aspect-ratio-lock"], "aspect-ratio-lock", DrawableStyleError
-        ),
-        opacity=opacity,
-        border=None if "border" not in stated else parseStroke(stated["border"]),
-        markerStart=stated.get("marker-start"),
-        markerEnd=stated.get("marker-end"),
-        objectViewBox=None if "object-view-box" not in stated
-        else parseViewBox(stated["object-view-box"]),
-        **natural,
-    )
+        f"{cssNames[each]}: {stated[cssNames[each]]}"
+        for each in cssNames if each in boxFields and cssNames[each] in stated
+    )) if any(cssNames[each] in stated for each in boxFields) else None
+    style = DrawableStyle(**{
+        field: each.parser(stated[cssNames[field]], cssNames[field])
+        for field, each in propertyTexts.items() if cssNames[field] in stated
+    })
     return style if box is None else applyBox(style, box)
 
 
@@ -276,6 +268,6 @@ def formatDrawableStyle(style: DrawableStyle) -> str:
 
 
 __all__ = [
-    "DrawableStyleError", "formatDrawableStyle", "formatOpacity", "parseDrawableStyle",
-    "opacityForms", "parseOpacity",
+    "cssNames", "DrawableStyleError", "formatDrawableStyle", "formatOpacity",
+    "opacityForms", "parseDrawableStyle", "parseOpacity",
 ]

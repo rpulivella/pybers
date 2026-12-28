@@ -16,7 +16,7 @@ about sheet names, so folding them would invent a collision the file does not ha
 """
 
 import difflib
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
 from typing import Any, NoReturn
@@ -55,6 +55,8 @@ from pybers.richtext.slices import (
     resolveTextSlice,
 )
 from pybers.selection.conditions import (
+    SelectorAxis,
+    cellPseudoClasses,
     documentScheme,
     fontScheme,
     matchPseudoClass,
@@ -75,9 +77,12 @@ from pybers.selection.resolver import (
 from pybers.selection.scheme import SelectorNameMatch, SelectorScheme
 from pybers.selection.selector import (
     SelectorComponent,
+    SelectorCondition,
     SelectorError,
     SelectorGroup,
     SelectorLike,
+    SelectorNegation,
+    SelectorPseudoClass,
     SelectorTextSlice,
     fontAtRule,
     isDrawablePattern,
@@ -178,19 +183,16 @@ def readCellsComponent(
         )) from exc
 
 
-def listCells(
+def listAddresses(
     table: Table,
     area: CellRange,
     group: SelectorGroup,
     exclusions: list[CellAddress | CellRange],
 ) -> list[CellAddress]:
-    """Return each cell of an area meeting a group's conditions, a merge once."""
+    """Return each address of an area meeting a group's conditions, merges ignored."""
     found = []
     cells = table.cells
     for address in area:
-        merge = table.mergeFind(address) if table.mergeRanges else None
-        if merge is not None and merge.anchor != address:
-            continue
         if any(
             each == address if isinstance(each, CellAddress) else each.covers(address)
             for each in exclusions
@@ -203,6 +205,78 @@ def listCells(
         ):
             found.append(address)
     return found
+
+
+def findConditionAxes(condition: SelectorCondition) -> SelectorAxis | None:
+    """Return the axes of a cell's place a condition reads, None for what it holds."""
+    match condition:
+        case SelectorPseudoClass(name=name):
+            return cellPseudoClasses[name].axes
+        case SelectorNegation(alternatives=alternatives):
+            return findAxes(each for one in alternatives for each in one)
+        case _:
+            return None
+
+
+def findAxes(conditions: Iterable[SelectorCondition]) -> SelectorAxis | None:
+    """Return every axis some conditions read, None if one reads what a cell holds."""
+    found = SelectorAxis(0)
+    for condition in conditions:
+        axes = findConditionAxes(condition)
+        if axes is None:
+            return None
+        found |= axes
+    return found
+
+
+def matchTracks(
+    table: Table, area: CellRange, group: SelectorGroup,
+) -> list[CellRange] | None:
+    """Return each whole row or column a group's conditions select, asked once each.
+
+    None where they read both axes or what a cell holds, or the area holds only part
+    of each track, since the answer then differs from cell to cell.
+    """
+    extent = table.extent
+    axes = findAxes(group.conditions)
+    if extent is None or group.textSlice is not None or not group.conditions:
+        return None
+    if axes is SelectorAxis.ROW and (area.startCol, area.endCol) == (
+        extent.startCol, extent.endCol
+    ):
+        line = CellRange(area.startRow, extent.startCol, area.endRow, extent.startCol)
+        return [
+            CellRange(each.row, None, each.row, None)
+            for each in listAddresses(table, line, group, [])
+        ]
+    if axes is SelectorAxis.COLUMN and (area.startRow, area.endRow) == (
+        extent.startRow, extent.endRow
+    ):
+        line = CellRange(extent.startRow, area.startCol, extent.startRow, area.endCol)
+        return [
+            CellRange(None, each.col, None, each.col)
+            for each in listAddresses(table, line, group, [])
+        ]
+    return None
+
+
+def findWholeTracks(
+    table: Table, group: SelectorGroup, addresses: list[CellAddress]
+) -> list[CellRange]:
+    """Return the rows, or else the columns, that addresses chosen by place fill.
+
+    Empty where they fill neither, or where a condition reads what a cell holds, since
+    a row that happens to be all numbers is still its cells.
+    """
+    if findAxes(group.conditions) is None:
+        return []
+    rows = sorted({each.row for each in addresses})
+    if len(addresses) == len(rows) * table.colCount:
+        return [CellRange(row, None, row, None) for row in rows]
+    columns = sorted({each.col for each in addresses})
+    if len(addresses) == len(columns) * table.rowCount:
+        return [CellRange(None, column, None, column) for column in columns]
+    return []
 
 
 def matchCells(
@@ -239,7 +313,21 @@ def matchCells(
             CellRange.fromReferences(area, area) if isinstance(area, CellAddress)
             else area.resolve(extent)
         )
-        for address in listCells(table, bounded, group, exclusions):
+        if not exclusions and not isinstance(area, CellAddress):
+            whole = matchTracks(table, bounded, group)
+            if whole is not None:
+                matches += [PartMatch(sheet, table, each) for each in whole]
+                continue
+        addresses = listAddresses(table, bounded, group, exclusions)
+        if group.textSlice is None and not isinstance(area, CellAddress) and (
+            tracks := findWholeTracks(table, group, addresses)
+        ):
+            matches += [PartMatch(sheet, table, each) for each in tracks]
+            continue
+        for address in addresses:
+            merge = table.mergeFind(address) if table.mergeRanges else None
+            if merge is not None and merge.anchor != address:
+                continue
             if group.textSlice is None:
                 matches.append(PartMatch(sheet, table, address))
                 continue
@@ -317,6 +405,8 @@ def listDocumentFonts(document: Document) -> list[str]:
         font for font in (
             *(each.properties.font for each in styles.paragraphStyles),
             *(each.properties.font for each in styles.characterStyles),
+            *(each.variation.font for each in document._stylesAppliedIterate()
+              if each.variation is not None),
         ) if isinstance(font, str)
     ]
     return sorted({*saved, *held}, key=str.casefold)
@@ -471,17 +561,10 @@ def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     if any(isDrawablePattern(each.pattern) for each in group.components):
         return matchDrawables(owner, group)
     if group.kindStated is not None:
-        kind, index = group.kindStated
-        first = len(positionNames) - findPositions(owner)
-        if first + index != positionNames.index(kind):
-            misplaced = (
-                ("states a table and no sheet before it", "Write its sheet first, as "
-                 "`Budget::@table::Q3`, or `::@table::Q3` for every sheet")
-                if isinstance(owner, Document) else
-                (f"states a {kind}, and a {type(owner).__name__.lower()} holds none",
-                 "Select it from the document")
-            )
-            raise SelectionError(composeRejection(f"`{group}`", *misplaced))
+        raise SelectionError(composeRejection(
+            f"`{group}`", "states the kind of a part to create",
+            f"Write it as `{replace(group, kindStated=None)}` to select it",
+        ))
     placed, depth = setComponents(
         group, positionNames, findPositions(owner), type(owner).__name__.lower()
     )
@@ -505,6 +588,17 @@ def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
                     f"Select cells first, such as `::B4{group.textSlice}`",
                 ))
             return [PartMatch(sheet) for sheet in sheets]
+    component = placed[1]
+    # `*` alone matches what `**` does at one depth: every drawable, tables included.
+    if depth == 1 and group.textSlice is None and component is not None and (
+        component.pattern in ("", "*")
+    ):
+        return [
+            PartMatch(sheet, each) if isinstance(each, Table)
+            else PartMatch(sheet, drawable=each)
+            for sheet in sheets
+            for each in matchSheetDrawables(sheet, [component], group)
+        ]
     tables = [
         (sheet, table) for sheet in sheets
         for table in selectNamed(sheet.tables, placed[1], SelectorNameMatch.CASELESS)
@@ -683,6 +777,23 @@ def findDrawable(sheet: Sheet, reference: str | DrawableReference) -> DrawableOt
     ))
 
 
+def findPartKind(part: PartMatch) -> str:
+    """Return the kind of part a match is, as a skipped part words it."""
+    if part.textSlice is not None:
+        return "slice of text"
+    if part.documentPart is not None:
+        return (
+            "font" if isinstance(part.documentPart, FontReference) else "named style"
+        )
+    if part.drawable is not None:
+        return "drawable"
+    if part.table is None:
+        return "sheet"
+    if part.cells is None:
+        return "table"
+    return "cell" if isinstance(part.cells, CellAddress) else "range of cells"
+
+
 def findCellTargets(
     document: Document, selector: SelectorLike, slicesSkipped: bool = True
 ) -> tuple[list[tuple[Table, CellAddress]], list[PartSkip]]:
@@ -703,12 +814,9 @@ def findCellTargets(
             ))
             continue
         if table is None or cells is None:
-            kind = (
-                "font" if isinstance(part.documentPart, FontReference)
-                else "named style" if part.documentPart is not None
-                else "sheet" if table is None else "table"
-            )
-            skipped.append(PartSkip(str(part.reference), f"is a {kind}, not a cell"))
+            skipped.append(PartSkip(
+                str(part.reference), f"is a {findPartKind(part)}, not a cell"
+            ))
             continue
         addresses = (
             [cells] if isinstance(cells, CellAddress)
@@ -831,6 +939,7 @@ __all__ = [
     "findCellTargets",
     "findTextTargets",
     "findExtendTarget",
+    "findPartKind",
     "findSheet",
     "findTable",
     "selectParts",

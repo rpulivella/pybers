@@ -112,7 +112,9 @@ def testAResizedTableMovesNoOtherDrawable() -> None:
 def testATableShowingNoColumnRejectsAWidth() -> None:
     document = pybers.open(findDocumentPath(structure))
     table = document.sheet().table("Table 1")
-    table._placement.hiddenColumns = frozenset(table._columnIdentities)
+    table._placement.hiddenColumns = dict.fromkeys(
+        table._columnIdentities, (pybers.TrackVisibility.COLLAPSE,)
+    )
     with pytest.raises(pybers.WriteError) as caught:
         document.drawableStyleUpdate(
             "Sheet 1::Table 1", DrawableStyle(width=Decimal(600))
@@ -123,22 +125,9 @@ def testATableShowingNoColumnRejectsAWidth() -> None:
     )
 
 
-def testHidingARowIsRejectedOnSave(tmp_path: Path) -> None:
-    document = pybers.open(findDocumentPath(structure))
-    table = document.sheet().table("Table 1")
-    table._placement.hiddenRows |= {table._rowIdentities[0]}
-    with pytest.raises(pybers.WriteError) as caught:
-        document.save(tmp_path / "hidden.numbers")
-    assert str(caught.value) == (
-        "Hiding or showing a row or column of `Sheet 1::Table 1` is not supported. "
-        "Nothing was written."
-    )
-    assert not (tmp_path / "hidden.numbers").exists()
-
-
 def testAFormCarriesEachHiddenRowAndColumnByNumber() -> None:
     form = buildTableForm(readTable(findDocumentPath(structure)))
-    assert (form.hiddenRows, form.hiddenColumns) == ((9,), (8,))
+    assert [str(each) for each in form.trackStyles] == ["9", "H"]
 
 
 def testACreatedTableTakesItsWidth(tmp_path: Path) -> None:

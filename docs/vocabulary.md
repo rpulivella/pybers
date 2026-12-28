@@ -4,7 +4,7 @@ Each word pybers uses for an action or a part has one meaning, shared by the lib
 
 ## Verbs
 
-A method ends in its verb, `rowAdd`, and a module-level function begins with it, `findCurrency`. An internal name may also use a verb this page does not define, from `leadingVerbs` in [the naming test](../tests/test_naming.py), which reads the verbs below from this page rather than listing them again. A verb joins either list only when no verb already there means the same. Of the internal verbs, `validate` raises when an input breaks a rule and otherwise returns nothing, and `raise` always raises, so a call that answers without raising takes the yes-or-no form, `is…`, or `check`.
+A method ends in its verb, `rowAdd`, and a module-level function begins with it, `findCurrency`. An internal name may also use a verb this page does not define, from `leadingVerbs` in [the naming test](../tests/test_naming.py), which reads the verbs below from this page rather than listing them again. A verb joins either list only when no verb already there means the same. Of the internal verbs, `raise` always raises, so a call that answers without raising takes the yes-or-no form, `is…`, or `check`.
 
 | Verb | Meaning | Follows | Example |
 | ---- | ------- | ------- | ------- |
@@ -30,6 +30,7 @@ A method ends in its verb, `rowAdd`, and a module-level function begins with it,
 | open | Read a document from a path | Python `open` | `pybers.open` |
 | create | Make a new, empty document | Numbers' File > New | `pybers.create` |
 | save | Write a document to a path | Numbers' File > Save | `document.save` |
+| validate | Raise what a save would raise, or what makes one value invalid, and otherwise return nothing | Python `dataclasses`' `__post_init__` checks, JSON Schema validation | `document.validate` |
 | check | Report whether pybers can read a document, and in a tool whether each condition it examines holds, as findings for a person | `cargo check` | `checkDocument` |
 | show | Print a document, or what a selector matches, for a person to read | `git show` | `pybers show` |
 
@@ -41,7 +42,7 @@ A command is a verb, and an option of `set` is the part it sets. A verb with no 
 | ---- | ------------ | ------- |
 | Set | `pybers set`, one option for each part it replaces: `--cell-format`, `--cell-control`, `--cell-style`, `--paragraph-style`, `--character-style` and `--border` | `pybers set budget.numbers Summary::Costs::B4 --cell-format number` |
 | Set, for a locale | `pybers set` given `--locale` and no `SELECTOR` | `pybers set budget.numbers --locale de_DE` |
-| Update | `pybers update`, one option for each part it changes: `--cell-style`, `--table-style`, `--paragraph-style` and `--character-style` | `pybers update budget.numbers Summary::Costs::B4 --cell-style 'padding: 12pt'` |
+| Update | `pybers update`, one option for each part it changes: `--cell-style`, `--table-style`, `--track-style`, `--drawable-style`, `--paragraph-style` and `--character-style` | `pybers update budget.numbers Summary::Costs::B4 --cell-style 'padding: 12pt'` |
 | Add | `pybers add` | `pybers add report.numbers '@paragraph-style::Heading Fira' --paragraph-style 'font-weight: 600' --source pybers-base` |
 | Rename | `pybers rename` | `pybers rename report.numbers '@character-style::Book Title' 'Title Italic'` |
 | Remove | `pybers remove`, or one property of each part with `--cell-style-property`, `--paragraph-style-property` or `--character-style-property` | `pybers remove budget.numbers Summary::Costs::B4 --cell-style-property background` |
@@ -95,6 +96,9 @@ Each noun below keeps one meaning across the library, the command line and the d
 | fill | What paints an area: a color, a gradient or an image | CSS `background` |
 | stroke | How a line is drawn: its width, color and pattern | SVG `stroke` |
 | track | A row or a column of a table, either one | CSS Grid track |
+| visibility | Whether a track shows, the one property of a track's style: `visible`, or `collapse` where a person hid it. A computed one is `filter`, `category` or `pivot` where that hides it, whether or not a person did too | CSS `visibility`, OpenDocument `table:visibility` |
+| collapse | The visibility of a track that does not show and takes no space. A track whose computed visibility is anything but `visible` is called hidden, as Numbers' Hide Row calls it, since Numbers collapses only a category's group | CSS `visibility: collapse` |
+| category | A group of rows sharing a value, which a person collapses to hide its rows | Numbers' Categories |
 | line | A stroke a table draws for itself, a gridline, a separator or its outline, or a drawable that is only a stroke, a line on a sheet | SVG `line` |
 | border | A stroke a part draws along its edge: a cell on each of its sides apart, and a shape or a line as one stroke | CSS `border` |
 | band | A color painted on every second body row | Numbers' Alternating Row Color |

@@ -40,6 +40,7 @@ from pybers.format.formats import (
 from pybers.format.text import (
     CellControlError,
     CellFormatError,
+    formatBoolean,
     formatCellControl,
     formatCellFormat,
     parseCellControl,
@@ -78,6 +79,7 @@ __all__ = [
     "CellFormatStarRating",
     "CellFormatText",
     "CellFormatUnknown",
+    "formatBoolean",
     "formatCellControl",
     "formatCellFormat",
     "parseCellControl",

@@ -188,7 +188,7 @@ def testALockedDrawablesTextRejectsEveryEdit(
     with pytest.raises(pybers.WriteError) as raised:
         edit(document)
     assert str(raised.value) == (
-        "`Sheet 1::#1000` is locked. Unlock it first with `lock: no`. Nothing was "
+        "`Sheet 1::#1000` is locked. Unlock it first with `lock: false`. Nothing was "
         "written."
     )
     assert readText(document) == before

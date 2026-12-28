@@ -50,7 +50,7 @@ def readTableState(table: pybers.Table) -> tuple[object, ...]:
 def readFormulaTexts(document: pybers.Document) -> dict[str, str | None]:
     """Return every cell of every table by its qualified address and what it holds."""
     return {
-        f"{table.name}::{reference}": cell.formulaText or str(cell.value)
+        f"{table.name}::{reference}": str(cell.formulaText or cell.value)
         for sheet in document.sheets
         for table in sheet.tables
         for reference, cell in table.cells.items()
@@ -298,7 +298,7 @@ def testARejectedCopyLeavesTheTableAsItWas(
 
 
 def testACopyNamingNoRuleIsATypeError() -> None:
-    """PYB-136 AC 2: the rule has no default, so leaving it out cannot run."""
+    """PYB-136 AC 2: the rule has no default, so omitting it cannot run."""
     _, table = openTable("60-move-base")
     with pytest.raises(TypeError, match="references"):
         table.cellsCopy("B2:D5", "F8")  # type: ignore[call-arg]

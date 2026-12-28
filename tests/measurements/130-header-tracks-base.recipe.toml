@@ -1,0 +1,66 @@
+# How Numbers makes 130-header-tracks-base: two header rows, two header columns and two footer rows, each labeled, nothing hidden.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 130-header-tracks-base`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "tableExtend"
+range = "E8"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "header row count"
+value = "2"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "header column count"
+value = "2"
+
+[[step]]
+action = "tableHeadersSet"
+setting = "footer row count"
+value = "2"
+
+[[step]]
+action = "labelSet"
+range = "C1"
+value = "header row 1"
+
+[[step]]
+action = "labelSet"
+range = "C2"
+value = "header row 2"
+
+[[step]]
+action = "labelSet"
+range = "A3"
+value = "header column A"
+
+[[step]]
+action = "labelSet"
+range = "B3"
+value = "header column B"
+
+[[step]]
+action = "labelSet"
+range = "C3"
+value = "body"
+
+[[step]]
+action = "labelSet"
+range = "C7"
+value = "footer row 7"
+
+[[step]]
+action = "labelSet"
+range = "C8"
+value = "footer row 8"
+
+[[step]]
+action = "labelSet"
+range = "E3"
+value = "empty"

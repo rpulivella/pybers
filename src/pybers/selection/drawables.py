@@ -65,7 +65,9 @@ def listDepths(siblings: list[Drawable]) -> list[list[Drawable]]:
 
 
 def matchDrawablePattern(pattern: str, drawable: Drawable) -> bool:
-    """Report whether a drawable fits one pattern: a type, an identifier or a name."""
+    """Report whether a drawable fits a pattern: `*`, a type, an identifier, a name."""
+    if pattern in ("", "*"):
+        return True
     if pattern.startswith(atMarker):
         wanted = pattern[len(atMarker):]
         return wanted == everyType or findDrawableType(drawable).value == wanted

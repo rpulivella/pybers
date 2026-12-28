@@ -68,7 +68,7 @@ def readSavedCell(cell: pybers.Cell, entry: object) -> SavedCell:
     shown = cell.presentation
     return SavedCell(
         value=pybers.formatCellValue(cell.value), kind=cell.kind.value,
-        formula=cell.formulaText or "none",
+        formula=str(cell.formulaText or "none"),
         format="none" if shown.format is None
         else pybers.formatCellFormat(shown.format),
         control="none" if shown.control is None
@@ -110,7 +110,7 @@ def readSavedCells(path: Path) -> dict[SavedAddress, SavedCell]:
 
 
 def listCellChanges(written: SavedCell, saved: SavedCell) -> list[str]:
-    """Return each field Numbers changed in one cell, its formula's results left out.
+    """Return each field Numbers changed in one cell, its formula's results omitted.
 
     A formula's value and kind are Numbers' to recalculate, and so is its format while
     Automatic picks it, but a format pybers chose for it must survive.

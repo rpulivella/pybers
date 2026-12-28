@@ -144,7 +144,7 @@ def parseAlphaBody(
     before, slash, after = body.partition("/")
     if not slash:
         raise ColorError(composeRejection(
-            repr(body.strip()), "leaves out the alpha every color states",
+            repr(body.strip()), "omits the alpha every color states",
             f"Write it as {form}",
         ))
     return parseNumbers(before, count, form), parseNumbers(after, 1, form)[0]
@@ -155,7 +155,7 @@ def parseHexColor(text: str) -> Color:
     if hexPattern.fullmatch(text) is None or len(text) != 9:
         if hexPattern.fullmatch(text) is not None and len(text) in (4, 7):
             raise ColorError(composeRejection(
-                repr(text), "leaves out the alpha every color states",
+                repr(text), "omits the alpha every color states",
                 "Write it as #rrggbbaa",
             ))
         raise ColorError(composeRejection(

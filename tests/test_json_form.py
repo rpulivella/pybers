@@ -28,11 +28,22 @@ from pybers.interchange._tree import listFormFields
 from pybers.table._form import CellForm, TableForm
 
 
-def readUnmixedDocument(path: Path) -> pybers.Document:
-    """Open a test document once per worker, without mixed merge sides."""
+def removeUnsupported(document: pybers.Document) -> None:
+    """Remove what pybers cannot write, which a rebuilt document warns it lacks."""
+    for sheet in document.sheets:
+        for table in sheet.tables:
+            table._reliances = ()
+            for cell in table.cells.values():
+                cell._conditions = ()
+
+
+def readRebuildableDocument(path: Path) -> pybers.Document:
+    """Open a test document once per worker, as its JSON form can rebuild it."""
     def readUnmixed() -> pybers.Document:
         document = pybers.open(path)
         removeMixedMergeSides(document)
+        showFilteredTracks(document)
+        removeUnsupported(document)
         return document
 
     return readShared("unmixed", path, readUnmixed, readDocumentState)
@@ -50,12 +61,28 @@ def findTable(stem: str, sheet: str, table: str) -> pybers.Table:
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
 def testEveryDocumentReadsBackEqualFromItsJsonForm(path: Path) -> None:
-    assert parseSharedForm(path) == readUnmixedDocument(path)
+    assert parseSharedForm(path) == readRebuildableDocument(path)
 
 
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
 def testADocumentWritesTheSameBytesOnEveryRun(path: Path) -> None:
     assert pybers.formatJsonForm(pybers.open(path)) == writeSharedForm(path)
+
+
+def showFilteredTracks(document: pybers.Document) -> None:
+    """Show every track only a filter hides, and keep a person's hiding of the rest.
+
+    The form holds no filter, so it rebuilds a track by what a person set alone.
+    """
+    person = pybers.TrackVisibility.COLLAPSE
+    for sheet in document.sheets:
+        for table in sheet.tables:
+            for hidden in (
+                table._placement.hiddenRows, table._placement.hiddenColumns
+            ):
+                kept = {each for each, sources in hidden.items() if person in sources}
+                hidden.clear()
+                hidden.update(dict.fromkeys(kept, (person,)))
 
 
 def removeMixedMergeSides(document: pybers.Document) -> None:
@@ -82,7 +109,7 @@ def removeMixedMergeSides(document: pybers.Document) -> None:
 @pytest.mark.parametrize("path", allDocuments, ids=lambda path: path.stem)
 def testWhatReadsBackWritesTheSameJsonForm(path: Path) -> None:
     assert pybers.formatJsonForm(parseSharedForm(path)) == (
-        pybers.formatJsonForm(readUnmixedDocument(path))
+        pybers.formatJsonForm(readRebuildableDocument(path))
     )
 
 
@@ -213,7 +240,7 @@ def testAFormulaItsTextReproducesIsWithheld() -> None:
 def testAFormulaNamingAnotherSheetsTableReadsBackFromItsTableAlone() -> None:
     document = pybers.open(findDocumentPath("20-formula-shapes"))
     cell = next(cell for _, _, cell in document.cellsIterate()
-                if cell.formulaText is not None and "::" in cell.formulaText
+                if isinstance(cell.formulaText, str) and "::" in cell.formulaText
                 and cell.formula is not None
                 and not {32, 33} & {node.nodeType for node in cell.formula.nodes})
     text = pybers.formatJsonForm(cell.table)

@@ -32,7 +32,7 @@ from pybers.selection.selector import (
     SelectorPseudoClass,
 )
 
-# What a loose name leaves out, so `AvenirNext` and `Avenir Next` compare equal.
+# What a loose name omits, so `AvenirNext` and `Avenir Next` compare equal.
 looseIgnored: str = " -"
 comparisons: frozendict[str, Callable[[Any, Any], bool]] = frozendict({
     "=": operator.eq, "<": operator.lt, "<=": operator.le, ">": operator.gt,

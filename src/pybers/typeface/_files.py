@@ -5,7 +5,7 @@ The fonts a font file holds, read from its own tables by fontTools on any system
 
 A collection holds several fonts, and a variable font offers each named instance as a
 font of its own, which is how a font menu lists it. A font whose PostScript name
-starts with `.` is hidden by macOS and never offered, so it is left out.
+starts with `.` is hidden by macOS and never offered, so it is omitted.
 
 Private. The font feature's read half, reached by the catalog's extraction and by
 reading a machine's fonts or a font file.

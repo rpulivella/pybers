@@ -163,7 +163,7 @@ def buildNumeralValues(
 ) -> tuple[tuple[FontVariantValue, ...], ...] | UNDETERMINED:
     """Return each numeral case and spacing a font draws, case first, as values.
 
-    A case no feature decides is left out, since the font's own digits cannot say it.
+    A case no feature decides is omitted, since the font's own digits cannot say it.
     """
     if statements is UNDETERMINED:
         return UNDETERMINED

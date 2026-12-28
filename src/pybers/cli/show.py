@@ -50,7 +50,6 @@ from pybers.cli._report import (
     formatSections,
     formatSegments,
     formatSkip,
-    formatYesNo,
     listChildren,
 )
 
@@ -202,6 +201,13 @@ def formatParagraphStyleFields(cell: pybers.Cell) -> list[tuple[str, str]]:
     return fields
 
 
+def formatFormulaText(text: str | pybers.UNDETERMINED | None) -> str:
+    """Return a formula's text, `unknown` for one that has none, or `none`."""
+    if text is None:
+        return "none"
+    return text if isinstance(text, str) else "unknown"
+
+
 def formatFormat(cellFormat: pybers.CellFormat | pybers.UNDETERMINED | None) -> str:
     """Return a format as its text form, which `pybers set --cell-format` reads."""
     return "none" if cellFormat is None else pybers.formatCellFormat(cellFormat)
@@ -221,8 +227,8 @@ def formatCell(cell: pybers.Cell, indent: int = 0) -> Group:
             inner,
             ("Value", pybers.formatTextField(pybers.formatCellValue(cell.value))),
             ("Kind", cell.kind.value),
-            ("Formula text", "none" if text is None else text),
-            ("Value cached", formatYesNo(cell.valueCached)),
+            ("Formula text", formatFormulaText(text)),
+            ("Value cached", pybers.formatBoolean(cell.valueCached)),
         ),
         formatFields(
             inner,
@@ -272,6 +278,8 @@ def formatTable(table: pybers.Table, indent: int = 0) -> Group:
                 formatCountShown(headers.footerRows, "footer row"),
             ) if each),
             f"merges {merges}" if merges else "",
+            formatHiddenTracks(table, ":hidden-row", "row"),
+            formatHiddenTracks(table, ":hidden-column", "column"),
             formatCountShown(len(cells), "cell"),
         ),
         formatFields(
@@ -286,6 +294,49 @@ def formatTable(table: pybers.Table, indent: int = 0) -> Group:
         formatTableStyleLines(table.tableStyle, indent + childIndent),
         *listChildren([formatCell(cell, indent + childIndent) for cell in cells]),
     )
+
+
+def formatHiddenTracks(table: pybers.Table, selector: str, noun: str) -> str:
+    """Return the rows or columns a table hides, `hidden rows 1:3, 7`, or nothing."""
+    numbers = [
+        each.startRow or each.startCol or 0 for each in table.select(selector)
+        if isinstance(each, pybers.CellRange)
+    ]
+    if not numbers:
+        return ""
+    # A run of consecutive tracks shares its number's distance from its position.
+    runs = [
+        [number for _, number in run] for _, run in groupby(
+            enumerate(numbers), key=lambda each: each[1] - each[0]
+        )
+    ]
+    name = str if noun == "row" else pybers.toColumnLetter
+    shown = ", ".join(
+        name(run[0]) if len(run) == 1 else f"{name(run[0])}:{name(run[-1])}"
+        for run in runs
+    )
+    return f"hidden {noun}{'' if len(numbers) == 1 else 's'} {shown}"
+
+
+def formatTrackStyles(table: pybers.Table, extent: pybers.CellRange) -> Group:
+    """Return a hidden row's or column's style, and what else hides it, else nothing.
+
+    A visible track prints neither, and a computed style equal to the one a person set
+    says nothing more, so it is omitted.
+    """
+    if not extent.isTrack:
+        return Group()
+    stated = table.trackStyleFind(extent)
+    computed = table.trackStyleComputed(extent)
+    fields = []
+    if stated.visibility is not pybers.TrackVisibility.VISIBLE:
+        fields.append(("Track style", stated))
+    if computed != stated:
+        fields.append(("Track style computed", computed))
+    return Group(*(
+        formatFields(childIndent, (label, pybers.formatTrackStyle(style)))
+        for label, style in fields
+    ))
 
 
 def formatTableStyleLines(tableStyle: pybers.TableStyle, indent: int) -> Group:
@@ -314,6 +365,7 @@ def formatRange(table: pybers.Table, extent: pybers.CellRange) -> Group:
     cells = listCells(table, extent)
     return Group(
         formatSegments(0, "Range", str(extent), formatCountShown(len(cells), "cell")),
+        formatTrackStyles(table, extent),
         formatPosition(table.rangePositionComputed(extent), childIndent),
         *listChildren([formatCell(cell, childIndent) for cell in cells]),
     )

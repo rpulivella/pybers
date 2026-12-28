@@ -39,7 +39,7 @@ pybers set budget.numbers "Summary::Costs::B2:F9" --cell-format number --conflic
 pybers set budget.numbers "Summary::Costs::H4" --cell-control none
 ```
 
-`--cell-style` takes a cell's box as `pybers show` prints it: `background`, `padding`, `vertical-align` and `text-wrap` as CSS declarations, and `none` removes the cell's own style. The style given replaces the cell's whole box, so a property left out returns to what the table gives the cell, and a property equal to what the table gives it is not stored. A merged block takes the style once:
+`--cell-style` takes a cell's box as `pybers show` prints it: `background`, `padding`, `vertical-align` and `text-wrap` as CSS declarations, and `none` removes the cell's own style. The style given replaces the cell's whole box, so a property omitted returns to what the table gives the cell, and a property equal to what the table gives it is not stored. A merged block takes the style once:
 
 ```bash
 pybers set budget.numbers "Summary::Costs::B2:B9" --cell-style "background: #ffd60aff; padding: 6pt"
@@ -133,8 +133,18 @@ pybers set budget.numbers "Summary::Costs::B2:D9" --border all --border-style no
 
 ```bash
 pybers update budget.numbers "Summary::Costs" --table-style "body-vertical-gridlines: none; table-outline: 1pt solid black"
-pybers update budget.numbers "Summary::Costs" --table-style "table-outline-color: #ff3b30ff; table-outline-title: yes"
+pybers update budget.numbers "Summary::Costs" --table-style "table-outline-color: #ff3b30ff; table-outline-title: true"
 ```
+
+`pybers update --track-style` hides whole rows and columns, and shows them again. A row or a column is selected by its number or its letter, by a pattern, or by whether it is hidden:
+
+```bash
+pybers update budget.numbers "Summary::Costs::3" --track-style "visibility: collapse"
+pybers update budget.numbers "Summary::Costs::B, Summary::Costs::*:nth-row(3n)" --track-style "visibility: collapse"
+pybers update budget.numbers "Summary::Costs::*:hidden-row" --track-style "visibility: visible"
+```
+
+A hidden row keeps its contents, which are read and edited as any other's, and a formula still counts them. `pybers show` prints `visibility: filter` or `visibility: category` where a filter or a collapsed category hides a row, and only changing that in Numbers shows it. As in Numbers, a table keeps at least one row and one column outside its headers and footers visible.
 
 `banded-rows` colors every second body row, counted from the first, beneath any fill a cell has of its own, and never a header or footer row. It takes a color, or `none` to turn banding off, which keeps the color for the next time it is on, and `banded-rows-background` changes the color alone. `pybers show` prints a band that is off as `hidden` and its color:
 
@@ -157,7 +167,7 @@ A named paragraph or character style is selected as `@paragraph-style::NAME` or 
 
 ```bash
 pybers show report.numbers "@paragraph-style"                       # every paragraph style
-pybers show report.numbers "@character-style::*[listed=no]"         # the ones no menu offers
+pybers show report.numbers "@character-style::*:not([listed])"      # the ones no menu offers
 pybers add report.numbers "@paragraph-style::Heading Fira" --paragraph-style "font-family: Fira Sans; font-weight: 600; font-size: 18pt" --source Body
 pybers update report.numbers "@paragraph-style::Heading*" --paragraph-style "font-size: 20pt"
 pybers rename report.numbers "@character-style::Book Title" "Title Italic"
@@ -203,7 +213,7 @@ Sheet: Sheet 1  2 tables
   Table: Sheet 1::Table 1  12 rows × 8 columns  26 cells
 
     Cell: Sheet 1::Table 1::A1
-      Value: 1   Kind: number   Formula text: none   Value cached: no
+      Value: 1   Kind: number   Formula text: none   Value cached: false
       Format: number (automatic)   Control: none
       Unrecognized type code: none
 …
@@ -214,7 +224,7 @@ A cell folds the fields of its JSON form, in that form's order, onto three lines
 ```console
 $ pybers show shapes.numbers "Sheet 1::Table 1::A11"
 Cell: Sheet 1::Table 1::A11
-  Value: 55   Kind: number   Formula text: =SUM(A1:A10)   Value cached: yes
+  Value: 55   Kind: number   Formula text: =SUM(A1:A10)   Value cached: true
   Format: number (automatic)   Control: none
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
@@ -229,7 +239,7 @@ Several matches print each part exactly as it prints alone:
 ```console
 $ pybers show shapes.numbers "::A11, *::Table 2[kind=number]"
 Cell: Sheet 1::Table 1::A11
-  Value: 55   Kind: number   Formula text: =SUM(A1:A10)   Value cached: yes
+  Value: 55   Kind: number   Formula text: =SUM(A1:A10)   Value cached: true
   Format: number (automatic)   Control: none
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
@@ -239,7 +249,7 @@ Cell: Sheet 1::Table 1::A11
   Unrecognized type code: none
 
 Cell: Sheet 1::Table 2::A1
-  Value: 42   Kind: number   Formula text: none   Value cached: no
+  Value: 42   Kind: number   Formula text: none   Value cached: false
   Format: number (automatic)   Control: none
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
@@ -500,13 +510,13 @@ Locale: de_DE
 
 The document then shows its numbers, dates and currencies as Germany writes them, `1.234,50 €`, and Numbers recalculates every formula when it opens it, since a result such as `DOLLAR` follows the region. pybers builds each locale field from macOS's own locale data, read into pybers before a release, so it writes a region exactly as Numbers would, on any system that runs pybers.
 
-A text box, a shape, an image, a line, a group or a chart floating on a sheet is a drawable, selected as `Summary::@text-box`, `Summary::@shape` or `Summary::@drawable` for every type, or by its identifier, `Summary::#907404`, which `pybers show` prints. `pybers add` creates a text box holding the text given, and `--drawable-style` places it with CSS declarations: `left`, `top`, `width` and `height`, or an edge or a center, such as `right-edge` or `center-y`, where the sheet shows it. `pybers set` replaces a text box's text, and `pybers update --drawable-style` changes only the properties it states, on every drawable a selector matches, so one condition reaches several drawables. `lock: yes` locks one, which then rejects every edit until `lock: no`:
+A text box, a shape, an image, a line, a group or a chart floating on a sheet is a drawable, selected as `Summary::@text-box`, `Summary::@shape` or `Summary::@drawable` for every type, or by its identifier, `Summary::#907404`, which `pybers show` prints. `pybers add` creates a text box holding the text given, and `--drawable-style` places it with CSS declarations: `left`, `top`, `width` and `height`, or an edge or a center, such as `right-edge` or `center-y`, where the sheet shows it. `pybers set` replaces a text box's text, and `pybers update --drawable-style` changes only the properties it states, on every drawable a selector matches, so one condition reaches several drawables. `lock: true` locks one, which then rejects every edit until `lock: false`:
 
 ```bash
 pybers add budget.numbers "Summary::@text-box" "Paid in full" --drawable-style "left: 360pt; top: 40pt; width: 200pt"
 pybers set budget.numbers "Summary::@text-box:nth-of-type(1)" "Paid in full on 20 October"
 pybers update budget.numbers "Summary::@text-box[paragraph-style=pybers-prose]" --drawable-style "background: #ffd60aff; padding: 8pt"
-pybers update budget.numbers "Summary::@shape[background=#3a7bd5ff]" --drawable-style "lock: yes"
+pybers update budget.numbers "Summary::@shape[background=#3a7bd5ff]" --drawable-style "lock: true"
 pybers update budget.numbers "Summary::Costs" --drawable-style "top-edge: 300pt; width: 600pt"
 ```
 
@@ -570,6 +580,13 @@ document.localeSet("de_DE")  # Numbers' Language & Region, one of pybers.locales
 document.save()
 ```
 
+`document.validate()` raises the error `document.save()` would raise, without writing the file:
+
+```python
+costs.rowRemove(4)
+document.validate()
+```
+
 Any document, sheet, table, range or cell has one JSON form, and reads back from it:
 
 ```python
@@ -578,6 +595,12 @@ import json
 text = pybers.formatJsonForm(costs)
 form = json.loads(text, parse_float=Decimal, parse_int=Decimal)  # every number exact
 assert pybers.parseJsonForm(text) == costs
+```
+
+`unsupported` lists what a table holds that pybers cannot write. Saving the document keeps it. A document built from JSON does not have it, and pybers warns you:
+
+```python
+print(costs.unsupported)  # ("filter",) for a table with a filter
 ```
 
 A cell's format is one of a closed family of types, so a `match` reaches every family and mypy reports one it misses. `CellFormatAutomatic` holds the format Numbers chose, and a format a person chose is its family's own type. `document.cellSet` sets a value, a format, a control, a cell style or any of them, a part not given left as it was:
@@ -805,7 +828,7 @@ A `Color` specifies its space and always includes an alpha (opacity). pybers doe
 | `black` token | `pybers.Color.black` | `black` |
 | `white` token | `pybers.Color.white` | `white` |
 
-`pybers.Color.parse(text)` reads each form and `str(color)` prints it. pybers reads neither text leaving out its alpha nor a model Numbers does not store, such as HSL or OKLCH, and names the form to write instead. Components run from 0.0 to 1.0. Numbers stores every color as RGB, so a gray is three equal sRGB components, and `device-gray(0.5 / 1)` prints back as `color(srgb 0.5 0.5 0.5 / 1)`, which is what pybers stores. A document pybers creates holds RGB alone, and pybers reads and prints a CMYK color but creates none. `pybers.formatJsonForm(color)` writes a color's fields, and `pybers.parseJsonForm` reads them back equal.
+`pybers.Color.parse(text)` reads each form and `str(color)` prints it. pybers reads neither text omitting its alpha nor a model Numbers does not store, such as HSL or OKLCH, and names the form to write instead. Components run from 0.0 to 1.0. Numbers stores every color as RGB, so a gray is three equal sRGB components, and `device-gray(0.5 / 1)` prints back as `color(srgb 0.5 0.5 0.5 / 1)`, which is what pybers stores. A document pybers creates holds RGB alone, and pybers reads and prints a CMYK color but creates none. `pybers.formatJsonForm(color)` writes a color's fields, and `pybers.parseJsonForm` reads them back equal.
 
 ### Typefaces
 
@@ -843,6 +866,18 @@ document.drawableStyleUpdate(selector, DrawableStyle(lock=True))
 document.save()
 ```
 
+A script hides rows and columns through the document, and reads what hides each from its table:
+
+```python
+from pybers import TrackStyle, TrackVisibility
+
+document.trackStyleUpdate("Summary::Costs::*:nth-row(3n)", TrackStyle(TrackVisibility.COLLAPSE))
+costs = document.table("Summary::Costs")
+for row in costs.select("*:hidden-row"):
+    print(row, costs.trackStyleComputed(row).visibility)  # Summary::Costs::3 collapse
+document.trackStyleUpdate("Summary::Costs::*:hidden-row", TrackStyle(TrackVisibility.VISIBLE))
+```
+
 ### Selectors
 
 One selector syntax reaches any sheet, table, range or cell, in the library, at the command line and for an agent alike, in the manner of CSS. It has three positions, sheet, table and cells, joined by `::`, and an empty position means any:
@@ -856,21 +891,23 @@ One selector syntax reaches any sheet, table, range or cell, in the library, at 
 | `::Q3::B4` | Cell `B4` of every table named `Q3`, filled from the right after a leading `::` |
 | `::B3` | Cell `B3` of every table |
 | `[kind=number]` | Every number in the document |
+| `Budget::Q3::*:nth-row(3n)` | Every third row, each as a row, such as `Budget::Q3::3` |
 | `Budget::Q*[kind=number]` | Every number in the tables on `Budget` whose names start with `Q` |
 | `Budget::Q*:not(Q4)::B:nth-row(2n):not(:empty)` | Every second row of column `B` holding something, in each quarter but the fourth |
+| `Budget::*`, `Budget::@table` | Everything placed on `Budget`, its tables included, and its tables alone |
 | `Budget::*, Notes::Table 1` | Several selectors at once |
 | `Budget::Q3::B4:text("Total" i)`, `Budget::Q3::B4:slice(6:13)` | Every `Total` in a cell's text, ignoring case, and the characters from position 6 to 13 |
-| `@paragraph-style::Body`, `@character-style::*[listed=no]` | A named style, and every character style no menu lists |
+| `@paragraph-style::Body`, `@character-style::*:not([listed])` | A named style, and every character style no menu lists |
 | `@font`, `@font::Avenir*` | Every font the document's styles state, and those whose PostScript names start with `Avenir` |
 
-A condition reads what pybers models, `[kind=duration]`, `[format=currency]`, `[control=slider]` or `[conditional]`, and a pseudo-class a cell's state or place: `:empty`, `:formula`, `:merged`, `:header`, `:footer`, `:nth-row(2n+1)` and `:nth-column(3n)`. A backslash takes a character literally, so a sheet named `Q3, draft` is `Q3\, draft`. `document.select`, `sheet.select` and `table.select` read a selector relative to their owner, as a path is read, and return a tuple of references, changing nothing:
+A condition reads what pybers models, `[kind=duration]`, `[format=currency]` or `[control=slider]`, and a pseudo-class a cell's state or place: `:empty`, `:formula`, `:merged`, `:conditional`, `:header`, `:footer`, `:hidden-row`, `:hidden-column`, `:nth-row(2n+1)` and `:nth-column(3n)`. A property that is on or off is matched by its presence, `Budget::@shape[lock]` every locked shape and `Budget::@shape:not([lock])` every other. A backslash takes a character literally, so a sheet named `Q3, draft` is `Q3\, draft`. `document.select`, `sheet.select` and `table.select` read a selector relative to their owner, as a path is read, and return a tuple of references, changing nothing:
 
 ```python
 for found in document.select("Summary::Costs[kind=number]"):
     print(found)  # Summary::Costs::B4, one reference per cell
 
 print(document.sheet("Summary").select("Costs::B2:B6"))  # a tuple holding one CellRange
-print(len(costs.select(":header")), "header cells")
+print(costs.select(":header"))  # each header row, as a CellRange
 ```
 
 An exact name matching nothing lists what the document holds instead, while a pattern or a condition matching nothing returns nothing. The full rules are in [`docs/library-design.md`](docs/library-design.md), under Addresses.
@@ -894,6 +931,7 @@ A cell takes a value of any kind, whatever it held, and reads it back as the sam
 - Merging and unmerging cells, and creating sheets and tables
 - Selecting any sheet, table, range or cell by one selector syntax, in the manner of CSS, by name, wildcard, a cell's kind, format or state, position pattern and negation
 - Reading and setting a table's header rows, header columns and footer rows
+- Hiding and showing rows and columns, and reading whether a person, a filter or a collapsed category hides each, through `import pybers` or at the command line
 - Showing any sheet, table, range or cell at the command line, as text or as its JSON form
 - Changing a document's language and region as Numbers does, in any of 335 regions
 - Writing a document or any part of one as JSON, and reading it back exactly
@@ -912,7 +950,6 @@ A cell takes a value of any kind, whatever it held, and reads it back as the sam
 - A terminal interface for browsing a document read-only ([PYB-171](https://github.com/rpulivella/pybers/issues/171))
 - Setting every family the Data Format menu offers, with each of its settings, and giving a cell a control ([PYB-231](https://github.com/rpulivella/pybers/issues/231) to [PYB-247](https://github.com/rpulivella/pybers/issues/247))
 - Named cell styles ([PYB-128](https://github.com/rpulivella/pybers/issues/128))
-- Hiding and showing rows and columns ([PYB-349](https://github.com/rpulivella/pybers/issues/349))
 - Setting a row's height and a column's width as Numbers draws them ([PYB-87](https://github.com/rpulivella/pybers/issues/87))
 - Calculating formula values, so a document read without opening Numbers shows what Numbers would ([PYB-196](https://github.com/rpulivella/pybers/issues/196), [PYB-197](https://github.com/rpulivella/pybers/issues/197), [PYB-198](https://github.com/rpulivella/pybers/issues/198))
 - A release on PyPI ([PYB-148](https://github.com/rpulivella/pybers/issues/148))

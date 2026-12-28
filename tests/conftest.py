@@ -267,7 +267,7 @@ def readPackageState(package: NumbersPackage) -> tuple[object, ...]:
 def reduceDocument(
     document: pybers.Document,
 ) -> tuple[Callable[..., object], tuple[object, ...], object]:
-    """Reduce a document for pickling, leaving out its package and reference cache."""
+    """Reduce a document for pickling, omitting its package and reference cache."""
     state = tuple(
         getattr(document, each.name) for each in dataclasses.fields(document)
         if each.name not in ("_package", "_references")

@@ -12,10 +12,10 @@ table the obvious way finds nothing at all.
 from dataclasses import dataclass
 
 from .._generated import TSCEArchives_pb2 as tsce
-from .._generated import TSPMessages_pb2 as tsp
-from .._persistence.index import ArchiveIndex, wordBits, wordMask
+from .._persistence.index import ArchiveIndex, readUuidValue
 from .._persistence.metadata import PackageRegistry
 from .._persistence.types import findArchiveTypeId, readArchiveTypeId
+from ..addressing.identity import formatTableIdentity
 from ..errors import (
     ReadError,
     WriteError,
@@ -156,30 +156,15 @@ def removeFormulaOwners(
     return set(owners)
 
 
-def readOwnerUuid(uid: tsp.UUID) -> str:
-    """Return a table's owner uid as the hexadecimal a formula specifies it by.
-
-    A formula spells the identity as four 32-bit words and the owner entry spells
-    it as two 64-bit halves, low half first. The two are the same value, matched
-    across `20-formula-shapes` on 2026-09-08, and this is the only conversion
-    between them on the read path.
-    """
-    words = (
-        uid.lower & wordMask,
-        uid.lower >> wordBits,
-        uid.upper & wordMask,
-        uid.upper >> wordBits,
-    )
-    return "".join(f"{word:08x}" for word in words)
-
-
 def readTableIdentities(index: ArchiveIndex) -> dict[int, str]:
     """Return each table's formula identity, keyed by its `TST.TableInfoArchive`."""
     engine = findCalculationEngineHeld(index)
     if engine is None:
         return {}
     return {
-        identifier: readOwnerUuid(owner.dependencies.formula_owner_uid)
+        identifier: formatTableIdentity(
+            readUuidValue(owner.dependencies.formula_owner_uid)
+        )
         for identifier, owner in readTableOwnerEntries(index, engine).items()
     }
 
@@ -215,7 +200,6 @@ __all__ = [
     "findCalculationEngine",
     "findCalculationEngineHeld",
     "findOwnerEntry",
-    "readOwnerUuid",
     "readTableIdentities",
     "readTableOwnerEntries",
     "readTableOwnerIds",

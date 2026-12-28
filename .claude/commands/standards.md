@@ -116,7 +116,7 @@ make. Report what you find, and do not rewrite unasked.
     disagreeing. A sentence states what was observed, and a likely cause is offered only
     as a fix or marked as unmeasured.
 11. **A phrase doing a single word's job.** "What the walk is for" is its purpose,
-    "left out" is omits, and "points at" is references. The script warns on the
+    "as well" is also, and "points at" is references. The script warns on the
     phrases it lists, and reading catches the rest. Each becomes the precise word.
 
 **The rubric is the authority, and it is short on purpose.** If a check becomes

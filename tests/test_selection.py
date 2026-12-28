@@ -15,6 +15,7 @@ conditional highlighting.
 import dataclasses
 import datetime
 from decimal import Decimal
+from typing import Any
 
 import pytest
 
@@ -148,9 +149,9 @@ def testADurationIsSelectedByItsKind(ledger: pybers.Document) -> None:
 @pytest.mark.parametrize(("stem", "selector", "first"), [
     ("12-number-currency", "[format=currency]", "Sheet 1::Table 1::B1"),
     ("81-control-formats", "[control=slider]", "Sheet 1::Table 1::A1"),
-    ("57-structure-rejections-base", "[conditional]", "Sheet 1::Conditions::A1"),
+    ("57-structure-rejections-base", ":conditional", "Sheet 1::Conditions::A1"),
 ])
-def testAnAttributeReadsWhatPybersModels(stem: str, selector: str, first: str) -> None:
+def testAConditionReadsWhatPybersModels(stem: str, selector: str, first: str) -> None:
     found = pybers.open(findDocumentPath(stem)).select(selector)
     assert str(found[0]) == first
 
@@ -159,15 +160,15 @@ def testEachAttributeIsMappedOnceToTheFieldItReads() -> None:
     from pybers.selection.conditions import selectorAttributes
 
     assert list(selectorAttributes) == [
-        "kind", "format", "control", "conditional", "paragraph-style",
+        "kind", "format", "control", "paragraph-style",
     ]
 
 
 # AC 09
 
 @pytest.mark.parametrize(("selector", "written"), [
-    ("Budget::Q1:: :header", ["A1", "B1", "C1"]),
-    ("Budget::Q1:: :footer", ["A4", "B4", "C4"]),
+    ("Budget::Q1::A:B:header", ["A1", "B1"]),
+    ("Budget::Q1::A:B:footer", ["A4", "B4"]),
     ("Budget::Q1:: :formula", ["B4"]),
     ("Budget::Q1:: :empty:nth-column(1)", ["A2", "A3", "A4"]),
 ])
@@ -188,7 +189,7 @@ def testAMergedCellIsSelectedAtItsAnchorOnce(ledger: pybers.Document) -> None:
 
 @pytest.mark.parametrize(("pattern", "rows"), [
     ("2n", [2, 4]), ("odd", [1, 3]), ("even", [2, 4]), ("2n+3", [3]),
-    ("-n+2", [1, 2]), ("3", [3]), ("n", [1, 2, 3, 4]),
+    ("-n+2", [1, 2]), ("3", [3]),
 ])
 def testAPositionIsMatchedByPatternCountedFromOne(
     ledger: pybers.Document, pattern: str, rows: list[int]
@@ -199,9 +200,56 @@ def testAPositionIsMatchedByPatternCountedFromOne(
 
 def testEveryThirdColumnIsSelected() -> None:
     table = pybers.create("en_US").sheet().tableAdd("Wide", 1, 7)
-    assert [
-        each.col for each in listCellAddresses(table.select(":nth-column(3n+1)"))
-    ] == [1, 4, 7]
+    assert listWritten(table.select("A1:G1:nth-column(3n+1):not(:empty)")) == []
+    assert listWritten(table.select(":nth-column(3n+1)")) == [
+        "Sheet 1::Wide::A", "Sheet 1::Wide::D", "Sheet 1::Wide::G"
+    ]
+
+
+# PYB-349 AC 9
+
+@pytest.mark.parametrize(("selector", "written"), [
+    ("*:nth-row(2n)", ["2", "4"]), ("*:nth-column(odd)", ["A", "C"]),
+    ("*:header", ["1"]), ("*:footer", ["4"]), ("*:not(:header, :footer)", ["2", "3"]),
+    ("*:not(3)", ["1", "2", "4"]), ("*:not(B)", ["A", "C"]), ("A:nth-row(n)", ["A"]),
+])
+def testAPlaceCoveringWholeTracksReturnsThem(
+    ledger: pybers.Document, selector: str, written: list[str]
+) -> None:
+    table = ledger.sheet("Budget").table("Q1")
+    found = table.select(selector)
+    assert listWritten(found) == [f"Budget::Q1::{each}" for each in written]
+    assert ledger.select(", ".join(listWritten(found))) == found
+
+
+@pytest.mark.parametrize(("selector", "written"), [
+    ("B:nth-row(2n)", ["B2", "B4"]), ("3:nth-column(2)", ["B3"]),
+    ("*:nth-row(2):nth-column(2)", ["B2"]), ("B1:nth-row(1)", ["B1"]),
+    ("*:nth-row(1)[kind=text]", ["A1"]),
+])
+def testAPlaceCoveringPartOfATrackReturnsItsCells(
+    ledger: pybers.Document, selector: str, written: list[str]
+) -> None:
+    found = ledger.sheet("Budget").table("Q1").select(selector)
+    assert [str(each) for each in listCellAddresses(found)] == written
+
+
+def testARowOfOneKindIsStillItsCells() -> None:
+    table = pybers.create("en_US").sheet().tableAdd("Even", 2, 2)
+    for address in ("A1", "B1"):
+        table.cell(address).value = Decimal(1)
+    found = table.select("[kind=number]")
+    assert [str(each) for each in listCellAddresses(found)] == ["A1", "B1"]
+
+
+def testAWriteReachesTheSameCellsThroughAWholeRowOrItsCells() -> None:
+    def writeRows(selector: str) -> list[str]:
+        changes = buildLedger().cellSet(selector, 7)
+        return [str(each.reference) for each in changes.changes]
+
+    assert writeRows("Budget::Q1::*:nth-row(2n)") == writeRows(
+        "Budget::Q1::*:nth-row(2n):not([kind=boolean])"
+    )
 
 
 # AC 11
@@ -310,7 +358,7 @@ def testACellSomeTablesLackIsReturnedFromThoseHoldingIt(
     ("a::b::c::d", "`a::b::c::d`, column 10, begins a fourth position"),
     ("[kind=nmber]", "'nmber' is not a value of `[kind]`. The closest is number."),
     ("[colour]", "'[colour]' is not a selector condition. The choices are [kind], "
-                 "[format], [control], [conditional] and [paragraph-style]."),
+                 "[format], [control] and [paragraph-style]."),
     ("a[kind]::b", "`a[kind]::b`, column 8, holds a `::` after a condition"),
     ("a,,b", "`a,,b`, column 3, is an empty group. Remove the extra comma."),
     ("a(", "`a(`, column 2, holds `(`, which is not part of a name. Write it as "
@@ -319,8 +367,7 @@ def testACellSomeTablesLackIsReturnedFromThoseHoldingIt(
     (":nth-row(x)", "`:nth-row(x)`, column 10, holds `x`, which is not a position "
                     "pattern."),
     ("[kind]:emty", "':emty' is not a selector condition. The closest is :empty."),
-    ("[conditional=yes]", "`[conditional=yes]`, column 1, gives `[conditional]` a "
-                          "value. It takes none."),
+    ("[conditional]", "'[conditional]' is not a selector condition."),
 ])
 def testAMalformedSelectorIsRejectedNamingThePartAndWhereItSits(
     text: str, message: str
@@ -494,26 +541,17 @@ def testARichCellIsSelectedByEachOfItsParagraphsStyles() -> None:
 @pytest.mark.parametrize(("selector", "plain"), [
     ("@sheet::Budget", "Budget"),
     ("Budget::@table::Q3", "Budget::Q3"),
-    ("Budget::@table::Q*", "Budget::Q*"),
+    ("::@table::Q3", "*::Q3"),
     ("Budget::@table::Q3::B2", "Budget::Q3::B2"),
 ])
-def testAStatedKindSelectsWhatItsNameAloneSelects(selector: str, plain: str) -> None:
+def testAStatedKindIsOnlyForAPartToCreate(selector: str, plain: str) -> None:
     document = buildLedger()
-    assert document.select(selector) == document.select(plain)
-    assert str(Selector.parse(selector)) == selector
-
-
-def testATableStatedAfterASeparatorIsSoughtOnEverySheet() -> None:
-    assert [str(each) for each in buildLedger().select("::@table::Q3")] == [
-        "Budget::Q3", "Summary::Q3",
-    ]
-
-
-def testAStatedKindIsReadFromTheSheetItIsGiven() -> None:
-    sheet = buildLedger().sheet("Budget")
-    assert [str(each) for each in sheet.select("@table::Q3")] == ["Budget::Q3"]
-    with pytest.raises(pybers.SelectionError, match="a sheet holds none"):
-        sheet.select("@sheet::Budget")
+    with pytest.raises(pybers.SelectionError) as raised:
+        document.select(selector)
+    assert str(raised.value).endswith(
+        f"states the kind of a part to create. Write it as `{plain}` to select it."
+    )
+    assert document.select(plain)
 
 
 @pytest.mark.parametrize("selector", ["@sheet::", "Budget::@table::"])
@@ -528,3 +566,23 @@ def testASheetIsFoundByAReferenceWhateverItsName() -> None:
     reference = pybers.SheetReference("a::b, c")
     assert document.sheet(reference).name == "a::b, c"
     assert document.sheet(str(reference)).name == "a::b, c"
+
+
+@pytest.mark.parametrize(("selector", "asked"), [
+    ("*:hidden-row", 4), ("*:not(:footer)", 4), ("2:3:nth-row(2n)", 2),
+    ("*:hidden-column", 3), ("*:nth-column(2)", 3),
+])
+def testAConditionOnATracksPlaceIsAskedOnceATrack(
+    ledger: pybers.Document, selector: str, asked: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pybers.selection.conditions import matchPseudoClass
+
+    calls: list[object] = []
+
+    def countMatch(*arguments: Any, **named: Any) -> bool:
+        calls.append(arguments)
+        return matchPseudoClass(*arguments, **named)
+
+    monkeypatch.setattr("pybers.selection.matching.matchPseudoClass", countMatch)
+    ledger.sheet("Budget").table("Q1").select(selector)
+    assert len(calls) == asked

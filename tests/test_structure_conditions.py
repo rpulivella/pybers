@@ -71,3 +71,28 @@ def testConditionalHighlightingIsRewrittenAsNumbersRewritesIt(
     assert readConditionalRules(target, tableName) == readConditionalRules(
         findDocumentPath(name), tableName
     )
+
+
+@pytest.mark.parametrize("insert", [
+    lambda table: table.rowAdd(2), lambda table: table.rowAdd(3, 2),
+    lambda table: table.columnAdd("B"), lambda table: table.columnAdd("A", 2),
+], ids=["row", "rows", "column", "columns"])
+def testAnAddedCellsHighlightingIsKnownBeforeTheSave(
+    insert: Callable[[pybers.Table], None], tmp_path: Path
+) -> None:
+    document = pybers.open(findDocumentPath("59-conditions-relative-base"))
+    table = document.table()
+    held = len(table.select(":conditional"))
+    insert(table)
+    highlighted = table.select(":conditional")
+    assert len(highlighted) > held
+    document.save(tmp_path / "inserted.numbers")
+    saved = pybers.open(tmp_path / "inserted.numbers").table()
+    assert saved.select(":conditional") == highlighted
+    assert {
+        address: cell._conditions for address, cell in saved.cells.items()
+        if cell._conditions
+    } == {
+        address: cell._conditions for address, cell in table.cells.items()
+        if cell._conditions
+    }

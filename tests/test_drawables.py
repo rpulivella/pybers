@@ -318,7 +318,7 @@ def testEveryPrintedDrawableStyleReadsBackUnchanged() -> None:
 def testADrawableStyleReadsEachFrameAndFlagDeclaration() -> None:
     style = pybers.parseDrawableStyle(
         "left: -12pt; top: 72pt; width: auto; rotate: 15deg; scale: 1 -1; "
-        "z-index: 2; opacity: 72%; lock: yes; aspect-ratio-lock: no"
+        "z-index: 2; opacity: 72%; lock: true; aspect-ratio-lock: false"
     )
     assert style == pybers.DrawableStyle(
         left=Decimal(-12), top=Decimal(72), width=pybers.AUTO, rotate=Decimal(15),
@@ -362,3 +362,11 @@ def testNumbersStoresATextBoxInsertedInACreatedDocumentAsOne() -> None:
     assert [each.drawableType.value for each in readDrawables(
         "126-drawables-in-a-created-document"
     )] == ["text-box", "text-box", "shape", "line"]
+
+
+def testABooleanIsTrueOrFalseAndNoOtherWord() -> None:
+    assert [pybers.formatBoolean(each) for each in (True, False)] == ["true", "false"]
+    assert pybers.parseDrawableStyle("lock: true").lock is True
+    assert pybers.parseDrawableStyle("lock: false").lock is False
+    with pytest.raises(pybers.PybersError, match="The choices are true and false"):
+        pybers.parseDrawableStyle("lock: yes")

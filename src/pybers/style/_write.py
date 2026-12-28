@@ -501,7 +501,13 @@ def applyArchiveFields(
                     "holds", notDone=nothingWritten,
                 ))
             text = f"{name} {{ identifier: {identifier} }}"
-        text_format.Merge(text, archive)
+        try:
+            text_format.Merge(text, archive)
+        except text_format.ParseError as exc:
+            raise WriteError(composeRejection(
+                f"The archive field {name}", f"holds {text!r}, which is not a value it "
+                "takes", "Leave the field as pybers read it", nothingWritten,
+            )) from exc
 
 
 def buildStyleIdentifierFinder(index: ArchiveIndex) -> StyleIdentifierFinder:
@@ -877,16 +883,15 @@ def writeNamedStyles(
     ]
 
     findIdentifier = buildStyleIdentifierFinder(index)
-    updated = updateNamedStyles(
+    updateNamedStyles(
         [*paragraphs, *characters], stored, index, registry, findIdentifier
     )
     if all(each._identifier is not None for each in paragraphs) and all(
         each._identifier is not None for each in characters
     ):
-        # Nothing created, so the model stands unless an update or removal wrote.
-        if removeNamedStyles(removals, index, registry, findIdentifier) or updated:
-            return readDocumentStyles(index)
-        return DocumentStyles(tuple(paragraphs), tuple(characters))
+        # Read back always, since creating a table can have added its named style.
+        removeNamedStyles(removals, index, registry, findIdentifier)
+        return readDocumentStyles(index)
 
     themeId = int(root.theme.identifier)
     theme = index.resolve(root.theme, tn.ThemeArchive)

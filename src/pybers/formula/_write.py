@@ -35,10 +35,11 @@ from .._persistence.cells import (
     valueOffset,
 )
 from .._persistence.decimal128 import Decimal128
-from .._persistence.index import ArchiveIndex, setUuid
+from .._persistence.index import ArchiveIndex, setUuid, setUuidWords
 from .._persistence.pool import EntryPool
+from ..addressing.identity import parseTableIdentity
 from ..addressing.reference import originOffset
-from ..errors import WriteError, composeFault, composeRejection, nothingWritten
+from ..errors import WriteError, composeFault, nothingWritten
 from ._read import ColonTractAxis, decimalHalfFormat, readFormulaTable
 from .nodes import (
     Coordinate,
@@ -59,11 +60,6 @@ from .nodes import (
     unboundedRangeColumn,
     unboundedRangeRow,
 )
-
-# A table identity is a 128-bit value the formula spells as four 32-bit words, so
-# the model's hexadecimal has to be cut back into them.
-uuidHexLength: int = 32
-wordHexLength: int = 8
 
 # The type a formula cell takes when no result is stored, which is what Numbers
 # writes for a formula it could not compute and what a formula pybers just wrote
@@ -174,18 +170,9 @@ def encodeTableIdentity(
     if not identity:
         archive.ClearField("AST_cross_table_reference_extra_info")
         return
-    if len(identity) != uuidHexLength:
-        raise WriteError(composeRejection(
-            f"The table identity {identity!r}", f"is {len(identity)} characters, "
-            f"where a table identity is {uuidHexLength} hexadecimal characters",
-            notDone=nothingWritten,
-        ))
-    words = archive.AST_cross_table_reference_extra_info.table_id
-    # Four 32-bit words in the order `readOwnerUuid` spelled them, which is the
-    # low half of the owner uid first. See findings-08-formula-text.md.
-    (words.uuid_w0, words.uuid_w1, words.uuid_w2, words.uuid_w3) = (
-        int(identity[start:start + wordHexLength], 16)
-        for start in range(0, uuidHexLength, wordHexLength)
+    setUuidWords(
+        archive.AST_cross_table_reference_extra_info.table_id,
+        parseTableIdentity(identity),
     )
 
 
