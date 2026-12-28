@@ -1,0 +1,15 @@
+# How Numbers makes 129j-row-hidden-in-a-created-table: row 2 hidden from the Table menu, in a table pybers created.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 129j-row-hidden-in-a-created-table`.
+
+base = "00-created-tables-added-by-pybers"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "select"
+range = "A2"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Hide Row"

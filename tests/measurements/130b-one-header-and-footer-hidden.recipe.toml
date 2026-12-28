@@ -1,0 +1,31 @@
+# How Numbers makes 130b-one-header-and-footer-hidden: header row 2, header column B and footer row 8 hidden from the Table menu.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 130b-one-header-and-footer-hidden`.
+
+base = "130-header-tracks-base"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "select"
+range = "C2"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Hide Row"
+
+[[step]]
+action = "select"
+range = "B3"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Hide Column"
+
+[[step]]
+action = "select"
+range = "C8"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Hide Row"

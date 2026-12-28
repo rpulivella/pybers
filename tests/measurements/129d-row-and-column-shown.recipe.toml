@@ -1,0 +1,39 @@
+# How Numbers makes 129d-row-and-column-shown: row 4 and column B hidden, then every hidden row and column shown again.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 129d-row-and-column-shown`.
+
+base = "129-tracks-base"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "select"
+range = "A4"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Hide Row"
+
+[[step]]
+action = "select"
+range = "B1"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Hide Column"
+
+[[step]]
+action = "select"
+range = "A1"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Unhide All Rows"
+
+[[step]]
+action = "select"
+range = "A1"
+
+[[step]]
+action = "menuPathPress"
+setting = "Table > Unhide All Columns"

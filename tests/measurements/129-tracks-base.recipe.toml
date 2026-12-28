@@ -1,0 +1,76 @@
+# How Numbers makes 129-tracks-base: values in rows and columns, one sum over each, nothing hidden.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 129-tracks-base`.
+
+base = "00-baseline"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "tableExtend"
+range = "E6"
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "1"
+
+[[step]]
+action = "valueSet"
+range = "B1"
+value = "2"
+
+[[step]]
+action = "valueSet"
+range = "C1"
+value = "=SUM(A3:A6)"
+
+[[step]]
+action = "valueSet"
+range = "D1"
+value = "=SUM(A1:B1)"
+
+[[step]]
+action = "valueSet"
+range = "A3"
+value = "10"
+
+[[step]]
+action = "valueSet"
+range = "A4"
+value = "20"
+
+[[step]]
+action = "valueSet"
+range = "A5"
+value = "30"
+
+[[step]]
+action = "valueSet"
+range = "A6"
+value = "40"
+
+[[step]]
+action = "labelSet"
+range = "A2"
+value = "input as 1, with 10, 20, 30 and 40 typed in A3 to A6"
+
+[[step]]
+action = "labelSet"
+range = "B2"
+value = "input as 2"
+
+[[step]]
+action = "labelSet"
+range = "C2"
+value = "input as =SUM(A3:A6), which shows whether a hidden row counts"
+
+[[step]]
+action = "labelSet"
+range = "D2"
+value = "input as =SUM(A1:B1), which shows whether a hidden column counts"
+
+[[step]]
+action = "labelSet"
+range = "E2"
+value = "empty"

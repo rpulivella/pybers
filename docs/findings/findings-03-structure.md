@@ -864,10 +864,10 @@ TableModelArchive.hidden_states_owner.hidden_states[]
    .column_hidden_state_extent.base_hidden_states[]   ... same shape
 ```
 
-A table with nothing hidden has the same structure with `base_hidden_states` **empty**. Every
-table also carries a `HiddenStateFormulaOwnerArchive` and a `FilterSetArchive` whether or not
-anything is hidden, so their presence proves nothing, only a non-empty `base_hidden_states`
-does.
+A table Numbers saved holds the same structure with nothing hidden, `base_hidden_states`
+**empty**, beside a `HiddenStateFormulaOwnerArchive` and a `FilterSetArchive` for each axis, so
+their presence proves nothing, and only a non-empty `base_hidden_states` does. A table pybers
+created holds none of them until Numbers saves it (`99b`).
 
 **Rows and columns are identified by UUID, not index**, the same identity-based design that
 makes cross-table formula references survive edits. Resolving a UUID to an index needs
@@ -883,10 +883,28 @@ row    uid_for_index = [1, 6, 2, 3, 5, 4, 0]    the hidden uid is row index 3
 Reading the sorted list positionally reports the wrong column. **Sorted order is not document
 order** and the map has to be applied.
 
-`user_hidden` distinguishes manual hiding from filter hiding, which is the sibling
-`filter_set` mechanism (`is_enabled: False` throughout the documents). A row can therefore be
-hidden two independent ways, and a hidden row **keeps its `size`**, hiding does not zero the
-height.
+**Hiding adds one entry and showing removes it.** `129b` hides row 4, which adds one entry with
+`user_hidden: true` to the row extent, and `129d` hides and shows a row and a column, which
+leaves both extents empty. The table's two `HiddenStateFormulaOwnerArchive`s, the formula owners
+of kinds 4 and 11, are identical in all three. A created table behaves alike (`129j`, `129l`).
+
+**Every identifier the structure needs is the table's own plus an offset.** The owner, the
+hidden states, the row extent and `TableInfoArchive.hidden_states_uuid` are the table's
+identifier plus 4, and the column extent is the identifier plus 11.
+
+**A filter sets `filtered` on the same entry a person sets `user_hidden` on.** `129g` filters
+out rows 1 to 3, each an entry with `filtered: true`. `129h` hides row 3 first, and its one
+entry then holds both flags. A pivot's `pivot_hidden` remains unmeasured. A hidden track keeps
+its `size`, and hiding does not zero it.
+
+**Any header or footer can be hidden, and the body cannot be hidden whole.** `130b` hides one
+header row, one header column and one footer row, and `130c` hides all six, each an entry as a
+body track's is. Numbers disables Hide Row while the selection holds every visible body row,
+and Hide Column while it holds every body column, even where headers would remain. Numbers
+Creator Studio 15.4 showed both on 28 December 2026, which leaves no document to keep.
+
+**A sum counts a hidden track.** In `129b` and `129c` `=SUM(A3:A6)` stays 100 and `=SUM(A1:B1)`
+stays 3, and `129g` keeps both with rows 1 to 3 filtered out.
 
 ## Headers, footers and frozen panes are plain scalars
 
