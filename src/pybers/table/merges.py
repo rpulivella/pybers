@@ -7,6 +7,7 @@ is `_merges`, and what it discards is `Table.mergeAdd`'s to say.
 """
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from pybers.addressing.ranges import CellRange
 from pybers.addressing.reference import (
@@ -14,7 +15,10 @@ from pybers.addressing.reference import (
     CellReferenceLike,
 )
 from pybers.addressing.text import ReferenceError
-from pybers.errors import composeRejection
+from pybers.errors import composeRejection, nothingWritten
+
+if TYPE_CHECKING:
+    from pybers.table.cells import Table
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,4 +86,28 @@ class MergeRange:
         return self.extent.covers(address)
 
 
-__all__ = ["MergeRange"]
+def addMerge(table: Table, extent: CellRange) -> MergeRange:
+    """Merge a bounded block of a table's cells, discarding every cell it covers."""
+    # Numbers offers no merge of one cell, so none is written unconfirmed.
+    if extent.start == extent.end:
+        raise ReferenceError(composeRejection(
+            str(extent), "is one cell. A merge requires at least two",
+            notDone=nothingWritten,
+        ))
+    merge = MergeRange(extent)
+    # Checked before anything is discarded, so a rejected merge changes nothing.
+    for existing in table.mergeRanges:
+        if any(existing.covers(reference) for reference in merge.extent):
+            raise ReferenceError(composeRejection(
+                str(merge.extent), f"overlaps the merge {existing.extent}",
+                "Remove that merge first",
+                nothingWritten,
+            ))
+    table.mergeRanges.append(merge)
+    for reference in merge.extent:
+        if reference != merge.anchor:
+            table._cells.pop(reference, None)
+    return merge
+
+
+__all__ = ["MergeRange", "addMerge"]

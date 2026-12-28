@@ -51,7 +51,7 @@ from pybers.table.cell import Cell
 from pybers.table.copy import copyCells
 from pybers.table.fill import CellValueFill, fillCells
 from pybers.table.headers import TableHeaders, validateHeadersFit
-from pybers.table.merges import MergeRange
+from pybers.table.merges import MergeRange, addMerge
 from pybers.table.placement import TablePlacement, findRangeStyle
 from pybers.table.relocation import moveCells
 from pybers.table.rows import TableRows
@@ -449,27 +449,7 @@ class Table:
         where its own merge covers (`22-merge-2x2`). A merge imported from Excel keeps
         a style-only record at each, which a save preserves.
         """
-        extent = self._boundedRangeResolve(address, "merge")
-        # Numbers offers no merge of one cell, so none is written unconfirmed.
-        if extent.start == extent.end:
-            raise ReferenceError(composeRejection(
-                str(extent), "is one cell. A merge requires at least two",
-                notDone=nothingWritten,
-            ))
-        merge = MergeRange(extent)
-        # Checked before anything is discarded, so a rejected merge changes nothing.
-        for existing in self.mergeRanges:
-            if any(existing.covers(reference) for reference in merge.extent):
-                raise ReferenceError(composeRejection(
-                    str(merge.extent), f"overlaps the merge {existing.extent}",
-                    "Remove that merge first",
-                    nothingWritten,
-                ))
-        self.mergeRanges.append(merge)
-        for reference in merge.extent:
-            if reference != merge.anchor:
-                self._cells.pop(reference, None)
-        return merge
+        return addMerge(self, self._boundedRangeResolve(address, "merge"))
 
     def mergeRemove(self, address: CellReferenceLike) -> MergeRange:
         """Unmerge the block occupying a cell, and return the merge that was removed.
