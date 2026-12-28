@@ -21,7 +21,11 @@ gone, rather than as an error.
 """
 
 import tempfile
+from collections.abc import Iterator
+from copy import copy
+from dataclasses import dataclass, fields, is_dataclass
 from pathlib import Path
+from typing import Any
 
 from .._engine import requestRecalculation
 from .._generated import TNArchives_pb2 as tn
@@ -36,7 +40,7 @@ from .._persistence.index import ArchiveIndex, findRoot
 from .._persistence.types import findArchiveTypeId
 from ..drawable._create import listUnsavedIdentifiers
 from ..drawable._write import writeDrawables
-from ..drawable.drawables import DrawableOther, listDrawableTexts
+from ..drawable.drawables import listDrawableTexts
 from ..errors import WriteError, composeRejection, nothingWritten
 from ..richtext.edits import listStylesApplied
 from ..status import ProgressListener, composeProgressCount, removeProgress
@@ -48,7 +52,7 @@ from ..table.cells import Table
 from ._create import buildModelPackage, createSheets
 from ._locale import writeLocale
 from ._validate import validateDocument
-from .sheets import Document, Sheet, documentSuffix
+from .sheets import Document, documentSuffix
 
 
 def isNewStyleApplied(document: Document, index: ArchiveIndex) -> bool:
@@ -178,13 +182,59 @@ def writeAtomically(
         raise
 
 
-def listIdentifiable(document: Document) -> list[Sheet | Table]:
-    """Return every sheet and table, each of which records the archive it has."""
-    items: list[Sheet | Table] = []
-    for sheet in document.sheets:
-        items.append(sheet)
-        items.extend(sheet.tables)
-    return items
+def iterateMutable(document: Document) -> Iterator[Any]:
+    """Yield every part of a model that can change, found by walking it.
+
+    A frozen part cannot change, and the package keeps a snapshot of its own.
+    """
+    pending: list[Any] = [document]
+    seen: set[int] = {id(document._package)}
+    while pending:
+        part = pending.pop()
+        if id(part) in seen:
+            continue
+        seen.add(id(part))
+        if isinstance(part, dict):
+            pending.extend(part.values())
+        elif isinstance(part, list):
+            pending.extend(part)
+        elif is_dataclass(part):
+            kind: Any = type(part)
+            if kind.__dataclass_params__.frozen:
+                continue
+            yield part
+            pending.extend(getattr(part, each.name) for each in fields(part))
+
+
+@dataclass(frozen=True, slots=True)
+class ModelSnapshot:
+    """Every field of every part of a document that can change, at one moment.
+
+    Nothing a save changes is named here, so a part or a field added later is restored
+    without anyone remembering to say so.
+    """
+
+    held: list[tuple[Any, str, Any, Any]]
+
+    @classmethod
+    def fromDocument(cls, document: Document) -> ModelSnapshot:
+        """Record each field, and what each list and dictionary holds."""
+        return cls([
+            (part, each.name, value,
+             copy(value) if isinstance(value, list | dict) else None)
+            for part in iterateMutable(document) for each in fields(part)
+            for value in (getattr(part, each.name),)
+        ])
+
+    def apply(self) -> None:
+        """Put every field back, and every list and dictionary as it was filled."""
+        for part, name, value, filled in self.held:
+            if isinstance(value, list):
+                value[:] = filled
+            elif isinstance(value, dict):
+                value.clear()
+                value.update(filled)
+            setattr(part, name, value)
 
 
 def removeStalePreviews(package: NumbersPackage, snapshot: PackageSnapshot) -> None:
@@ -223,52 +273,25 @@ def applySave(
     One path for `Document.save` and `Document.validate`, so what the second accepts
     the first writes.
     """
+    model = ModelSnapshot.fromDocument(document)
     # A document built in memory, from its JSON form among others, is created on save.
-    created = document._package is None
-    if created:
+    if document._package is None:
         document._package = buildModelPackage(document)
     package = document._package
     assert package is not None
-    # Created sheets and tables change both the package and the model's identifiers,
-    # so a save that fails part way undoes both rather than leaving a retry to
-    # create them twice.
     snapshot = package.snapshot()
-    identified = {
-        id(item) for item in listIdentifiable(document) if item._identifier is not None
-    }
-    # A new table or text box given no place takes one as it is saved.
-    placed: list[tuple[Sheet, tuple[DrawableOther, ...]]] = [
-        (sheet, sheet.drawables) for sheet in document.sheets
-    ]
-    tablesPlaced = [
-        (table, table._placement.drawableStyle)
-        for sheet in document.sheets for table in sheet.tables
-    ]
-
-    def applyUndo() -> None:
-        """Leave the package and the model as they were before the save."""
-        package.restore(snapshot)
-        for item in listIdentifiable(document):
-            if id(item) not in identified:
-                item._identifier = None
-        for sheet, drawables in placed:
-            sheet.drawables = drawables
-        for table, drawableStyle in tablesPlaced:
-            table._placement.drawableStyle = drawableStyle
-        if created:
-            document._package = None
-            document.sheets[0]._identifier = None
-
     try:
         tables, styles = applyDocumentEdits(document, package, onProgress)
         if target is not None:
             removeStalePreviews(package, snapshot)
             writeAtomically(package, target, onProgress)
     except Exception:
-        applyUndo()
+        package.restore(snapshot)
+        model.apply()
         raise
     if target is None:
-        applyUndo()
+        package.restore(snapshot)
+        model.apply()
         return
     # Assigned after the file is written, so a failed save leaves the model unchanged.
     document.styles = styles
