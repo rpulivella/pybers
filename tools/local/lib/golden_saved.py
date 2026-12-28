@@ -110,7 +110,7 @@ def readSavedCells(path: Path) -> dict[SavedAddress, SavedCell]:
 
 
 def listCellChanges(written: SavedCell, saved: SavedCell) -> list[str]:
-    """Return each field Numbers changed in one cell, its formula's results left out.
+    """Return each field Numbers changed in one cell, its formula's results omitted.
 
     A formula's value and kind are Numbers' to recalculate, and so is its format while
     Automatic picks it, but a format pybers chose for it must survive.

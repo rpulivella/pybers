@@ -173,7 +173,7 @@ Numbers wrote, all 384 across the eight:
 
 `tools/local/locales_extract.py` reads these into `src/pybers/_generated/locales.py`
 for each of 335 regions: every locale ICU holds data of its own for, with a region, in a
-language Numbers' Language menu offers, Chinese left out until a measurement shows how
+language Numbers' Language menu offers, Chinese omitted until a measurement shows how
 Numbers writes its script subtag.
 
 CLDR has released twice a year since version 36 on 4 October 2019, in the spring and the

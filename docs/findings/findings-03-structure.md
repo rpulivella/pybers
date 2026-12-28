@@ -242,7 +242,7 @@ kept byte offsets. The row's own `has_wide_offsets` decides.
 **An archive declares what it points at.** A created tile has to be added to the
 table model's declared references, and a removed one dropped, or the model no
 longer matches what Numbers writes. A reference the body already held undeclared
-stays so, since Numbers leaves some out.
+stays so, since Numbers omits some.
 
 **Conditional highlighting is rewritten, not moved.** A rule is a rule set a cell
 specifies by key, and its operands follow the formula rule axis by axis. A locked axis

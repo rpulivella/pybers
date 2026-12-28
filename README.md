@@ -39,7 +39,7 @@ pybers set budget.numbers "Summary::Costs::B2:F9" --cell-format number --conflic
 pybers set budget.numbers "Summary::Costs::H4" --cell-control none
 ```
 
-`--cell-style` takes a cell's box as `pybers show` prints it: `background`, `padding`, `vertical-align` and `text-wrap` as CSS declarations, and `none` removes the cell's own style. The style given replaces the cell's whole box, so a property left out returns to what the table gives the cell, and a property equal to what the table gives it is not stored. A merged block takes the style once:
+`--cell-style` takes a cell's box as `pybers show` prints it: `background`, `padding`, `vertical-align` and `text-wrap` as CSS declarations, and `none` removes the cell's own style. The style given replaces the cell's whole box, so a property omitted returns to what the table gives the cell, and a property equal to what the table gives it is not stored. A merged block takes the style once:
 
 ```bash
 pybers set budget.numbers "Summary::Costs::B2:B9" --cell-style "background: #ffd60aff; padding: 6pt"
@@ -828,7 +828,7 @@ A `Color` specifies its space and always includes an alpha (opacity). pybers doe
 | `black` token | `pybers.Color.black` | `black` |
 | `white` token | `pybers.Color.white` | `white` |
 
-`pybers.Color.parse(text)` reads each form and `str(color)` prints it. pybers reads neither text leaving out its alpha nor a model Numbers does not store, such as HSL or OKLCH, and names the form to write instead. Components run from 0.0 to 1.0. Numbers stores every color as RGB, so a gray is three equal sRGB components, and `device-gray(0.5 / 1)` prints back as `color(srgb 0.5 0.5 0.5 / 1)`, which is what pybers stores. A document pybers creates holds RGB alone, and pybers reads and prints a CMYK color but creates none. `pybers.formatJsonForm(color)` writes a color's fields, and `pybers.parseJsonForm` reads them back equal.
+`pybers.Color.parse(text)` reads each form and `str(color)` prints it. pybers reads neither text omitting its alpha nor a model Numbers does not store, such as HSL or OKLCH, and names the form to write instead. Components run from 0.0 to 1.0. Numbers stores every color as RGB, so a gray is three equal sRGB components, and `device-gray(0.5 / 1)` prints back as `color(srgb 0.5 0.5 0.5 / 1)`, which is what pybers stores. A document pybers creates holds RGB alone, and pybers reads and prints a CMYK color but creates none. `pybers.formatJsonForm(color)` writes a color's fields, and `pybers.parseJsonForm` reads them back equal.
 
 ### Typefaces
 

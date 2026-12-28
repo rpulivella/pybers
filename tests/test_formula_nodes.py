@@ -214,7 +214,7 @@ def testARangeResolvesToAnOrdinaryCellRange() -> None:
 
 
 def testAnUnboundedRangeAxisStaysUnboundedWhenResolved() -> None:
-    """An axis a range leaves out stays out, rather than spanning every row.
+    """An axis a range omits stays omitted, rather than spanning every row.
 
     `CellRange` represents a whole column as absence too, so the two agree. No
     document carries an unbounded RANGE, only an unbounded reference, so this is

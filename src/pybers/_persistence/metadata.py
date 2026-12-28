@@ -289,7 +289,7 @@ class PackageRegistry:
         order, and one the body dropped or to an archive this package no longer
         holds is dropped. A
         reference the body already held undeclared stays undeclared, since
-        Numbers leaves some out on purpose. A created tile that went undeclared was
+        Numbers omits some on purpose. A created tile that went undeclared was
         a difference from what Numbers writes, measured 2026-09-21 against
         `27b-rows-inserted-into-a-new-tile`.
         """

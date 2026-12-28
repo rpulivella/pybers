@@ -26,7 +26,7 @@ class TypefaceStyleset:
 class TypefaceFeatures:
     """The features a font can draw, as Numbers' Typography panel offers them.
 
-    `numerals` holds each numeral case and spacing the font draws, leaving out a case
+    `numerals` holds each numeral case and spacing the font draws, omitting a case
     no feature decides, and `casePunctuationRaised` whether its `case` feature raises
     punctuation, None where it has no `case`. Either is `UNDETERMINED` where only AAT
     tables decide it.

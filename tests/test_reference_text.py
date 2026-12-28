@@ -120,7 +120,7 @@ def testTheTypedLookupsReachWhatEachPrintedReferenceNames(
 
 
 def listSourceFiles() -> list[Path]:
-    """Return every library module, the generated protobuf left out."""
+    """Return every library module, the generated protobuf omitted."""
     return sorted(
         path for path in pybersDirectory.rglob("*.py")
         if "_generated" not in path.relative_to(pybersDirectory).parts

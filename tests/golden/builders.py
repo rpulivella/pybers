@@ -197,7 +197,7 @@ class MeasuredCell:
 def findPresentationText(table: pybers.Table, address: pybers.CellAddress) -> str:
     """Return a cell's format and control as text, Automatic named without its pick.
 
-    The pick is left out because it is UNDETERMINED until a save, and a label is
+    The pick is omitted because it is UNDETERMINED until a save, and a label is
     written before one. A merge's covered cell shows nothing of its own.
     """
     merge = table.mergeFind(address)

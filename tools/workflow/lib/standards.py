@@ -215,6 +215,8 @@ def buildUnitRule(units: tuple[str, ...], nouns: tuple[str, ...]) -> re.Pattern[
 
 bannedPhrases: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bload[-\s]bearing\b", re.I), "banned phrase"),
+    (re.compile(r"\b(?:left|leaves?|leaving)\s+(?:\w+\s+){0,3}out\b", re.I),
+     "use omit, omitted or dropped"),
     (re.compile(r"\bworth\s+stating\s+plainly\b", re.I), "banned phrase"),
     (re.compile(r"\bfull\s+stop\b", re.I), "banned phrase"),
     (re.compile(r"\bcarry\s+the\s+argument\b", re.I), "banned phrase"),
@@ -242,8 +244,6 @@ bannedPhrases: tuple[tuple[re.Pattern[str], str], ...] = (
 # than a failure, since a phrase can be the defined name of something, as `pastes back`
 # is in docs/cli-design.md. Every separator is `\s+`, as in the banned list above.
 imprecisePhrases: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"\b(?:left|leaves?|leaving)\s+(?:\w+\s+){0,3}out\b", re.I),
-     "omits"),
     (re.compile(r"\bpoint(?:s|ed|ing)?\s+at\b", re.I), "references or identifies"),
     (re.compile(r"\bstand(?:s|ing)?\s+for\b", re.I), "represents"),
     (re.compile(r"\bas\s+well\b", re.I), "also"),
@@ -612,7 +612,7 @@ def checkBannedPhrases(path: Path, prose: str, findings: list[Finding]) -> None:
 
 
 def checkImprecisePhrases(path: Path, prose: str, findings: list[Finding]) -> None:
-    """A phrase where one precise word says the same, `left out` for `omits`."""
+    """A phrase where one precise word says the same, `as well` for `also`."""
     if isRuleDoc(path, "imprecise"):
         return
     for pattern, word in imprecisePhrases:

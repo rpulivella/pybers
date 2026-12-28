@@ -36,7 +36,7 @@ from pybers.interchange._leaves import (
 )
 
 # Field metadata: a field the form writes although equality ignores it, and one
-# the form writes for reading only, which a reader may leave out.
+# the form writes for reading only, which a reader may omit.
 jsonFormKept: str = "jsonFormKept"
 jsonFormReadOnly: str = "readOnly"
 # Field metadata: the one value a field may hold, such as the form's version.

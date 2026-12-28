@@ -165,7 +165,7 @@ def readValue(field: object, value: object) -> object:
 
 
 def readMessageValues(message: Message) -> dict[str, object]:
-    """Return every field a message sets as plain data, references left out."""
+    """Return every field a message sets as plain data, references omitted."""
     values: dict[str, object] = {}
     for field, value in message.ListFields():
         if field.message_type is not None and field.message_type.full_name in (

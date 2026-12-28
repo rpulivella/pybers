@@ -211,7 +211,6 @@ def testAChangelogTitleIsCheckedForEveryOtherBannedPhrase() -> None:
 
 
 @pytest.mark.parametrize(("text", "word"), [
-    ("The report leaves the dependents out.\n", "omits"),
     ("A record points at its style.\n", "references"),
     ("A range stands for each cell.\n", "represents"),
     ("It reads the escape as well.\n", "also"),
@@ -229,7 +228,15 @@ def testAPhraseDoingOneWordsJobWarnsWithThatWord(text: str, word: str) -> None:
 
 
 def testAPhraseWrappedAcrossLinesStillWarns() -> None:
-    assert any("omits" in each for each in findWarnings("It was left\nout.\n"))
+    assert any("also" in each for each in findWarnings("It reads as\nwell.\n"))
+
+
+@pytest.mark.parametrize("text", [
+    "The report leaves the dependents out.\n", "It was left\nout.\n",
+    "A field a reader may leave out.\n",
+])
+def testLeavingOutFailsWithOmit(text: str) -> None:
+    assert any("omit" in each for each in findMessages(text))
 
 
 def testThePreciseWordRaisesNoWarning() -> None:

@@ -298,7 +298,7 @@ def testARejectedCopyLeavesTheTableAsItWas(
 
 
 def testACopyNamingNoRuleIsATypeError() -> None:
-    """PYB-136 AC 2: the rule has no default, so leaving it out cannot run."""
+    """PYB-136 AC 2: the rule has no default, so omitting it cannot run."""
     _, table = openTable("60-move-base")
     with pytest.raises(TypeError, match="references"):
         table.cellsCopy("B2:D5", "F8")  # type: ignore[call-arg]

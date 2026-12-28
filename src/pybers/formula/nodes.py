@@ -94,7 +94,7 @@ percentNodeType: int = 15
 # docs/findings/findings-08-formula-text.md.
 listNodeType: int = 25
 
-# An argument the writer left out, which is what the commas of `DURATION(,,,K1,,)`
+# An argument the writer omitted, which is what the commas of `DURATION(,,,K1,,)`
 # each stand for.
 emptyArgumentNodeType: int = 22
 

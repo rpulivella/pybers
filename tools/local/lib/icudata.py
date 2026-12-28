@@ -27,7 +27,7 @@ foundationPath: Path = frameworks / "Foundation.framework" / "Foundation"
 objectiveCPath: Path = Path("/usr/lib/libobjc.A.dylib")
 
 # The languages Numbers' Language menu offers, measured in Numbers 15.4. Chinese is
-# left out until a measurement shows how Numbers writes its script subtag.
+# omitted until a measurement shows how Numbers writes its script subtag.
 menuLanguages: frozenset[str] = frozenset({
     "ar", "ca", "cs", "da", "de", "el", "en", "es", "fi", "fr", "he", "hi", "hr",
     "hu", "id", "it", "ja", "ko", "ms", "nb", "nl", "pl", "pt", "ro", "ru", "sk",

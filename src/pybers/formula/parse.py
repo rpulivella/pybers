@@ -360,7 +360,7 @@ class Parser:
     def argumentParse(self, thunked: bool) -> None:
         """Parse one argument, bracketing it when the function evaluates it lazily.
 
-        An argument left out is a node of its own rather than an absence, which is
+        An omitted argument is a node of its own rather than an absence, which is
         what each comma of `DURATION(,,,K1,,)` writes.
         """
         if thunked:
