@@ -24,7 +24,7 @@ from pybers import (
     TextLineHeight,
     TextLineHeightMode,
 )
-from pybers.drawable.text import drawableProperties
+from pybers.drawable.text import cssNames
 from pybers.style.cells import CellStyleProperty
 from pybers.style.typographytext import characterProperties, textProperties
 
@@ -85,7 +85,7 @@ kinds: dict[str, StyleKind] = {
         colorsAndWords | fontVariants,
     ),
     "drawable": StyleKind(
-        frozenset(drawableProperties), pybers.parseDrawableStyle,
+        frozenset(cssNames.values()), pybers.parseDrawableStyle,
         (
             lambda document, style: document.drawableStyleUpdate(
                 "Sheet 1::@text-box", style

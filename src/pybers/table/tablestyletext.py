@@ -19,7 +19,7 @@ from typing import Any
 from pybers.absence import MIXED
 from pybers.color.colors import Color, ColorError
 from pybers.errors import composeChoiceRejection, composeRejection
-from pybers.format.text import formatBoolean, splitDeclarations
+from pybers.format.text import formatBoolean, formatSettingName, splitDeclarations
 from pybers.style.cells import CellStyle, CellStyleProperty
 from pybers.style.fills import Fill
 from pybers.style.merging import updateStyles
@@ -61,23 +61,14 @@ from pybers.table.tablestyle import (
     booleanNames,
     composeBandRejection,
     sectionFields,
+    sectionPrefixes,
+    tableLines,
     tableStrokePresets,
 )
 
-# Each line's CSS name, in the order the text form writes them.
+# Each line's field by its CSS name, in the order the text form writes them.
 lineNames: frozendict[str, str] = frozendict({
-    "table-outline": "tableOutline",
-    "body-horizontal-gridlines": "bodyHorizontalGridlines",
-    "body-vertical-gridlines": "bodyVerticalGridlines",
-    "header-rows-vertical-gridlines": "headerRowsVerticalGridlines",
-    "header-columns-horizontal-gridlines": "headerColumnsHorizontalGridlines",
-    "footer-rows-vertical-gridlines": "footerRowsVerticalGridlines",
-    "header-rows-horizontal-gridlines": "headerRowsHorizontalGridlines",
-    "header-columns-vertical-gridlines": "headerColumnsVerticalGridlines",
-    "footer-rows-horizontal-gridlines": "footerRowsHorizontalGridlines",
-    "header-rows-separator": "headerRowsSeparator",
-    "header-columns-separator": "headerColumnsSeparator",
-    "footer-rows-separator": "footerRowsSeparator",
+    formatSettingName(each): each for each in tableLines
 })
 
 
@@ -87,9 +78,7 @@ bandName: str = "banded-rows"
 
 # Each section by the name its declarations open with, `header-rows-padding`.
 sectionNames: frozendict[str, TableSection] = frozendict({
-    "body": TableSection.BODY, "header-rows": TableSection.HEADER_ROW,
-    "header-columns": TableSection.HEADER_COLUMN,
-    "footer-rows": TableSection.FOOTER_ROW,
+    formatSettingName(prefix): section for section, prefix in sectionPrefixes.items()
 })
 
 

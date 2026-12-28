@@ -32,7 +32,10 @@ from pybers.drawable.drawables import (
     horizontalFlip,
     iterateDrawables,
     noFlip,
+    offeredFields,
     positionFields,
+    readOnlyFields,
+    writtenFields,
 )
 from pybers.drawable.geometry import (
     applyGroupSize,
@@ -44,7 +47,7 @@ from pybers.drawable.geometry import (
     resolveGroupFrame,
     resolveImageCrop,
 )
-from pybers.drawable.text import drawableProperties, formatLength
+from pybers.drawable.text import cssNames, formatLength
 from pybers.errors import (
     WriteError,
     composeRejection,
@@ -52,7 +55,6 @@ from pybers.errors import (
     formatChoiceList,
     nothingWritten,
 )
-from pybers.format.text import parseSettingName
 from pybers.selection.drawables import findDrawableType
 from pybers.selection.selector import SelectorLike
 from pybers.status import PartSkip
@@ -75,53 +77,10 @@ type DrawableGroups = tuple[DrawableGroup, ...]
 # A drawable to change, with its sheet and the reference its change reports.
 type DrawableTarget = tuple[Sheet, Drawable, DrawableReference | TableReference]
 
-# Each property by its field name and its CSS name, in the order `show` prints them.
-cssNames: dict[str, str] = {parseSettingName(each): each for each in drawableProperties}
 placeFieldsByAxis: tuple[tuple[str, ...], ...] = (
     ("left", "leftEdge", "centerX", "rightEdge"),
     ("top", "topEdge", "centerY", "bottomEdge"),
 )
-# What a part reports and a caller states only as it stands.
-readOnlyFields: tuple[str, ...] = ("naturalWidth", "naturalHeight")
-frameFields: frozenset[str] = frozenset({
-    "left", "top", "width", "height", *positionFields,
-})
-transformFields: frozenset[str] = frozenset({"rotate", "scale", "aspectRatioLock"})
-placeFields: frozenset[str] = frozenset({"lock", "zIndex"})
-boxFields: frozenset[str] = frozenset({
-    "background", "padding", "verticalAlign", "textWrap",
-})
-shapeFields: frozenset[str] = (
-    frameFields | transformFields | placeFields | boxFields | {"opacity", "border"}
-)
-# What Numbers' inspector offers each type (findings-07-drawables.md).
-offeredFields: dict[DrawableType, frozenset[str]] = {
-    DrawableType.TABLE: frameFields | placeFields,
-    DrawableType.GROUP: frameFields | transformFields | placeFields,
-    DrawableType.IMAGE: frameFields | transformFields | placeFields | {
-        "opacity", "border", "objectViewBox", "naturalWidth", "naturalHeight",
-    },
-    DrawableType.LINE: frozenset({
-        "left", "top", *positionFields, "rotate", "scale", "opacity", "border",
-        "markerStart", "markerEnd",
-    }) | placeFields,
-    DrawableType.SHAPE: shapeFields,
-    DrawableType.TEXT_BOX: shapeFields,
-    DrawableType.CHART: frozenset({"left", "top", *positionFields}),
-    DrawableType.UNKNOWN: frozenset(),
-}
-# The subset pybers writes.
-writtenFields: dict[DrawableType, frozenset[str]] = {
-    DrawableType.TABLE: frozenset({"left", "top", "width", "height"}) | placeFields,
-    DrawableType.GROUP: frozenset({"left", "top", "width", "height"})
-    | transformFields | placeFields,
-} | {
-    DrawableType.SHAPE: shapeFields - {"textWrap"},
-    DrawableType.TEXT_BOX: shapeFields,
-    DrawableType.IMAGE: offeredFields[DrawableType.IMAGE] - set(readOnlyFields),
-    DrawableType.LINE: offeredFields[DrawableType.LINE] - {"markerStart", "markerEnd"},
-    DrawableType.CHART: offeredFields[DrawableType.CHART],
-}
 halfRotation: Decimal = Decimal(180)
 fullRotation: Decimal = Decimal(360)
 
@@ -562,7 +521,7 @@ def findUpdate(
         validateUnlocked(reference, drawable, groups)
     unwritten = [
         each for each in changed
-        if each not in writtenFields.get(kind, frozenset())
+        if each not in writtenFields[kind]
         or kind is not DrawableType.TEXT_BOX
         and AUTO in (getattr(before, each), getattr(after, each))
     ]

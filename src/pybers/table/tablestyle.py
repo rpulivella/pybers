@@ -120,7 +120,7 @@ def buildLineRule(field: str) -> ValueRule:
     def findRejection(line: object) -> Message | None:
         if not isinstance(line, TableLine):
             return buildKindRule(field, TableLine)(line)
-        if line.visible or field not in alwaysShown:
+        if line.visible or tableLines[field]:
             return None
         return composeRejection(
             f"The {formatHeaderName(field)}", "cannot be hidden. Numbers has no "
@@ -142,24 +142,21 @@ def buildBoxRule(field: str) -> ValueRule:
     return findRejection
 
 
-# The lines Numbers shows wherever their band has two lines.
-alwaysShown: frozenset[str] = frozenset({
-    "headerRowsHorizontalGridlines", "headerColumnsVerticalGridlines",
-    "footerRowsHorizontalGridlines",
+# Each line a table draws, in the order its text form prints, and whether Numbers can
+# hide it. The three it cannot hide show wherever their band has two lines.
+tableLines: frozendict[str, bool] = frozendict({
+    "tableOutline": True, "bodyHorizontalGridlines": True,
+    "bodyVerticalGridlines": True, "headerRowsVerticalGridlines": True,
+    "headerColumnsHorizontalGridlines": True, "footerRowsVerticalGridlines": True,
+    "headerRowsHorizontalGridlines": False, "headerColumnsVerticalGridlines": False,
+    "footerRowsHorizontalGridlines": False, "headerRowsSeparator": True,
+    "headerColumnsSeparator": True, "footerRowsSeparator": True,
 })
-
-# The lines a table draws, by field.
-lineFieldNames: tuple[str, ...] = (
-    "bodyHorizontalGridlines", "bodyVerticalGridlines",
-    "headerRowsVerticalGridlines", "headerColumnsHorizontalGridlines",
-    "footerRowsVerticalGridlines", "headerRowsHorizontalGridlines",
-    "headerColumnsVerticalGridlines", "footerRowsHorizontalGridlines",
-    "headerRowsSeparator", "headerColumnsSeparator", "footerRowsSeparator",
-    "tableOutline",
-)
-sectionPrefixes: tuple[str, ...] = (
-    "body", "headerRows", "headerColumns", "footerRows",
-)
+# Each section by the word its fields open with.
+sectionPrefixes: frozendict[TableSection, str] = frozendict({
+    TableSection.BODY: "body", TableSection.HEADER_ROW: "headerRows",
+    TableSection.HEADER_COLUMN: "headerColumns", TableSection.FOOTER_ROW: "footerRows",
+})
 
 
 @dataclass(frozen=True, slots=True)
@@ -192,15 +189,15 @@ class TableStyle(Validated):
     footerRowsParagraphStyle: ParagraphStyleApplied
 
     rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
-        **{each: buildLineRule(each) for each in lineFieldNames},
+        **{each: buildLineRule(each) for each in tableLines},
         "tableTitle": buildKindRule("tableTitle", bool),
         "tableOutlineTitle": buildKindRule("tableOutlineTitle", bool),
         "bandedRows": buildKindRule("bandedRows", TableBand),
         **{f"{each}CellStyle": buildBoxRule(f"{each}CellStyle")
-           for each in sectionPrefixes},
+           for each in sectionPrefixes.values()},
         **{f"{each}ParagraphStyle": buildKindRule(
             f"{each}ParagraphStyle", ParagraphStyleApplied
-        ) for each in sectionPrefixes},
+        ) for each in sectionPrefixes.values()},
     })
 
 
@@ -214,16 +211,8 @@ class TableSectionFields:
 
 # Each section's fields, the one table every section lookup reads.
 sectionFields: frozendict[TableSection, TableSectionFields] = frozendict({
-    TableSection.BODY: TableSectionFields("bodyCellStyle", "bodyParagraphStyle"),
-    TableSection.HEADER_ROW: TableSectionFields(
-        "headerRowsCellStyle", "headerRowsParagraphStyle"
-    ),
-    TableSection.HEADER_COLUMN: TableSectionFields(
-        "headerColumnsCellStyle", "headerColumnsParagraphStyle"
-    ),
-    TableSection.FOOTER_ROW: TableSectionFields(
-        "footerRowsCellStyle", "footerRowsParagraphStyle"
-    ),
+    section: TableSectionFields(f"{prefix}CellStyle", f"{prefix}ParagraphStyle")
+    for section, prefix in sectionPrefixes.items()
 })
 # The named paragraph style every section of a table pybers adds follows.
 resetParagraphStyleName: str = "pybers-base"
@@ -500,11 +489,11 @@ booleanNames: frozendict[str, str] = frozendict({
 
 
 __all__ = [
-    "TableBand", "TableLine", "TableStyle", "TableStyleChange", "TableStyleError",
-    "alwaysShown", "applyTableReset", "bandGray", "blankTableStyle", "buildTableStyle",
-    "composeBandRejection", "findComputedCellStyle", "findComputedFill",
-    "findComputedCharacterStyle", "findComputedParagraphStyle", "findTableLine",
-    "booleanNames", "gridlineStroke", "resetParagraphStyleName", "resetTableStyle",
-    "sectionFields", "TableSectionFields",
-    "separatorStroke", "tableStrokePresets",
+    "applyTableReset", "bandGray", "blankTableStyle", "booleanNames",
+    "buildTableStyle", "composeBandRejection", "findComputedCellStyle",
+    "findComputedCharacterStyle", "findComputedFill", "findComputedParagraphStyle",
+    "findTableLine", "gridlineStroke", "resetParagraphStyleName", "resetTableStyle",
+    "sectionFields", "sectionPrefixes", "separatorStroke", "TableBand", "TableLine",
+    "tableLines", "TableSectionFields", "tableStrokePresets", "TableStyle",
+    "TableStyleChange", "TableStyleError",
 ]

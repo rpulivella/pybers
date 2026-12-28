@@ -71,10 +71,14 @@ from pybers.drawable.drawables import (
     DrawableGroup,
     DrawableImage,
     DrawableOther,
+    DrawablePropertyStorage,
     DrawableShape,
     DrawableStyle,
     DrawableTextBox,
+    DrawableType,
     iterateDrawables,
+    listStoredProperties,
+    offeredFields,
 )
 from pybers.drawable.geometry import (
     DrawableBounds,
@@ -99,14 +103,13 @@ from pybers.style.cells import CellStyleTextWrap
 from pybers.style.strokes import Stroke, StrokeEmpty, formatStroke
 from pybers.table.cells import Table
 
-# The fields this module writes for a drawable, and for a table.
-drawableFields: tuple[str, ...] = (
-    "left", "top", "width", "height", "rotate", "scale", "lock", "aspectRatioLock",
-)
-tableFields: tuple[str, ...] = ("left", "top", "lock")
-# The fields a drawable's style archive states rather than its own.
-lookFields: tuple[str, ...] = (
-    "opacity", "background", "padding", "verticalAlign", "border",
+# The fields a drawable's own archive states, and those its style archive states.
+drawableFields: tuple[str, ...] = listStoredProperties(DrawablePropertyStorage.DRAWABLE)
+lookFields: tuple[str, ...] = listStoredProperties(DrawablePropertyStorage.STYLE)
+# A table's size is its tracks', so its own archive states only where it sits.
+tableFields: tuple[str, ...] = tuple(
+    each for each in drawableFields
+    if each in offeredFields[DrawableType.TABLE] and each not in ("width", "height")
 )
 
 # Each outline a shape can have whose size is its `naturalSize`.
