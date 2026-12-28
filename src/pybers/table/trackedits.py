@@ -22,19 +22,13 @@ from pybers.table.tracks import (
     TrackVisibility,
     findBodyHiddenRejection,
     findTrackHiding,
+    hidingCauses,
     setTrackStyle,
 )
 
 if TYPE_CHECKING:
     from pybers.document.sheets import Document
     from pybers.selection.selector import SelectorLike
-
-# What hides a track besides a person, and what a person changes in Numbers to show it.
-hidingRemedies: frozendict[TrackVisibility, tuple[str, str]] = frozendict({
-    TrackVisibility.FILTER: ("a filter", "Change the filter"),
-    TrackVisibility.CATEGORY: ("a collapsed category", "Expand the category"),
-    TrackVisibility.PIVOT: ("a pivot", "Change the pivot"),
-})
 
 
 def iterateTracks(extent: CellRange) -> Iterator[CellRange]:
@@ -51,7 +45,7 @@ def validateShowable(track: CellRange, hidden: tuple[TrackVisibility, ...]) -> N
     """Reject showing a track no person hid, which only its other cause can show."""
     if not hidden or TrackVisibility.COLLAPSE in hidden:
         return
-    cause, remedy = hidingRemedies[hidden[0]]
+    cause, remedy = hidingCauses[hidden[0]]
     raise WriteError(composeRejection(
         f"`{track}`", f"is hidden by {cause}", f"{remedy} in Numbers to show it",
         nothingWritten,

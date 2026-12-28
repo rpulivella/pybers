@@ -49,18 +49,18 @@ class TrackVisibility(StrEnum):
     PIVOT = "pivot"
 
 
-# The values a person sets, every other one being what a document computes.
-settableVisibilities: tuple[TrackVisibility, ...] = (
-    TrackVisibility.VISIBLE, TrackVisibility.COLLAPSE,
+# What hides a track besides a person, in the order a computed style names it, each with
+# its words in a rejection and what a person changes in Numbers to show the track.
+hidingCauses: frozendict[TrackVisibility, tuple[str, str]] = frozendict({
+    TrackVisibility.FILTER: ("a filter", "Change the filter"),
+    TrackVisibility.CATEGORY: ("a collapsed category", "Expand the category"),
+    TrackVisibility.PIVOT: ("a pivot", "Change the pivot"),
+})
+hidingOrder: tuple[TrackVisibility, ...] = (*hidingCauses, TrackVisibility.COLLAPSE)
+# The values a person sets, which nothing else causes.
+settableVisibilities: tuple[TrackVisibility, ...] = tuple(
+    each for each in TrackVisibility if each not in hidingCauses
 )
-
-
-# What hides a track, in the order a computed style names it.
-hidingOrder: tuple[TrackVisibility, ...] = (
-    TrackVisibility.FILTER, TrackVisibility.CATEGORY, TrackVisibility.PIVOT,
-    TrackVisibility.COLLAPSE,
-)
-
 
 # The size Numbers offers a track, any length greater than zero.
 findTrackSizeRejection: ValueRule = buildNumberRule(
@@ -107,7 +107,7 @@ def buildTrackStyleComputed(hidden: tuple[TrackVisibility, ...]) -> TrackStyle:
     return TrackStyle(hidden[0] if hidden else TrackVisibility.VISIBLE)
 
 
-def findTrackIdentity(table: Table, address: CellRangeLike) -> tuple[bool, int]:
+def resolveTrack(table: Table, address: CellRangeLike) -> tuple[bool, int]:
     """Return whether an address selects a row, and its row's or column's identity.
 
     The one place an address becomes a track, so one a table lacks reaches no state.
@@ -132,7 +132,7 @@ def findTrackHiding(
     table: Table, address: CellRangeLike
 ) -> tuple[TrackVisibility, ...]:
     """Return what hides the one row or column an address selects, nothing if shown."""
-    isRow, identity = findTrackIdentity(table, address)
+    isRow, identity = resolveTrack(table, address)
     placement = table._placement
     hidden = placement.hiddenRows if isRow else placement.hiddenColumns
     return hidden.get(identity, ())
@@ -141,7 +141,7 @@ def findTrackHiding(
 def setTrackStyle(table: Table, address: CellRangeLike, trackStyle: TrackStyle) -> None:
     """Record what a person sets on one row or column, whatever else hides it."""
     trackStyle.validate()
-    isRow, identity = findTrackIdentity(table, address)
+    isRow, identity = resolveTrack(table, address)
     placement = table._placement
     held = placement.hiddenRows if isRow else placement.hiddenColumns
     stated = {*held.get(identity, ())} - {TrackVisibility.COLLAPSE}
@@ -158,7 +158,7 @@ def setTrackSize(table: Table, address: CellRangeLike, size: Decimal) -> None:
     rejection = findTrackSizeRejection(size)
     if rejection is not None:
         raise WriteError(rejection)
-    isRow, identity = findTrackIdentity(table, address)
+    isRow, identity = resolveTrack(table, address)
     placement = table._placement
     sizes = placement.rowHeights if isRow else placement.columnWidths
     sizes[identity] = size
@@ -267,10 +267,10 @@ def parseTrackStyle(text: str) -> TrackStyle:
 
 
 __all__ = [
-    "TrackStyle", "TrackStyleError", "TrackVisibility", "buildTrackStyle",
-    "buildTrackStyleComputed", "findBodyHiddenRejection", "findTrackHiding",
-    "findTrackSizeRejection", "findTrackStyles",
-    "findTrackStylesComputed", "formatTrackStyle", "hidingOrder", "listHiddenTracks",
-    "listTrackSizes",
-    "parseTrackStyle", "setTrackSize", "setTrackStyle",
+    "buildTrackStyle", "buildTrackStyleComputed", "findBodyHiddenRejection",
+    "findTrackHiding", "findTrackSizeRejection", "findTrackStyles",
+    "findTrackStylesComputed", "formatTrackStyle", "hidingCauses", "hidingOrder",
+    "listHiddenTracks", "listTrackSizes", "parseTrackStyle",
+    "setTrackSize", "setTrackStyle", "TrackStyle", "TrackStyleError",
+    "TrackVisibility",
 ]

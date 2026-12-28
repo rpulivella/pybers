@@ -56,11 +56,11 @@ from pybers.richtext.slices import (
 )
 from pybers.selection.conditions import (
     SelectorAxis,
+    cellPseudoClasses,
     documentScheme,
     fontScheme,
     matchPseudoClass,
     namedStyleScheme,
-    placePseudoClasses,
     positionNames,
     readDrawableText,
 )
@@ -211,7 +211,7 @@ def findConditionAxes(condition: SelectorCondition) -> SelectorAxis | None:
     """Return the axes of a cell's place a condition reads, None for what it holds."""
     match condition:
         case SelectorPseudoClass(name=name):
-            return placePseudoClasses.get(name)
+            return cellPseudoClasses[name].axes
         case SelectorNegation(alternatives=alternatives):
             return findAxes(each for one in alternatives for each in one)
         case _:

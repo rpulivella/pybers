@@ -11,6 +11,8 @@ is read as an empty cell, so `:empty` reaches the cells a sparse table never sto
 
 import functools
 import re
+from collections.abc import Callable
+from dataclasses import dataclass
 from decimal import Decimal
 from enum import Flag, auto
 from typing import TYPE_CHECKING
@@ -175,14 +177,6 @@ drawableScheme: SelectorScheme[Drawable] = SelectorScheme(
     exclusionExample="@shape:not(#907404)",
 )
 
-# Each pseudo-class, and whether it takes a position pattern.
-pseudoClasses: frozendict[str, bool] = frozendict({
-    "empty": False, "formula": False, "merged": False, "conditional": False,
-    "header": False, "footer": False, "nth-row": True, "nth-column": True,
-    "hidden-row": False, "hidden-column": False,
-})
-
-
 class SelectorAxis(Flag):
     """Which part of a cell's place a pseudo-class reads, its row, its column or both.
 
@@ -193,11 +187,78 @@ class SelectorAxis(Flag):
     COLUMN = auto()
 
 
-# Each pseudo-class that reads only a cell's place, never what the cell holds.
-placePseudoClasses: frozendict[str, SelectorAxis] = frozendict({
-    "header": SelectorAxis.ROW | SelectorAxis.COLUMN, "footer": SelectorAxis.ROW,
-    "nth-row": SelectorAxis.ROW, "nth-column": SelectorAxis.COLUMN,
-    "hidden-row": SelectorAxis.ROW, "hidden-column": SelectorAxis.COLUMN,
+@dataclass(frozen=True, slots=True)
+class CellPseudoClass:
+    """One pseudo-class of a cell, declared whole, so adding one is one entry.
+
+    `matches` takes the table, the address, the cell and any pattern. `axes` is None for
+    one reading what a cell holds rather than its place.
+    """
+
+    matches: Callable[[Table, CellAddress, Cell | None, str], bool]
+    axes: SelectorAxis | None = None
+    takesPattern: bool = False
+
+
+def isMergeAnchor(table: Table, address: CellAddress) -> bool:
+    """Report whether a cell anchors a merge."""
+    merge = table.mergeFind(address)
+    return merge is not None and merge.anchor == address
+
+
+def isInSection(table: Table, address: CellAddress, *sections: TableSection) -> bool:
+    """Report whether a cell is in any of a table's sections given."""
+    return not table.headers.sectionsFind(address, table.rowCount).isdisjoint(sections)
+
+
+cellPseudoClasses: frozendict[str, CellPseudoClass] = frozendict({
+    "empty": CellPseudoClass(
+        lambda table, address, cell, _: cell is None or cell.kind is CellKind.EMPTY
+    ),
+    "formula": CellPseudoClass(
+        lambda table, address, cell, _: cell is not None and cell.formula is not None
+    ),
+    "merged": CellPseudoClass(
+        lambda table, address, cell, _: isMergeAnchor(table, address)
+    ),
+    "conditional": CellPseudoClass(
+        lambda table, address, cell, _: cell is not None and bool(cell._conditions)
+    ),
+    "header": CellPseudoClass(
+        lambda table, address, cell, _: isInSection(
+            table, address, TableSection.HEADER_ROW, TableSection.HEADER_COLUMN
+        ),
+        SelectorAxis.ROW | SelectorAxis.COLUMN,
+    ),
+    "footer": CellPseudoClass(
+        lambda table, address, cell, _: isInSection(
+            table, address, TableSection.FOOTER_ROW
+        ),
+        SelectorAxis.ROW,
+    ),
+    "nth-row": CellPseudoClass(
+        lambda table, address, cell, pattern: matchNth(pattern, address.row),
+        SelectorAxis.ROW, takesPattern=True,
+    ),
+    "nth-column": CellPseudoClass(
+        lambda table, address, cell, pattern: matchNth(pattern, address.col),
+        SelectorAxis.COLUMN, takesPattern=True,
+    ),
+    "hidden-row": CellPseudoClass(
+        lambda table, address, cell, _: table._rowIdentities[address.row - firstRow]
+        in table._placement.hiddenRows,
+        SelectorAxis.ROW,
+    ),
+    "hidden-column": CellPseudoClass(
+        lambda table, address, cell, _: table._columnIdentities[
+            address.col - firstColumn
+        ] in table._placement.hiddenColumns,
+        SelectorAxis.COLUMN,
+    ),
+})
+# Each pseudo-class, and whether it takes a position pattern.
+pseudoClasses: frozendict[str, bool] = frozendict({
+    name: each.takesPattern for name, each in cellPseudoClasses.items()
 })
 
 # What a document's selector selects from: its sheets, tables and cells.
@@ -263,48 +324,15 @@ def matchPseudoClass(
     cell: Cell | None,
 ) -> bool:
     """Report whether a cell at an address meets one pseudo-class."""
-    headers = table.headers
-    argument = pseudoClass.argument
-    match pseudoClass.name:
-        case "empty":
-            return cell is None or cell.kind is CellKind.EMPTY
-        case "formula":
-            return cell is not None and cell.formula is not None
-        case "merged":
-            merge = table.mergeFind(address)
-            return merge is not None and merge.anchor == address
-        case "conditional":
-            return cell is not None and bool(cell._conditions)
-        case "header":
-            return not headers.sectionsFind(address, table.rowCount).isdisjoint(
-                (TableSection.HEADER_ROW, TableSection.HEADER_COLUMN)
-            )
-        case "footer":
-            return TableSection.FOOTER_ROW in headers.sectionsFind(
-                address, table.rowCount
-            )
-        case "hidden-row":
-            return table._rowIdentities[address.row - firstRow] in (
-                table._placement.hiddenRows
-            )
-        case "hidden-column":
-            return table._columnIdentities[address.col - firstColumn] in (
-                table._placement.hiddenColumns
-            )
-        case "nth-row":
-            assert argument is not None
-            return matchNth(argument, address.row)
-        case "nth-column":
-            assert argument is not None
-            return matchNth(argument, address.col)
-        case _:
-            raise AssertionError(
-                f"The parser admitted an unknown pseudo-class, {pseudoClass.name!r}."
-            )
+    return cellPseudoClasses[pseudoClass.name].matches(
+        table, address, cell, pseudoClass.argument or ""
+    )
 
 
 __all__ = [
+    "SelectorAxis",
     "anyDepth",
+    "cellPseudoClasses",
     "documentScheme",
     "drawableScheme",
     "drawableTypeNames",
@@ -313,12 +341,10 @@ __all__ = [
     "fontScheme",
     "namedStyleScheme",
     "matchPseudoClass",
-    "placePseudoClasses",
     "matchNth",
     "nthPattern",
     "positionNames",
     "pseudoClasses",
     "pseudoNegation",
-    "SelectorAxis",
     "selectorAttributes",
 ]
