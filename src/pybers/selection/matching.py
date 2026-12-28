@@ -505,6 +505,17 @@ def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
                     f"Select cells first, such as `::B4{group.textSlice}`",
                 ))
             return [PartMatch(sheet) for sheet in sheets]
+    component = placed[1]
+    # `*` alone matches what `**` does at one depth: every drawable, tables included.
+    if depth == 1 and group.textSlice is None and component is not None and (
+        component.pattern in ("", "*")
+    ):
+        return [
+            PartMatch(sheet, each) if isinstance(each, Table)
+            else PartMatch(sheet, drawable=each)
+            for sheet in sheets
+            for each in matchSheetDrawables(sheet, [component], group)
+        ]
     tables = [
         (sheet, table) for sheet in sheets
         for table in selectNamed(sheet.tables, placed[1], SelectorNameMatch.CASELESS)

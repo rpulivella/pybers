@@ -29,6 +29,27 @@ def testATypeSelectsTheSheetsTopLevelBackToFront() -> None:
     ]
 
 
+def testAStarSelectsEveryDrawableOnTheTopLevel() -> None:
+    stem = "121f-drawables-grouped"
+    assert selectWritten(stem, "Sheet 1::*") == selectWritten(
+        stem, "Sheet 1::@drawable"
+    )
+    assert set(selectWritten(stem, "Sheet 1::*")) < set(
+        selectWritten(stem, "Sheet 1::**")
+    )
+
+
+def testAStarWithoutATableLeavesTheOtherDrawables() -> None:
+    assert selectWritten(
+        "121f-drawables-grouped", "Sheet 1::*:not(Table 1)"
+    ) == selectWritten("121f-drawables-grouped", "Sheet 1::@drawable")[1:]
+
+
+def testAStarBeforeCellsReadsTablesAlone() -> None:
+    stem = "121f-drawables-grouped"
+    assert selectWritten(stem, "Sheet 1::*::A1") == ["Sheet 1::Table 1::A1"]
+
+
 def testATableSelectedAsADrawableMatchesAsATable() -> None:
     assert pybers.open(findDocumentPath("121f-drawables-grouped")).select(
         "::@table"

@@ -858,6 +858,7 @@ One selector syntax reaches any sheet, table, range or cell, in the library, at 
 | `[kind=number]` | Every number in the document |
 | `Budget::Q*[kind=number]` | Every number in the tables on `Budget` whose names start with `Q` |
 | `Budget::Q*:not(Q4)::B:nth-row(2n):not(:empty)` | Every second row of column `B` holding something, in each quarter but the fourth |
+| `Budget::*`, `Budget::@table` | Everything placed on `Budget`, its tables included, and its tables alone |
 | `Budget::*, Notes::Table 1` | Several selectors at once |
 | `Budget::Q3::B4:text("Total" i)`, `Budget::Q3::B4:slice(6:13)` | Every `Total` in a cell's text, ignoring case, and the characters from position 6 to 13 |
 | `@paragraph-style::Body`, `@character-style::*[listed=no]` | A named style, and every character style no menu lists |
