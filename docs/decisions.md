@@ -446,6 +446,17 @@ not showing, by what hides it. `trackSizes` holds each row's height and column's
 The form holds no filter and no category, so a row only one of those hid is rebuilt visible: recording it as
 hidden by a person would be untrue, and a filter applied again hides it again.
 
+**A form lists what pybers cannot write, and never holds it.** A table's `unsupported` is
+its model's own property, such as `filter` or `conditional highlighting`. Raw archive data
+in the form would tie a reader to one version of Numbers. `pybers show` prints the list
+beside its JSON, and rebuilding a document from the form warns of each, through Python's
+`warnings`, which a script already knows how to silence or raise.
+
+**A table that something unsupported relies on keeps its rows, columns and headers.** A
+filter finds its column by position, so removing a column to its left would leave it
+filtering another. Following the change means understanding the feature, and rejecting it
+needs only its presence, so pybers rejects it until it supports the feature.
+
 **Automatic is a member of the format family, holding the format it chose.** The chosen
 bit and a format's settings are independent in the file, and an Automatic format holds
 settings of its own, so a bare `automatic` would lose both. `CellFormatAutomatic` carries

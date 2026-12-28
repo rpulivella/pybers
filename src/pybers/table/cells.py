@@ -53,7 +53,7 @@ from pybers.table.fill import CellValueFill, fillCells
 from pybers.table.headers import TableHeaders, validateHeadersFit
 from pybers.table.merges import MergeRange, addMerge
 from pybers.table.placement import TablePlacement, findRangeStyle
-from pybers.table.protection import TableReliance, validateUnprotected
+from pybers.table.protection import TableReliance, listUnsupported
 from pybers.table.relocation import moveCells
 from pybers.table.rows import TableRows
 from pybers.table.structure import (
@@ -190,6 +190,11 @@ class Table:
         return self._placement.styleFind(self._rowIdentities, self._columnIdentities)
 
     @property
+    def unsupported(self) -> tuple[str, ...]:
+        """Return what a save keeps in this table that pybers cannot write itself."""
+        return listUnsupported(self)
+
+    @property
     def tableStyle(self) -> TableStyle:
         """Return the lines this table draws: gridlines, separators and outline."""
         return self._tableStyle
@@ -242,8 +247,6 @@ class Table:
             held.headerColumns if headerColumns is None else headerColumns,
             held.footerRows if footerRows is None else footerRows,
         )
-        if headers != held:
-            validateUnprotected(self, "headers cannot change")
         validateHeadersFit(self, headers)
         self._headers = headers
         return headers

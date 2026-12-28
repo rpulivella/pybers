@@ -597,6 +597,12 @@ form = json.loads(text, parse_float=Decimal, parse_int=Decimal)  # every number 
 assert pybers.parseJsonForm(text) == costs
 ```
 
+`unsupported` lists what a table holds that pybers cannot write. Saving the document keeps it. A document built from JSON does not have it, and pybers warns you:
+
+```python
+print(costs.unsupported)  # ("filter",) for a table with a filter
+```
+
 A cell's format is one of a closed family of types, so a `match` reaches every family and mypy reports one it misses. `CellFormatAutomatic` holds the format Numbers chose, and a format a person chose is its family's own type. `document.cellSet` sets a value, a format, a control, a cell style or any of them, a part not given left as it was:
 
 ```python

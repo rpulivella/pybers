@@ -3364,6 +3364,12 @@
           },
           "readOnly": true
         },
+        "unsupported": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "drawableStyle": {
           "anyOf": [
             {

@@ -28,12 +28,22 @@ from pybers.interchange._tree import listFormFields
 from pybers.table._form import CellForm, TableForm
 
 
+def removeUnsupported(document: pybers.Document) -> None:
+    """Remove what pybers cannot write, which a rebuilt document warns it lacks."""
+    for sheet in document.sheets:
+        for table in sheet.tables:
+            table._reliances = ()
+            for cell in table.cells.values():
+                cell._conditions = ()
+
+
 def readRebuildableDocument(path: Path) -> pybers.Document:
-    """Open a test document once per worker, without mixed merge sides."""
+    """Open a test document once per worker, as its JSON form can rebuild it."""
     def readUnmixed() -> pybers.Document:
         document = pybers.open(path)
         removeMixedMergeSides(document)
         showFilteredTracks(document)
+        removeUnsupported(document)
         return document
 
     return readShared("unmixed", path, readUnmixed, readDocumentState)

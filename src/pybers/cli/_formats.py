@@ -9,7 +9,7 @@ serializer, so a command's JSON and a script's are the same text. See
 `docs/cli-design.md`.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from enum import StrEnum
 
 import click
@@ -18,7 +18,7 @@ from rich.console import RenderableType
 import pybers
 from pybers.cli._console import console, statusConsole
 from pybers.cli._help import ChoiceOfValues
-from pybers.cli._report import Gutter
+from pybers.cli._report import Gutter, formatUnsupported
 
 
 class OutputFormat(StrEnum):
@@ -35,6 +35,23 @@ outputFormatOption = click.option(
 )
 
 
+def iterateTables(result: object) -> Iterator[pybers.Table]:
+    """Yield each whole table a result holds, which its JSON form writes whole."""
+    match result:
+        case pybers.Table():
+            yield result
+        case pybers.Sheet():
+            yield from result.tables
+        case pybers.Document():
+            for sheet in result.sheets:
+                yield from sheet.tables
+        case list():
+            for each in result:
+                yield from iterateTables(each)
+        case _:
+            pass
+
+
 def showResult[T](
     result: T,
     outputFormat: OutputFormat,
@@ -47,6 +64,9 @@ def showResult[T](
     `extent` narrows a table to one range, as `pybers.formatJsonForm` takes it.
     """
     if outputFormat is OutputFormat.JSON:
+        for table in iterateTables(result):
+            if table.unsupported:
+                showStatus(formatUnsupported(table))
         console.out(pybers.formatJsonForm(result, extent), highlight=False)
     else:
         console.print(Gutter(renderText(result)))

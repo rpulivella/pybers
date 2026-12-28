@@ -40,6 +40,22 @@ relianceTexts: frozendict[TableReliance, tuple[str, str]] = frozendict({
 })
 
 
+# What a table itself holds, where a pivot's source holds nothing of the pivot.
+heldTexts: frozendict[TableReliance, str] = frozendict({
+    TableReliance.FILTER: "filter",
+    TableReliance.CATEGORY: "categories",
+    TableReliance.PIVOT: "pivot table",
+})
+
+
+def listUnsupported(table: Table) -> tuple[str, ...]:
+    """Return what a table holds that pybers keeps in its file and cannot write."""
+    held = [heldTexts[each] for each in table._reliances if each in heldTexts]
+    if any(cell._conditions for cell in table.cells.values()):
+        held.append("conditional highlighting")
+    return tuple(held)
+
+
 def isChartSource(table: Table) -> bool:
     """Report whether a chart still in the document draws this table."""
     return table.document is not None and any(
@@ -64,4 +80,4 @@ def validateUnprotected(table: Table, change: str) -> None:
     ))
 
 
-__all__ = ["TableReliance", "validateUnprotected"]
+__all__ = ["TableReliance", "listUnsupported", "validateUnprotected"]

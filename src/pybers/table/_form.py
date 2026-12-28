@@ -13,10 +13,12 @@ table names it was written with, so the cell's own names decide.
 Private. The JSON form's half of the table feature, beside `_read` and `_write`.
 """
 
+import warnings
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
+from pathlib import Path
 from typing import ClassVar
 
 from pybers.absence import UNDETERMINED, WITHHELD
@@ -24,7 +26,7 @@ from pybers.addressing.ranges import CellRange
 from pybers.addressing.reference import CellAddress
 from pybers.drawable.drawables import DrawableStyle, positionFields
 from pybers.drawable.placing import findPlacedStyle
-from pybers.errors import PybersError, composeRejection
+from pybers.errors import PybersError, composeRejection, formatChoiceList
 from pybers.format.formats import CellFormatBase
 from pybers.formula.nodes import Formula
 from pybers.formula.parse import parseFormula
@@ -67,6 +69,10 @@ from pybers.table.tracks import (
 valuelessKinds: frozenset[CellKind] = frozenset(
     {CellKind.EMPTY, CellKind.ERROR, CellKind.UNKNOWN}
 )
+
+
+# A warning points at the script reading a form rather than at pybers.
+packageFolder: str = str(Path(__file__).parents[1])
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -127,6 +133,8 @@ class TableForm:
     trackStylesComputed: frozendict[CellRange, TrackStyle] = field(
         default=frozendict(), metadata={jsonFormReadOnly: True}
     )
+    # What the table held that this form does not, since pybers cannot write it.
+    unsupported: tuple[str, ...] = ()
     # Its width and height are its visible tracks' sums, computed on writing.
     drawableStyle: DrawableStyle | None = field(
         default=None, metadata={jsonFormReadOnly: True}
@@ -150,6 +158,8 @@ def buildTableForm(table: Table, extent: CellRange | None = None) -> TableForm:
         defaultColumnWidth=placement.defaultColumnWidth,
         trackStyles=findTrackStyles(table),
         trackStylesComputed=findTrackStylesComputed(table),
+        # A part of a table is read back as that part, which holds none of these.
+        unsupported=table.unsupported if extent is None else (),
         drawableStyle=findPlacedStyle(table.sheet, table),
     )
 
@@ -222,6 +232,12 @@ def buildTable(form: TableForm, path: str) -> Table:
     if rejection is not None:
         raise composeFormRejection(
             path, f"does not read: {rejection.removesuffix('.')}"
+        )
+    if form.unsupported:
+        warnings.warn(
+            f"The table {form.name!r} is built without its "
+            f"{formatChoiceList(form.unsupported)}, which pybers does not support.",
+            skip_file_prefixes=(packageFolder,),
         )
     with qualifyFaults(path):
         table = Table(
