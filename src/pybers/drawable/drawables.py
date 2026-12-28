@@ -589,13 +589,21 @@ def listDrawableTexts(
     ]
 
 
+def findOfferedStyle(kind: DrawableType, drawableStyle: DrawableStyle) -> DrawableStyle:
+    """Return a style without any property its type of drawable has none of."""
+    return replace(drawableStyle, **{
+        each.name: None for each in fields(DrawableStyle)
+        if each.name not in offeredFields[kind]
+    })
+
+
 __all__ = [
     "applyBox", "AUTO", "Drawable", "DrawableBase", "DrawableChart",
     "DrawableGroup", "DrawableImage", "DrawableLine", "DrawableOther",
     "DrawableProperty", "DrawablePropertyStorage", "DrawableShape",
     "DrawableShapeType", "DrawableStyle", "drawableStyleProperties",
     "DrawableTextBox", "DrawableType", "DrawableTypeReference", "DrawableUnknown",
-    "DrawableViewBox", "horizontalFlip", "iterateDrawables",
+    "DrawableViewBox", "findOfferedStyle", "horizontalFlip", "iterateDrawables",
     "listDrawableReferences", "listDrawableTexts", "listStoredProperties", "noFlip",
     "offeredFields", "positionFields", "readOnlyFields", "writtenFields",
 ]

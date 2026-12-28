@@ -87,8 +87,8 @@ def applyDocumentEdits(
     """
     index = ArchiveIndex(package)
     registry = PackageRegistry(index)
-    registry.identifiersAdd(listUnsavedIdentifiers(document, index))
     validateDocument(document, index)
+    registry.identifiersAdd(listUnsavedIdentifiers(document, index))
     createSheets(document, registry)
     if isNewStyleApplied(document, index):
         # A cell names a style by its archive, so one created in this save comes first.

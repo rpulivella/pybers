@@ -45,7 +45,6 @@ from ._reset import (
 )
 from ._tracks import setUids
 from .cells import Table
-from .placement import resetColumnWidth, resetRowHeight
 
 if TYPE_CHECKING:
     # Guarded because the document feature imports this one to create its tables.
@@ -143,8 +142,8 @@ def buildModel(
         header_columns_frozen=True,
         repeating_header_rows_enabled=True,
         repeating_header_columns_enabled=True,
-        default_row_height=resetRowHeight,
-        default_column_width=resetColumnWidth,
+        default_row_height=float(table._placement.defaultRowHeight),
+        default_column_width=float(table._placement.defaultColumnWidth),
     )
     store = model.base_data_store
     store.rowHeaders.bucketHashFunction = bucketHashFunction

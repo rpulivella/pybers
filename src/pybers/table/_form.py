@@ -22,7 +22,7 @@ from typing import ClassVar
 from pybers.absence import UNDETERMINED, WITHHELD
 from pybers.addressing.ranges import CellRange
 from pybers.addressing.reference import CellAddress
-from pybers.drawable.drawables import DrawableStyle
+from pybers.drawable.drawables import DrawableStyle, positionFields
 from pybers.errors import PybersError, composeRejection
 from pybers.format.formats import CellFormatBase
 from pybers.formula.nodes import Formula
@@ -57,6 +57,7 @@ from pybers.table.tracks import (
     findTrackStyles,
     findTrackStylesComputed,
     listTrackSizes,
+    setDefaultTrackSizes,
     setTrackSize,
     setTrackStyle,
 )
@@ -107,7 +108,8 @@ class TableForm:
     """One table as the JSON form holds it, its cells in row order."""
 
     name: str
-    identifier: str
+    # Omitted for a table to create, which is given one as it is saved.
+    identifier: str = field(default="", kw_only=True)
     rowCount: int
     colCount: int
     headers: TableHeaders
@@ -220,16 +222,19 @@ def buildTable(form: TableForm, path: str) -> Table:
         raise composeFormRejection(
             path, f"does not read: {rejection.removesuffix('.')}"
         )
-    table = Table(
-        name=form.name, rowCount=form.rowCount, colCount=form.colCount,
-        identifier=form.identifier, _tableStyle=form.tableStyle,
-    )
+    with qualifyFaults(path):
+        table = Table(
+            name=form.name, rowCount=form.rowCount, colCount=form.colCount,
+            identifier=form.identifier, _tableStyle=form.tableStyle,
+        )
     table._placement = TablePlacement(
         DrawableStyle() if form.drawableStyle is None
-        else replace(form.drawableStyle, width=None, height=None),
-        defaultRowHeight=form.defaultRowHeight,
-        defaultColumnWidth=form.defaultColumnWidth,
+        else replace(
+            form.drawableStyle, width=None, height=None, **dict.fromkeys(positionFields)
+        ),
     )
+    with qualifyFaults(path):
+        setDefaultTrackSizes(table, form.defaultRowHeight, form.defaultColumnWidth)
     with qualifyFaults(f"{path}.headers"):
         if form.headers != table.headers:
             table.headersSet(

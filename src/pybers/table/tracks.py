@@ -164,6 +164,18 @@ def setTrackSize(table: Table, address: CellRangeLike, size: Decimal) -> None:
     sizes[identity] = size
 
 
+def setDefaultTrackSizes(
+    table: Table, rowHeight: Decimal, columnWidth: Decimal
+) -> None:
+    """Record the size each row and each column takes that states none of its own."""
+    for size in (rowHeight, columnWidth):
+        rejection = findTrackSizeRejection(size)
+        if rejection is not None:
+            raise WriteError(rejection)
+    table._placement.defaultRowHeight = rowHeight
+    table._placement.defaultColumnWidth = columnWidth
+
+
 def findBodyHiddenRejection(
     table: Table, rows: bool, hiding: Collection[int] = ()
 ) -> Message | None:
@@ -277,7 +289,7 @@ __all__ = [
     "buildTrackStyle", "buildTrackStyleComputed", "findBodyHiddenRejection",
     "findTrackHiding", "findTrackSizeRejection", "findTrackStyles",
     "findTrackStylesComputed", "formatTrackStyle", "hidingCauses", "hidingOrder",
-    "listHiddenTracks", "listTrackSizes", "parseTrackStyle",
+    "listHiddenTracks", "listTrackSizes", "parseTrackStyle", "setDefaultTrackSizes",
     "setTrackSize", "setTrackStyle", "TrackStyle", "TrackStyleError",
     "TrackVisibility",
 ]

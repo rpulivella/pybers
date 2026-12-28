@@ -28,24 +28,35 @@ from pybers.drawable._read import (
 from pybers.drawable.drawables import (
     DrawableShape,
     DrawableTextBox,
+    DrawableType,
     iterateDrawables,
 )
 from pybers.drawable.update import (
+    validateOffered,
     validatePlaceResolved,
     validateShapeWrap,
     validateTextBoxSize,
 )
-from pybers.errors import WriteError, composeSaveRejection
+from pybers.errors import (
+    WriteError,
+    composeRejection,
+    composeSaveRejection,
+    nothingWritten,
+)
 from pybers.richtext.edits import listStylesApplied
 from pybers.style._read import readDocumentStyles
-from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
+from pybers.style.typography import (
+    CharacterStyleApplied,
+    ParagraphStyleApplied,
+    findAppliedNamed,
+)
 from pybers.table._read import TableTracks, readTableTracks
 from pybers.table.cell import Cell
 from pybers.table.cells import Table
 from pybers.table.kinds import emptyStorage
-from pybers.table.tablestyle import sectionFields
+from pybers.table.tablestyle import resetParagraphStyleName, sectionFields
 from pybers.table.tracks import findBodyHiddenRejection, findTrackSizeRejection
-from pybers.validation import validateSaved
+from pybers.validation import isWholeNumber, validateSaved
 
 
 def validateNamedStyles(document: Document, index: ArchiveIndex) -> None:
@@ -121,6 +132,17 @@ def validateDrawables(document: Document, index: ArchiveIndex) -> None:
             if was == drawable or drawable.identifier is None:
                 continue
             reference = DrawableReference(sheet.name, drawable.identifier)
+            if not isWholeNumber(drawable.identifier, 1):
+                raise WriteError(composeRejection(
+                    f"`{reference}`", "has an identifier less than 1",
+                    "Provide a whole number greater than 0", nothingWritten,
+                ))
+            # One pybers cannot create is rejected for that alone, as the save does.
+            if was is not None or isinstance(drawable, DrawableTextBox):
+                validateOffered(
+                    reference, drawable.drawableType, drawable.drawableStyle,
+                    None if was is None else was.drawableStyle,
+                )
             validatePlaceResolved(f"{reference}", drawable.drawableStyle)
             validateSaved(
                 reference, drawable.drawableStyle,
@@ -158,6 +180,41 @@ def isHidingStored(table: Table, stored: TableTracks) -> bool:
     )
 
 
+def isNameStored(table: Table, index: ArchiveIndex) -> bool:
+    """Report whether a table's file already gives it the name it has."""
+    if table._identifier is None:
+        return False
+    info = index.identifierResolve(table._identifier, tst.TableInfoArchive)
+    model = index.resolve(info.tableModel, tst.TableModelArchive)
+    return bool(model.table_name == table.name)
+
+
+def validateTableNames(document: Document, index: ArchiveIndex) -> None:
+    """Reject two tables of one name on a sheet, or of one identity in the document.
+
+    Numbers compares names without regard to case, and a formula finds a table by its
+    identity alone. Two names the file already holds are kept.
+    """
+    identities: set[str] = set()
+    for sheet in document.sheets:
+        named: dict[str, list[Table]] = {}
+        for table in sheet.tables:
+            named.setdefault(table.name.casefold(), []).append(table)
+            if table.identifier and table.identifier in identities:
+                raise WriteError(composeRejection(
+                    f"`{table.reference}`", "shares its identifier with another table",
+                    "Omit one for a new one", nothingWritten,
+                ))
+            identities.add(table.identifier)
+        for shared in named.values():
+            renamed = [each for each in shared if not isNameStored(each, index)]
+            if len(shared) > 1 and renamed:
+                raise WriteError(composeRejection(
+                    f"`{renamed[-1].reference}`", "shares its name with another table "
+                    "on its sheet", "Rename one of them", nothingWritten,
+                ))
+
+
 def validateTables(document: Document, index: ArchiveIndex) -> None:
     """Validate each table's place, its rows' and columns' sizes and what it hides.
 
@@ -181,6 +238,20 @@ def validateTables(document: Document, index: ArchiveIndex) -> None:
                 rejection = findTrackSizeRejection(size)
                 if rejection is not None and held.get(identity) != size:
                     raise WriteError(composeSaveRejection(table.reference, rejection))
+            validateOffered(
+                table.reference, DrawableType.TABLE, placement.drawableStyle,
+                None if stored is None else stored.placement.drawableStyle,
+            )
+            for size in (placement.defaultRowHeight, placement.defaultColumnWidth):
+                rejection = findTrackSizeRejection(size)
+                if rejection is not None and stored is None:
+                    raise WriteError(composeSaveRejection(table.reference, rejection))
+            if stored is None:
+                for section in sectionFields.values():
+                    applied = getattr(table.tableStyle, section.paragraphStyle)
+                    # The save creates the reset's own style with the table.
+                    if applied.name != resetParagraphStyleName:
+                        findAppliedNamed(document.styles, applied)
             if stored is not None and isHidingStored(table, stored):
                 continue
             for rows in (True, False):
@@ -193,6 +264,7 @@ def validateDocument(document: Document, index: ArchiveIndex) -> None:
     """Validate everything the save would change, a table's style as it is written."""
     validateNamedStyles(document, index)
     validateCells(document)
+    validateTableNames(document, index)
     validateTables(document, index)
     validateDrawables(document, index)
 

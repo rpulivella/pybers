@@ -501,7 +501,13 @@ def applyArchiveFields(
                     "holds", notDone=nothingWritten,
                 ))
             text = f"{name} {{ identifier: {identifier} }}"
-        text_format.Merge(text, archive)
+        try:
+            text_format.Merge(text, archive)
+        except text_format.ParseError as exc:
+            raise WriteError(composeRejection(
+                f"The archive field {name}", f"holds {text!r}, which is not a value it "
+                "takes", "Leave the field as pybers read it", nothingWritten,
+            )) from exc
 
 
 def buildStyleIdentifierFinder(index: ArchiveIndex) -> StyleIdentifierFinder:

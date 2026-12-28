@@ -13,6 +13,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, override
 
 from pybers.absence import MIXED
+from pybers.addressing.identity import parseTableIdentity
 from pybers.addressing.ranges import CellRange, CellRangeLike, toCellRanges
 from pybers.addressing.reference import (
     CellAddress,
@@ -134,7 +135,9 @@ class Table:
     )
 
     def __post_init__(self) -> None:
-        """Identify every track of a table that arrived without identities."""
+        """Identify every track that arrived without identities, and judge its own."""
+        if self.identifier:
+            parseTableIdentity(self.identifier)
         if not self._rowIdentities:
             self._rowIdentities = buildTrackIdentities(self.rowCount)
         if not self._columnIdentities:

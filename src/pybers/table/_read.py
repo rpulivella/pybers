@@ -52,6 +52,7 @@ from ..addressing.reference import CellAddress, originOffset
 from ..color.colors import findShortestDecimal
 from ..currency import CurrencyAmount
 from ..drawable._read import readDrawableStyle
+from ..drawable.drawables import DrawableType, findOfferedStyle
 from ..errors import ReadError, composeFault, composeReadRejection
 from ..format._controls import readControls
 from ..format._read import currencyFormatType, readRecordControl, readRecordFormat
@@ -401,7 +402,9 @@ def readTableTracks(
             model.number_of_footer_rows,
         ),
         TablePlacement(
-            readDrawableStyle(tableInfo.super, zIndex),
+            findOfferedStyle(
+                DrawableType.TABLE, readDrawableStyle(tableInfo.super, zIndex)
+            ),
             readTrackSizes(index, dataStore.rowHeaders.buckets, rowIdentities),
             readTrackSizes(index, [dataStore.columnHeaders], columnIdentities),
             findShortestDecimal(model.default_row_height),

@@ -341,6 +341,26 @@ def removePositions(
     })
 
 
+def validateOffered(
+    reference: object, kind: DrawableType, drawableStyle: DrawableStyle,
+    held: DrawableStyle | None,
+) -> None:
+    """Reject a property a type of drawable has none of, such as a table's padding.
+
+    One its file already holds is kept, as a line's stored size is.
+    """
+    lacking = [
+        f"`{name}`" for each, name in cssNames.items()
+        if each not in offeredFields[kind]
+        and getattr(drawableStyle, each) not in (None, getattr(held, each, None))
+    ]
+    if lacking:
+        raise WriteError(composeRejection(
+            f"`{reference}`", f"is a {kind.noun}, which has no "
+            f"{formatChoiceList(lacking)}", "Omit it", nothingWritten,
+        ))
+
+
 def composeSliceSkip(reference: object) -> PartSkip:
     """Return the skip of a text slice by an edit that takes a whole drawable."""
     return PartSkip(
