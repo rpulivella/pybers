@@ -580,6 +580,13 @@ document.localeSet("de_DE")  # Numbers' Language & Region, one of pybers.locales
 document.save()
 ```
 
+`document.validate()` raises the error `document.save()` would raise, without writing the file:
+
+```python
+costs.rowRemove(4)
+document.validate()
+```
+
 Any document, sheet, table, range or cell has one JSON form, and reads back from it:
 
 ```python
