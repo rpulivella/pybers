@@ -154,6 +154,7 @@ from pybers.table.tablestyle import (
     TableStyle,
     applyTableReset,
     blankTableStyle,
+    resetParagraphStyleName,
     sectionFields,
 )
 from pybers.timezone import TimeZoneLike, machineTimeZone, toTimeZone
@@ -504,6 +505,8 @@ class Sheet:
             except PybersError:
                 self.tables.remove(table)
                 raise
+        if self.document is not None:
+            addTableTextStyle(self.document)
         return table
 
     def groupAdd(self, selector: SelectorLike) -> DrawableChanges:
@@ -533,6 +536,19 @@ class Sheet:
 
 # The suffix of every Numbers document, a package or a single file alike.
 documentSuffix: str = ".numbers"
+
+
+def addTableTextStyle(document: Document) -> None:
+    """Give a document the named style a new table's text follows, if it holds none."""
+    from pybers.document._theme import readCreatedStyles
+
+    held = document.styles.paragraphStyles
+    if any(each.name == resetParagraphStyleName for each in held):
+        return
+    document.styles = replace(document.styles, paragraphStyles=(*held, *(
+        each for each in readCreatedStyles().paragraphStyles
+        if each.name == resetParagraphStyleName
+    )))
 
 
 @dataclass(slots=True)

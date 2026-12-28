@@ -49,6 +49,7 @@ from ..style._write import writeNamedStyles
 from ..style.typography import DocumentStyles, ParagraphStyleApplied
 from ..table._write import TableSave, openTableSave
 from ..table.cells import Table
+from ..table.tablestyle import resetParagraphStyleName
 from ._create import buildModelPackage, createSheets
 from ._locale import writeLocale
 from ._validate import validateDocument
@@ -58,7 +59,10 @@ from .sheets import Document, documentSuffix
 def isNewStyleApplied(document: Document, index: ArchiveIndex) -> bool:
     """Report whether any part asks for a named style the file does not hold yet."""
     held = readDocumentStyles(index)
-    paragraphs = {each.name for each in held.paragraphStyles}
+    # A new table's own text style is created with it.
+    paragraphs = {each.name for each in held.paragraphStyles} | {
+        resetParagraphStyleName
+    }
     characters = {each.name for each in held.characterStyles}
     return any(
         applied.name not in paragraphs
