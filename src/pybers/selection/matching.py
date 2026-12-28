@@ -727,6 +727,23 @@ def findDrawable(sheet: Sheet, reference: str | DrawableReference) -> DrawableOt
     ))
 
 
+def findPartKind(part: PartMatch) -> str:
+    """Return the kind of part a match is, as a skipped part words it."""
+    if part.textSlice is not None:
+        return "slice of text"
+    if part.documentPart is not None:
+        return (
+            "font" if isinstance(part.documentPart, FontReference) else "named style"
+        )
+    if part.drawable is not None:
+        return "drawable"
+    if part.table is None:
+        return "sheet"
+    if part.cells is None:
+        return "table"
+    return "cell" if isinstance(part.cells, CellAddress) else "range of cells"
+
+
 def findCellTargets(
     document: Document, selector: SelectorLike, slicesSkipped: bool = True
 ) -> tuple[list[tuple[Table, CellAddress]], list[PartSkip]]:
@@ -747,12 +764,9 @@ def findCellTargets(
             ))
             continue
         if table is None or cells is None:
-            kind = (
-                "font" if isinstance(part.documentPart, FontReference)
-                else "named style" if part.documentPart is not None
-                else "sheet" if table is None else "table"
-            )
-            skipped.append(PartSkip(str(part.reference), f"is a {kind}, not a cell"))
+            skipped.append(PartSkip(
+                str(part.reference), f"is a {findPartKind(part)}, not a cell"
+            ))
             continue
         addresses = (
             [cells] if isinstance(cells, CellAddress)
@@ -875,6 +889,7 @@ __all__ = [
     "findCellTargets",
     "findTextTargets",
     "findExtendTarget",
+    "findPartKind",
     "findSheet",
     "findTable",
     "selectParts",

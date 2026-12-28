@@ -240,3 +240,9 @@ def testADescriptionSelectsOnlyTheImageGivenOne() -> None:
     assert selectWritten("124-images-described", "Sheet 1::@image[description]") == [
         "Sheet 1::#907253"
     ]
+
+
+def testASkippedDrawableIsCalledADrawable() -> None:
+    document = pybers.open(findDocumentPath("121-drawables-base"))
+    changes = document.cellSet("Sheet 1::@shape:nth-of-type(1)", 1)
+    assert [each.reason for each in changes.skipped] == ["is a drawable, not a cell"]
