@@ -212,7 +212,17 @@ def writeDocument(
     function exists separately so the model layer can stay free of any import of
     the persistence layer.
     """
-    target = resolveSaveTarget(document, path)
+    applySave(document, resolveSaveTarget(document, path), onProgress)
+
+
+def applySave(
+    document: Document, target: Path | None, onProgress: ProgressListener
+) -> None:
+    """Carry every edit into the package and write it, or, given no target, undo it.
+
+    One path for `Document.save` and `Document.validate`, so what the second accepts
+    the first writes.
+    """
     # A document built in memory, from its JSON form among others, is created on save.
     created = document._package is None
     if created:
@@ -226,25 +236,40 @@ def writeDocument(
     identified = {
         id(item) for item in listIdentifiable(document) if item._identifier is not None
     }
-    # A new text box given no place takes one as it is saved.
+    # A new table or text box given no place takes one as it is saved.
     placed: list[tuple[Sheet, tuple[DrawableOther, ...]]] = [
         (sheet, sheet.drawables) for sheet in document.sheets
     ]
-    try:
-        tables, styles = applyDocumentEdits(document, package, onProgress)
-        removeStalePreviews(package, snapshot)
-        writeAtomically(package, target, onProgress)
-    except Exception:
+    tablesPlaced = [
+        (table, table._placement.drawableStyle)
+        for sheet in document.sheets for table in sheet.tables
+    ]
+
+    def applyUndo() -> None:
+        """Leave the package and the model as they were before the save."""
         package.restore(snapshot)
         for item in listIdentifiable(document):
             if id(item) not in identified:
                 item._identifier = None
         for sheet, drawables in placed:
             sheet.drawables = drawables
+        for table, drawableStyle in tablesPlaced:
+            table._placement.drawableStyle = drawableStyle
         if created:
             document._package = None
             document.sheets[0]._identifier = None
+
+    try:
+        tables, styles = applyDocumentEdits(document, package, onProgress)
+        if target is not None:
+            removeStalePreviews(package, snapshot)
+            writeAtomically(package, target, onProgress)
+    except Exception:
+        applyUndo()
         raise
+    if target is None:
+        applyUndo()
+        return
     # Assigned after the file is written, so a failed save leaves the model unchanged.
     document.styles = styles
     document._styleRemovals.clear()
@@ -279,4 +304,4 @@ def updateCellOrigins(document: Document) -> None:
 # its job done, so it is named for the call site rather than for a caller who does
 # not exist. Stated rather than assumed, because a published package makes every
 # undeclared name someone else's dependency.
-__all__ = ["WriteError", "writeDocument"]
+__all__ = ["WriteError", "applySave", "writeDocument"]

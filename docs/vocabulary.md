@@ -4,7 +4,7 @@ Each word pybers uses for an action or a part has one meaning, shared by the lib
 
 ## Verbs
 
-A method ends in its verb, `rowAdd`, and a module-level function begins with it, `findCurrency`. An internal name may also use a verb this page does not define, from `leadingVerbs` in [the naming test](../tests/test_naming.py), which reads the verbs below from this page rather than listing them again. A verb joins either list only when no verb already there means the same. Of the internal verbs, `validate` raises when an input breaks a rule and otherwise returns nothing, and `raise` always raises, so a call that answers without raising takes the yes-or-no form, `is…`, or `check`.
+A method ends in its verb, `rowAdd`, and a module-level function begins with it, `findCurrency`. An internal name may also use a verb this page does not define, from `leadingVerbs` in [the naming test](../tests/test_naming.py), which reads the verbs below from this page rather than listing them again. A verb joins either list only when no verb already there means the same. Of the internal verbs, `raise` always raises, so a call that answers without raising takes the yes-or-no form, `is…`, or `check`.
 
 | Verb | Meaning | Follows | Example |
 | ---- | ------- | ------- | ------- |
@@ -30,6 +30,7 @@ A method ends in its verb, `rowAdd`, and a module-level function begins with it,
 | open | Read a document from a path | Python `open` | `pybers.open` |
 | create | Make a new, empty document | Numbers' File > New | `pybers.create` |
 | save | Write a document to a path | Numbers' File > Save | `document.save` |
+| validate | Raise what a save would raise, or what makes one value invalid, and otherwise return nothing | Python `dataclasses`' `__post_init__` checks, JSON Schema validation | `document.validate` |
 | check | Report whether pybers can read a document, and in a tool whether each condition it examines holds, as findings for a person | `cargo check` | `checkDocument` |
 | show | Print a document, or what a selector matches, for a person to read | `git show` | `pybers show` |
 

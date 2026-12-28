@@ -30,7 +30,7 @@ leadingVerbs: frozenset[str] = frozenset({
     "close", "compare", "compress", "count", "decode", "decompress", "encode", "expand",
     "hold", "list", "map", "match", "measure", "merge", "normalize", "post", "qualify",
     "raise", "read", "reduce", "release", "render", "reopen", "request", "run", "skip",
-    "sort", "split", "validate", "wait", "write",
+    "sort", "split", "wait", "write",
 })
 
 

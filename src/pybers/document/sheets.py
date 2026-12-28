@@ -2128,3 +2128,13 @@ class Document:
         from pybers.document._write import writeDocument
 
         writeDocument(self, path, onProgress or removeProgress)
+
+    def validate(self, *, onProgress: ProgressListener | None = None) -> None:
+        """Raise what saving now would raise, writing nothing and changing nothing.
+
+        For a script or an agent making many edits before it saves. An edit that can
+        never be right is rejected as it is made, and this judges where they all lead.
+        """
+        from pybers.document._write import applySave
+
+        applySave(self, None, onProgress or removeProgress)

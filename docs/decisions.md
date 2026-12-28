@@ -1090,6 +1090,29 @@ option would be a pybers invention with nothing in the file to keep it.
 
 ---
 
+## When an edit fails, decided 28 December 2026
+
+A script or an agent may hold one document open through hundreds of edits, so an error is
+raised where it helps the caller most, and no path writes a broken file.
+
+**What can never be right fails as it is given**: an address that cannot exist, a negative
+padding, one call hiding every row. The error then points at its own line.
+
+**What a later edit may put right fails on saving.** Numbers never deletes a table's last
+visible row, yet a script removing it may be about to add another, and rejecting it midway
+would decline work that ends well. The save is the only door to a file, so it judges where every edit led.
+
+**A rejected save writes nothing and loses nothing.** The document stays in memory as it
+was, to be put right and saved again.
+
+**`document.validate()` is the save, stopped before the file.** A long session asks it at
+any time. It takes the save's own path, since a second list of rules would drift from the
+first, and leaves the document unchanged.
+
+**Only a value already in the document's file is exempt**, since Numbers stores values
+pybers would not write. A document read from no file holds nothing in one, so everything in
+it is judged.
+
 ## One path to each selection, decided 28 December 2026
 
 PYB-349 compared every form of the selector with the others, and kept a second path to a
