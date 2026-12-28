@@ -4,10 +4,12 @@
 The command registry: the `pybers` Click group, its root options, and every command.
 """
 
+from pathlib import Path
 from typing import override
 
 import click
 
+import pybers
 from pybers.cli._common import CommandSettings
 from pybers.cli._help import writeHelp
 from pybers.cli.add import runAdd
@@ -24,18 +26,25 @@ from pybers.cli.update import runUpdate
 defaultCommandArguments: tuple[str, ...] = ("check", "--names")
 
 
-class PybersGroup(click.Group):
-    """The root command, which routes a first argument naming no command to `check`.
+def isDocumentPath(argument: str) -> bool:
+    """Report whether an argument is a path `check` reads, or a missing document."""
+    path = Path(argument)
+    return path.exists() or path.suffix.lower() == pybers.documentSuffix
 
-    A file named like a command is reached as `./check`, which names no command.
+
+class PybersGroup(click.Group):
+    """The root command, which routes a first argument naming a document to `check`.
+
+    A file named like a command is reached as `./check`, which names no command, and
+    any other first argument is Click's to reject, with the closest command.
     """
 
     @override
     def resolve_command(
         self, ctx: click.Context, args: list[str]
     ) -> tuple[str | None, click.Command | None, list[str]]:
-        """Resolve a command, or `check --names` when the first argument names none."""
-        if args and self.get_command(ctx, args[0]) is None:
+        """Resolve a command, or `check --names` when the first argument is a path."""
+        if args and self.get_command(ctx, args[0]) is None and isDocumentPath(args[0]):
             args = [*defaultCommandArguments, *args]
         return super().resolve_command(ctx, args)
 

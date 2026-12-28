@@ -48,7 +48,7 @@ from ..table.cells import Table
 from ._create import buildModelPackage, createSheets
 from ._locale import writeLocale
 from ._validate import validateDocument
-from .sheets import Document, Sheet
+from .sheets import Document, Sheet, documentSuffix
 
 
 def isNewStyleApplied(document: Document, index: ArchiveIndex) -> bool:
@@ -167,7 +167,7 @@ def writeAtomically(
     # the replace below is atomic on the same filesystem. `delete=False` keeps the
     # file after the block, and the block is what closes it.
     with tempfile.NamedTemporaryFile(
-        dir=directory, prefix=f".{target.stem}-", suffix=".numbers", delete=False
+        dir=directory, prefix=f".{target.stem}-", suffix=documentSuffix, delete=False
     ) as handle:
         temporary = Path(handle.name)
     try:

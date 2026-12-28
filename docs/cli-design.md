@@ -15,7 +15,7 @@ Workflows are top-level verbs, each one the [vocabulary](vocabulary.md) defines,
 
 | Command | Effect |
 | ------- | ------------ |
-| `pybers FILE` | Runs `check --names FILE`, so a document always shows something |
+| `pybers FILE` | Runs `check --names FILE` when FILE exists or ends in `.numbers`, so a document always shows something and a mistyped command is told the closest one |
 | `check FILE` | Whether pybers can read a document. It prints the tree of sheets and tables with each unrecognized cell badged, a count of each kind of named style such as `Paragraph styles: 12 (10 + 2 unlisted)`, and each font the document uses with where pybers finds it. The output is safe to post publicly. `--names` adds each sheet, table and named style's name, badges each unlisted style, and gives each unrecognized cell's address |
 | `show FILE [SELECTOR]` | A whole document, or every part a selector matches, for reading. `show typefaces [SELECTOR]` shows the typefaces pybers knows, and a font file or a folder of them as FILE shows its own |
 | `export FILE [SELECTOR]` | JSON, YAML, CSV or a new `.numbers` document, to stdout or `-o`, never changing FILE |

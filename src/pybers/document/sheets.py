@@ -538,6 +538,10 @@ class Sheet:
         return addTextBox(self, text, drawableStyle, paragraphStyle)
 
 
+# The suffix of every Numbers document, a package or a single file alike.
+documentSuffix: str = ".numbers"
+
+
 @dataclass(slots=True)
 class Document:
     """The root of the model, and the single handle: every edit is reached through it.

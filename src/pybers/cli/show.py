@@ -840,7 +840,9 @@ def formatFonts(fonts: Sequence[pybers.TypefaceFont]) -> Group:
 def isFontPath(path: Path) -> bool:
     """Return whether FILE is a font file, or a folder that is no `.numbers` package."""
     suffix = path.suffix.lower()
-    return suffix in pybers.fontSuffixes or (path.is_dir() and suffix != ".numbers")
+    return suffix in pybers.fontSuffixes or (
+        path.is_dir() and suffix != pybers.documentSuffix
+    )
 
 
 def showTypefaces(file: str, selector: str | None, outputFormat: OutputFormat) -> None:
