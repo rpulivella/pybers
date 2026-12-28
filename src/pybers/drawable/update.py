@@ -7,7 +7,7 @@ A drawable takes the properties Numbers' inspector offers its type
 (findings-07-drawables.md). A given property its type lacks is reported as skipped, and
 the others still apply. A property pybers reads and does not yet write is rejected only
 when its value would change. A locked drawable, or a member of a locked group, rejects
-every change but `lock: no`.
+every change but `lock: false`.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -303,11 +303,11 @@ def validateUnlocked(
     if any(group.drawableStyle.lock for group in groups):
         raise WriteError(composeRejection(
             f"`{reference}`", "sits in a locked group",
-            "Unlock its group first with `lock: no`", nothingWritten,
+            "Unlock its group first with `lock: false`", nothingWritten,
         ))
     if drawable.drawableStyle.lock:
         raise WriteError(composeRejection(
-            f"`{reference}`", "is locked", "Unlock it first with `lock: no`",
+            f"`{reference}`", "is locked", "Unlock it first with `lock: false`",
             nothingWritten,
         ))
 

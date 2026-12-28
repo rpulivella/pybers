@@ -63,7 +63,7 @@ A command parses its arguments, calls the library once, formats what comes back,
   pybers set budget.numbers 'Budget::Q3::B2:D9' --border outer --border-style dashed --border-width 1pt --border-color black
   pybers set budget.numbers 'Budget::Q3::B2:D9' --border all --border-style none
   ```
-- **`update --table-style STYLE`** changes the lines of every table a selector matches, STYLE being CSS declarations, one per line a table draws: `body-horizontal-gridlines`, `body-vertical-gridlines`, `header-rows-horizontal-gridlines`, `header-rows-vertical-gridlines`, `header-columns-horizontal-gridlines`, `header-columns-vertical-gridlines`, `footer-rows-horizontal-gridlines`, `footer-rows-vertical-gridlines`, `header-rows-separator`, `header-columns-separator`, `footer-rows-separator` and `table-outline`, each `width style color` or `none`, and `table-title` and `table-outline-title`, each `yes` or `no`, and `banded-rows`, a color or `none`, with `banded-rows-background` setting the color alone. The lines between two header rows, two header columns or two footer rows take a stroke but never `none`, since no Numbers control hides them. A longhand such as `table-outline-color` changes one part of a line. Each section, `body`, `header-rows`, `header-columns` and `footer-rows`, also takes its box as `-background`, `-padding`, `-vertical-align` and `-text-wrap`, and its paragraph style as `-paragraph-style` with each override beside it, such as `body-text-align`. `show` prints a table's style as these declarations, one per line, so a line pastes back, and `hidden` before a stroke or a band's color marks one set to none whose stroke or color is kept.
+- **`update --table-style STYLE`** changes the lines of every table a selector matches, STYLE being CSS declarations, one per line a table draws: `body-horizontal-gridlines`, `body-vertical-gridlines`, `header-rows-horizontal-gridlines`, `header-rows-vertical-gridlines`, `header-columns-horizontal-gridlines`, `header-columns-vertical-gridlines`, `footer-rows-horizontal-gridlines`, `footer-rows-vertical-gridlines`, `header-rows-separator`, `header-columns-separator`, `footer-rows-separator` and `table-outline`, each `width style color` or `none`, and `table-title` and `table-outline-title`, each `true` or `false`, and `banded-rows`, a color or `none`, with `banded-rows-background` setting the color alone. The lines between two header rows, two header columns or two footer rows take a stroke but never `none`, since no Numbers control hides them. A longhand such as `table-outline-color` changes one part of a line. Each section, `body`, `header-rows`, `header-columns` and `footer-rows`, also takes its box as `-background`, `-padding`, `-vertical-align` and `-text-wrap`, and its paragraph style as `-paragraph-style` with each override beside it, such as `body-text-align`. `show` prints a table's style as these declarations, one per line, so a line pastes back, and `hidden` before a stroke or a band's color marks one set to none whose stroke or color is kept.
 
   ```bash
   pybers update budget.numbers 'Budget::Q3' --table-style 'body-vertical-gridlines: none; body-horizontal-gridlines: 0.5pt solid #8e8e93ff; table-outline: 1pt dashed black'
@@ -166,7 +166,7 @@ pybers add    FILE 'Budget::@table::Q3' --rows 4 --columns 3 --drawable-style 'l
 pybers add    FILE 'Sheet 1::@text-box' 'Lorem ipsum' --drawable-style 'left: 72pt; top: 72pt; width: auto'
 pybers set    FILE 'Sheet 1::#907404' 'Dolor sit amet' --paragraph-style pybers-prose
 pybers set    FILE 'Sheet 1::#907404:text("amet")' --character-style pybers-small-caps
-pybers update FILE 'Sheet 1::@shape[shape=rounded-rectangle][background=#3a7bd5ff]' --drawable-style 'top: 0pt; lock: yes'
+pybers update FILE 'Sheet 1::@shape[shape=rounded-rectangle][background=#3a7bd5ff]' --drawable-style 'top: 0pt; lock: true'
 pybers update FILE 'Sheet 1::Q3' --drawable-style 'left: 0pt; z-index: 1'
 pybers add    FILE 'Sheet 1::@group' 'Sheet 1::@shape[background=#3a7bd5ff]'
 pybers move   FILE 'Sheet 1::#907404' 'Sheet 1::#907626'                    into the group
@@ -186,7 +186,7 @@ pybers remove FILE 'Sheet 1::@line:nth-of-type(1)'                           the
   | `scale` | `-1 1` for a horizontal flip, `1` for none |
   | `opacity` | A number from 0 to 1 or a percentage, in whole percent, such as `0.72` or `72%` |
   | `z-index` | A position in the order, counted from one at the back |
-  | `lock`, `aspect-ratio-lock` | `yes` or `no` |
+  | `lock`, `aspect-ratio-lock` | `true` or `false` |
   | `background`, `padding`, `vertical-align` | As `--cell-style` takes them |
   | `text-wrap` | On a text box, `nowrap` makes its width automatic, and `wrap` needs a `width`. A shape takes `wrap` alone |
   | `border` | A stroke, `width style color`, such as `1pt dashed #ff0000ff`, or `hidden` for none |
@@ -197,7 +197,7 @@ pybers remove FILE 'Sheet 1::@line:nth-of-type(1)'                           the
 - **`add` with a type and no position creates a drawable at the front**: CONTENT is its content: a text box's text, its style named by `--paragraph-style`, or the drawables a group joins, selected as any part is, so `Sheet 1::@text-box:nth-of-type(odd)` groups every second text box.
 - **A group is a container of drawables, as a sheet is.** `move` puts a drawable into a group or takes it out, each keeping its position, so moving every drawable out of a group ungroups it, and a group left empty goes, as Numbers removes one. `remove` deletes a group with its drawables, as it deletes a sheet with its tables. A table is never removed or grouped this way, and an unrecognized drawable is rejected.
 - **A drawable prints as a part**: its type's label, its reference and its place in the order, `Text box: Sheet 1::#907404  z-index 2`, since the order is part of where a drawable sits rather than how it looks, and a table's line folds its `z-index` the same way. Beneath it, `Drawable style:` with `left`, `top`, `width` and `height` and each other property not at its initial value, `z-index` aside, so the line pastes into `--drawable-style`, then `Drawable style computed:`, where its sheet shows it, as a cell pairs `Cell style:` with `Cell style computed:`. The JSON form carries the same positions in every drawable's `drawableStyle`, and reading it back ignores them. A shape's line also folds its `shape`, an image's its file, and a group's its member count, and a group's members print beneath it. An image given a description prints it as `Description:` beneath its style, and `[description="…"]` matches that text. A text box's or a shape's text prints as a rich cell's does, each `Slice:` a selector under the drawable's reference. A table prints as before, with its `Drawable style:` line after its size.
-- **A locked drawable is rejected by every edit but `lock: no`**, specifying the drawable and the unlocking declaration.
+- **A locked drawable is rejected by every edit but `lock: false`**, specifying the drawable and the unlocking declaration.
 - **A whole document lists each sheet's drawables in its z-order, back to front**, tables among them, each printed as a part beneath its sheet with no section of its own, and a group's members beneath the group. A sheet's line counts each type, `Sheet: Sheet 1  1 table  4 shapes  1 group`. A report of a selector's matches prints a table under `Tables` and every other drawable under one `Drawables` section, whichever type matched.
 
 ## Formulas
@@ -223,7 +223,7 @@ A command shows a formula as the library returns it, stored and never recalculat
 - **Everything a command reports sits one column in**, a result on stdout and a `Written:` or `Skipped:` line on stderr alike, through `Gutter` in `pybers.cli._report`. That gutter column holds only the half block `▌` opening a section of a document, such as its sheets or the fonts it uses, with the section's title in bold directly after it, so sections scan down the left edge with no blank lines added and each title aligns with the lines it heads. A part is never a section. Many terminals draw `▌`, a block element, themselves to fill one cell, as they draw the tree's box-drawing guides, where `■` comes from a font that can draw it two columns wide and push the title out of line. A rejection is a message rather than a report, and starts at column 0.
 
   ```
-   Readable: yes
+   Readable: true
    Unrecognized cell types: none
   ▌Sheets
    Sheet
@@ -231,14 +231,14 @@ A command shows a formula as the library returns it, stored and never recalculat
   ▌Fonts
    HelveticaNeue: catalog
   ```
-- **Each line opens with the shortest label that specifies its value**, then `: ` and the value: `Readable: yes`, `OS: macOS-26.6.1`.
+- **Each line opens with the shortest label that specifies its value**, then `: ` and the value: `Readable: true`, `OS: macOS-26.6.1`.
 - **Labels that belong together match** in structure, wording and tense: `Unrecognized cell types` beside `Unrecognized cells`, never one of them a clause.
 - **A value pybers could not determine reads `unknown`**, and an empty one reads `none`.
 - **A value is a phrase, never a sentence, and takes no period**: `Nothing written: previewing only`, `Nothing written: already set`, `Nothing written: already de_DE`.
 - **A part a call skipped prints its place, then two spaces and its `PartSkip` phrase**, through `formatSkip`: `Skipped: Sheet 1::Table 1::B4  holds a formula`, worded as [the message design](message-design.md) sets out for a skipped part.
 - **A writing command closes with its outcome on stderr**, `Written: budget.numbers` or `Nothing written: already set`, which `composeOutcome` in `pybers.cli._report` builds. When a write changes nothing, the outcome says why: `already set` when the matched parts already hold the requested values, `every match skipped` when every match was skipped and each skip is printed above it, and `nothing matched` when the selector matched nothing. `findUnchangedReason` chooses the phrase.
 - **A count states its noun in the number it agrees with**: `1 row`, `10 rows`, through `formatCount` in `pybers.cli._report`, which holds every line more than one command prints.
-- **A flag reads `yes` or `no`.**
+- **A boolean reads `true` or `false`**, as CSS writes a boolean and the JSON form does, through `pybers.formatBoolean`, so a printed style pastes back.
 - **Several parts print consecutively, a blank line between each**, and each opens with a line specifying it in full, its label a `heading` and its reference a `reference`: `Table: Sheet 1::Table 2`, `Cell: Sheet 1::Table 2::B3`. A part's children are indented two spaces beneath it, and a part printed alone starts in the gutter's column. A line too long for the terminal wraps at its own indent, so the left edge stays even and only the right edge is ragged, and piped output never wraps, so a pasted fact stays on one line. `show` prints a whole document as its locale, then a `Sheets` section and a `Named styles` section. **Every other report of parts is made of sections too**: the parts a selector matched or a command changed print under a section titled by their kind, `Sheets`, `Tables`, `Ranges`, `Cells`, `Drawables`, `Slices`, `Named styles` or `Fonts`, in the order the kinds first appear, and a `Named styles` section of the styles the cells shown follow closes the report.
 - **A part's line folds what describes it after its name, two spaces apart**: `Table: Budget::Q1  5 rows × 3 columns  1 header row, 1 footer row  12 cells`. A count of zero or an empty list is omitted. A size reads `5 rows × 3 columns`, in a tree as on a line.
 - **`show` prints a cell's fields in the order and under the names of its JSON form**, each key in words, so `formulaText` reads `Formula text`, folded three spaces apart onto fixed lines: its value, kind and formula, then its presentation, then its cell style, then its paragraph style and the one it computes, then its borders, then its unrecognized type code. A format prints as its text form, the format shown leading and `(automatic)` after one Automatic chose, `number (automatic)`, so it pastes into `set --cell-format`. A control prints as its text form too, `slider; minimum: 0; maximum: 100; increment: 1`, so it pastes into `set --cell-control`, and `none` removes one. A cell style prints as CSS declarations, `background: #ffd60aff; padding: 6pt`, so it pastes into `set --cell-style`, and `none` removes one. A paragraph style prints as the named style the cell follows, then the declarations its variation states, `Heading; font-weight: bold`, with a name holding `;`, `:` or a quotation mark written in quotes, so it pastes into `set --paragraph-style`, and `none` removes one. Borders print as CSS, `border: 1pt dashed #000000ff` where all four sides agree and a longhand per side otherwise, `border-top: 1pt dashed #000000ff; border-left: hidden`, omitting a side that stores none, and a side whose neighbor stores another stroke specifies that cell and its stroke in parentheses. **Wherever CSS has a shorthand for what prints, it is used.** A color prints exactly as stored, so a value pastes back as the same color, which is why one off the 255 grid prints in `color()` rather than hex. `tests/test_cli_show.py` fails for a format or a control that does not read back from its line.
@@ -287,8 +287,8 @@ Named styles in one Rich `Theme`, each named for the role its text plays and nev
 | `value` | `bold` | Data | `15.3.1` |
 | `reference` | `cyan` | The address of a part of a document in a command's output | `Sheet 1::Table 2::B7` |
 | `note` | `italic` | Secondary text that stays readable, never dimmed | `[default: text]` |
-| `success` | `green` | A good outcome | `yes` |
-| `failure` | `red` | A rejection, an error, a failed read | `no, ReadError: …` |
+| `success` | `green` | A good outcome | `true` |
+| `failure` | `red` | A rejection, an error, a failed read | `false, ReadError: …` |
 | `warning` | `yellow` | Something to look at, such as a nonzero count of untested types | `3008 (x2)` |
 | `badge.info` | `bold black on cyan` | A badge for a fact worth noticing | |
 | `badge.success` | `bold black on green` | A badge for a good outcome | |

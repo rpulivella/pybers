@@ -25,13 +25,14 @@ from pybers.drawable.drawables import (
     positionFields,
 )
 from pybers.errors import PybersError, composeRejection
+from pybers.format.text import formatBoolean
 from pybers.style.cells import CellStyleProperty
 from pybers.style.strokes import formatStroke, parseStroke
 from pybers.style.text import (
     formatCellStyle,
+    parseBoolean,
     parseCellStyle,
     parseLength,
-    parseYesNo,
     readDeclarations,
 )
 from pybers.style.typography import INITIAL
@@ -125,9 +126,9 @@ def iterateDeclarations(style: DrawableStyle) -> Iterator[str]:
     if style.opacity is not None and style.opacity != fullOpacity:
         yield f"opacity: {formatOpacity(style.opacity)}"
     if style.lock:
-        yield "lock: yes"
+        yield f"lock: {formatBoolean(style.lock)}"
     if style.aspectRatioLock:
-        yield "aspect-ratio-lock: yes"
+        yield f"aspect-ratio-lock: {formatBoolean(style.aspectRatioLock)}"
     box = formatCellStyle(style.box)
     if box:
         yield box
@@ -253,10 +254,10 @@ def parseDrawableStyle(text: str) -> DrawableStyle:
         rotate=None if "rotate" not in stated else parseAngle(stated["rotate"]),
         scale=None if "scale" not in stated else parseScale(stated["scale"]),
         zIndex=None if "z-index" not in stated else parseZIndex(stated["z-index"]),
-        lock=None if "lock" not in stated else parseYesNo(
+        lock=None if "lock" not in stated else parseBoolean(
             stated["lock"], "lock", DrawableStyleError
         ),
-        aspectRatioLock=None if "aspect-ratio-lock" not in stated else parseYesNo(
+        aspectRatioLock=None if "aspect-ratio-lock" not in stated else parseBoolean(
             stated["aspect-ratio-lock"], "aspect-ratio-lock", DrawableStyleError
         ),
         opacity=opacity,

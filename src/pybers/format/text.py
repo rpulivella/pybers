@@ -117,6 +117,15 @@ def parseSettingName(text: str) -> str:
     return head + "".join(each.title() for each in rest)
 
 
+# Each boolean as text, in the words CSS and JSON write a boolean with.
+booleanTexts: frozendict[str, bool] = frozendict({"true": True, "false": False})
+
+
+def formatBoolean(value: bool) -> str:
+    """Return a boolean as text, `true` or `false`."""
+    return next(text for text, each in booleanTexts.items() if each is value)
+
+
 def formatQuoted(text: str) -> str:
     """Return text in quotes, escaped as CSS escapes a string.
 
@@ -207,7 +216,7 @@ def parseCellFormat(text: str) -> CellFormat:
 def formatControlSetting(setting: object) -> str:
     """Return one setting of a control as its text form writes it."""
     if isinstance(setting, bool):
-        return "yes" if setting else "no"
+        return formatBoolean(setting)
     if isinstance(setting, tuple):
         return ", ".join(formatQuoted(item) for item in setting)
     return str(setting)
@@ -225,8 +234,8 @@ def formatCellControl(control: CellControl) -> str:
 
 def parseControlSetting(where: str, declared: object, text: str) -> object:
     """Return one setting of a control read from its text, rejecting what it is not."""
-    if declared is bool and text in ("yes", "no"):
-        return text == "yes"
+    if declared is bool and text in booleanTexts:
+        return booleanTexts[text]
     if declared is Decimal:
         try:
             return Decimal(text)
@@ -242,7 +251,7 @@ def parseControlSetting(where: str, declared: object, text: str) -> object:
             repr(text), f"is not a list of quoted items, and {where} takes one",
             'Write it as `"Low", "High"`',
         ))
-    kind = "yes or no" if declared is bool else "a value"
+    kind = "true or false" if declared is bool else "a value"
     raise CellControlError(
         composeRejection(repr(text), f"is not {kind}, and {where} takes {kind}")
     )
@@ -286,6 +295,7 @@ def parseCellControl(text: str) -> CellControl | None:
 
 __all__ = [
     "CellControlError", "CellFormatError", "formatCellControl", "formatCellFormat",
+    "booleanTexts", "formatBoolean",
     "formatQuoted", "parseCellControl", "parseCellFormat", "parseQuoted",
     "parseSettingName",
 ]

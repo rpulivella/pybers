@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-A table style as text: each line, flag, band and section style as a CSS declaration.
+A table style as text: each line, boolean, band and section style as a CSS declaration.
 
 What `pybers show` prints and `pybers update --table-style` reads, so a table's style
 pastes back. A line's longhand, such as `table-outline-color`, changes one part, and a
@@ -19,7 +19,7 @@ from typing import Any
 from pybers.absence import MIXED
 from pybers.color.colors import Color, ColorError
 from pybers.errors import composeChoiceRejection, composeRejection
-from pybers.format.text import splitDeclarations
+from pybers.format.text import formatBoolean, splitDeclarations
 from pybers.style.cells import CellStyle, CellStyleProperty
 from pybers.style.fills import Fill
 from pybers.style.merging import updateStyles
@@ -33,10 +33,10 @@ from pybers.style.text import (
     CellStyleError,
     formatCellStyle,
     formatFill,
+    parseBoolean,
     parseCellStyle,
     parseFill,
     parseLength,
-    parseYesNo,
 )
 from pybers.style.typography import (
     ParagraphStyle,
@@ -58,8 +58,8 @@ from pybers.table.tablestyle import (
     TableLine,
     TableStyle,
     TableStyleError,
+    booleanNames,
     composeBandRejection,
-    flagNames,
     sectionFields,
     tableStrokePresets,
 )
@@ -161,9 +161,9 @@ def formatTableStyle(tableStyle: TableStyle) -> list[str]:
         f"{name}: {formatTableLine(getattr(tableStyle, field))}"
         for name, field in lineNames.items()
     ]
-    flags = [
-        f"{name}: {'yes' if getattr(tableStyle, field) else 'no'}"
-        for name, field in flagNames.items()
+    booleans = [
+        f"{name}: {formatBoolean(getattr(tableStyle, field))}"
+        for name, field in booleanNames.items()
     ]
     band = f"{bandName}: {formatTableBand(tableStyle.bandedRows)}"
     boxes = [
@@ -178,7 +178,7 @@ def formatTableStyle(tableStyle: TableStyle) -> list[str]:
             name, getattr(tableStyle, sectionFields[section].paragraphStyle)
         )
     ]
-    return [declarations[0], *flags, *declarations[1:], band, *boxes, *texts]
+    return [declarations[0], *booleans, *declarations[1:], band, *boxes, *texts]
 
 
 def formatSectionText(name: str, applied: ParagraphStyleApplied) -> list[str]:
@@ -312,11 +312,11 @@ def parseTableStyle(
                 f"The property {name}", "is stated twice", "State it once"
             ))
         seen.add(name)
-        if name in flagNames:
-            flag: dict[str, Any] = {
-                flagNames[name]: parseYesNo(value, name, TableStyleError)
+        if name in booleanNames:
+            switched: dict[str, Any] = {
+                booleanNames[name]: parseBoolean(value, name, TableStyleError)
             }
-            changed = replace(changed, **flag)
+            changed = replace(changed, **switched)
             continue
         if name in (bandName, bandFillName):
             band = changed.bandedRows
@@ -359,7 +359,7 @@ def parseTableStyle(
         else:
             raise composeChoiceRejection(
                 TableStyleError, name, "a table style property", [
-                    *lineNames, *flagNames, bandName, bandFillName,
+                    *lineNames, *booleanNames, bandName, bandFillName,
                     *sectionDeclarations, *sectionParagraphDeclarations,
                     *sectionTextDeclarations,
                     *(f"{line}-{part}" for line in lineNames

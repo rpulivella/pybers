@@ -133,7 +133,7 @@ pybers set budget.numbers "Summary::Costs::B2:D9" --border all --border-style no
 
 ```bash
 pybers update budget.numbers "Summary::Costs" --table-style "body-vertical-gridlines: none; table-outline: 1pt solid black"
-pybers update budget.numbers "Summary::Costs" --table-style "table-outline-color: #ff3b30ff; table-outline-title: yes"
+pybers update budget.numbers "Summary::Costs" --table-style "table-outline-color: #ff3b30ff; table-outline-title: true"
 ```
 
 `banded-rows` colors every second body row, counted from the first, beneath any fill a cell has of its own, and never a header or footer row. It takes a color, or `none` to turn banding off, which keeps the color for the next time it is on, and `banded-rows-background` changes the color alone. `pybers show` prints a band that is off as `hidden` and its color:
@@ -203,7 +203,7 @@ Sheet: Sheet 1  2 tables
   Table: Sheet 1::Table 1  12 rows × 8 columns  26 cells
 
     Cell: Sheet 1::Table 1::A1
-      Value: 1   Kind: number   Formula text: none   Value cached: no
+      Value: 1   Kind: number   Formula text: none   Value cached: false
       Format: number (automatic)   Control: none
       Unrecognized type code: none
 …
@@ -214,7 +214,7 @@ A cell folds the fields of its JSON form, in that form's order, onto three lines
 ```console
 $ pybers show shapes.numbers "Sheet 1::Table 1::A11"
 Cell: Sheet 1::Table 1::A11
-  Value: 55   Kind: number   Formula text: =SUM(A1:A10)   Value cached: yes
+  Value: 55   Kind: number   Formula text: =SUM(A1:A10)   Value cached: true
   Format: number (automatic)   Control: none
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
@@ -229,7 +229,7 @@ Several matches print each part exactly as it prints alone:
 ```console
 $ pybers show shapes.numbers "::A11, *::Table 2[kind=number]"
 Cell: Sheet 1::Table 1::A11
-  Value: 55   Kind: number   Formula text: =SUM(A1:A10)   Value cached: yes
+  Value: 55   Kind: number   Formula text: =SUM(A1:A10)   Value cached: true
   Format: number (automatic)   Control: none
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
@@ -239,7 +239,7 @@ Cell: Sheet 1::Table 1::A11
   Unrecognized type code: none
 
 Cell: Sheet 1::Table 2::A1
-  Value: 42   Kind: number   Formula text: none   Value cached: no
+  Value: 42   Kind: number   Formula text: none   Value cached: false
   Format: number (automatic)   Control: none
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
@@ -500,13 +500,13 @@ Locale: de_DE
 
 The document then shows its numbers, dates and currencies as Germany writes them, `1.234,50 €`, and Numbers recalculates every formula when it opens it, since a result such as `DOLLAR` follows the region. pybers builds each locale field from macOS's own locale data, read into pybers before a release, so it writes a region exactly as Numbers would, on any system that runs pybers.
 
-A text box, a shape, an image, a line, a group or a chart floating on a sheet is a drawable, selected as `Summary::@text-box`, `Summary::@shape` or `Summary::@drawable` for every type, or by its identifier, `Summary::#907404`, which `pybers show` prints. `pybers add` creates a text box holding the text given, and `--drawable-style` places it with CSS declarations: `left`, `top`, `width` and `height`, or an edge or a center, such as `right-edge` or `center-y`, where the sheet shows it. `pybers set` replaces a text box's text, and `pybers update --drawable-style` changes only the properties it states, on every drawable a selector matches, so one condition reaches several drawables. `lock: yes` locks one, which then rejects every edit until `lock: no`:
+A text box, a shape, an image, a line, a group or a chart floating on a sheet is a drawable, selected as `Summary::@text-box`, `Summary::@shape` or `Summary::@drawable` for every type, or by its identifier, `Summary::#907404`, which `pybers show` prints. `pybers add` creates a text box holding the text given, and `--drawable-style` places it with CSS declarations: `left`, `top`, `width` and `height`, or an edge or a center, such as `right-edge` or `center-y`, where the sheet shows it. `pybers set` replaces a text box's text, and `pybers update --drawable-style` changes only the properties it states, on every drawable a selector matches, so one condition reaches several drawables. `lock: true` locks one, which then rejects every edit until `lock: false`:
 
 ```bash
 pybers add budget.numbers "Summary::@text-box" "Paid in full" --drawable-style "left: 360pt; top: 40pt; width: 200pt"
 pybers set budget.numbers "Summary::@text-box:nth-of-type(1)" "Paid in full on 20 October"
 pybers update budget.numbers "Summary::@text-box[paragraph-style=pybers-prose]" --drawable-style "background: #ffd60aff; padding: 8pt"
-pybers update budget.numbers "Summary::@shape[background=#3a7bd5ff]" --drawable-style "lock: yes"
+pybers update budget.numbers "Summary::@shape[background=#3a7bd5ff]" --drawable-style "lock: true"
 pybers update budget.numbers "Summary::Costs" --drawable-style "top-edge: 300pt; width: 600pt"
 ```
 

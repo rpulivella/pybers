@@ -493,8 +493,8 @@ def applyTableReset(theme: TableStyle) -> TableStyle:
 resetTableStyle: TableStyle = applyTableReset(blankTableStyle)
 
 # The lines no Numbers control hides, measured in `-deep-bands-`, so each shows.
-# Each setting that is yes or no rather than a line, by its CSS name.
-flagNames: frozendict[str, str] = frozendict({
+# Each setting that is a boolean rather than a line, by its CSS name.
+booleanNames: frozendict[str, str] = frozendict({
     "table-title": "tableTitle", "table-outline-title": "tableOutlineTitle",
 })
 
@@ -504,7 +504,7 @@ __all__ = [
     "alwaysShown", "applyTableReset", "bandGray", "blankTableStyle", "buildTableStyle",
     "composeBandRejection", "findComputedCellStyle", "findComputedFill",
     "findComputedCharacterStyle", "findComputedParagraphStyle", "findTableLine",
-    "flagNames", "gridlineStroke", "resetParagraphStyleName", "resetTableStyle",
+    "booleanNames", "gridlineStroke", "resetParagraphStyleName", "resetTableStyle",
     "sectionFields", "TableSectionFields",
     "separatorStroke", "tableStrokePresets",
 ]

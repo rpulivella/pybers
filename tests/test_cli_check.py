@@ -66,7 +66,7 @@ def testCheckReportsEveryFactForADocumentPybersOpens() -> None:
     lines = result.stdout.splitlines()
     labels = [line.split(": ")[0] + ": " for line in lines[:len(reportLabels)]]
     assert labels == list(reportLabels)
-    assert " Readable: yes" in lines
+    assert " Readable: true" in lines
     assert " Saved with: Numbers 15.3.1 (build 7050.1.1-2)" in lines
 
 
@@ -93,7 +93,7 @@ def testCheckExitsNonzeroWhenPybersCannotOpenTheDocument(
     monkeypatch.setattr(pybers, "checkDocument", lambda *_, **__: found)
     result = runner.invoke(app, ["check", str(baselinePath)])
     assert result.exit_code == 1
-    assert "Readable: no, ReadError: Expected one archive." in result.stdout
+    assert "Readable: false, ReadError: Expected one archive." in result.stdout
     assert "  at x.py:1" in result.stdout
 
 
@@ -212,7 +212,7 @@ def testPythonDashMPybersRunsTheSameCommand(
     with pytest.raises(SystemExit) as exited:
         runpy.run_module("pybers", run_name="__main__")
     assert exited.value.code == 0
-    assert "Readable: yes" in capsys.readouterr().out
+    assert "Readable: true" in capsys.readouterr().out
 
 
 def testTheCommandWithoutClickSaysWhichExtraInstallsIt(
@@ -277,7 +277,7 @@ def testDebugRaisesTheFailureAReportDescribes(tmp_path: Path) -> None:
     broken = tmp_path / "broken.numbers"
     writePackage(package, broken)
     result = runner.invoke(app, ["--debug", "check", str(broken)])
-    assert "Readable: no" in result.stdout
+    assert "Readable: false" in result.stdout
     assert isinstance(result.exception, pybers.ReadError)
 
 
@@ -329,7 +329,7 @@ def testAPartPybersCouldNotDetermineReadsUnknown() -> None:
 def testAWithheldMessageLeavesOnlyTheErrorType() -> None:
     failure = pybers.CheckFailure("KeyError", pybers.WITHHELD, ())
     found = replace(pybers.checkDocument(baselinePath), failure=failure)
-    assert " Readable: no, KeyError\n" in renderCheck(found)
+    assert " Readable: false, KeyError\n" in renderCheck(found)
 
 
 def testUnrecognizedCellsHangUnderTheirTableBadged() -> None:

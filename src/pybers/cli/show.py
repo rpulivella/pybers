@@ -50,7 +50,6 @@ from pybers.cli._report import (
     formatSections,
     formatSegments,
     formatSkip,
-    formatYesNo,
     listChildren,
 )
 
@@ -222,7 +221,7 @@ def formatCell(cell: pybers.Cell, indent: int = 0) -> Group:
             ("Value", pybers.formatTextField(pybers.formatCellValue(cell.value))),
             ("Kind", cell.kind.value),
             ("Formula text", "none" if text is None else text),
-            ("Value cached", formatYesNo(cell.valueCached)),
+            ("Value cached", pybers.formatBoolean(cell.valueCached)),
         ),
         formatFields(
             inner,

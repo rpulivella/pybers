@@ -105,11 +105,6 @@ def applyIndent(shown: RenderableType, indent: int) -> RenderableType:
     return shown if not indent else IndentedLine(shown, indent)
 
 
-def formatYesNo(flag: bool) -> str:
-    """Return a flag as `yes` or `no`."""
-    return "yes" if flag else "no"
-
-
 def formatSegments(
     indent: int, label: str, name: str, *segments: str, badge: Text | None = None,
     fields: Sequence[tuple[str, str]] = (),
@@ -341,5 +336,5 @@ __all__ = [
     "formatLine", "formatListed", "formatNote", "formatParts", "formatRejection",
     "formatSection", "formatSections", "formatSegments", "formatSkip",
     "formatTree", "formatTreeNode",
-    "formatYesNo", "listChildren", "sectionMarker", "segmentGap",
+    "listChildren", "sectionMarker", "segmentGap",
 ]

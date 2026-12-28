@@ -134,7 +134,7 @@ def testALockRejectsEveryEditAndNamesItsUnlocking(
 ) -> None:
     document = pybers.open(findDocumentPath(name))
     before = document.sheet().drawables
-    with pytest.raises(pybers.WriteError, match="lock: no"):
+    with pytest.raises(pybers.WriteError, match="lock: false"):
         edits[edit](document, selector)
     assert document.sheet().drawables == before
 

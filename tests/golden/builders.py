@@ -1069,8 +1069,8 @@ tableLineCases: tuple[tuple[str, str], ...] = (
     ("Footer rows separator", "footer-rows-separator: 2pt solid #ff0000ff"),
     ("Outline dashed", "table-outline: 2pt dashed #ff0000ff"),
     ("Outline dotted", "table-outline: 2pt dotted #ff0000ff"),
-    ("Outline title", "table-title: yes; table-outline: 1pt solid #ff0000ff; "
-                      "table-outline-title: yes"),
+    ("Outline title", "table-title: true; table-outline: 1pt solid #ff0000ff; "
+                      "table-outline-title: true"),
 )
 
 
@@ -1420,7 +1420,7 @@ def updateDrawableStyles(document: pybers.Document) -> None:
         "padding: 20pt; vertical-align: top",
         "rotate: 30deg",
         "scale: 1 -1",
-        "left: 440pt; top: 320pt; lock: yes",
+        "left: 440pt; top: 320pt; lock: true",
     ), start=1):
         document.drawableStyleUpdate(
             f"Sheet 1::@shape:nth-of-type({position})", pybers.parseDrawableStyle(style)

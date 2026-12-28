@@ -123,7 +123,9 @@ def testNoneNamesNoControl() -> None:
     ("slider; minimum: x; maximum: 1; increment: 1",
      "'x' is not a number, and slider minimum takes one."),
     ("checkbox; size: 2", "'size' is not a setting of checkbox, which takes none."),
-    ("pop-up-menu; items: a; starts-with-first-item: no", "not a list of quoted items"),
+    ("pop-up-menu; items: a; starts-with-first-item: false",
+     "not a list of quoted items"),
+    ('pop-up-menu; items: "a"; starts-with-first-item: yes', "is not true or false"),
 ])
 def testATextFormNamingNoControlOrSettingIsRejectedSayingWhich(
     text: str, rejection: str

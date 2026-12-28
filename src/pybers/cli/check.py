@@ -65,11 +65,12 @@ def formatTypeCounts(
 def formatReadable(failure: pybers.CheckFailure | None) -> list[RenderableType]:
     """Return the lines saying whether pybers read the document, and if not, why."""
     if failure is None:
-        return [formatLine("Readable", "yes", BadgeLevel.SUCCESS)]
+        return [formatLine("Readable", pybers.formatBoolean(True), BadgeLevel.SUCCESS)]
     reason = failure.errorType
     if failure.message is not pybers.WITHHELD:
         reason = f"{reason}: {failure.message}"
-    return [formatLine("Readable", f"no, {reason}", BadgeLevel.FAILURE)] + [
+    unread = f"{pybers.formatBoolean(False)}, {reason}"
+    return [formatLine("Readable", unread, BadgeLevel.FAILURE)] + [
         formatNote(f"at {frame}", childIndent) for frame in failure.frames
     ]
 
