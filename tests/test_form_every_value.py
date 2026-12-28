@@ -8,7 +8,7 @@ of its own. A form is rejected with a `PybersError`, or saves and reads back the
 """
 
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -84,21 +84,58 @@ def listDifferences(first: str, second: str) -> set[str]:
     }
 
 
-def findHole(text: str, settled: set[str], path: Path) -> str | None:
-    """Return how a form was neither rejected nor kept, or None when it was either."""
+def buildChangedForm(text: str, places: Sequence[TreePath], wrong: object) -> str:
+    """Return a form with one value set at each of the places given."""
+    tree: Any = json.loads(text)
+    for place in places:
+        holder = tree
+        for key in place[:-1]:
+            holder = holder[key]
+        holder[place[-1]] = wrong
+    return json.dumps(tree)
+
+
+def isRejectedOnReading(text: str) -> bool:
+    """Report whether a form is rejected before there is a document to save."""
     try:
-        document = pybers.parseJsonForm(text)
+        pybers.parseJsonForm(text)
+    except pybers.PybersError:
+        return True
+    return False
+
+
+def listHoles(
+    text: str, places: Sequence[TreePath], wrong: object, settled: set[str], path: Path
+) -> dict[str, str]:
+    """Return each place where a value was neither rejected nor kept, and how.
+
+    Every place is changed at once, since a form kept exactly keeps each of them, and a
+    group that is not is halved until one place answers alone.
+    """
+    if not places:
+        return {}
+    hole: str | None = None
+    try:
+        document = pybers.parseJsonForm(buildChangedForm(text, places, wrong))
         assert isinstance(document, pybers.Document)
         document.save(path)
+        changed = listDifferences(
+            pybers.formatJsonForm(pybers.open(path)), pybers.formatJsonForm(document)
+        ) - settled
+        kept = {each for each in changed if not each.endswith(renumbered)}
+        if not kept:
+            return {}
+        hole = f"reads back with another {', '.join(sorted(kept))}"
     except pybers.PybersError:
-        return None
+        pass
     except Exception as exc:
-        return f"raises {type(exc).__name__}: {exc}"
-    changed = listDifferences(
-        pybers.formatJsonForm(pybers.open(path)), pybers.formatJsonForm(document)
-    ) - settled
-    kept = {each for each in changed if not each.endswith(renumbered)}
-    return f"reads back with another {', '.join(sorted(kept))}" if kept else None
+        hole = f"raises {type(exc).__name__}: {exc}"
+    if len(places) == 1:
+        return {} if hole is None else {formatPlace(places[0]): hole}
+    middle = len(places) // 2
+    return listHoles(text, places[:middle], wrong, settled, path) | (
+        listHoles(text, places[middle:], wrong, settled, path)
+    )
 
 
 @pytest.mark.parametrize("wrong", wrongValues, ids=repr)
@@ -112,23 +149,17 @@ def testAWrongValueAnywhereIsRejectedOrKept(wrong: object, tmp_path: Path) -> No
     settled = listDifferences(
         pybers.formatJsonForm(pybers.open(path)), pybers.formatJsonForm(valid)
     )
-    holes: dict[str, str] = {}
     tried: set[str] = set()
+    reaching: list[TreePath] = []
     for place, value in iterateLeaves(json.loads(text)["document"], ("document",)):
         name = formatPlace(place)
-        # An unstated property takes its default, which is what null asks for.
+        # An omitted property takes its default, which is what null asks for.
         if name in tried or wrong is None and "drawableStyle" in name:
             continue
         tried.add(name)
-        if type(value) is type(wrong) and value == wrong:
-            continue
-        tree: Any = json.loads(text)
-        holder = tree
-        for key in place[:-1]:
-            holder = holder[key]
-        holder[place[-1]] = wrong
-        hole = findHole(json.dumps(tree), settled, path)
-        if hole is not None:
-            holes[name] = hole
-    assert holes == {}
+        if (type(value) is not type(wrong) or value != wrong) and (
+            not isRejectedOnReading(buildChangedForm(text, [place], wrong))
+        ):
+            reaching.append(place)
+    assert listHoles(text, reaching, wrong, settled, path) == {}
     assert len(tried) > 300
