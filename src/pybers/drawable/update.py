@@ -694,6 +694,8 @@ def applyStyles(
             for each, _ in iterateDrawables(sheet.drawables)
             if id(each) in styles and styles[id(each)] != each.drawableStyle
         })
+        # The list is in the order drawn, as the file keeps it.
+        sheet.tables.sort(key=findZIndex)
 
 
 __all__ = [

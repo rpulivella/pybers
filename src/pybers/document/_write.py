@@ -120,7 +120,10 @@ def applyDocumentEdits(
                 f"its file and {len(sheet.tables)} in the model, and adding or "
                 "removing a table this way is not supported", notDone=nothingWritten,
             ))
-        for table, tableReference in zip(sheet.tables, tableReferences, strict=True):
+        references = {each.identifier: each for each in tableReferences}
+        for table in sheet.tables:
+            assert table._identifier is not None
+            tableReference = references[table._identifier]
             tables.tableWrite(table, tableReference)
             written.append((table, tableReference.identifier))
             onProgress(composeProgressCount("writing the tables", len(written), total))
@@ -305,9 +308,6 @@ def applySave(
     document._styleRemovals.clear()
     # The save changed the package these were read from.
     document._references = None
-    for sheet in document.sheets:
-        # Matched to the file's order only now, since a save pairs the two by position.
-        sheet.tables.sort(key=lambda each: each.drawableStyle.zIndex or 0)
     updateCellOrigins(document)
     tables.storageUpdate(target)
 

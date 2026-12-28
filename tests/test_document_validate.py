@@ -88,6 +88,24 @@ def listComputedStyles(document: pybers.Document) -> list[pybers.DrawableStyle]:
     ] + [each.drawableStyle for each in listComputedDrawables(sheet)]
 
 
+def testASaveKeepsTablesInTheOrderDrawn(tmp_path: Path) -> None:
+    document = pybers.create("en_US")
+    sheet = document.sheet()
+    for name in ("First", "Second", "Third"):
+        sheet.tableAdd(name, 2, 2).cell("A1").value = name
+    document.save(tmp_path / "ordered.numbers")
+    document.drawableStyleUpdate("Sheet 1::Third", pybers.DrawableStyle(zIndex=1))
+    sheet.tableAdd("Fourth", 2, 2)
+    document.drawableStyleUpdate("Sheet 1::Fourth", pybers.DrawableStyle(zIndex=2))
+    ordered = ["Third", "Fourth", "First", "Second"]
+    assert [table.name for table in sheet.tables] == ordered
+    document.save(tmp_path / "ordered.numbers")
+    saved = pybers.open(tmp_path / "ordered.numbers").sheet().tables
+    assert [table.name for table in saved] == ordered
+    assert [table.name for table in sheet.tables] == ordered
+    assert saved[0].cell("A1").value == "Third"
+
+
 def testAnUnplacedTableIgnoresOnesPlacedAfterIt(tmp_path: Path) -> None:
     document = pybers.create("en_US")
     sheet = document.sheet()

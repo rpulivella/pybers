@@ -282,14 +282,22 @@ def findPendingTables(
             table._identifier for table in sheet.tables
             if table._identifier is not None
         ]
-        if kept != stored:
+        # An edit orders the list by z-index, so any other order is a caller's own.
+        order = [
+            table.drawableStyle.zIndex or 0 for table in sheet.tables
+            if table._identifier is not None
+        ]
+        if sorted(kept) != sorted(stored) or order != sorted(order):
             raise WriteError(composeRejection(
                 f"The tables of {sheet.name}", "are not the document's tables in "
                 "its order, and removing or reordering a table is not supported",
                 notDone=nothingWritten,
             ))
-        created = sheet.tables[len(kept):]
-        if any(table._identifier is not None for table in created):
+        created = [table for table in sheet.tables if table._identifier is None]
+        if any(
+            table._identifier is None and table.drawableStyle.zIndex is None
+            for table in sheet.tables[:len(kept)]
+        ):
             raise WriteError(composeRejection(
                 f"A new table on {sheet.name}", "sits before a table already in the "
                 "document", "Add it after the existing tables", nothingWritten,
