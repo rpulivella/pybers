@@ -848,16 +848,13 @@ def updateStyleApplied(
 def updateStyleApplied(
     applied: CharacterStyleApplied, stated: CharacterStyle
 ) -> CharacterStyleApplied: ...
-def updateStyleApplied(
-    applied: ParagraphStyleApplied | CharacterStyleApplied,
-    stated: ParagraphStyle | CharacterStyle,
-) -> ParagraphStyleApplied | CharacterStyleApplied:
+def updateStyleApplied(applied: Any, stated: Any) -> Any:
     """Return a part's style with each property `stated` sets changed in its variation.
 
     This is the one update of a variation, for a paragraph and for a span. Every
     other property is kept.
     """
-    variation: Any = applied.variation or type(stated)()
+    variation = applied.variation or type(stated)()
     return replace(applied, variation=updateTextStyle(variation, stated))
 
 

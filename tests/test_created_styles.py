@@ -167,7 +167,7 @@ def testEachStyleUpdatesRenamesAndRemovesByCommand(
     path = createSaved(tmp_path)
     option = "--paragraph-style" if "paragraph" in selector else "--character-style"
     kind = selector.split("::")[0]
-    steps = [
+    steps: list[tuple[str | Path, ...]] = [
         ("update", path, selector, option, "font-size: 14pt"),
         ("rename", path, selector, "Lorem"),
         ("show", path, f"{kind}::Lorem"),
