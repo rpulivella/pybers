@@ -864,7 +864,7 @@ One selector syntax reaches any sheet, table, range or cell, in the library, at 
 | `@paragraph-style::Body`, `@character-style::*[listed=no]` | A named style, and every character style no menu lists |
 | `@font`, `@font::Avenir*` | Every font the document's styles state, and those whose PostScript names start with `Avenir` |
 
-A condition reads what pybers models, `[kind=duration]`, `[format=currency]`, `[control=slider]` or `[conditional]`, and a pseudo-class a cell's state or place: `:empty`, `:formula`, `:merged`, `:header`, `:footer`, `:nth-row(2n+1)` and `:nth-column(3n)`. A backslash takes a character literally, so a sheet named `Q3, draft` is `Q3\, draft`. `document.select`, `sheet.select` and `table.select` read a selector relative to their owner, as a path is read, and return a tuple of references, changing nothing:
+A condition reads what pybers models, `[kind=duration]`, `[format=currency]` or `[control=slider]`, and a pseudo-class a cell's state or place: `:empty`, `:formula`, `:merged`, `:conditional`, `:header`, `:footer`, `:nth-row(2n+1)` and `:nth-column(3n)`. A backslash takes a character literally, so a sheet named `Q3, draft` is `Q3\, draft`. `document.select`, `sheet.select` and `table.select` read a selector relative to their owner, as a path is read, and return a tuple of references, changing nothing:
 
 ```python
 for found in document.select("Summary::Costs[kind=number]"):

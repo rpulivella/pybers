@@ -148,9 +148,9 @@ def testADurationIsSelectedByItsKind(ledger: pybers.Document) -> None:
 @pytest.mark.parametrize(("stem", "selector", "first"), [
     ("12-number-currency", "[format=currency]", "Sheet 1::Table 1::B1"),
     ("81-control-formats", "[control=slider]", "Sheet 1::Table 1::A1"),
-    ("57-structure-rejections-base", "[conditional]", "Sheet 1::Conditions::A1"),
+    ("57-structure-rejections-base", ":conditional", "Sheet 1::Conditions::A1"),
 ])
-def testAnAttributeReadsWhatPybersModels(stem: str, selector: str, first: str) -> None:
+def testAConditionReadsWhatPybersModels(stem: str, selector: str, first: str) -> None:
     found = pybers.open(findDocumentPath(stem)).select(selector)
     assert str(found[0]) == first
 
@@ -159,7 +159,7 @@ def testEachAttributeIsMappedOnceToTheFieldItReads() -> None:
     from pybers.selection.conditions import selectorAttributes
 
     assert list(selectorAttributes) == [
-        "kind", "format", "control", "conditional", "paragraph-style",
+        "kind", "format", "control", "paragraph-style",
     ]
 
 
@@ -310,7 +310,7 @@ def testACellSomeTablesLackIsReturnedFromThoseHoldingIt(
     ("a::b::c::d", "`a::b::c::d`, column 10, begins a fourth position"),
     ("[kind=nmber]", "'nmber' is not a value of `[kind]`. The closest is number."),
     ("[colour]", "'[colour]' is not a selector condition. The choices are [kind], "
-                 "[format], [control], [conditional] and [paragraph-style]."),
+                 "[format], [control] and [paragraph-style]."),
     ("a[kind]::b", "`a[kind]::b`, column 8, holds a `::` after a condition"),
     ("a,,b", "`a,,b`, column 3, is an empty group. Remove the extra comma."),
     ("a(", "`a(`, column 2, holds `(`, which is not part of a name. Write it as "
@@ -319,8 +319,7 @@ def testACellSomeTablesLackIsReturnedFromThoseHoldingIt(
     (":nth-row(x)", "`:nth-row(x)`, column 10, holds `x`, which is not a position "
                     "pattern."),
     ("[kind]:emty", "':emty' is not a selector condition. The closest is :empty."),
-    ("[conditional=yes]", "`[conditional=yes]`, column 1, gives `[conditional]` a "
-                          "value. It takes none."),
+    ("[conditional]", "'[conditional]' is not a selector condition."),
 ])
 def testAMalformedSelectorIsRejectedNamingThePartAndWhereItSits(
     text: str, message: str

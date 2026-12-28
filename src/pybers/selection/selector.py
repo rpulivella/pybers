@@ -762,11 +762,6 @@ class SelectorParser:
             )
         if operator is None:
             return SelectorAttribute(name)
-        if attribute.values is None and attribute.parse is None:
-            raise self.fault(
-                f"gives `[{name}]` a value. It takes none",
-                f"Write it as `[{name}]`", start,
-            )
         if operator != "=" and not attribute.ordered:
             raise self.fault(
                 f"compares `[{name}]` with `{operator}`. It takes only `=`",

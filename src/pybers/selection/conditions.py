@@ -83,10 +83,6 @@ def readCellParagraphStyles(cell: Cell | None) -> object:
     return names or None
 
 
-def readConditional(cell: Cell | None) -> object:
-    return True if cell is not None and cell._conditions else None
-
-
 # The one table mapping each attribute to the field it reads.
 selectorAttributes: frozendict[str, SelectorAttributeField[Cell | None]] = frozendict(
     kind=SelectorAttributeField(readKind, tuple(each.value for each in CellKind)),
@@ -99,7 +95,6 @@ selectorAttributes: frozendict[str, SelectorAttributeField[Cell | None]] = froze
     control=SelectorAttributeField(
         readControl, tuple(each.value for each in CellControlType)
     ),
-    conditional=SelectorAttributeField(readConditional),
     **{"paragraph-style": SelectorAttributeField(
         readCellParagraphStyles, parse=str, text=True,
         takes="a paragraph style's name",
@@ -182,8 +177,8 @@ drawableScheme: SelectorScheme[Drawable] = SelectorScheme(
 
 # Each pseudo-class, and whether it takes a position pattern.
 pseudoClasses: frozendict[str, bool] = frozendict({
-    "empty": False, "formula": False, "merged": False, "header": False,
-    "footer": False, "nth-row": True, "nth-column": True,
+    "empty": False, "formula": False, "merged": False, "conditional": False,
+    "header": False, "footer": False, "nth-row": True, "nth-column": True,
 })
 
 # What a document's selector selects from: its sheets, tables and cells.
@@ -259,6 +254,8 @@ def matchPseudoClass(
         case "merged":
             merge = table.mergeFind(address)
             return merge is not None and merge.anchor == address
+        case "conditional":
+            return cell is not None and bool(cell._conditions)
         case "header":
             return not headers.sectionsFind(address, table.rowCount).isdisjoint(
                 (TableSection.HEADER_ROW, TableSection.HEADER_COLUMN)
