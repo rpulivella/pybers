@@ -493,26 +493,17 @@ def testARichCellIsSelectedByEachOfItsParagraphsStyles() -> None:
 @pytest.mark.parametrize(("selector", "plain"), [
     ("@sheet::Budget", "Budget"),
     ("Budget::@table::Q3", "Budget::Q3"),
-    ("Budget::@table::Q*", "Budget::Q*"),
+    ("::@table::Q3", "*::Q3"),
     ("Budget::@table::Q3::B2", "Budget::Q3::B2"),
 ])
-def testAStatedKindSelectsWhatItsNameAloneSelects(selector: str, plain: str) -> None:
+def testAStatedKindIsOnlyForAPartToCreate(selector: str, plain: str) -> None:
     document = buildLedger()
-    assert document.select(selector) == document.select(plain)
-    assert str(Selector.parse(selector)) == selector
-
-
-def testATableStatedAfterASeparatorIsSoughtOnEverySheet() -> None:
-    assert [str(each) for each in buildLedger().select("::@table::Q3")] == [
-        "Budget::Q3", "Summary::Q3",
-    ]
-
-
-def testAStatedKindIsReadFromTheSheetItIsGiven() -> None:
-    sheet = buildLedger().sheet("Budget")
-    assert [str(each) for each in sheet.select("@table::Q3")] == ["Budget::Q3"]
-    with pytest.raises(pybers.SelectionError, match="a sheet holds none"):
-        sheet.select("@sheet::Budget")
+    with pytest.raises(pybers.SelectionError) as raised:
+        document.select(selector)
+    assert str(raised.value).endswith(
+        f"states the kind of a part to create. Write it as `{plain}` to select it."
+    )
+    assert document.select(plain)
 
 
 @pytest.mark.parametrize("selector", ["@sheet::", "Budget::@table::"])

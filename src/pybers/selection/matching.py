@@ -471,17 +471,10 @@ def matchGroup(owner: SelectionOwner, group: SelectorGroup) -> list[PartMatch]:
     if any(isDrawablePattern(each.pattern) for each in group.components):
         return matchDrawables(owner, group)
     if group.kindStated is not None:
-        kind, index = group.kindStated
-        first = len(positionNames) - findPositions(owner)
-        if first + index != positionNames.index(kind):
-            misplaced = (
-                ("states a table and no sheet before it", "Write its sheet first, as "
-                 "`Budget::@table::Q3`, or `::@table::Q3` for every sheet")
-                if isinstance(owner, Document) else
-                (f"states a {kind}, and a {type(owner).__name__.lower()} holds none",
-                 "Select it from the document")
-            )
-            raise SelectionError(composeRejection(f"`{group}`", *misplaced))
+        raise SelectionError(composeRejection(
+            f"`{group}`", "states the kind of a part to create",
+            f"Write it as `{replace(group, kindStated=None)}` to select it",
+        ))
     placed, depth = setComponents(
         group, positionNames, findPositions(owner), type(owner).__name__.lower()
     )

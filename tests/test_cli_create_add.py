@@ -66,7 +66,7 @@ def testANameHoldingASeparatorIsReadEscaped(budget: Path) -> None:
     runTableAdd(budget, "a\\:\\:b::@table::c\\:\\:d")
     sheet = pybers.open(budget).sheet(pybers.SheetReference("a::b"))
     assert [each.name for each in sheet.tables] == ["c::d"]
-    assert "Sheet: a::b" in runCommand("show", budget, "@sheet::a\\:\\:b").stdout
+    assert "Sheet: a::b" in runCommand("show", budget, "a\\:\\:b").stdout
 
 
 def testATextBoxIsAddedWithItsTextPlaceAndStyle(budget: Path) -> None:
