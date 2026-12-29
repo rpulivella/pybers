@@ -1,0 +1,75 @@
+# How Numbers makes 140-control-sizes: each control's cell enlarged to 30 point type and returned, its row read each time.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 140-control-sizes`.
+
+base = "91-controls-for-values"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackRead"
+
+[[step]]
+action = "fontSizeSet"
+range = "A1"
+value = "30"
+
+[[step]]
+action = "trackRead"
+
+[[step]]
+action = "fontSizeSet"
+range = "A1"
+value = "10"
+
+[[step]]
+action = "fontSizeSet"
+range = "B1"
+value = "30"
+
+[[step]]
+action = "trackRead"
+
+[[step]]
+action = "fontSizeSet"
+range = "B1"
+value = "10"
+
+[[step]]
+action = "fontSizeSet"
+range = "C1"
+value = "30"
+
+[[step]]
+action = "trackRead"
+
+[[step]]
+action = "fontSizeSet"
+range = "C1"
+value = "10"
+
+[[step]]
+action = "fontSizeSet"
+range = "D1"
+value = "30"
+
+[[step]]
+action = "trackRead"
+
+[[step]]
+action = "fontSizeSet"
+range = "D1"
+value = "10"
+
+[[step]]
+action = "fontSizeSet"
+range = "E1"
+value = "30"
+
+[[step]]
+action = "trackRead"
+
+[[step]]
+action = "fontSizeSet"
+range = "E1"
+value = "10"

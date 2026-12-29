@@ -1,0 +1,26 @@
+# How Numbers makes 139-cell-dimensions: each row's height read in the document pybers created.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 139-cell-dimensions`.
+
+base = "00-created-cell-dimensions-by-pybers"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "trackRead"
+table = "FiraSans-Regular features"
+
+[[step]]
+action = "trackRead"
+table = "AvenirNext-Regular features"
+
+[[step]]
+action = "trackRead"
+table = "Values at 8pt"
+
+[[step]]
+action = "trackRead"
+table = "Values at 26pt"
+
+[[step]]
+action = "trackRead"
+table = "Merged and hidden"

@@ -1334,3 +1334,63 @@ List styles follow the same reference-and-variation model as everything else: na
 `'None'`, `'Bullet'`, `'Numbered'`, and a user-created `'Named Bullet'`, plus anonymous
 variations carrying only what differs, such as a single overridden `strings` array to change
 one glyph.
+
+## The height and width text takes
+
+Measured in Numbers 15.4 from 28 to 29 December 2026 in `132` and `138` to `147`, most of it
+against predictions saved before Numbers opened the document. pybers reads each value from
+the font on the machine, and `tests/test_row_heights.py` compares every row Numbers saved.
+
+**A line is its font's ascent, descent and gap, each scaled to the type size and rounded to
+a whole point, a half upward.** They are the `hhea` table's. The last line omits its gap,
+unrounded. In a line of several fonts the ascent and the descent are each the greatest, and
+the gap is the tallest font's.
+
+**A font whose accented capitals rise past its stated ascent gains a fifth more.** Where its
+gap rounds to nothing at the type size, each line but the last gains a fifth of the ascent and
+descent, each rounded first, and the fifth is rounded in turn. The height of `É` separates 69
+of the 70 fonts measured in `142` to `145` that draw one, as Helvetica, Times and Palatino gain
+it and Georgia and Verdana do not. Three fonts without an `É` gain nothing. The rule was found
+by searching those fonts, so `146` tested it on 40 others drawn at random, each predicted
+first: all 40 were right, six of them fonts that a rule of reaching no further than one em gets
+wrong.
+
+**No rule is known where `É` exactly meets the ascent and the font states a gap.** Didot gains
+the fifth and Big Caslon does not, so pybers reports such a font's height as unknown.
+
+**Of the 2,158 fonts with Latin letters on the measuring Mac, pybers measures 2,059.** The rest
+are 75 whose shape changes with type size (`opsz`), 17 kerned only by Apple's `kerx`, 5 at the
+tie above, one that substitutes by context in a way pybers does not follow, and one without
+widths. Numbers ignores Apple's `trak` spacing table, so pybers does too.
+
+**Line spacing applies to every line but the last:**
+
+```
+lines, m          natural + (m - 1) x (natural - gap)
+exactly, p        p, and the last line 0.8 x p + its own font's descent
+at least, p       the greater of p and natural
+between, p        natural + p
+```
+
+A fixed height therefore hides every font but the last line's, whose descent remains.
+
+**A baseline shift makes its line taller** by the shift, above for raised text and below for
+lowered, except at a fixed line height.
+
+**Lines break by Unicode's UAX #14.** A hyphen or a slash breaks after it unless a digit
+follows, so `2026-10-21` stays whole, a dash breaks after it, Japanese breaks between
+characters but not before closing punctuation, and a word wider than the line breaks within.
+A character advances by its font's width, its kerning with the next, and the letter spacing.
+
+**The larger of two paragraphs' spaces applies**, `141` drawing 20 points between one stating
+20 after and one stating 20 before, and 30 between 30 and 8. Neither shows above the first
+paragraph or below the last. Quick Look draws a paragraph's background over its space.
+
+**Numbers fits a row as though unindented when the first line has no indent.** It draws a
+left or a right indent, but a row of text indented 40 points on the right alone is fitted to
+two lines and cuts off its third. Indents typed in Numbers' own Layout tab do the same, 0.35 in
+on the left and 0.14 in on the right cutting off a fifth line. A first line indent is measured
+from the text's edge.
+
+**A text box as wide as its text ignores a right indent.** Its width is its widest line with
+that line's own first or left indent, so a right indent of 24 points adds nothing (`147`).

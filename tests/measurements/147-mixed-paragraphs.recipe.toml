@@ -1,0 +1,179 @@
+# How Numbers makes 147-mixed-paragraphs: each row's height, and each text box's size within a point.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 147-mixed-paragraphs`.
+# A text box is given the place it has, which reads its size back against what pybers computes.
+
+base = "00-created-mixed-paragraphs-by-pybers"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "trackRead"
+table = "Mixed paragraphs"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 1 }]
+left = 580
+top = 48
+widthRead = 188.6
+heightRead = 46.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 2 }]
+left = 900
+top = 48
+widthRead = 150.0
+heightRead = 84.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 3 }]
+left = 580
+top = 218
+widthRead = 229.805
+heightRead = 69.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 4 }]
+left = 900
+top = 218
+widthRead = 150.0
+heightRead = 133.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 5 }]
+left = 580
+top = 388
+widthRead = 153.492
+heightRead = 87.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 6 }]
+left = 900
+top = 388
+widthRead = 150.0
+heightRead = 102.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 7 }]
+left = 580
+top = 558
+widthRead = 172.38
+heightRead = 65.5
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 8 }]
+left = 900
+top = 558
+widthRead = 150.0
+heightRead = 108.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 9 }]
+left = 580
+top = 728
+widthRead = 181.512
+heightRead = 53.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 10 }]
+left = 900
+top = 728
+widthRead = 150.0
+heightRead = 98.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 11 }]
+left = 580
+top = 898
+widthRead = 167.455
+heightRead = 38.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 12 }]
+left = 900
+top = 898
+widthRead = 150.0
+heightRead = 51.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 13 }]
+left = 1100
+top = 48
+widthRead = 61.656
+heightRead = 23.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 14 }]
+left = 1100
+top = 88
+widthRead = 81.312
+heightRead = 23.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 15 }]
+left = 1100
+top = 128
+widthRead = 62.916
+heightRead = 23.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 16 }]
+left = 1100
+top = 168
+widthRead = 64.02
+heightRead = 23.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 17 }]
+left = 1100
+top = 208
+widthRead = 80.94
+heightRead = 23.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 18 }]
+left = 1100
+top = 248
+widthRead = 81.864
+heightRead = 23.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 19 }]
+left = 1100
+top = 288
+widthRead = 74.736
+heightRead = 23.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 20 }]
+left = 1100
+top = 328
+widthRead = 75.588
+heightRead = 23.0
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 21 }]
+left = 1100
+top = 368
+widthRead = 81.912
+heightRead = 23.0

@@ -1,0 +1,423 @@
+# How Numbers makes 146-font-sample: a wrapped sentence at 13 points in 40 fonts drawn at random.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 146-font-sample`.
+# Entries run down, since a row fits its tallest cell.
+
+base = "00-baseline"
+document = 0
+sheet = "Fonts"
+table = "Fonts"
+
+[[step]]
+action = "sheetAdd"
+
+[[step]]
+action = "tableAdd"
+range = "B40"
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A1"
+value = "Fieldwork-Geo-Hair"
+
+[[step]]
+action = "valueSet"
+range = "A2"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A2"
+value = "GothamCondensed-Medium"
+
+[[step]]
+action = "valueSet"
+range = "A3"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A3"
+value = "Superclarendon-LightItalic"
+
+[[step]]
+action = "valueSet"
+range = "A4"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A4"
+value = "Didot-HTF-B16-Bold"
+
+[[step]]
+action = "valueSet"
+range = "A5"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A5"
+value = "MercuryTextG1-Roman"
+
+[[step]]
+action = "valueSet"
+range = "A6"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A6"
+value = "AlrightSans-Medium"
+
+[[step]]
+action = "valueSet"
+range = "A7"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A7"
+value = "MuseoSlab-500Italic"
+
+[[step]]
+action = "valueSet"
+range = "A8"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A8"
+value = "Kroeger0765"
+
+[[step]]
+action = "valueSet"
+range = "A9"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A9"
+value = "WhitneyCondensed-Semibold"
+
+[[step]]
+action = "valueSet"
+range = "A10"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A10"
+value = "Knockout-HTF31-JuniorMiddlewt"
+
+[[step]]
+action = "valueSet"
+range = "A11"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A11"
+value = "DINPro-LightItalic"
+
+[[step]]
+action = "valueSet"
+range = "A12"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A12"
+value = "Archer-ExtraLightItalic"
+
+[[step]]
+action = "valueSet"
+range = "A13"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A13"
+value = "STSongti-SC-Black"
+
+[[step]]
+action = "valueSet"
+range = "A14"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A14"
+value = "ArnoPro-BoldSubhead"
+
+[[step]]
+action = "valueSet"
+range = "A15"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A15"
+value = "Didot-HTF-B06-Bold"
+
+[[step]]
+action = "valueSet"
+range = "A16"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A16"
+value = "Vitesse-MediumItalic"
+
+[[step]]
+action = "valueSet"
+range = "A17"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A17"
+value = "TektonPro-LightObl"
+
+[[step]]
+action = "valueSet"
+range = "A18"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A18"
+value = "WhitneyCondensed-Book"
+
+[[step]]
+action = "valueSet"
+range = "A19"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A19"
+value = "MercuryTextG2-Bold"
+
+[[step]]
+action = "valueSet"
+range = "A20"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A20"
+value = "PTSans-Narrow"
+
+[[step]]
+action = "valueSet"
+range = "A21"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A21"
+value = "FiraSansCompressed-SemiBoldItalic"
+
+[[step]]
+action = "valueSet"
+range = "A22"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A22"
+value = "Metropolis-Bold"
+
+[[step]]
+action = "valueSet"
+range = "A23"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A23"
+value = "SkolarLatin-Extrabold"
+
+[[step]]
+action = "valueSet"
+range = "A24"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A24"
+value = "FuturaStd-CondensedExtraBd"
+
+[[step]]
+action = "valueSet"
+range = "A25"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A25"
+value = "Copy0855"
+
+[[step]]
+action = "valueSet"
+range = "A26"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A26"
+value = "VitesseSans-ThinItalic"
+
+[[step]]
+action = "valueSet"
+range = "A27"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A27"
+value = "JetBrainsMonoNL-LightItalic"
+
+[[step]]
+action = "valueSet"
+range = "A28"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A28"
+value = "SkolarSansLatn-Eb"
+
+[[step]]
+action = "valueSet"
+range = "A29"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A29"
+value = "TamilSangamMN-Bold"
+
+[[step]]
+action = "valueSet"
+range = "A30"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A30"
+value = "Hooge0564"
+
+[[step]]
+action = "valueSet"
+range = "A31"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A31"
+value = "Didot-HTF-B11-Bold"
+
+[[step]]
+action = "valueSet"
+range = "A32"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A32"
+value = "Ceriph0765"
+
+[[step]]
+action = "valueSet"
+range = "A33"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A33"
+value = "MSReferenceSansSerif"
+
+[[step]]
+action = "valueSet"
+range = "A34"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A34"
+value = "STIXTwoText_SemiBold"
+
+[[step]]
+action = "valueSet"
+range = "A35"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A35"
+value = "Consolas"
+
+[[step]]
+action = "valueSet"
+range = "A36"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A36"
+value = "SFProText-Semibold"
+
+[[step]]
+action = "valueSet"
+range = "A37"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A37"
+value = "BanglaMN-Bold"
+
+[[step]]
+action = "valueSet"
+range = "A38"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A38"
+value = "SFProDisplay-Black"
+
+[[step]]
+action = "valueSet"
+range = "A39"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A39"
+value = "PMNCaeciliaSansHead-HvObl"
+
+[[step]]
+action = "valueSet"
+range = "A40"
+value = "Harbor pilots guided seven freighters past the breakwater before the evening tide"
+
+[[step]]
+action = "fontSet"
+range = "A40"
+value = "Corbel-BoldItalic"
+
+[[step]]
+action = "fontSizeSet"
+range = "A1:A40"
+value = "13"
+
+[[step]]
+action = "trackRead"

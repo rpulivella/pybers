@@ -1,0 +1,563 @@
+# How Numbers makes 142-font-lines: one line of text in each of 36 fonts at 24 points, for its height.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 142-font-lines`.
+# Entries run down, since a row fits its tallest cell, and each cell holds its own font's name.
+
+base = "00-baseline"
+document = 0
+sheet = "Fonts"
+table = "Fonts"
+
+[[step]]
+action = "sheetAdd"
+
+[[step]]
+action = "tableAdd"
+range = "F36"
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A1"
+value = "Helvetica"
+
+[[step]]
+action = "valueSet"
+range = "B1"
+value = "Helvetica"
+
+[[step]]
+action = "valueSet"
+range = "A2"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A2"
+value = "Times-Roman"
+
+[[step]]
+action = "valueSet"
+range = "B2"
+value = "Times-Rom"
+
+[[step]]
+action = "valueSet"
+range = "A3"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A3"
+value = "Courier"
+
+[[step]]
+action = "valueSet"
+range = "B3"
+value = "Courier"
+
+[[step]]
+action = "valueSet"
+range = "A4"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A4"
+value = "Palatino-Roman"
+
+[[step]]
+action = "valueSet"
+range = "B4"
+value = "Palatino-"
+
+[[step]]
+action = "valueSet"
+range = "A5"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A5"
+value = "Menlo-Regular"
+
+[[step]]
+action = "valueSet"
+range = "B5"
+value = "Menlo-Reg"
+
+[[step]]
+action = "valueSet"
+range = "A6"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A6"
+value = "Baskerville"
+
+[[step]]
+action = "valueSet"
+range = "B6"
+value = "Baskervil"
+
+[[step]]
+action = "valueSet"
+range = "A7"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A7"
+value = "GillSans"
+
+[[step]]
+action = "valueSet"
+range = "B7"
+value = "GillSans"
+
+[[step]]
+action = "valueSet"
+range = "A8"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A8"
+value = "LucidaGrande"
+
+[[step]]
+action = "valueSet"
+range = "B8"
+value = "LucidaGra"
+
+[[step]]
+action = "valueSet"
+range = "A9"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A9"
+value = "HoeflerText-Regular"
+
+[[step]]
+action = "valueSet"
+range = "B9"
+value = "HoeflerTe"
+
+[[step]]
+action = "valueSet"
+range = "A10"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A10"
+value = "AmericanTypewriter"
+
+[[step]]
+action = "valueSet"
+range = "B10"
+value = "AmericanT"
+
+[[step]]
+action = "valueSet"
+range = "A11"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A11"
+value = "Cochin"
+
+[[step]]
+action = "valueSet"
+range = "B11"
+value = "Cochin"
+
+[[step]]
+action = "valueSet"
+range = "A12"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A12"
+value = "Papyrus"
+
+[[step]]
+action = "valueSet"
+range = "B12"
+value = "Papyrus"
+
+[[step]]
+action = "valueSet"
+range = "A13"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A13"
+value = "CourierNewPSMT"
+
+[[step]]
+action = "valueSet"
+range = "B13"
+value = "CourierNe"
+
+[[step]]
+action = "valueSet"
+range = "A14"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A14"
+value = "Monaco"
+
+[[step]]
+action = "valueSet"
+range = "B14"
+value = "Monaco"
+
+[[step]]
+action = "valueSet"
+range = "A15"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A15"
+value = "Geneva"
+
+[[step]]
+action = "valueSet"
+range = "B15"
+value = "Geneva"
+
+[[step]]
+action = "valueSet"
+range = "A16"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A16"
+value = "Optima-Regular"
+
+[[step]]
+action = "valueSet"
+range = "B16"
+value = "Optima-Re"
+
+[[step]]
+action = "valueSet"
+range = "A17"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A17"
+value = "Futura-Medium"
+
+[[step]]
+action = "valueSet"
+range = "B17"
+value = "Futura-Me"
+
+[[step]]
+action = "valueSet"
+range = "A18"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A18"
+value = "Didot"
+
+[[step]]
+action = "valueSet"
+range = "B18"
+value = "Didot"
+
+[[step]]
+action = "valueSet"
+range = "A19"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A19"
+value = "ArialMT"
+
+[[step]]
+action = "valueSet"
+range = "B19"
+value = "ArialMT"
+
+[[step]]
+action = "valueSet"
+range = "A20"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A20"
+value = "Georgia"
+
+[[step]]
+action = "valueSet"
+range = "B20"
+value = "Georgia"
+
+[[step]]
+action = "valueSet"
+range = "A21"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A21"
+value = "BigCaslon-Medium"
+
+[[step]]
+action = "valueSet"
+range = "B21"
+value = "BigCaslon"
+
+[[step]]
+action = "valueSet"
+range = "A22"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A22"
+value = "Copperplate"
+
+[[step]]
+action = "valueSet"
+range = "B22"
+value = "Copperpla"
+
+[[step]]
+action = "valueSet"
+range = "A23"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A23"
+value = "Chalkboard"
+
+[[step]]
+action = "valueSet"
+range = "B23"
+value = "Chalkboar"
+
+[[step]]
+action = "valueSet"
+range = "A24"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A24"
+value = "ChalkboardSE-Regular"
+
+[[step]]
+action = "valueSet"
+range = "B24"
+value = "Chalkboar"
+
+[[step]]
+action = "valueSet"
+range = "A25"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A25"
+value = "MarkerFelt-Thin"
+
+[[step]]
+action = "valueSet"
+range = "B25"
+value = "MarkerFel"
+
+[[step]]
+action = "valueSet"
+range = "A26"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A26"
+value = "Skia-Regular"
+
+[[step]]
+action = "valueSet"
+range = "B26"
+value = "Skia-Regu"
+
+[[step]]
+action = "valueSet"
+range = "A27"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A27"
+value = "Zapfino"
+
+[[step]]
+action = "valueSet"
+range = "B27"
+value = "Zapfino"
+
+[[step]]
+action = "valueSet"
+range = "A28"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A28"
+value = "AppleGothic"
+
+[[step]]
+action = "valueSet"
+range = "B28"
+value = "AppleGoth"
+
+[[step]]
+action = "valueSet"
+range = "A29"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A29"
+value = "STHeitiSC-Light"
+
+[[step]]
+action = "valueSet"
+range = "B29"
+value = "STHeitiSC"
+
+[[step]]
+action = "valueSet"
+range = "A30"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A30"
+value = "PTSans-Regular"
+
+[[step]]
+action = "valueSet"
+range = "B30"
+value = "PTSans-Re"
+
+[[step]]
+action = "valueSet"
+range = "A31"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A31"
+value = "Rockwell-Regular"
+
+[[step]]
+action = "valueSet"
+range = "B31"
+value = "Rockwell-"
+
+[[step]]
+action = "valueSet"
+range = "A32"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A32"
+value = "Charter-Roman"
+
+[[step]]
+action = "valueSet"
+range = "B32"
+value = "Charter-R"
+
+[[step]]
+action = "valueSet"
+range = "A33"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A33"
+value = "Noteworthy-Light"
+
+[[step]]
+action = "valueSet"
+range = "B33"
+value = "Noteworth"
+
+[[step]]
+action = "valueSet"
+range = "A34"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A34"
+value = "Phosphate-Inline"
+
+[[step]]
+action = "valueSet"
+range = "B34"
+value = "Phosphate"
+
+[[step]]
+action = "valueSet"
+range = "A35"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A35"
+value = "SignPainter-HouseScript"
+
+[[step]]
+action = "valueSet"
+range = "B35"
+value = "SignPaint"
+
+[[step]]
+action = "valueSet"
+range = "A36"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A36"
+value = "TrebuchetMS"
+
+[[step]]
+action = "valueSet"
+range = "B36"
+value = "Trebuchet"
+
+[[step]]
+action = "fontSizeSet"
+range = "A1:A36"
+value = "24"
+
+[[step]]
+action = "trackRead"

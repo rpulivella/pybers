@@ -1,0 +1,1474 @@
+# How Numbers makes 145-line-sizes: one line in each of 8 fonts at 14 sizes, a table a font.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 145-line-sizes`.
+# Sizes run down, 6 to 30 points, since a row fits its tallest cell.
+
+base = "00-baseline"
+document = 0
+sheet = "Sizes"
+
+[[step]]
+action = "sheetAdd"
+
+[[step]]
+action = "tableAdd"
+table = "Didot"
+range = "A14"
+
+[[step]]
+action = "valueSet"
+table = "Didot"
+range = "A1"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Didot"
+range = "A2"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Didot"
+range = "A3"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Didot"
+range = "A4"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Didot"
+range = "A5"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Didot"
+range = "A6"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Didot"
+range = "A7"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Didot"
+range = "A8"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Didot"
+range = "A9"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Didot"
+range = "A10"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Didot"
+range = "A11"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Didot"
+range = "A12"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Didot"
+range = "A13"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Didot"
+range = "A14"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+table = "Didot"
+range = "A1:A14"
+value = "Didot"
+
+[[step]]
+action = "fontSizeSet"
+table = "Didot"
+range = "A1"
+value = "6"
+
+[[step]]
+action = "fontSizeSet"
+table = "Didot"
+range = "A2"
+value = "7"
+
+[[step]]
+action = "fontSizeSet"
+table = "Didot"
+range = "A3"
+value = "8"
+
+[[step]]
+action = "fontSizeSet"
+table = "Didot"
+range = "A4"
+value = "9"
+
+[[step]]
+action = "fontSizeSet"
+table = "Didot"
+range = "A5"
+value = "10"
+
+[[step]]
+action = "fontSizeSet"
+table = "Didot"
+range = "A6"
+value = "11"
+
+[[step]]
+action = "fontSizeSet"
+table = "Didot"
+range = "A7"
+value = "12"
+
+[[step]]
+action = "fontSizeSet"
+table = "Didot"
+range = "A8"
+value = "13"
+
+[[step]]
+action = "fontSizeSet"
+table = "Didot"
+range = "A9"
+value = "14"
+
+[[step]]
+action = "fontSizeSet"
+table = "Didot"
+range = "A10"
+value = "16"
+
+[[step]]
+action = "fontSizeSet"
+table = "Didot"
+range = "A11"
+value = "18"
+
+[[step]]
+action = "fontSizeSet"
+table = "Didot"
+range = "A12"
+value = "20"
+
+[[step]]
+action = "fontSizeSet"
+table = "Didot"
+range = "A13"
+value = "24"
+
+[[step]]
+action = "fontSizeSet"
+table = "Didot"
+range = "A14"
+value = "30"
+
+[[step]]
+action = "trackRead"
+table = "Didot"
+
+[[step]]
+action = "tableAdd"
+table = "Bitter-Bold"
+range = "A14"
+
+[[step]]
+action = "valueSet"
+table = "Bitter-Bold"
+range = "A1"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Bitter-Bold"
+range = "A2"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Bitter-Bold"
+range = "A3"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Bitter-Bold"
+range = "A4"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Bitter-Bold"
+range = "A5"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Bitter-Bold"
+range = "A6"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Bitter-Bold"
+range = "A7"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Bitter-Bold"
+range = "A8"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Bitter-Bold"
+range = "A9"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Bitter-Bold"
+range = "A10"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Bitter-Bold"
+range = "A11"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Bitter-Bold"
+range = "A12"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Bitter-Bold"
+range = "A13"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Bitter-Bold"
+range = "A14"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+table = "Bitter-Bold"
+range = "A1:A14"
+value = "Bitter-Bold"
+
+[[step]]
+action = "fontSizeSet"
+table = "Bitter-Bold"
+range = "A1"
+value = "6"
+
+[[step]]
+action = "fontSizeSet"
+table = "Bitter-Bold"
+range = "A2"
+value = "7"
+
+[[step]]
+action = "fontSizeSet"
+table = "Bitter-Bold"
+range = "A3"
+value = "8"
+
+[[step]]
+action = "fontSizeSet"
+table = "Bitter-Bold"
+range = "A4"
+value = "9"
+
+[[step]]
+action = "fontSizeSet"
+table = "Bitter-Bold"
+range = "A5"
+value = "10"
+
+[[step]]
+action = "fontSizeSet"
+table = "Bitter-Bold"
+range = "A6"
+value = "11"
+
+[[step]]
+action = "fontSizeSet"
+table = "Bitter-Bold"
+range = "A7"
+value = "12"
+
+[[step]]
+action = "fontSizeSet"
+table = "Bitter-Bold"
+range = "A8"
+value = "13"
+
+[[step]]
+action = "fontSizeSet"
+table = "Bitter-Bold"
+range = "A9"
+value = "14"
+
+[[step]]
+action = "fontSizeSet"
+table = "Bitter-Bold"
+range = "A10"
+value = "16"
+
+[[step]]
+action = "fontSizeSet"
+table = "Bitter-Bold"
+range = "A11"
+value = "18"
+
+[[step]]
+action = "fontSizeSet"
+table = "Bitter-Bold"
+range = "A12"
+value = "20"
+
+[[step]]
+action = "fontSizeSet"
+table = "Bitter-Bold"
+range = "A13"
+value = "24"
+
+[[step]]
+action = "fontSizeSet"
+table = "Bitter-Bold"
+range = "A14"
+value = "30"
+
+[[step]]
+action = "trackRead"
+table = "Bitter-Bold"
+
+[[step]]
+action = "tableAdd"
+table = "HelveticaNeue"
+range = "A14"
+
+[[step]]
+action = "valueSet"
+table = "HelveticaNeue"
+range = "A1"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "HelveticaNeue"
+range = "A2"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "HelveticaNeue"
+range = "A3"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "HelveticaNeue"
+range = "A4"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "HelveticaNeue"
+range = "A5"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "HelveticaNeue"
+range = "A6"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "HelveticaNeue"
+range = "A7"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "HelveticaNeue"
+range = "A8"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "HelveticaNeue"
+range = "A9"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "HelveticaNeue"
+range = "A10"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "HelveticaNeue"
+range = "A11"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "HelveticaNeue"
+range = "A12"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "HelveticaNeue"
+range = "A13"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "HelveticaNeue"
+range = "A14"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+table = "HelveticaNeue"
+range = "A1:A14"
+value = "HelveticaNeue"
+
+[[step]]
+action = "fontSizeSet"
+table = "HelveticaNeue"
+range = "A1"
+value = "6"
+
+[[step]]
+action = "fontSizeSet"
+table = "HelveticaNeue"
+range = "A2"
+value = "7"
+
+[[step]]
+action = "fontSizeSet"
+table = "HelveticaNeue"
+range = "A3"
+value = "8"
+
+[[step]]
+action = "fontSizeSet"
+table = "HelveticaNeue"
+range = "A4"
+value = "9"
+
+[[step]]
+action = "fontSizeSet"
+table = "HelveticaNeue"
+range = "A5"
+value = "10"
+
+[[step]]
+action = "fontSizeSet"
+table = "HelveticaNeue"
+range = "A6"
+value = "11"
+
+[[step]]
+action = "fontSizeSet"
+table = "HelveticaNeue"
+range = "A7"
+value = "12"
+
+[[step]]
+action = "fontSizeSet"
+table = "HelveticaNeue"
+range = "A8"
+value = "13"
+
+[[step]]
+action = "fontSizeSet"
+table = "HelveticaNeue"
+range = "A9"
+value = "14"
+
+[[step]]
+action = "fontSizeSet"
+table = "HelveticaNeue"
+range = "A10"
+value = "16"
+
+[[step]]
+action = "fontSizeSet"
+table = "HelveticaNeue"
+range = "A11"
+value = "18"
+
+[[step]]
+action = "fontSizeSet"
+table = "HelveticaNeue"
+range = "A12"
+value = "20"
+
+[[step]]
+action = "fontSizeSet"
+table = "HelveticaNeue"
+range = "A13"
+value = "24"
+
+[[step]]
+action = "fontSizeSet"
+table = "HelveticaNeue"
+range = "A14"
+value = "30"
+
+[[step]]
+action = "trackRead"
+table = "HelveticaNeue"
+
+[[step]]
+action = "tableAdd"
+table = "Palatino-Roman"
+range = "A14"
+
+[[step]]
+action = "valueSet"
+table = "Palatino-Roman"
+range = "A1"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Palatino-Roman"
+range = "A2"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Palatino-Roman"
+range = "A3"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Palatino-Roman"
+range = "A4"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Palatino-Roman"
+range = "A5"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Palatino-Roman"
+range = "A6"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Palatino-Roman"
+range = "A7"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Palatino-Roman"
+range = "A8"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Palatino-Roman"
+range = "A9"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Palatino-Roman"
+range = "A10"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Palatino-Roman"
+range = "A11"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Palatino-Roman"
+range = "A12"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Palatino-Roman"
+range = "A13"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Palatino-Roman"
+range = "A14"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+table = "Palatino-Roman"
+range = "A1:A14"
+value = "Palatino-Roman"
+
+[[step]]
+action = "fontSizeSet"
+table = "Palatino-Roman"
+range = "A1"
+value = "6"
+
+[[step]]
+action = "fontSizeSet"
+table = "Palatino-Roman"
+range = "A2"
+value = "7"
+
+[[step]]
+action = "fontSizeSet"
+table = "Palatino-Roman"
+range = "A3"
+value = "8"
+
+[[step]]
+action = "fontSizeSet"
+table = "Palatino-Roman"
+range = "A4"
+value = "9"
+
+[[step]]
+action = "fontSizeSet"
+table = "Palatino-Roman"
+range = "A5"
+value = "10"
+
+[[step]]
+action = "fontSizeSet"
+table = "Palatino-Roman"
+range = "A6"
+value = "11"
+
+[[step]]
+action = "fontSizeSet"
+table = "Palatino-Roman"
+range = "A7"
+value = "12"
+
+[[step]]
+action = "fontSizeSet"
+table = "Palatino-Roman"
+range = "A8"
+value = "13"
+
+[[step]]
+action = "fontSizeSet"
+table = "Palatino-Roman"
+range = "A9"
+value = "14"
+
+[[step]]
+action = "fontSizeSet"
+table = "Palatino-Roman"
+range = "A10"
+value = "16"
+
+[[step]]
+action = "fontSizeSet"
+table = "Palatino-Roman"
+range = "A11"
+value = "18"
+
+[[step]]
+action = "fontSizeSet"
+table = "Palatino-Roman"
+range = "A12"
+value = "20"
+
+[[step]]
+action = "fontSizeSet"
+table = "Palatino-Roman"
+range = "A13"
+value = "24"
+
+[[step]]
+action = "fontSizeSet"
+table = "Palatino-Roman"
+range = "A14"
+value = "30"
+
+[[step]]
+action = "trackRead"
+table = "Palatino-Roman"
+
+[[step]]
+action = "tableAdd"
+table = "Athelas-Italic"
+range = "A14"
+
+[[step]]
+action = "valueSet"
+table = "Athelas-Italic"
+range = "A1"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Athelas-Italic"
+range = "A2"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Athelas-Italic"
+range = "A3"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Athelas-Italic"
+range = "A4"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Athelas-Italic"
+range = "A5"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Athelas-Italic"
+range = "A6"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Athelas-Italic"
+range = "A7"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Athelas-Italic"
+range = "A8"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Athelas-Italic"
+range = "A9"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Athelas-Italic"
+range = "A10"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Athelas-Italic"
+range = "A11"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Athelas-Italic"
+range = "A12"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Athelas-Italic"
+range = "A13"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Athelas-Italic"
+range = "A14"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+table = "Athelas-Italic"
+range = "A1:A14"
+value = "Athelas-Italic"
+
+[[step]]
+action = "fontSizeSet"
+table = "Athelas-Italic"
+range = "A1"
+value = "6"
+
+[[step]]
+action = "fontSizeSet"
+table = "Athelas-Italic"
+range = "A2"
+value = "7"
+
+[[step]]
+action = "fontSizeSet"
+table = "Athelas-Italic"
+range = "A3"
+value = "8"
+
+[[step]]
+action = "fontSizeSet"
+table = "Athelas-Italic"
+range = "A4"
+value = "9"
+
+[[step]]
+action = "fontSizeSet"
+table = "Athelas-Italic"
+range = "A5"
+value = "10"
+
+[[step]]
+action = "fontSizeSet"
+table = "Athelas-Italic"
+range = "A6"
+value = "11"
+
+[[step]]
+action = "fontSizeSet"
+table = "Athelas-Italic"
+range = "A7"
+value = "12"
+
+[[step]]
+action = "fontSizeSet"
+table = "Athelas-Italic"
+range = "A8"
+value = "13"
+
+[[step]]
+action = "fontSizeSet"
+table = "Athelas-Italic"
+range = "A9"
+value = "14"
+
+[[step]]
+action = "fontSizeSet"
+table = "Athelas-Italic"
+range = "A10"
+value = "16"
+
+[[step]]
+action = "fontSizeSet"
+table = "Athelas-Italic"
+range = "A11"
+value = "18"
+
+[[step]]
+action = "fontSizeSet"
+table = "Athelas-Italic"
+range = "A12"
+value = "20"
+
+[[step]]
+action = "fontSizeSet"
+table = "Athelas-Italic"
+range = "A13"
+value = "24"
+
+[[step]]
+action = "fontSizeSet"
+table = "Athelas-Italic"
+range = "A14"
+value = "30"
+
+[[step]]
+action = "trackRead"
+table = "Athelas-Italic"
+
+[[step]]
+action = "tableAdd"
+table = "Georgia"
+range = "A14"
+
+[[step]]
+action = "valueSet"
+table = "Georgia"
+range = "A1"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Georgia"
+range = "A2"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Georgia"
+range = "A3"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Georgia"
+range = "A4"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Georgia"
+range = "A5"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Georgia"
+range = "A6"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Georgia"
+range = "A7"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Georgia"
+range = "A8"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Georgia"
+range = "A9"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Georgia"
+range = "A10"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Georgia"
+range = "A11"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Georgia"
+range = "A12"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Georgia"
+range = "A13"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Georgia"
+range = "A14"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+table = "Georgia"
+range = "A1:A14"
+value = "Georgia"
+
+[[step]]
+action = "fontSizeSet"
+table = "Georgia"
+range = "A1"
+value = "6"
+
+[[step]]
+action = "fontSizeSet"
+table = "Georgia"
+range = "A2"
+value = "7"
+
+[[step]]
+action = "fontSizeSet"
+table = "Georgia"
+range = "A3"
+value = "8"
+
+[[step]]
+action = "fontSizeSet"
+table = "Georgia"
+range = "A4"
+value = "9"
+
+[[step]]
+action = "fontSizeSet"
+table = "Georgia"
+range = "A5"
+value = "10"
+
+[[step]]
+action = "fontSizeSet"
+table = "Georgia"
+range = "A6"
+value = "11"
+
+[[step]]
+action = "fontSizeSet"
+table = "Georgia"
+range = "A7"
+value = "12"
+
+[[step]]
+action = "fontSizeSet"
+table = "Georgia"
+range = "A8"
+value = "13"
+
+[[step]]
+action = "fontSizeSet"
+table = "Georgia"
+range = "A9"
+value = "14"
+
+[[step]]
+action = "fontSizeSet"
+table = "Georgia"
+range = "A10"
+value = "16"
+
+[[step]]
+action = "fontSizeSet"
+table = "Georgia"
+range = "A11"
+value = "18"
+
+[[step]]
+action = "fontSizeSet"
+table = "Georgia"
+range = "A12"
+value = "20"
+
+[[step]]
+action = "fontSizeSet"
+table = "Georgia"
+range = "A13"
+value = "24"
+
+[[step]]
+action = "fontSizeSet"
+table = "Georgia"
+range = "A14"
+value = "30"
+
+[[step]]
+action = "trackRead"
+table = "Georgia"
+
+[[step]]
+action = "tableAdd"
+table = "Baskerville"
+range = "A14"
+
+[[step]]
+action = "valueSet"
+table = "Baskerville"
+range = "A1"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Baskerville"
+range = "A2"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Baskerville"
+range = "A3"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Baskerville"
+range = "A4"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Baskerville"
+range = "A5"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Baskerville"
+range = "A6"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Baskerville"
+range = "A7"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Baskerville"
+range = "A8"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Baskerville"
+range = "A9"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Baskerville"
+range = "A10"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Baskerville"
+range = "A11"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Baskerville"
+range = "A12"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Baskerville"
+range = "A13"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Baskerville"
+range = "A14"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+table = "Baskerville"
+range = "A1:A14"
+value = "Baskerville"
+
+[[step]]
+action = "fontSizeSet"
+table = "Baskerville"
+range = "A1"
+value = "6"
+
+[[step]]
+action = "fontSizeSet"
+table = "Baskerville"
+range = "A2"
+value = "7"
+
+[[step]]
+action = "fontSizeSet"
+table = "Baskerville"
+range = "A3"
+value = "8"
+
+[[step]]
+action = "fontSizeSet"
+table = "Baskerville"
+range = "A4"
+value = "9"
+
+[[step]]
+action = "fontSizeSet"
+table = "Baskerville"
+range = "A5"
+value = "10"
+
+[[step]]
+action = "fontSizeSet"
+table = "Baskerville"
+range = "A6"
+value = "11"
+
+[[step]]
+action = "fontSizeSet"
+table = "Baskerville"
+range = "A7"
+value = "12"
+
+[[step]]
+action = "fontSizeSet"
+table = "Baskerville"
+range = "A8"
+value = "13"
+
+[[step]]
+action = "fontSizeSet"
+table = "Baskerville"
+range = "A9"
+value = "14"
+
+[[step]]
+action = "fontSizeSet"
+table = "Baskerville"
+range = "A10"
+value = "16"
+
+[[step]]
+action = "fontSizeSet"
+table = "Baskerville"
+range = "A11"
+value = "18"
+
+[[step]]
+action = "fontSizeSet"
+table = "Baskerville"
+range = "A12"
+value = "20"
+
+[[step]]
+action = "fontSizeSet"
+table = "Baskerville"
+range = "A13"
+value = "24"
+
+[[step]]
+action = "fontSizeSet"
+table = "Baskerville"
+range = "A14"
+value = "30"
+
+[[step]]
+action = "trackRead"
+table = "Baskerville"
+
+[[step]]
+action = "tableAdd"
+table = "Verdana"
+range = "A14"
+
+[[step]]
+action = "valueSet"
+table = "Verdana"
+range = "A1"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Verdana"
+range = "A2"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Verdana"
+range = "A3"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Verdana"
+range = "A4"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Verdana"
+range = "A5"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Verdana"
+range = "A6"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Verdana"
+range = "A7"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Verdana"
+range = "A8"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Verdana"
+range = "A9"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Verdana"
+range = "A10"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Verdana"
+range = "A11"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Verdana"
+range = "A12"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Verdana"
+range = "A13"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Verdana"
+range = "A14"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+table = "Verdana"
+range = "A1:A14"
+value = "Verdana"
+
+[[step]]
+action = "fontSizeSet"
+table = "Verdana"
+range = "A1"
+value = "6"
+
+[[step]]
+action = "fontSizeSet"
+table = "Verdana"
+range = "A2"
+value = "7"
+
+[[step]]
+action = "fontSizeSet"
+table = "Verdana"
+range = "A3"
+value = "8"
+
+[[step]]
+action = "fontSizeSet"
+table = "Verdana"
+range = "A4"
+value = "9"
+
+[[step]]
+action = "fontSizeSet"
+table = "Verdana"
+range = "A5"
+value = "10"
+
+[[step]]
+action = "fontSizeSet"
+table = "Verdana"
+range = "A6"
+value = "11"
+
+[[step]]
+action = "fontSizeSet"
+table = "Verdana"
+range = "A7"
+value = "12"
+
+[[step]]
+action = "fontSizeSet"
+table = "Verdana"
+range = "A8"
+value = "13"
+
+[[step]]
+action = "fontSizeSet"
+table = "Verdana"
+range = "A9"
+value = "14"
+
+[[step]]
+action = "fontSizeSet"
+table = "Verdana"
+range = "A10"
+value = "16"
+
+[[step]]
+action = "fontSizeSet"
+table = "Verdana"
+range = "A11"
+value = "18"
+
+[[step]]
+action = "fontSizeSet"
+table = "Verdana"
+range = "A12"
+value = "20"
+
+[[step]]
+action = "fontSizeSet"
+table = "Verdana"
+range = "A13"
+value = "24"
+
+[[step]]
+action = "fontSizeSet"
+table = "Verdana"
+range = "A14"
+value = "30"
+
+[[step]]
+action = "trackRead"
+table = "Verdana"

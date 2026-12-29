@@ -1,0 +1,63 @@
+# How Numbers makes 141-paragraph-spaces: each row's height, and each text box's size within a point.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 141-paragraph-spaces`.
+# A text box is given the place it has, which reads its size back against what pybers computes.
+
+base = "00-created-paragraph-spaces-by-pybers"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "trackRead"
+table = "Spaces"
+
+[[step]]
+action = "trackRead"
+table = "Legacy fonts"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 1 }]
+left = 900
+top = 48
+widthRead = 101.312
+heightRead = 19.692
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 2 }]
+left = 1200
+top = 48
+widthRead = 130
+heightRead = 19.692
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 3 }]
+left = 900
+top = 178
+widthRead = 99.244
+heightRead = 41.692
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 4 }]
+left = 1200
+top = 178
+widthRead = 130
+heightRead = 41.692
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 5 }]
+left = 900
+top = 308
+widthRead = 209.08
+heightRead = 31.44
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "text item", index = 6 }]
+left = 1200
+top = 308
+widthRead = 130
+heightRead = 55.44
