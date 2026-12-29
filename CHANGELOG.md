@@ -6,6 +6,7 @@ Maintained by `/changelog-add`, one verbatim ticket-title bullet per line under 
 
 ## Unreleased
 
+- [PYB-87] Set row heights and column widths as Numbers draws them
 - [PYB-349] Hide and show rows and columns
 - [PYB-271] Place drawables on a sheet and write text in shapes
 - [PYB-131] Set letter spacing and baseline shift as CSS states them
