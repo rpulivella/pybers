@@ -103,6 +103,13 @@ mypy in one pass and reports all four.
   server, by naming a step its one caller would otherwise need a comment for, or by being
   the designated place one concern is decided, which its docstring says. A single-caller
   function that only forwards one call, and is none of these, is inlined.
+- **State a contract with a type, and with a test only where no type can enforce it**,
+  because a type rejects a mistake as it is written and a test only once the suite runs.
+  Declare a method every class must supply as abstract on the base of a closed family,
+  which `validateFamily` checks at import, or in a `Supports…` protocol, as
+  `SupportsDimensions` does, where the classes share no base. Never keep it in a
+  dictionary or an `isinstance` check elsewhere, since nothing fails when a new control,
+  drawable or cell kind is missing from one.
 - **A feature creates, reads, updates and deletes what it adds, within its own ticket.**
   pybers can then create everything it edits, so a script and a golden start from a
   document pybers created rather than one Numbers made.

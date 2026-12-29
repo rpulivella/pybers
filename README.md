@@ -62,6 +62,7 @@ pybers remove budget.numbers "Summary::Costs::B2" --cell-style-property backgrou
 pybers set report.numbers "Summary::Costs::A1" --paragraph-style Heading
 pybers set report.numbers "Summary::Costs::A2:A9" --paragraph-style "Body; text-align: right"
 pybers update report.numbers "Summary::Costs::A2:A9" --paragraph-style "font-weight: bold"
+pybers update report.numbers "Summary::Costs::A2:A9" --paragraph-style "space-before: 6pt; space-after: 12pt"
 pybers remove report.numbers "Summary::Costs::A2:A9" --paragraph-style-property text-align
 ```
 
@@ -213,55 +214,100 @@ A date is stored as wall-clock time, as Numbers stores it. One given with an off
 $ pybers show shapes.numbers
 Locale: en_US
 
+▌Sheets
 Sheet: Sheet 1  2 tables
 
-  Table: Sheet 1::Table 1  12 rows × 8 columns  26 cells
-
-    Cell: Sheet 1::Table 1::A1
-      Value: 1   Kind: number   Formula text: none   Value cached: false
-      Format: number (automatic)   Control: none
-      Unrecognized type code: none
+  Table: Sheet 1::Table 1  z-index 1  12 rows × 8 columns  26 cells
+    Drawable style: left: 0pt; top: 0pt; width: 784pt; height: auto
+    Drawable style computed: height: 312.84pt; left-edge: 0pt; top-edge: 0pt; right-edge: 784pt; bottom-edge: 312.84pt; center-x: 392pt; center-y: 156.42pt
+    Table style:
+      table-outline: 0.35pt solid #000000ff
 …
 ```
 
-A cell folds the fields of its JSON form, in that form's order, onto three lines:
+A cell folds the fields of its JSON form, in that form's order, and the named styles it draws with follow it:
 
 ```console
 $ pybers show shapes.numbers "Sheet 1::Table 1::A11"
+▌Cells
 Cell: Sheet 1::Table 1::A11
   Value: 55   Kind: number   Formula text: =SUM(A1:A10)   Value cached: true
   Format: number (automatic)   Control: none
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
-  Paragraph style: none
-  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; letter-spacing: normal; baseline-shift: 0pt; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
+  Paragraph style: none   Inherits: Table Style 2
+  Rich text: none
   Borders: none
   Unrecognized type code: none
+  Drawable style computed: left-edge: 0pt; top-edge: 200.7pt; right-edge: 98pt; bottom-edge: 220.77pt; center-x: 49pt; center-y: 210.735pt; content-width: 89.65pt; content-height: 11.72pt
+
+▌Named styles
+Paragraph style: @paragraph-style::Table Style 2 ‹UNLISTED›
+  Properties:
+    font-family: Helvetica Neue
+    font-weight: 400
+    font-slant: normal
+    font-size: 10pt
+    text-color: #000000ff
+    text-transform: none
+    font-variant: normal
+    letter-spacing: normal
+    baseline-shift: 0pt
+    text-align: auto
+    line-height: 1
+    indent-first-line: 0pt
+    indent-left: 0pt
+    indent-right: 0pt
+    space-before: 0pt
+    space-after: 0pt
 ```
 
 Several matches print each part exactly as it prints alone:
 
 ```console
 $ pybers show shapes.numbers "::A11, *::Table 2[kind=number]"
+▌Cells
 Cell: Sheet 1::Table 1::A11
   Value: 55   Kind: number   Formula text: =SUM(A1:A10)   Value cached: true
   Format: number (automatic)   Control: none
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
-  Paragraph style: none
-  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; letter-spacing: normal; baseline-shift: 0pt; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
+  Paragraph style: none   Inherits: Table Style 2
+  Rich text: none
   Borders: none
   Unrecognized type code: none
+  Drawable style computed: left-edge: 0pt; top-edge: 200.7pt; right-edge: 98pt; bottom-edge: 220.77pt; center-x: 49pt; center-y: 210.735pt; content-width: 89.65pt; content-height: 11.72pt
 
 Cell: Sheet 1::Table 2::A1
   Value: 42   Kind: number   Formula text: none   Value cached: false
   Format: number (automatic)   Control: none
   Cell style: none
   Cell style computed: background: none; padding: 4pt; vertical-align: top; text-wrap: wrap
-  Paragraph style: none
-  Paragraph style computed: font: HelveticaNeue; font-weight: normal; font-slant: normal; font-size: 10pt; text-color: #000000ff; text-transform: none; font-variant: normal; letter-spacing: normal; baseline-shift: 0pt; text-align: auto; indent-first-line: 0pt; indent-left: 0pt; indent-right: 0pt
+  Paragraph style: none   Inherits: Table Style 2
+  Rich text: none
   Borders: none
   Unrecognized type code: none
+  Drawable style computed: left-edge: 0pt; top-edge: 362.84003pt; right-edge: 98pt; bottom-edge: 382.91003pt; center-x: 49pt; center-y: 372.87503pt; content-width: 89.65pt; content-height: 11.72pt
+
+▌Named styles
+Paragraph style: @paragraph-style::Table Style 2 ‹UNLISTED›
+  Properties:
+    font-family: Helvetica Neue
+    font-weight: 400
+    font-slant: normal
+    font-size: 10pt
+    text-color: #000000ff
+    text-transform: none
+    font-variant: normal
+    letter-spacing: normal
+    baseline-shift: 0pt
+    text-align: auto
+    line-height: 1
+    indent-first-line: 0pt
+    indent-left: 0pt
+    indent-right: 0pt
+    space-before: 0pt
+    space-after: 0pt
 ```
 
 `--output-format json` prints the JSON form of what is selected, exactly as `pybers.formatJsonForm` writes it for a script, a selector's parts always as an array and a range as its table narrowed to it, and `pybers.parseJsonForm` reads it back, so a script and the command never disagree.
@@ -275,7 +321,7 @@ Each table's `tableStyle`, its lines, its band and the box each section shows, i
 $ pybers show shapes.numbers "Sheet 1::Table 1::A11" --output-format json
 [
   {
-    "jsonFormVersion": 12,
+    "jsonFormVersion": 30,
     "sheetName": "Sheet 1",
     "cell": "A11",
     "table": {
@@ -316,6 +362,10 @@ $ pybers show shapes.numbers "Sheet 1::Table 1::A11" --output-format json
             "textWrap": "wrap"
           },
           "paragraphStyle": null,
+          "paragraphStyleInherited": {
+            "name": "Table Style 2",
+            "variation": null
+          },
           "paragraphStyleComputed": {
             "font": "HelveticaNeue",
             "fontWeight": "normal",
@@ -331,14 +381,24 @@ $ pybers show shapes.numbers "Sheet 1::Table 1::A11" --output-format json
               "alpha": 1,
               "headroom": 1
             },
+            "textTransform": "none",
+            "fontVariant": "INITIAL",
+            "letterSpacing": 0,
+            "baselineShift": 0,
             "archiveFields": {},
             "textAlign": "auto",
-            "lineHeight": null,
+            "lineHeight": {
+              "mode": "lines",
+              "amount": 1
+            },
             "indentFirstLine": 0,
             "indentLeft": 0,
             "indentRight": 0,
+            "spaceBefore": 0,
+            "spaceAfter": 0,
             "archiveParagraphFields": {}
           },
+          "richText": null,
           "borders": {
             "top": null,
             "right": null,
@@ -348,7 +408,42 @@ $ pybers show shapes.numbers "Sheet 1::Table 1::A11" --output-format json
           "unrecognizedTypeCode": null,
           "formula": "WITHHELD"
         }
-      ]
+      ],
+      "defaultRowHeight": 19.929932,
+      "defaultColumnWidth": 98,
+      "trackStyles": {},
+      "trackStylesComputed": {},
+      "unsupported": [],
+      "drawableStyle": {
+        "left": 0,
+        "top": 0,
+        "width": 784,
+        "height": "AUTO",
+        "leftEdge": null,
+        "rightEdge": null,
+        "topEdge": null,
+        "bottomEdge": null,
+        "centerX": null,
+        "centerY": null,
+        "rotate": null,
+        "scale": null,
+        "zIndex": 1,
+        "lock": false,
+        "aspectRatioLock": null,
+        "opacity": null,
+        "background": null,
+        "padding": null,
+        "verticalAlign": null,
+        "textWrap": null,
+        "border": null,
+        "markerStart": null,
+        "markerEnd": null,
+        "objectViewBox": null,
+        "contentWidth": null,
+        "contentHeight": null,
+        "naturalWidth": null,
+        "naturalHeight": null
+      }
     },
     "documentTables": [
       {
@@ -384,7 +479,7 @@ $ pybers show shapes.numbers "Sheet 1::Table 1::A11" --output-format json
 $ pybers show shapes.numbers "*::Table 2" --output-format json
 [
   {
-    "jsonFormVersion": 12,
+    "jsonFormVersion": 30,
     "sheetName": "Sheet 1",
     "table": {
       "name": "Table 2",
@@ -424,6 +519,10 @@ $ pybers show shapes.numbers "*::Table 2" --output-format json
             "textWrap": "wrap"
           },
           "paragraphStyle": null,
+          "paragraphStyleInherited": {
+            "name": "Table Style 2",
+            "variation": null
+          },
           "paragraphStyleComputed": {
             "font": "HelveticaNeue",
             "fontWeight": "normal",
@@ -439,14 +538,24 @@ $ pybers show shapes.numbers "*::Table 2" --output-format json
               "alpha": 1,
               "headroom": 1
             },
+            "textTransform": "none",
+            "fontVariant": "INITIAL",
+            "letterSpacing": 0,
+            "baselineShift": 0,
             "archiveFields": {},
             "textAlign": "auto",
-            "lineHeight": null,
+            "lineHeight": {
+              "mode": "lines",
+              "amount": 1
+            },
             "indentFirstLine": 0,
             "indentLeft": 0,
             "indentRight": 0,
+            "spaceBefore": 0,
+            "spaceAfter": 0,
             "archiveParagraphFields": {}
           },
+          "richText": null,
           "borders": {
             "top": null,
             "right": null,
@@ -456,7 +565,42 @@ $ pybers show shapes.numbers "*::Table 2" --output-format json
           "unrecognizedTypeCode": null,
           "formula": null
         }
-      ]
+      ],
+      "defaultRowHeight": 19.929932,
+      "defaultColumnWidth": 98,
+      "trackStyles": {},
+      "trackStylesComputed": {},
+      "unsupported": [],
+      "drawableStyle": {
+        "left": 0,
+        "top": 362.84003,
+        "width": 490,
+        "height": "AUTO",
+        "leftEdge": null,
+        "rightEdge": null,
+        "topEdge": null,
+        "bottomEdge": null,
+        "centerX": null,
+        "centerY": null,
+        "rotate": null,
+        "scale": null,
+        "zIndex": 2,
+        "lock": false,
+        "aspectRatioLock": null,
+        "opacity": null,
+        "background": null,
+        "padding": null,
+        "verticalAlign": null,
+        "textWrap": null,
+        "border": null,
+        "markerStart": null,
+        "markerEnd": null,
+        "objectViewBox": null,
+        "contentWidth": null,
+        "contentHeight": null,
+        "naturalWidth": null,
+        "naturalHeight": null
+      }
     },
     "documentTables": [
       {
@@ -706,6 +850,7 @@ document.paragraphStyleAdd(
 )
 document.characterStyleAdd("Book Title", CharacterStyle(fontSlant=TypefaceSlant.ITALIC))
 document.paragraphStyleUpdate("Body", ParagraphStyle(fontSize=13))   # restyles every cell using it
+document.paragraphStyleUpdate("Body", ParagraphStyle(spaceBefore=6, spaceAfter=12))   # 12 between two
 document.characterStyleRename("Book Title", "Title Italic")
 document.paragraphStyleRemove("Old Body", replacement="Body")
 document.save()
@@ -959,7 +1104,6 @@ A cell takes a value of any kind, whatever it held, and reads it back as the sam
 - A terminal interface for browsing a document read-only ([PYB-171](https://github.com/rpulivella/pybers/issues/171))
 - Setting every family the Data Format menu offers, with each of its settings, and giving a cell a control ([PYB-231](https://github.com/rpulivella/pybers/issues/231) to [PYB-247](https://github.com/rpulivella/pybers/issues/247))
 - Named cell styles ([PYB-128](https://github.com/rpulivella/pybers/issues/128))
-- Setting a row's height and a column's width as Numbers draws them ([PYB-87](https://github.com/rpulivella/pybers/issues/87))
 - Calculating formula values, so a document read without opening Numbers shows what Numbers would ([PYB-196](https://github.com/rpulivella/pybers/issues/196), [PYB-197](https://github.com/rpulivella/pybers/issues/197), [PYB-198](https://github.com/rpulivella/pybers/issues/198))
 - A release on PyPI ([PYB-148](https://github.com/rpulivella/pybers/issues/148))
 

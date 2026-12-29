@@ -139,6 +139,16 @@ Each command answers to one public call, and the call does the work.
 
 **Numbers' box model is CSS's `box-sizing: border-box` with `border-collapse: collapse`.** A row's height and a column's width each include the text, its insets, and half of each border, the neighbor holding the other half. Half of a table's outer border is drawn outside its size.
 
+`table.rangePositionComputed("B2")` returns a cell's frame, with `contentWidth` and `contentHeight` beside its `width` and `height`: the box its insets and borders leave for text, and a merge's for the cell anchoring it.
+
+**An automatic height is known only where the text's font is.** `table.trackStyleComputed("3").height` measures the row's text in the font installed on the machine running pybers, and no value read from a font is kept. It stays `AUTO` where a font is missing or its text needs shaping, as wrapped Arabic does, and pybers never presents an estimate. A height that was set is always known, and so is text on one line at a fixed line height. `table.drawableStyle.height` is `AUTO` while any visible row is, and `sheet.drawableStyleComputed("Costs")` gives the height drawn.
+
+**Each part computes its own dimensions**, through the `SupportsDimensions` protocol: text, a control, a cell, a table and a drawable each return a `Dimensions`, asking whatever they hold.
+
+## Paragraph spaces and indents
+
+`spaceBefore` and `spaceAfter` are the space a paragraph keeps above and below it, in points. Between two paragraphs the larger applies alone, neither shows above the first or below the last, and a paragraph's background fills its space. `indentFirstLine` is measured from the text's edge, as `indentLeft` is, where CSS adds `text-indent` to the left margin, so a first line level with the rest states the same indent.
+
 ## Hidden rows and columns
 
 A row or a column is a `CellRange` open on one axis, `3` or `B`, whose `isTrack` is true, so no other object stands for one. `table.trackStyleFind("3")` returns the `TrackStyle` a person set, and `table.trackStyleComputed("3")` how the row shows. A person sets `visible` or `collapse`, and the computed style is `filter`, `category` or `pivot` where one of those hides the row, since that must change before the row can show. `table.select(":hidden-row")` returns every hidden row, and each feeds either call. `document.trackStyleUpdate(selector, TrackStyle(TrackVisibility.COLLAPSE))` hides every whole row and column a selector matches, and `VISIBLE` shows each. A person's own hiding always changes, and what else hides the track keeps hiding it, so showing one that only a filter, a category or a pivot hides is rejected. A table keeps one row and one column outside its headers and footers visible, as Numbers does. A hidden track counts toward no size of its table, and its cells are read and edited as any other's.
@@ -279,7 +289,7 @@ document.drawableStyleUpdate(
 
 - **An axis takes one position.** `rightEdge` with `centerX` is rejected, and so is `left` with `leftEdge`. Nothing is stored but the `left` and `top` they come to.
 - **A size given with no position keeps the drawable's own top left corner where it shows**, as Numbers does, which changes the `left` and `top` of a rotated drawable. A position given with the size is met instead.
-- **A position that depends on an automatic size is `UNDETERMINED`**, since the layout Numbers stores can be older than the text (findings-07-drawables.md), and setting it is rejected. A group holding a text box sized to its text has no known position.
+- **A position that depends on an automatic size is `UNDETERMINED` where that size is unknown**, as where its font is not on the machine, and setting it is rejected. pybers takes no size from the layout Numbers stores, which can be older than the text (findings-07-drawables.md).
 - **A member's `left` and `top` start at its group, and its edges at the sheet.** In a rotated or flipped group the two cannot be given together.
 
 Each edit is one call, named as a cell's is, returning `DrawableChanges`, and `sheet.textBoxAdd` returns the text box it added, as `sheet.tableAdd` returns its table:
