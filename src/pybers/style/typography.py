@@ -517,11 +517,9 @@ def findLineHeightRejection(value: object) -> Message | None:
     )(value.amount)
 
 
-def buildIndentRule(name: str) -> ValueRule:
-    """Return the rule of an indent, which Numbers draws as none when negative."""
-    return buildNumberRule(
-        f"{name} indent", Decimal(0), fix="Provide 0pt or a greater length"
-    )
+def buildSpacingRule(name: str) -> ValueRule:
+    """Return the rule of an indent or a space, which Numbers never takes negative."""
+    return buildNumberRule(name, Decimal(0))
 
 
 def findFontFlags(
@@ -684,8 +682,9 @@ class CharacterStyle(TextStyleBase):
 class ParagraphStyle(TextStyleBase):
     """The paragraph and character properties a paragraph style states.
 
-    `archiveParagraphFields` holds the stored paragraph fields pybers does not
-    model.
+    Between two paragraphs, the larger of one's `spaceAfter` and the next's
+    `spaceBefore` applies. `archiveParagraphFields` holds the stored paragraph fields
+    pybers does not model.
     """
 
     textAlign: TextAlign | None = None
@@ -693,14 +692,19 @@ class ParagraphStyle(TextStyleBase):
     indentFirstLine: Decimal | None = None
     indentLeft: Decimal | None = None
     indentRight: Decimal | None = None
+    spaceBefore: Decimal | None = None
+    spaceAfter: Decimal | None = None
     archiveParagraphFields: frozendict[str, str] = field(default_factory=frozendict)
 
     rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
         **TextStyleBase.rules,
         "textAlign": buildKindRule("text alignment", TextAlign),
         "lineHeight": buildStatedRule("line-height", findLineHeightRejection),
-        "indentFirstLine": buildIndentRule("first line"),
-        "indentLeft": buildIndentRule("left"), "indentRight": buildIndentRule("right"),
+        "indentFirstLine": buildSpacingRule("first line indent"),
+        "indentLeft": buildSpacingRule("left indent"),
+        "indentRight": buildSpacingRule("right indent"),
+        "spaceBefore": buildSpacingRule("space before"),
+        "spaceAfter": buildSpacingRule("space after"),
         "archiveParagraphFields": findNoRejection,
     })
 
@@ -720,6 +724,8 @@ class ParagraphStyle(TextStyleBase):
         indentFirstLine: Decimal | int | None = None,
         indentLeft: Decimal | int | None = None,
         indentRight: Decimal | int | None = None,
+        spaceBefore: Decimal | int | None = None,
+        spaceAfter: Decimal | int | None = None,
         archiveParagraphFields: frozendict[str, str] = frozendict(),
         _fontGiven: TypefaceFont | None = None,
     ) -> None:
@@ -732,7 +738,8 @@ class ParagraphStyle(TextStyleBase):
         object.__setattr__(self, "lineHeight", lineHeight)
         for each, length in (
             ("indentFirstLine", indentFirstLine), ("indentLeft", indentLeft),
-            ("indentRight", indentRight),
+            ("indentRight", indentRight), ("spaceBefore", spaceBefore),
+            ("spaceAfter", spaceAfter),
         ):
             if isinstance(length, int) and not isinstance(length, bool):
                 length = Decimal(length)
@@ -794,6 +801,8 @@ class ParagraphStyleProperty(StrEnum):
     INDENT_FIRST_LINE = "indent-first-line"
     INDENT_LEFT = "indent-left"
     INDENT_RIGHT = "indent-right"
+    SPACE_BEFORE = "space-before"
+    SPACE_AFTER = "space-after"
     TEXT_TRANSFORM = "text-transform"
     LETTER_SPACING = "letter-spacing"
     BASELINE_SHIFT = "baseline-shift"

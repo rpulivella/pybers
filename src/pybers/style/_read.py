@@ -358,7 +358,7 @@ lineHeightModes: frozendict[int, TextLineHeightMode] = frozendict({
     spacings.kSpaceBetweenLineSpacing: TextLineHeightMode.BETWEEN,
 })
 paragraphFieldsNamed: frozenset[str] = frozenset({
-    "first_line_indent", "left_indent", "right_indent",
+    "first_line_indent", "left_indent", "right_indent", "space_before", "space_after",
 })
 
 
@@ -652,6 +652,8 @@ def readParagraphStyle(
         ),
         indentLeft=readOptionalDecimal(stated("left_indent"), paragraph.left_indent),
         indentRight=readOptionalDecimal(stated("right_indent"), paragraph.right_indent),
+        spaceBefore=readOptionalDecimal(stated("space_before"), paragraph.space_before),
+        spaceAfter=readOptionalDecimal(stated("space_after"), paragraph.space_after),
         archiveParagraphFields=listArchiveFields(paragraph, named, findName),
     )
 

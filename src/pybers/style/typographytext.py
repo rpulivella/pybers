@@ -285,6 +285,8 @@ def formatTextStyle(
             ("indent-first-line", style.indentFirstLine),
             ("indent-left", style.indentLeft),
             ("indent-right", style.indentRight),
+            ("space-before", style.spaceBefore),
+            ("space-after", style.spaceAfter),
         ):
             if length is not None:
                 declarations.append(f"{name}: {formatPoints(length)}")
@@ -298,6 +300,7 @@ characterProperties: tuple[str, ...] = (
 )
 paragraphProperties: tuple[str, ...] = (
     "text-align", "line-height", "indent-first-line", "indent-left", "indent-right",
+    "space-before", "space-after",
 )
 # Every property a paragraph style's text states, as its declarations name them.
 textProperties: tuple[str, ...] = (*characterProperties, *paragraphProperties)
@@ -473,7 +476,7 @@ def parseParagraphStyle(
     stated = readDeclarations(text, textProperties, "paragraph style")
     align, lineHeight = stated.get("text-align"), stated.get("line-height")
 
-    def parseIndent(name: str) -> Decimal | None:
+    def parseSpacing(name: str) -> Decimal | None:
         return None if stated.get(name) is None else parseLength(stated[name], name)
 
     return ParagraphStyle(
@@ -484,8 +487,11 @@ def parseParagraphStyle(
             None if lineHeight is None else INITIAL if lineHeight == initialKeyword
             else parseLineHeight(lineHeight)
         ),
-        indentFirstLine=parseIndent("indent-first-line"),
-        indentLeft=parseIndent("indent-left"), indentRight=parseIndent("indent-right"),
+        indentFirstLine=parseSpacing("indent-first-line"),
+        indentLeft=parseSpacing("indent-left"),
+        indentRight=parseSpacing("indent-right"),
+        spaceBefore=parseSpacing("space-before"),
+        spaceAfter=parseSpacing("space-after"),
     )
 
 
