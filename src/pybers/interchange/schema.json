@@ -1961,6 +1961,34 @@
             }
           ]
         },
+        "contentWidth": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "contentHeight": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
         "naturalWidth": {
           "anyOf": [
             {

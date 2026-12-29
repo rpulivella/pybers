@@ -80,6 +80,7 @@ def testADocumentShowsItsLocaleThenEachSheetInFullThenItsNamedStyles() -> None:
     )
 
 
+@pytest.mark.usefixtures("withoutFonts")
 def testACellFoldsItsFieldsOntoLinesUnderIt() -> None:
     result = runShowCommand(shapesPath, "Sheet 1::Table 1::A11")
     assert result.exit_code == 0
@@ -95,9 +96,9 @@ def testACellFoldsItsFieldsOntoLinesUnderIt() -> None:
         "  Rich text: none",
         "  Borders: none",
         "  Unrecognized type code: none",
-        "  Drawable style computed: left-edge: 0pt; top-edge: 199.29932pt; "
-        "right-edge: 98pt; bottom-edge: 219.22925pt; center-x: 49pt; "
-        "center-y: 209.26428pt",
+        "  Drawable style computed: left-edge: 0pt; top-edge: unknown; "
+        "right-edge: 98pt; bottom-edge: unknown; center-x: 49pt; "
+        "center-y: unknown; content-width: 89.65pt; content-height: unknown",
     ]
 
 
@@ -227,7 +228,9 @@ def testATablesBandsShowWhenItHasThem() -> None:
 
 
 def testATableShowsItsLinesUnderItsOwnLineEachPastingBack() -> None:
-    table = pybers.create("en_US").sheet().tableAdd("Lines", 2, 2)
+    document = pybers.create("en_US")
+    table = document.sheet().tableAdd("Lines", 2, 2)
+    document.trackStyleUpdate("Sheet 1::Lines::1:2", pybers.TrackStyle(height=24))
     lines = renderPlain(formatTable(table)).splitlines()
     assert lines[1:8] == [
         "  Drawable style: width: 144pt; height: 48pt",
@@ -289,13 +292,14 @@ def testARangeShowsOnlyTheCellsWithinIt() -> None:
     ]
 
 
+@pytest.mark.usefixtures("withoutFonts")
 def testARangeHoldingNothingShowsItsNameAlone() -> None:
     result = runShowCommand(shapesPath, "::Table 2::B2:C4")
     assert removeGutter(result.stdout).splitlines() == [
         "▌Ranges", "Range: Sheet 1::Table 2::B2:C4",
-        "  Drawable style computed: left-edge: 98pt; top-edge: 382.76996pt; "
-        "right-edge: 294pt; bottom-edge: 442.55975pt; center-x: 196pt; "
-        "center-y: 412.66486pt",
+        "  Drawable style computed: left-edge: 98pt; top-edge: unknown; "
+        "right-edge: 294pt; bottom-edge: unknown; center-x: 196pt; "
+        "center-y: unknown",
     ]
 
 

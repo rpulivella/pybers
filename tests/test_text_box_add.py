@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 import pybers
-from conftest import findDocumentPath, readArchiveBodies
+from conftest import findDocumentPath, readArchiveBodies, readKnownSize
 from pybers import DrawableStyle
 from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence import readPackage
@@ -139,7 +139,8 @@ def testDrawablesGivenNoPlaceNeverOverlap(tmp_path: Path) -> None:
     sheet.textBoxAdd("Third")
     read = saveAndOpen(document, tmp_path).sheet()
     first, third = (each.drawableStyle.top for each in read.drawables)
-    second = read.tables[0].drawableStyle
+    second = read.drawableStyleComputed(read.tables[0].reference)
+    readKnownSize(second.height)
     assert second.top is not None and isinstance(second.height, Decimal)
     assert first is not None and third is not None
     placed = sorted([

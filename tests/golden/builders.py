@@ -1306,6 +1306,8 @@ def setPositions(document: pybers.Document) -> None:
     table = sheet.tableAdd("Placed", rows=3, cols=3, drawableStyle=buildPlace(0, 0))
     table.cell("A1").value = "right edge 600pt"
     document.drawableStyleUpdate("Sheet 1::Placed", pybers.DrawableStyle(rightEdge=600))
+    # Stated, so the row's edge is the same with or without the text's font.
+    document.trackStyleUpdate("Sheet 1::Placed::1:3", pybers.TrackStyle(height=24))
     row = table.rangePositionComputed("2")
     for text, style in (
         ("left edge 20pt, top at the bottom of row 2",

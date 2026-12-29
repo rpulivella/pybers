@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import findDocumentPath, runCommand
+from conftest import findDocumentPath, readKnownSize, runCommand
 from pybers import DrawableStyle
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence import readPackage
@@ -58,8 +58,12 @@ def buildSize(field: str, given: int) -> DrawableStyle:
 
 
 def testAHiddenRowOrColumnCountsTowardNoSize() -> None:
-    style = readTable(findDocumentPath(structure)).drawableStyle
-    assert (style.width, style.height) == (Decimal(686), Decimal("219.229252"))
+    table = readTable(findDocumentPath(structure))
+    assert table.sheet is not None
+    style = table.sheet.drawableStyleComputed(table.reference)
+    assert style.width == Decimal(686)
+    # Eleven of its twelve rows show, each one line of text and its gridlines.
+    assert readKnownSize(style.height) == pytest.approx(11 * Decimal("20.07"))
 
 
 @pytest.mark.parametrize(("base", "measurement", "name", "field", "given"), [
@@ -94,9 +98,10 @@ def testATrackBelowTheFloorReportsTheSizeNumbersDraws() -> None:
 
 def testATableGivenItsOwnSizeChangesNothing() -> None:
     document = pybers.open(findDocumentPath(structure))
+    computed = document.sheet().drawableStyleComputed("Table 1")
     (change,) = document.drawableStyleUpdate(
         "Sheet 1::Table 1",
-        DrawableStyle(width=Decimal(686), height=Decimal("219.229252")),
+        DrawableStyle(width=Decimal(686), height=readKnownSize(computed.height)),
     ).changes
     assert not change.changed
     assert document.sheet().table("Table 1")._placement.columnWidths == {}

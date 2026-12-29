@@ -39,8 +39,9 @@ from pybers.drawable.drawables import (
 )
 from pybers.drawable.geometry import (
     applyGroupSize,
-    findDrawablePosition,
+    findDrawnStyle,
     findExactPosition,
+    findPosition,
     isTransformed,
     listCorners,
     removeTransforms,
@@ -67,11 +68,13 @@ from pybers.style.strokes import (
     formatStroke,
 )
 from pybers.table.cells import Table
+from pybers.table.dimensions import findRowHeights
 from pybers.table.placement import TablePlacement, applyTableSize
 
 if TYPE_CHECKING:
     from pybers.document.sheets import Document
     from pybers.selection.matching import PartMatch
+    from pybers.style.typography import DocumentStyles
 
 # The groups holding a drawable, outermost first.
 type DrawableGroups = tuple[DrawableGroup, ...]
@@ -321,14 +324,23 @@ def applyPosition(
 ) -> DrawableStyle:
     """Return a drawable's style with where its sheet shows it, given a place or not."""
     style = drawable.drawableStyle if groups else findPlacedStyle(sheet, drawable)
-    position: dict[str, Any] = findDrawablePosition(drawable, style, groups)
+    if sheet.document is not None:
+        drawn = findDrawnStyle(drawable, sheet.document.styles)
+        style = replace(style, width=drawn.width, height=drawn.height)
+    position: dict[str, Any] = findPosition(style, groups)
     return replace(style, **position)
 
 
 def listComputedDrawables(sheet: Sheet) -> tuple[DrawableOther, ...]:
-    """Return a sheet's drawables, each style saying where its sheet shows it."""
+    """Return a sheet's drawables, each style saying where its sheet shows it.
+
+    Each keeps the size it states, so an automatic one reads back automatic.
+    """
     return buildReplacedDrawables(sheet.drawables, {
-        id(each): replace(each, drawableStyle=applyPosition(sheet, each, groups))
+        id(each): replace(each, drawableStyle=replace(
+            applyPosition(sheet, each, groups), width=each.drawableStyle.width,
+            height=each.drawableStyle.height,
+        ))
         for each, groups in iterateDrawables(sheet.drawables)
     })
 
@@ -426,14 +438,15 @@ def applyAspectLock(before: DrawableStyle, stated: DrawableStyle) -> DrawableSty
 
 
 def resolvePlace(
-    reference: str, drawable: Drawable, stated: DrawableStyle, groups: DrawableGroups
+    reference: str, drawable: Drawable, stated: DrawableStyle, groups: DrawableGroups,
+    styles: DocumentStyles,
 ) -> DrawableStyle:
     """Return a style whose edges and center become the `left` and `top` they mean.
 
     A size given with no position on an axis keeps the drawable's own top left corner
     where it shows, as Numbers keeps it (findings-07-drawables.md).
     """
-    before = drawable.drawableStyle
+    before = findDrawnStyle(drawable, styles)
     given = [
         [each for each in names if getattr(stated, each) is not None]
         for names in placeFieldsByAxis
@@ -469,7 +482,14 @@ def resolvePlace(
         rotated, width=before.width if stated.width is None else stated.width,
         height=before.height if stated.height is None else stated.height,
     )
-    position = findDrawablePosition(drawable, after, groups)
+    if stated.width is not None and drawable.drawableStyle.height is AUTO:
+        # Text wraps anew at another width, so its height is asked again.
+        after = replace(after, height=AUTO) if isinstance(drawable, Table) else (
+            findDrawnStyle(replace(drawable, drawableStyle=replace(
+                after, height=AUTO,
+            )), styles)
+        )
+    position = findPosition(after, groups)
     exact = findExactPosition(after, groups)
     was, now = listCorners(rotated, groups), listCorners(after, groups)
     shifts = [Decimal(0), Decimal(0)]
@@ -495,7 +515,8 @@ def resolvePlace(
 
 
 def findUpdate(
-    reference: str, drawable: Drawable, stated: DrawableStyle, groups: DrawableGroups
+    reference: str, drawable: Drawable, stated: DrawableStyle, groups: DrawableGroups,
+    styles: DocumentStyles,
 ) -> tuple[DrawableStyle, list[str]]:
     """Return a drawable's style with the given properties its type offers applied.
 
@@ -516,7 +537,7 @@ def findUpdate(
         validateShapeWrap(reference, stated)
     if "left" in offeredFields[kind]:
         stated = resolvePlace(
-            reference, drawable, applyAspectLock(before, stated), groups
+            reference, drawable, applyAspectLock(before, stated), groups, styles
         )
     given = {
         field: getattr(stated, field) for field in cssNames
@@ -546,7 +567,9 @@ def findUpdate(
         each for each in changed
         if each not in writtenFields[kind]
         or kind is not DrawableType.TEXT_BOX
-        and AUTO in (getattr(before, each), getattr(after, each))
+        and AUTO in (
+            getattr(after, each), kind is DrawableType.TABLE or getattr(before, each)
+        )
     ]
     if isinstance(drawable, Table):
         validateTableSize(reference, drawable, changed)
@@ -621,11 +644,17 @@ def applyDrawableStyle(
     for sheet, drawable, target in targets:
         reference = str(target)
         groups = holders.get(id(drawable), ())
-        after, lacking = findUpdate(reference, drawable, drawableStyle, groups)
+        assert sheet.document is not None
+        after, lacking = findUpdate(
+            reference, drawable, drawableStyle, groups, sheet.document.styles
+        )
         if isinstance(drawable, Table):
             rows, columns = drawable._rowIdentities, drawable._columnIdentities
+            heights = (
+                findRowHeights(drawable) if isinstance(after.height, Decimal) else {}
+            )
             sized[id(drawable)] = applyTableSize(
-                drawable._placement, rows, columns, after
+                drawable._placement, rows, columns, after, heights
             )
             drawn = sized[id(drawable)].styleFind(rows, columns)
             after = replace(after, width=drawn.width, height=drawn.height)

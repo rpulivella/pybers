@@ -9,7 +9,7 @@ the group's whole order from one at the back, tables included
 (findings-07-drawables.md).
 """
 
-from abc import ABC
+from abc import ABC, abstractmethod
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
@@ -20,6 +20,7 @@ from pybers._family import FamilyMember, validateFamily
 from pybers.absence import UNDETERMINED
 from pybers.addressing.reference import DrawableReference, SheetReference
 from pybers.addressing.text import atMarker, formatReferenceText
+from pybers.dimensions import Dimensions, DimensionsContext
 from pybers.errors import Message, composeRejection
 from pybers.interchange._tree import jsonFormReadOnly
 from pybers.richtext.tree import RichText
@@ -28,6 +29,7 @@ from pybers.style.cells import (
     CellStylePaddingSides,
     CellStyleTextWrap,
     CellStyleVerticalAlign,
+    findInsets,
 )
 from pybers.style.fills import Fill
 from pybers.style.strokes import Stroke
@@ -37,6 +39,7 @@ from pybers.validation import (
     ValueRule,
     buildKindRule,
     buildNumberRule,
+    findNoRejection,
     findNumberRejection,
     isWholeNumber,
 )
@@ -250,6 +253,12 @@ drawableStyleProperties: frozendict[str, DrawableProperty] = frozendict({
     "objectViewBox": DrawableProperty(
         findViewBoxRejection, DrawablePropertyStorage.MASK, imageTypes
     ),
+    "contentWidth": DrawableProperty(
+        findNoRejection, DrawablePropertyStorage.CONTENT, frozenset(), isDecimal=True
+    ),
+    "contentHeight": DrawableProperty(
+        findNoRejection, DrawablePropertyStorage.CONTENT, frozenset(), isDecimal=True
+    ),
     "naturalWidth": DrawableProperty(
         buildNumberRule("natural width"), DrawablePropertyStorage.CONTENT, imageTypes,
         unwritten=imageTypes, isDecimal=True,
@@ -375,6 +384,12 @@ class DrawableStyle(Validated):
     markerStart: str | None = None
     markerEnd: str | None = None
     objectViewBox: DrawableViewBox | INITIAL | None = None
+    contentWidth: Decimal | UNDETERMINED | None = field(
+        default=None, metadata={jsonFormReadOnly: True}
+    )
+    contentHeight: Decimal | UNDETERMINED | None = field(
+        default=None, metadata={jsonFormReadOnly: True}
+    )
     naturalWidth: Decimal | None = field(
         default=None, metadata={jsonFormReadOnly: True}
     )
@@ -408,6 +423,8 @@ class DrawableStyle(Validated):
         objectViewBox: DrawableViewBox | INITIAL | None = None,
         naturalWidth: Decimal | int | None = None,
         naturalHeight: Decimal | int | None = None,
+        contentWidth: Decimal | int | UNDETERMINED | None = None,
+        contentHeight: Decimal | int | UNDETERMINED | None = None,
     ) -> None:
         """Hold each property given, a whole number as a `Decimal`."""
         given = locals()
@@ -451,6 +468,22 @@ class DrawableBase(FamilyMember, ABC):
     drawableStyle: DrawableStyle
     identifier: int | None = field(default=None, kw_only=True)
 
+    @abstractmethod
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return the size this drawable takes before its rotation and its groups'."""
+
+
+# How much wider than its text and insets Numbers lays out an auto-sized text box (33).
+autoWidthSlack: Decimal = Decimal(1)
+
+
+def readStatedDimensions(style: DrawableStyle) -> Dimensions:
+    """Return the size a style states, for a drawable no text of its own sizes."""
+    return Dimensions(*(
+        each if isinstance(each, Decimal) else UNDETERMINED
+        for each in (style.width, style.height)
+    ))
+
 
 @final
 @dataclass(frozen=True, slots=True)
@@ -464,6 +497,21 @@ class DrawableTextBox(DrawableBase):
     def text(self) -> str:
         """Return the text the box holds, its paragraphs joined."""
         return self.richText.text
+
+    @override
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return its text's size and its insets, wrapped only at a width it states."""
+        across, down = findInsets(self.drawableStyle.box)
+        width = self.drawableStyle.width
+        fixed = width if isinstance(width, Decimal) else None
+        needed = self.richText.dimensionsComputed(replace(
+            context, width=None if fixed is None else fixed - across
+        ))
+        return Dimensions(
+            fixed if fixed is not None else UNDETERMINED
+            if needed.width is UNDETERMINED else needed.width + across + autoWidthSlack,
+            UNDETERMINED if needed.height is UNDETERMINED else needed.height + down,
+        )
 
 
 @final
@@ -480,6 +528,11 @@ class DrawableShape(DrawableBase):
         """Return the text the shape holds, its paragraphs joined."""
         return self.richText.text
 
+    @override
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return the size it states."""
+        return readStatedDimensions(self.drawableStyle)
+
 
 @final
 @dataclass(frozen=True, slots=True)
@@ -494,6 +547,11 @@ class DrawableImage(DrawableBase):
     file: str | None = None
     description: str | None = None
 
+    @override
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return the size it states."""
+        return readStatedDimensions(self.drawableStyle)
+
 
 @final
 @dataclass(frozen=True, slots=True)
@@ -501,6 +559,11 @@ class DrawableLine(DrawableBase):
     """A line on a sheet, a connection line included."""
 
     drawableType: ClassVar[DrawableType] = DrawableType.LINE
+
+    @override
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return the size it states."""
+        return readStatedDimensions(self.drawableStyle)
 
 
 @final
@@ -519,6 +582,23 @@ class DrawableGroup(DrawableBase):
         for member, _ in iterateDrawables(self.drawables):
             yield member
 
+    @override
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return the box around its members, each asked for its own size."""
+        from pybers.drawable.geometry import findDrawnStyle, findStyleBounds
+
+        found = [
+            findStyleBounds(findDrawnStyle(each, context.styles))
+            for each in self.drawables
+        ]
+        known = [each for each in found if each is not None]
+        if not known or len(known) < len(found):
+            return readStatedDimensions(self.drawableStyle)
+        return Dimensions(
+            max(each.right for each in known) - min(each.left for each in known),
+            max(each.bottom for each in known) - min(each.top for each in known),
+        )
+
 
 @final
 @dataclass(frozen=True, slots=True)
@@ -526,6 +606,11 @@ class DrawableChart(DrawableBase):
     """A chart, read for its frame and its place in the order."""
 
     drawableType: ClassVar[DrawableType] = DrawableType.CHART
+
+    @override
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return the size it states."""
+        return readStatedDimensions(self.drawableStyle)
 
 
 @final
@@ -535,6 +620,11 @@ class DrawableUnknown(DrawableBase):
 
     drawableType: ClassVar[DrawableType] = DrawableType.UNKNOWN
     archiveType: int = 0
+
+    @override
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return the size it states."""
+        return readStatedDimensions(self.drawableStyle)
 
 
 type DrawableOther = (

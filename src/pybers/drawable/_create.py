@@ -30,6 +30,7 @@ from pybers.drawable.drawables import (
 )
 from pybers.drawable.placing import findBottom
 from pybers.richtext._write import StyleCache, createTextStorage
+from pybers.style.typography import DocumentStyles
 
 # How text flows around a drawable, as every one Numbers inserts states it.
 wrapType: int = 4
@@ -167,8 +168,10 @@ def createCaptions(registry: PackageRegistry, componentId: int) -> tuple[int, in
     return title, caption
 
 
-def findGroupSize(group: DrawableGroup) -> tuple[float, float]:
-    """Return a new group's size, estimated from its members where one is auto-sized.
+def findGroupSize(
+    group: DrawableGroup, styles: DocumentStyles
+) -> tuple[float, float]:
+    """Return a new group's size, its members' reach where one is auto-sized.
 
     Numbers draws a group by its members wherever its stored frame stops (`127e`).
     """
@@ -183,7 +186,7 @@ def findGroupSize(group: DrawableGroup) -> tuple[float, float]:
         for each in group.drawables
     )
     return right, max(
-        findBottom(each, each.drawableStyle) or 0.0 for each in group.drawables
+        findBottom(each, each.drawableStyle, styles) or 0.0 for each in group.drawables
     )
 
 
@@ -212,7 +215,9 @@ def createGroups(
             geometry.position.x, geometry.position.y = (
                 float(frame.left or 0), float(frame.top or 0)
             )
-            geometry.size.width, geometry.size.height = findGroupSize(each)
+            geometry.size.width, geometry.size.height = findGroupSize(
+                each, document.styles
+            )
             drawable.geometry.flags = widthStatedFlag | heightStatedFlag
             drawable.geometry.angle = 0
             applyDrawableFlags(drawable, parent)

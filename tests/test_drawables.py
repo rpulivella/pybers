@@ -169,8 +169,8 @@ def testACreatedTableTakesTheResetSizeAndStacksBelowTheSavedOnes(
         for each in pybers.open(tmp_path / "stacked.numbers").sheet().tables
     ]
     assert [(each.top, each.width, each.height, each.zIndex) for each in styles] == [
-        (Decimal(0), Decimal(144), Decimal(72), 1),
-        (Decimal(96), Decimal(144), Decimal(48), 2),
+        (Decimal(0), Decimal(144), pybers.AUTO, 1),
+        (Decimal(96), Decimal(144), pybers.AUTO, 2),
     ]
 
 

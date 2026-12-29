@@ -374,9 +374,32 @@ def findStyleFont(style: TextStyleBase) -> TypefaceFont | None:
     if given is not None and given.postScriptName == style.font:
         return given
     # Imported here, as reading the typefaces loads the selection engine.
-    from pybers.typeface.typefaces import readKnownTypefaces
+    from pybers.typeface.typefaces import findKnownFont
 
-    return readKnownTypefaces().font(postScriptName=style.font)
+    return findKnownFont(style.font)
+
+
+def findDrawnFont(style: TextStyleBase) -> TypefaceFont | None:
+    """Return the font Numbers draws a resolved style in, or None where unknown here.
+
+    A bold or italic flag that disagrees with the font chooses another of its typeface
+    (findings-04-text.md).
+    """
+    known = findStyleFont(style)
+    if known is None:
+        return None
+    _, weight, slant = findFontFlags(known, None, None)
+    if style.fontWeight in (None, weight) and style.fontSlant in (None, slant):
+        return known
+    from pybers.typeface.typefaces import findTraitFont
+
+    return findTraitFont(
+        known,
+        None if style.fontWeight in (None, weight)
+        else style.fontWeight is TypefaceWeight.BOLD,
+        (slant if style.fontSlant is None else style.fontSlant)
+        is not TypefaceSlant.NORMAL,
+    )
 
 
 def validateNumeralsDrawn(style: TextStyleBase, stated: TextStyleBase) -> None:

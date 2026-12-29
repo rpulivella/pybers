@@ -41,10 +41,10 @@ def findFontInFile(opened: TTFont | TTCollection, postScriptName: str) -> TTFont
 
 
 def findFeatureLookups(
-    ttFont: TTFont, tags: Collection[str]
+    ttFont: TTFont, tags: Collection[str], tableTag: str = "GSUB"
 ) -> dict[str, frozenset[int]]:
     """Return the lookups each feature of `tags` runs, by its tag, for Latin text."""
-    table = ttFont["GSUB"].table
+    table = ttFont[tableTag].table
     if table.ScriptList is None or table.FeatureList is None:
         return {}
     scripts = {

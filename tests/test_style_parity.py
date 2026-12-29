@@ -99,7 +99,8 @@ kinds: dict[str, StyleKind] = {
             "left-edge", "top-edge", "right-edge", "bottom-edge", "center-x",
             "center-y",
             # An image's own size, which a caller reads and never sets.
-            "natural-width", "natural-height",
+            "natural-width", "natural-height", "content-width",
+            "content-height",
         },
     ),
 }

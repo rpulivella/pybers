@@ -111,9 +111,10 @@ def buildInfo(
     assert style.left is not None and style.top is not None
     drawable.geometry.position.x = float(style.left)
     drawable.geometry.position.y = float(style.top)
-    assert isinstance(style.width, Decimal) and isinstance(style.height, Decimal)
+    assert isinstance(style.width, Decimal)
+    height = table._placement.heightReservedFind(table._rowIdentities)
     drawable.geometry.size.width = float(style.width) + geometryFrame
-    drawable.geometry.size.height = float(style.height) + geometryFrame
+    drawable.geometry.size.height = float(height) + geometryFrame
     drawable.geometry.flags = geometryFlags
     drawable.parent.identifier = sheetId
     applyExteriorWrap(drawable)

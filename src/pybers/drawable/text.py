@@ -204,6 +204,7 @@ markerText: DrawablePropertyText = DrawablePropertyText(str, lambda text, name: 
 writtenTexts: frozendict[str, DrawablePropertyText] = frozendict({
     "left": frameText, "top": frameText, "width": frameText, "height": frameText,
     **dict.fromkeys(positionFields, positionText),
+    "contentWidth": positionText, "contentHeight": positionText,
     "objectViewBox": DrawablePropertyText(
         formatViewBox, lambda text, name: parseViewBox(text)
     ),

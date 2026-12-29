@@ -7,13 +7,14 @@ The base gives every member its behavior, and the union is what mypy checks a `m
 against for exhaustiveness. Each member names itself by a class attribute the base
 declares, its discriminator, which the JSON form writes beside its fields.
 `validateFamily` runs once at import, so a member that is not a frozen, slotted
-dataclass, that the union forgets, or whose discriminator is missing or repeated,
-stops the import.
+dataclass, that the union forgets, that leaves a method of its base's abstract, or whose
+discriminator is missing or repeated, stops the import.
 
 Private. Infrastructure the model families share.
 """
 
 from enum import StrEnum
+from inspect import isabstract
 from typing import TypeAliasType, get_args, override
 
 from pybers.errors import composeRejection
@@ -72,6 +73,13 @@ def validateFamily(
             raise TypeError(
                 composeRejection(member.__name__, "is not a frozen, slotted dataclass")
             )
+        # Python rejects an abstract class only once it is built, so import checks it.
+        if isabstract(member):
+            raise TypeError(composeRejection(
+                member.__name__,
+                f"leaves {sorted(vars(member)["__abstractmethods__"])} abstract",
+                f"Write what {base.__name__} requires of every member",
+            ))
     names = [getattr(member, discriminator, None) for member in members]
     if not all(isinstance(name, StrEnum) for name in names):
         raise TypeError(composeRejection(

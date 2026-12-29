@@ -14,6 +14,7 @@ reading a machine's fonts or a font file.
 import logging
 import re
 import struct
+from collections.abc import Iterator
 from pathlib import Path
 
 from fontTools.ttLib import TTCollection, TTFont, TTLibError
@@ -124,26 +125,37 @@ def buildInstanceName(base: TypefaceFont, styleName: str) -> str:
     return f"{base.postScriptName}_{styleName.replace(' ', '-')}"
 
 
+def iterateInstances(
+    ttFont: TTFont, base: TypefaceFont
+) -> Iterator[tuple[str, str, dict[str, float]]]:
+    """Yield each named instance's PostScript name, style name and coordinates.
+
+    One at the default is omitted when it states no name, since CoreText offers it as
+    the default font itself.
+    """
+    names = ttFont["name"]
+    defaults = {axis.axisTag: axis.defaultValue for axis in ttFont["fvar"].axes}
+    for instance in ttFont["fvar"].instances:
+        styleName = names.getDebugName(instance.subfamilyNameID) or base.name
+        stated = None if instance.postscriptNameID == noNameId else (
+            names.getDebugName(instance.postscriptNameID) or base.postScriptName
+        )
+        if stated is not None or instance.coordinates != defaults:
+            yield (
+                stated or buildInstanceName(base, styleName), styleName,
+                instance.coordinates,
+            )
+
+
 def readInstanceFonts(
     ttFont: TTFont, base: TypefaceFont, source: TypefaceSource, path: Path
 ) -> list[TypefaceFont]:
     """Return each named instance of a variable font as a font of its own."""
-    names = ttFont["name"]
     axes = {axis.axisTag: axis for axis in ttFont["fvar"].axes}
-    defaults = {tag: axis.defaultValue for tag, axis in axes.items()}
     # Skia's axis runs from 0.48 to 3.2, a scale older than OpenType's.
     onScale = "wght" in axes and axes["wght"].maxValue >= weightFloor
     fonts: list[TypefaceFont] = []
-    for instance in ttFont["fvar"].instances:
-        styleName = names.getDebugName(instance.subfamilyNameID) or base.name
-        coordinates = instance.coordinates
-        if instance.postscriptNameID != noNameId:
-            postScriptName = names.getDebugName(instance.postscriptNameID)
-        elif coordinates == defaults:
-            # CoreText offers an instance at the default as the default font itself.
-            continue
-        else:
-            postScriptName = buildInstanceName(base, styleName)
+    for postScriptName, styleName, coordinates in iterateInstances(ttFont, base):
         weight = coordinates.get("wght")
         if weight is None:
             weight = base.weight
@@ -156,7 +168,7 @@ def readInstanceFonts(
             slant = TypefaceSlant.OBLIQUE
         fonts.append(TypefaceFont(
             typeface=base.typeface, name=styleName,
-            postScriptName=postScriptName or base.postScriptName,
+            postScriptName=postScriptName,
             weight=round(weight), slant=slant,
             source=source, file=path,
         ))

@@ -225,7 +225,7 @@ def buildExpectedValues(golden: Path) -> ExpectedValues:
 
 
 def readTrackSizes(table: pybers.Table) -> frozendict[str, Decimal]:
-    """Return each visible track's stated size, an automatic height omitted."""
+    """Return each visible track's size, a height pybers cannot compute omitted."""
     tracks = [
         *map(str, range(1, table.rowCount + 1)),
         *map(pybers.toColumnLetter, range(1, table.colCount + 1)),
@@ -234,7 +234,7 @@ def readTrackSizes(table: pybers.Table) -> frozendict[str, Decimal]:
     return frozendict({
         track: size for track in tracks
         if table.trackStyleComputed(track).visibility is visible
-        for style in (table.trackStyleFind(track),)
+        for style in (table.trackStyleComputed(track),)
         for size in (style.height if style.width is None else style.width,)
         if isinstance(size, Decimal)
     })

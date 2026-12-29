@@ -15,6 +15,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from pybers.absence import UNDETERMINED
 from pybers.addressing.ranges import CellRange, CellRangeLike, toCellRanges
 from pybers.addressing.reference import firstColumn, firstRow
 from pybers.addressing.text import ReferenceError
@@ -69,7 +70,7 @@ settableVisibilities: tuple[TrackVisibility, ...] = tuple(
 # stores, measured in 41b, 41c, 56k and 135.
 minTrackSize: Decimal = findStoredNumber(Decimal("8.35"))
 findPositiveRejection: ValueRule = buildNumberRule(
-    "track size", Decimal(0), exclusive=True, fix="Provide a length greater than 0pt"
+    "track size", Decimal(0), exclusive=True
 )
 
 
@@ -78,8 +79,7 @@ def findTrackSizeRejection(size: object) -> Message | None:
     rejection = findPositiveRejection(size)
     if rejection is None and isinstance(size, Decimal) and size > maxFloat32:
         return composeRejection(
-            "The track size given", "is larger than a document can store",
-            "Provide a smaller length",
+            "The track size given", "is larger than a document can store"
         )
     return rejection
 
@@ -195,14 +195,20 @@ def findTrackStyle(table: Table, address: CellRangeLike) -> TrackStyle:
 def findTrackStyleComputed(table: Table, address: CellRangeLike) -> TrackStyle:
     """Return how one row or column shows, its size resolved and what hides it.
 
-    A person's `collapse` comes last, so what else must change to show it is named.
+    A person's `collapse` comes last, so what else must change to show it is named. A
+    height stays `AUTO` for a hidden row, and where its text needs a font not here.
     """
+    from pybers.table.dimensions import findRowHeights
+
     hidden = findTrackHiding(table, address)
     stated = findTrackStyle(table, address)
+    height = stated.height
+    if height is AUTO and not hidden:
+        drawn = findRowHeights(table).get(resolveTrack(table, address)[1], AUTO)
+        height = AUTO if drawn is UNDETERMINED else drawn
     return replace(
         stated, visibility=hidden[0] if hidden else TrackVisibility.VISIBLE,
-        height=table._placement.defaultRowHeight if stated.height is AUTO
-        else stated.height,
+        height=height,
     )
 
 

@@ -13,6 +13,7 @@ from decimal import Decimal
 from math import inf
 from typing import TYPE_CHECKING
 
+from pybers.absence import UNDETERMINED
 from pybers.color.colors import findShortestDecimal
 from pybers.drawable.drawables import (
     AUTO,
@@ -21,34 +22,44 @@ from pybers.drawable.drawables import (
     DrawableStyle,
     DrawableTextBox,
 )
-from pybers.drawable.geometry import findStyleBounds
+from pybers.drawable.geometry import findDrawnStyle, findStyleBounds
+from pybers.table.cells import Table
 from pybers.table.placement import resetRowHeight
 
 if TYPE_CHECKING:
     from pybers.document.sheets import Sheet
+    from pybers.style.typography import DocumentStyles
 
 # The space between a drawable given no place and the one above it, one row.
 drawableGap: float = resetRowHeight
-# An estimate of automatic height: `126` lays out one line of `pybers-prose` at 23.7.
-lineHeight: float = 16.0
-paddingHeight: float = 8.0
 
 
-def findBottom(drawable: Drawable, style: DrawableStyle) -> float | None:
-    """Return a drawable's bottom edge in a style, estimated from its lines if auto.
+def findBottom(
+    drawable: Drawable, style: DrawableStyle, styles: DocumentStyles | None
+) -> float | None:
+    """Return how far down a drawable's place reaches, None for one given no place.
 
-    None is returned for one given no place.
+    An automatic height takes what its rows state or default to, and as drawn only
+    where that would leave under half the gap below it. A document is then saved alike
+    on a machine without its fonts, unless its text needs the room.
     """
-    bounds = findStyleBounds(style)
-    if bounds is not None:
-        return float(bounds.bottom)
     if style.top is None:
         return None
-    if style.height is AUTO and isinstance(drawable, DrawableTextBox):
-        return float(style.top) + paddingHeight + lineHeight * len(
-            drawable.richText.paragraphs
+    top = style.top
+    if style.height is AUTO:
+        drawn = UNDETERMINED if styles is None else (
+            findDrawnStyle(drawable, styles).height
         )
-    return float(style.top)
+        height = (
+            drawable._placement.heightReservedFind(drawable._rowIdentities)
+            if isinstance(drawable, Table) else Decimal(resetRowHeight)
+        )
+        if isinstance(drawn, Decimal) and drawn > height + Decimal(drawableGap) / 2:
+            height = drawn
+        width = style.width if isinstance(style.width, Decimal) else Decimal(0)
+        style = replace(style, width=width, height=height)
+    bounds = findStyleBounds(style)
+    return float(top if bounds is None else bounds.bottom)
 
 
 def isPlaceAutomatic(drawable: Drawable) -> bool:
@@ -78,7 +89,9 @@ def findAutomaticPlaces(sheet: Sheet) -> dict[int, DrawableStyle]:
                 style, left=Decimal(0) if style.left is None else style.left,
                 top=findShortestDecimal(free) if style.top is None else style.top,
             )
-        bottom = findBottom(each, style)
+        bottom = findBottom(
+            each, style, None if sheet.document is None else sheet.document.styles
+        )
         if bottom is not None:
             free = max(free, bottom + drawableGap)
     return places

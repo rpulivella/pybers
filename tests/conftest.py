@@ -14,6 +14,7 @@ import os
 import pickle
 import shutil
 from collections.abc import Callable, Generator
+from decimal import Decimal
 from functools import cache
 from pathlib import Path
 from typing import cast
@@ -25,6 +26,7 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 import pybers
+from pybers import UNDETERMINED
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence import NumbersPackage, readPackage
 from pybers._persistence.cells import chooseOffsetUnit, decodeRow
@@ -420,3 +422,18 @@ def readOverrides(path: Path, table: str) -> list[str]:
             stated = style.table_properties.ListFields()
             return sorted(field.name for field, _ in stated)
     raise AssertionError(f"{path.name} holds no table named {table}")
+
+
+@pytest.fixture
+def withoutFonts(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hide every font, as on a machine holding none a document uses."""
+    monkeypatch.setattr(
+        "pybers.richtext.dimensions.findFontReader", lambda font: UNDETERMINED
+    )
+
+
+def readKnownSize(size: object) -> Decimal:
+    """Return a size pybers computed, skipping a test on a machine without its font."""
+    if not isinstance(size, Decimal):
+        pytest.skip("the font this text needs is not on this machine")
+    return size

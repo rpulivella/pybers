@@ -67,7 +67,8 @@ from ..format._write import (
 )
 from ..format.formats import CellFormat, CellFormatAutomatic, findFormatShown
 from ._read import currencyTypeByte, richTextTypeByte, storedKinds, stringTypeByte
-from .cell import Cell, CellValue, raiseValueOverFormula
+from .cell import Cell, CellValue
+from .changes import raiseValueOverFormula
 from .kinds import CellKind
 
 # How a rejection states what a cell holds, in the words a person would use.

@@ -125,6 +125,16 @@ createdCellStyle: CellStyle = replace(
 )
 
 
+def findInsets(box: CellStyle) -> tuple[Decimal, Decimal]:
+    """Return the padding a box takes across, left and right, and down."""
+    padding = numbersCellStyle.padding if box.padding is None else box.padding
+    if isinstance(padding, Decimal):
+        return 2 * padding, 2 * padding
+    assert padding is not None
+    # In CSS order, so the sides alternate between down and across.
+    return sum(padding[1::2], Decimal(0)), sum(padding[::2], Decimal(0))
+
+
 def findUnwritablePart(cellStyle: CellStyle) -> str | None:
     """Return what a style holds that pybers cannot write, `a gradient fill`, or None.
 

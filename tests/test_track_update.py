@@ -176,7 +176,7 @@ def testAScriptHidesEveryThirdRowAndShowsThemAgain(tmp_path: Path) -> None:
     table = document.sheet().tableAdd("Costs", 7, 3)
     document.trackStyleUpdate("Sheet 1::Costs::*:nth-row(3n)", hide)
     assert listHidden(table) == ["3", "6"]
-    assert table.drawableStyle.height == 5 * 24
+    assert table.drawableStyle.height is pybers.AUTO
     document.save(tmp_path / "costs.numbers")
     reopened = pybers.open(tmp_path / "costs.numbers")
     assert listHidden(reopened.table()) == ["3", "6"]

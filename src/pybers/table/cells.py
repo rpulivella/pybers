@@ -28,6 +28,7 @@ from pybers.addressing.reference import (
     toCellReferenceNamed,
 )
 from pybers.addressing.text import ReferenceError
+from pybers.dimensions import Dimensions, DimensionsContext
 from pybers.drawable.drawables import DrawableStyle
 from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.formula.relocation import FormulaReferenceRelocation
@@ -49,6 +50,7 @@ from pybers.table.bordersdraw import findCellBordersByPosition, findComputedLine
 from pybers.table.bounds import findCellsMiss, validateRangeInside
 from pybers.table.cell import Cell
 from pybers.table.copy import copyCells
+from pybers.table.dimensions import measureTable
 from pybers.table.fill import CellValueFill, fillCells
 from pybers.table.headers import TableHeaders, validateHeadersFit
 from pybers.table.merges import MergeRange, addMerge
@@ -185,8 +187,12 @@ class Table:
 
     @property
     def drawableStyle(self) -> DrawableStyle:
-        """Return where the table sits, its locks and its order, sized by its tracks."""
+        """Return its place, locks, order and size, `AUTO` high if a row fits text."""
         return self._placement.styleFind(self._rowIdentities, self._columnIdentities)
+
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return the size Numbers draws this table at, its visible rows and columns."""
+        return measureTable(self)
 
     @property
     def unsupported(self) -> tuple[str, ...]:
