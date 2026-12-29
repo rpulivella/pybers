@@ -20,6 +20,7 @@ from pybers import DrawableStyle
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence import readPackage
 from pybers._persistence.index import ArchiveIndex
+from pybers.drawable.placing import findAutomaticPlaces
 from pybers.table._form import buildTableForm
 
 structure, geometry = "56-structure-base", "41-table-geometry"
@@ -152,3 +153,23 @@ def testTheCommandResizesATable(tmp_path: Path) -> None:
     assert readHeaders(path, "Table 1") == readHeaders(
         findDocumentPath("56i-table-widened"), "Table 1"
     )
+
+
+def testPlacingMeasuresOnlyWhatSitsBehindAnUnplacedDrawable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sheet = pybers.create("en_US").sheet()
+    below = DrawableStyle(left=0, top=900)
+    measured: list[str] = []
+
+    def countDrawable(drawable: object, styles: object) -> DrawableStyle:
+        assert isinstance(drawable, pybers.Table)
+        measured.append(drawable.name)
+        return drawable.drawableStyle
+
+    sheet.tableAdd("Behind", 3, 2, DrawableStyle(left=0, top=0))
+    unplaced = sheet.tableAdd("Unplaced", 3, 2)
+    sheet.tableAdd("In front", 3, 2, below)
+    monkeypatch.setattr("pybers.drawable.placing.findDrawnStyle", countDrawable)
+    assert [*findAutomaticPlaces(sheet)] == [id(unplaced)]
+    assert measured == ["Behind"]

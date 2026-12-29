@@ -82,13 +82,20 @@ def findAutomaticPlaces(sheet: Sheet) -> dict[int, DrawableStyle]:
         key=lambda pair: inf if pair[1].zIndex is None else pair[1].zIndex,
     )
     places: dict[int, DrawableStyle] = {}
+    # Measuring text is slow, and only what sits behind an unplaced drawable moves it.
+    unplaced = [
+        order for order, (each, _) in enumerate(ordered) if isPlaceAutomatic(each)
+    ]
+    last = unplaced[-1] if unplaced else -1
     free = 0.0
-    for each, style in ordered:
+    for order, (each, style) in enumerate(ordered[:last + 1]):
         if isPlaceAutomatic(each):
             style = places[id(each)] = replace(
                 style, left=Decimal(0) if style.left is None else style.left,
                 top=findShortestDecimal(free) if style.top is None else style.top,
             )
+        if order == last:
+            break
         bottom = findBottom(
             each, style, None if sheet.document is None else sheet.document.styles
         )
