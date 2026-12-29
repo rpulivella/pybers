@@ -204,7 +204,9 @@ def findTrackStyleComputed(table: Table, address: CellRangeLike) -> TrackStyle:
     stated = findTrackStyle(table, address)
     height = stated.height
     if height is AUTO and not hidden:
-        drawn = findRowHeights(table).get(resolveTrack(table, address)[1], AUTO)
+        identity = resolveTrack(table, address)[1]
+        row = table._rowIdentities.index(identity) + firstRow
+        drawn = findRowHeights(table, only=row)[identity]
         height = AUTO if drawn is UNDETERMINED else drawn
     return replace(
         stated, visibility=hidden[0] if hidden else TrackVisibility.VISIBLE,

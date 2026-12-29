@@ -78,8 +78,12 @@ def measureTable(table: Table) -> Dimensions:
     ))
 
 
-def findRowHeights(table: Table) -> dict[int, Decimal | UNDETERMINED]:
+def findRowHeights(
+    table: Table, only: int | None = None
+) -> dict[int, Decimal | UNDETERMINED]:
     """Return the height Numbers draws each visible row at, by its identity.
+
+    `only` is the number of one row to measure, with any its merges reach up to.
 
     A row stating none takes what its neediest visible cell needs, plus half of the
     thickest line above and half of the thickest below. A merge across columns has
@@ -88,9 +92,11 @@ def findRowHeights(table: Table) -> dict[int, Decimal | UNDETERMINED]:
     known.
     """
     placement = table._placement
+    rows = set() if only is None else findRowsNeeded(table, only)
     heights: dict[int, Decimal | UNDETERMINED] = {
         identity: placement.rowHeights.get(identity, UNDETERMINED)
-        for identity in table._rowIdentities if identity not in placement.hiddenRows
+        for row, identity in enumerate(table._rowIdentities, start=1)
+        if identity not in placement.hiddenRows and (only is None or row in rows)
     }
     if table.document is None or UNDETERMINED not in heights.values():
         return heights
@@ -131,6 +137,17 @@ def findRowHeights(table: Table) -> dict[int, Decimal | UNDETERMINED]:
                 max(known, default=Decimal(0)) + findLineHalves(table, row)
             )
     return heights
+
+
+def findRowsNeeded(table: Table, row: int) -> set[int]:
+    """Return the rows one row's height follows from: it, and any a merge ties to it."""
+    rows = {row}
+    # From the lowest merge up, so one ending in a row just added is still ahead.
+    for merge in sorted(table.mergeRanges, key=lambda each: -each.bounds[2]):
+        first, _, last, _ = merge.bounds
+        if last in rows:
+            rows |= {*range(first, last + 1)}
+    return rows
 
 
 def findRemainder(

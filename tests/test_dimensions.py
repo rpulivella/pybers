@@ -31,6 +31,7 @@ from pybers.dimensions import Dimensions, DimensionsContext
 from pybers.format.controls import CellControlCheckbox, CellControlUnknown
 from pybers.richtext.edits import buildPlainRichText
 from pybers.style.typography import ParagraphStyleApplied, findDrawnFont
+from pybers.table.dimensions import findCellHeight, findRowHeights
 from pybers.typeface._substitution import GlyphTable, applySubstitutions
 
 insets: Decimal = Decimal(8)
@@ -157,6 +158,30 @@ def testAMergeBelowARowOfUnknownHeightIsUnknown() -> None:
     assert [table.trackStyleComputed(row).height for row in ("1", "2")] == [
         pybers.AUTO, pybers.AUTO,
     ]
+
+
+def testOneRowMeasuresOnlyTheRowsItsMergesReach(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    table = pybers.create("en_US").sheet().tableAdd("Chained", 9, 2)
+    table.mergeAdd("A3:A5")
+    table.mergeAdd("B5:B7")
+    whole = findRowHeights(table)
+    measured: set[int] = set()
+
+    def countRow(
+        table: pybers.Table, where: pybers.CellAddress, right: int,
+        held: dict[object, Decimal | UNDETERMINED],
+    ) -> Decimal | UNDETERMINED:
+        measured.add(where.row)
+        return findCellHeight(table, where, right, held)
+
+    monkeypatch.setattr("pybers.table.dimensions.findCellHeight", countRow)
+    for row, reached in ((1, {1}), (5, {3, 4, 5}), (7, {3, 4, 5, 6, 7})):
+        measured.clear()
+        identity = table._rowIdentities[row - 1]
+        assert findRowHeights(table, only=row)[identity] == whole[identity]
+        assert measured == reached
 
 
 def testARuleReachingPastAShortenedRunSubstitutesNothing() -> None:
