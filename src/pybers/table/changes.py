@@ -88,4 +88,4 @@ def raiseValueOverFormula(where: CellReference | CellAddress) -> NoReturn:
     ))
 
 
-__all__ = ["CellChange", "CellChanges"]
+__all__ = ["CellChange", "CellChanges", "raiseValueOverFormula"]

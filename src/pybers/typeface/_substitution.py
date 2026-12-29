@@ -87,10 +87,12 @@ def applyLookup(
 ) -> int | UNDETERMINED:
     """Substitute at one place, and return how many glyphs it leaves behind it.
 
-    0 means no subtable matched.
+    0 means no subtable matched, or that an earlier substitution took the place away.
     """
     if depth > nestingLimit:
         return UNDETERMINED
+    if at >= len(glyphs):
+        return 0
     for kind, subtable in iterateSubtables(table.ttFont["GSUB"].table, index):
         step = applySubtable(table, kind, subtable, glyphs, at, depth)
         if step is UNDETERMINED or step:
@@ -247,4 +249,4 @@ def matchGlyphs(wanted: Sequence[GlyphChoice], names: Sequence[str]) -> bool:
     )
 
 
-__all__ = ["GlyphTable", "PlacedGlyph", "iterateSubtables", "applySubstitutions"]
+__all__ = ["GlyphTable", "PlacedGlyph", "applySubstitutions", "iterateSubtables"]

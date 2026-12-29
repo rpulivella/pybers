@@ -16,6 +16,9 @@ from enum import StrEnum
 from typing import ClassVar
 
 import pytest
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+from fontTools.fontBuilder import FontBuilder
+from fontTools.ttLib import newTable
 
 import pybers
 from conftest import findDocumentPath
@@ -28,6 +31,7 @@ from pybers.dimensions import Dimensions, DimensionsContext
 from pybers.format.controls import CellControlCheckbox, CellControlUnknown
 from pybers.richtext.edits import buildPlainRichText
 from pybers.style.typography import ParagraphStyleApplied, findDrawnFont
+from pybers.typeface._substitution import GlyphTable, applySubstitutions
 
 insets: Decimal = Decimal(8)
 
@@ -138,6 +142,40 @@ def testAControlTakesOneLineOfItsText() -> None:
     assert CellControlCheckbox().dimensionsComputed(context) == line
     unknown = CellControlUnknown(99).dimensionsComputed(context)
     assert unknown == Dimensions(UNDETERMINED, UNDETERMINED)
+
+
+def testAMergeBelowARowOfUnknownHeightIsUnknown() -> None:
+    document = pybers.create("en_US")
+    table = document.sheet().tableAdd("Merged", 3, 2)
+    table.cell("A1").value = "word " * 40
+    # Wrapped Arabic needs a shaper, so row 1 is unknown whatever its fonts.
+    table.cell("B1").value = "ارتفعت المبيعات في الربع الأخير من العام بشكل ملحوظ"
+    document.cellStyleUpdate(
+        "::Merged::A1:B1", pybers.CellStyle(textWrap=pybers.CellStyleTextWrap.WRAP)
+    )
+    table.mergeAdd("A1:A2")
+    assert [table.trackStyleComputed(row).height for row in ("1", "2")] == [
+        pybers.AUTO, pybers.AUTO,
+    ]
+
+
+def testARuleReachingPastAShortenedRunSubstitutesNothing() -> None:
+    builder = FontBuilder(1000)
+    builder.setupGlyphOrder([".notdef", "f", "i", "f_i", "dotless"])
+    # The ligature takes the place the rule's second lookup substitutes.
+    addOpenTypeFeaturesFromString(builder.font, """
+        lookup joined { sub f i by f_i; } joined;
+        lookup plain { sub i by dotless; } plain;
+        feature calt { sub f' lookup joined i' lookup plain; } calt;
+    """)
+    # Read from its bytes, as a font file's table is.
+    stored = builder.font["GSUB"].compile(builder.font)
+    builder.font["GSUB"] = newTable("GSUB")
+    builder.font["GSUB"].decompile(stored, builder.font)
+    drawn = applySubstitutions(
+        GlyphTable(builder.font), frozenset({"calt"}), [(0, "f"), (1, "i")]
+    )
+    assert drawn == [(0, "f_i")]
 
 
 def testAFamilyMemberLeavingAMethodAbstractStopsTheImport() -> None:

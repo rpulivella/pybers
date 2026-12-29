@@ -8,6 +8,7 @@ its insets, and a row takes its neediest visible cell and half of the lines arou
 (findings-03-structure.md).
 """
 
+from collections.abc import Sequence
 from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -104,12 +105,11 @@ def findRowHeights(table: Table) -> dict[int, Decimal | UNDETERMINED]:
         if rowIdentity not in heights:
             continue
         stated = heights[rowIdentity]
-        needs: list[Decimal | UNDETERMINED] = [
-            need if need is UNDETERMINED else need - sum((
-                drawn for each in table._rowIdentities[first - 1:row - 1]
-                if isinstance(drawn := heights.get(each), Decimal)
-            ), Decimal(0))
-            for first, need in owed.get(row, ())
+        needs = [
+            findRemainder(need, [
+                heights[each] for each in table._rowIdentities[first - 1:row - 1]
+                if each in heights
+            ]) for first, need in owed.get(row, ())
         ]
         for column, columnIdentity in enumerate(table._columnIdentities, start=1):
             where = CellAddress(row, column)
@@ -131,6 +131,16 @@ def findRowHeights(table: Table) -> dict[int, Decimal | UNDETERMINED]:
                 max(known, default=Decimal(0)) + findLineHalves(table, row)
             )
     return heights
+
+
+def findRemainder(
+    need: Decimal | UNDETERMINED, above: Sequence[Decimal | UNDETERMINED]
+) -> Decimal | UNDETERMINED:
+    """Return what a merge still needs below the rows above, unknown where one is."""
+    known = [each for each in above if each is not UNDETERMINED]
+    if need is UNDETERMINED or len(known) < len(above):
+        return UNDETERMINED
+    return need - sum(known, Decimal(0))
 
 
 def findCellHeight(
