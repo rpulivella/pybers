@@ -2303,6 +2303,42 @@ def setTrackStyles(document: pybers.Document) -> None:
     total.cell("E1").formulaSet("=SUM(E2:E8)")
 
 
+# Each row or column sized in the golden's first table, and the style that sizes it.
+sizedTrackCases: tuple[tuple[str, pybers.TrackStyle], ...] = (
+    ("2", pybers.TrackStyle(height=40)),
+    ("3", pybers.TrackStyle(height=5)),
+    ("4", pybers.TrackStyle(height=Decimal("30.5"))),
+    ("B", pybers.TrackStyle(width=144)),
+    ("C", pybers.TrackStyle(width=5)),
+)
+
+
+def setTrackSizes(document: pybers.Document) -> None:
+    """Size rows and columns beside a merge and a sum, and return one row to its own."""
+    table = document.sheet().tableAdd("Sized", rows=7, cols=4)
+    table.tableStyleSet(tableTitle=True)
+    for address, label in (
+        ("A2", "40pt high"), ("A4", "30.5pt high"), ("A5", "height auto"),
+        ("B1", "144pt wide"), ("D1", "72pt wide"), ("A6", "merged"),
+    ):
+        table.cell(address).value = label
+    for row in range(2, 6):
+        table.cell(f"D{row}").value = Decimal(row)
+    table.cell("D7").formulaSet("=SUM(D2:D5)")
+    table.mergeAdd("A6:B6")
+    for track, style in sizedTrackCases:
+        document.trackStyleUpdate(f"{table.reference}::{track}", style)
+    returned = document.sheet().tableAdd("Returned", rows=3, cols=2)
+    returned.tableStyleSet(tableTitle=True)
+    returned.cell("A1").value = "row 2 was 60pt"
+    returned.cell("A2").value = "auto again"
+    returned.cell("A3").value = "never sized"
+    for height in (60, pybers.AUTO):
+        document.trackStyleUpdate(
+            f"{returned.reference}::2", pybers.TrackStyle(height=height)
+        )
+
+
 createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-blank-by-pybers", None, writeNothing),
     GoldenBuilder("00-created-sheets-added-by-pybers", None, addSheets),
@@ -2311,6 +2347,7 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
                   addCreatedFormulaTables),
     GoldenBuilder("00-created-headers-set-by-pybers", None, setHeaders),
     GoldenBuilder("00-created-tracks-hidden-by-pybers", None, setTrackStyles),
+    GoldenBuilder("00-created-tracks-sized-by-pybers", None, setTrackSizes),
     GoldenBuilder("00-created-formats-chosen-by-pybers", None, chooseFormats),
     GoldenBuilder("00-created-formula-formats-chosen-by-pybers", None,
                   chooseFormulaFormats),
