@@ -26,10 +26,10 @@ from pybers.errors import (
     composeRejection,
     nothingWritten,
 )
-from pybers.richtext.shown import (
-    findOneShownStyle,
-    listShownStyles,
-    resolveShownParagraph,
+from pybers.richtext.computed import (
+    findOneComputedStyle,
+    listComputedStyles,
+    resolveComputedParagraph,
 )
 from pybers.style.cells import (
     CellStyle,
@@ -276,7 +276,7 @@ def composeBandRejection(fill: Fill, notDone: str | None = None) -> Message:
     )
 
 
-def findShownAddress(table: Table, where: CellAddress) -> CellAddress:
+def findComputedAddress(table: Table, where: CellAddress) -> CellAddress:
     """Return the cell whose style a position shows: itself, or its merge's anchor."""
     merge = table.mergeFind(where)
     return where if merge is None else merge.anchor
@@ -288,7 +288,7 @@ def findComputedCellStyle(table: Table, where: CellAddress) -> CellStyle:
     The fill is the one `findComputedFill` decides, so a band shows, and a merge shows
     what its anchor shows.
     """
-    where = findShownAddress(table, where)
+    where = findComputedAddress(table, where)
     cell = table.cells.get(where)
     inherited = table._cellStyleInheritedFind(where)
     own = None if cell is None else cell.cellStyle
@@ -296,7 +296,7 @@ def findComputedCellStyle(table: Table, where: CellAddress) -> CellStyle:
     return replace(resolved, background=findComputedFill(table, where))
 
 
-def listShownTextStyles(
+def listComputedTextStyles(
     table: Table, where: CellAddress, within: slice | None
 ) -> list[tuple[ParagraphStyle, CharacterStyle]]:
     """Return the paragraph and character styles each stretch a slice reaches shows.
@@ -315,24 +315,24 @@ def listShownTextStyles(
             "belongs to no document",
             "Add it to a document first",
         ))
-    where = findShownAddress(table, where)
+    where = findComputedAddress(table, where)
     cell = table.cells.get(where)
     richText = None if cell is None else cell.richText
     if cell is None or richText is None or not isinstance(cell.value, str):
-        paragraph = resolveShownParagraph(
+        paragraph = resolveComputedParagraph(
             document.styles, (None if cell is None else cell.paragraphStyle)
             or table.cellParagraphStyleInheritedFind(where)
         )
         return [(paragraph, toCharacterStyle(paragraph))]
-    return listShownStyles(document.styles, richText, within)
+    return listComputedStyles(document.styles, richText, within)
 
 
 def findComputedParagraphStyle(
     table: Table, where: CellAddress, within: slice | None, place: str
 ) -> ParagraphStyle:
     """Return the paragraph style a cell's text, or a slice of it, shows."""
-    return findOneShownStyle([
-        paragraph for paragraph, _ in listShownTextStyles(table, where, within)
+    return findOneComputedStyle([
+        paragraph for paragraph, _ in listComputedTextStyles(table, where, within)
     ], place, "paragraph", "paragraph")
 
 
@@ -340,8 +340,8 @@ def findComputedCharacterStyle(
     table: Table, where: CellAddress, within: slice | None, place: str
 ) -> CharacterStyle:
     """Return the character style a cell's text, or a slice of it, shows."""
-    return findOneShownStyle([
-        character for _, character in listShownTextStyles(table, where, within)
+    return findOneComputedStyle([
+        character for _, character in listComputedTextStyles(table, where, within)
     ], place, "character", "run")
 
 
@@ -354,7 +354,7 @@ def findComputedFill(table: Table, where: CellAddress) -> Fill:
     Else the section's fill shows. A merge shows what its anchor shows, across every
     row it spans, as `104b-bands-merged-on` shows.
     """
-    where = findShownAddress(table, where)
+    where = findComputedAddress(table, where)
     cell = table.cells.get(where)
     stated = None if cell is None else cell.cellStyle
     own = None if stated is None else stated.background
