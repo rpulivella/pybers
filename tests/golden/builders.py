@@ -2341,6 +2341,464 @@ def setTrackSizes(document: pybers.Document) -> None:
         )
 
 
+# The text each font sets in the dimensions golden, a sentence per type size.
+dimensionTexts: tuple[tuple[int, str], ...] = (
+    (9, "Quarterly revenue rose slightly, though shipping costs (fuel, tolls and "
+        "insurance) absorbed most of the gain before December."),
+    (14, "Wavy AV kerning: To Yield, Type or Vault? A well-known co-operative "
+         "sold 1,250 units on 2026-03-14."),
+    (24, "Jumping foxes quickly vex lazy, half-asleep dogs."),
+)
+dimensionFonts: tuple[str, ...] = (
+    "HelveticaNeue", "AvenirNext-Regular", "TimesNewRomanPSMT", "Georgia",
+    "Verdana",
+)
+# Each case: its text, its paragraph style, and any span with a style of its own.
+dimensionCases: frozendict[str, tuple[tuple[str, str, tuple[str, str] | None], ...]] = (
+    frozendict({
+        "Languages": (
+            ("Die Donaudampfschifffahrtsgesellschaft prüft Überweisungen täglich.",
+             "font: HelveticaNeue; font-size: 12pt", None),
+            ("L'élève a-t-il reçu la fenêtre « ouverte » où dort le garçon ?",
+             "font: Georgia; font-size: 12pt", None),
+            ("四半期の売上は前年より増加しました。詳細は次の表をご覧ください。",
+             "font: HiraginoSans-W3; font-size: 12pt", None),
+            ("ارتفعت المبيعات في الربع الأخير من العام بشكل ملحوظ",
+             "font: GeezaPro; font-size: 12pt", None),
+            ("Snow ☃ and 😀 smiles fell on the garden all morning",
+             "font: HelveticaNeue; font-size: 12pt", None),
+        ),
+        "Mixed": (
+            ("Small words with one LARGE word among them here",
+             "font: HelveticaNeue; font-size: 10pt", ("LARGE", "font-size: 24pt")),
+            ("Plain words with one serif phrase among them here",
+             "font: HelveticaNeue; font-size: 14pt",
+             ("serif phrase", "font: TimesNewRomanPSMT")),
+            ("Plain words with one monospaced phrase of code",
+             "font: Georgia; font-size: 12pt",
+             ("monospaced phrase", "font: Menlo-Regular; font-size: 15pt")),
+        ),
+        "Styles": (
+            ("Every letter of this sentence is spaced apart",
+             "font: HelveticaNeue; font-size: 12pt; letter-spacing: 10%", None),
+            ("Every letter of this sentence is drawn closer",
+             "font: HelveticaNeue; font-size: 12pt; letter-spacing: -5%", None),
+            ("Every letter of this sentence is a capital",
+             "font: HelveticaNeue; font-size: 12pt; text-transform: uppercase", None),
+            ("Every line of this sentence is indented on both of its sides",
+             "font: HelveticaNeue; font-size: 12pt; indent-first-line: 12pt; "
+             "indent-left: 12pt; indent-right: 12pt", None),
+            ("The first line of this sentence alone is indented further",
+             "font: HelveticaNeue; font-size: 12pt; indent-first-line: 40pt", None),
+            ("Several words of this one are raised above their line",
+             "font: HelveticaNeue; font-size: 12pt", ("raised", "baseline-shift: 6pt")),
+        ),
+        "Spacing": (
+            ("Harbor pilots guided seven freighters past the breakwater before the "
+             "evening tide turned",
+             'font: AvenirNext-Regular; font-size: 17pt; line-height: 1.25',
+             None),
+            ("Invoices dated after Friday are payable within thirty days (net) unless"
+             " agreed otherwise",
+             'font: Verdana; font-size: 11pt; line-height: 1.8',
+             None),
+            ("Harbor pilots guided seven freighters past the breakwater before the "
+             "evening tide turned",
+             'font: TimesNewRomanPSMT; font-size: 13pt; line-height: 0.9',
+             None),
+            ('One line',
+             'font: HelveticaNeue; font-size: 16pt; line-height: 2',
+             None),
+            ('One line',
+             'font: Georgia; font-size: 20pt; line-height: 30pt',
+             None),
+            ("Invoices dated after Friday are payable within thirty days (net) unless"
+             " agreed otherwise",
+             'font: AvenirNext-Regular; font-size: 12pt; line-height: 18pt',
+             None),
+            ("Harbor pilots guided seven freighters past the breakwater before the "
+             "evening tide turned",
+             'font: TimesNewRomanPSMT; font-size: 15pt; line-height: 13.5pt',
+             None),
+            ("Invoices dated after Friday are payable within thirty days (net) unless"
+             " agreed otherwise",
+             'font: Verdana; font-size: 10pt; line-height: at-least 25pt',
+             None),
+            ("Harbor pilots guided seven freighters past the breakwater before the "
+             "evening tide turned",
+             'font: AvenirNext-Regular; font-size: 13pt; line-height: between 7.5pt',
+             None),
+            ("Harbor pilots guided seven freighters past the breakwater before the "
+             "evening tide turned",
+             'font: HelveticaNeue; font-size: 13pt; line-height: 1',
+             ('seven', 'font-size: 26pt')),
+            ("Invoices dated after Friday are payable within thirty days (net) unless"
+             " agreed otherwise",
+             'font: Georgia; font-size: 12pt; line-height: 1',
+             ('otherwise', 'font-size: 30pt')),
+            ("Harbor pilots guided seven freighters past the breakwater before the "
+             "evening tide turned",
+             'font: Verdana; font-size: 11pt; line-height: 1',
+             ('breakwater', 'font: AvenirNext-Regular; font-size: 18pt')),
+            ("Invoices dated after Friday are payable within thirty days (net) unless"
+             " agreed otherwise",
+             'font: AvenirNext-Regular; font-size: 12pt; line-height: 1.4',
+             ('Friday', 'font-size: 22pt')),
+        ),
+        "Breaking": (
+            ("Harbor pilots guided seven freighters past the breakwater before the "
+             "evening tide turned",
+             'font: Georgia; font-size: 13pt; line-height: 1; letter-spacing: 4%',
+             None),
+            ("Invoices dated after Friday are payable within thirty days (net) unless"
+             " agreed otherwise",
+             "font: AvenirNext-Regular; font-size: 12pt; line-height: 1; "
+             "letter-spacing: -3%",
+             None),
+            ("Harbor pilots guided seven freighters past the breakwater before the "
+             "evening tide turned",
+             "font: TimesNewRomanPSMT; font-size: 12pt; line-height: 1; "
+             "text-transform: uppercase",
+             None),
+            ("Invoices dated after Friday are payable within thirty days (net) unless"
+             " agreed otherwise",
+             "font: Verdana; font-size: 11pt; line-height: 1; indent-first-line: 0pt;"
+             " indent-left: 25pt; indent-right: 10pt",
+             None),
+            ('Lorem Kraftfahrzeughaftpflichtversicherungsgesellschaft ipsum',
+             'font: HelveticaNeue; font-size: 14pt; line-height: 1',
+             None),
+            ('See https://www.example.com/reports/2026/annual-summary.html for all',
+             'font: HelveticaNeue; font-size: 12pt; line-height: 1',
+             None),
+            ("First paragraph here\nSecond one, which is long enough to wrap\n\nAfter"
+             " a blank",
+             'font: HelveticaNeue; font-size: 12pt; line-height: 1',
+             None),
+            ('First paragraph here\nSecond one, which is long enough to wrap',
+             'font: Georgia; font-size: 12pt; line-height: 1.5',
+             None),
+            ('A line\u2028and a second line in the same paragraph',
+             'font: AvenirNext-Regular; font-size: 12pt; line-height: 1',
+             None),
+            ('東京本社の会議は「来週」火曜日、午後三時から行われます（予定）。',
+             'font: HiraginoSans-W3; font-size: 13pt; line-height: 1',
+             None),
+            ('Los niños comieron piñas; ¿cuántas quedan? Ninguna, según Íñigo',
+             'font: Verdana; font-size: 12pt; line-height: 1',
+             None),
+            ('A star ★ and a 🎉 party on one line of text here',
+             'font: HelveticaNeue; font-size: 13pt; line-height: 1',
+             None),
+            ('Bold words set wider than regular ones in most faces',
+             'font: HelveticaNeue-Bold; font-size: 13pt; line-height: 1',
+             None),
+            ('Office fluff: affix, waffle, final fjord and official efforts',
+             'font: TimesNewRomanPSMT; font-size: 18pt; line-height: 1',
+             None),
+        ),
+        "Line heights": tuple(
+            ("Each line of this sentence is spaced by its paragraph style",
+             f"font: {font}; font-size: 12pt; line-height: {lineHeight}", None)
+            for font in ("HelveticaNeue", "Georgia")
+            for lineHeight in (
+                "1.5", "2", "0.8", "20pt", "10pt", "at-least 10pt", "at-least 22pt",
+                "between 4pt",
+            )
+        ),
+    })
+)
+
+
+def setTextDimensions(document: pybers.Document) -> None:
+    """Wrap text of many fonts, sizes and styles in rows that fit it, one per row."""
+    typefaces = pybers.openTypefaces()
+    natural = {
+        width: tuple(
+            (text, f"font: {font}; font-size: {size}pt; line-height: 1", None)
+            for font in dimensionFonts for size, text in dimensionTexts
+        ) for width in (90, 150, 270)
+    }
+    tables: dict[str, tuple[int, tuple[tuple[str, str, tuple[str, str] | None], ...]]]
+    tables = {
+        **{f"{width} points wide": (width, cases) for width, cases in natural.items()},
+        **{name: (150, cases) for name, cases in dimensionCases.items()},
+    }
+    left = 24
+    for name, (width, cases) in tables.items():
+        # Side by side, since rows grow once Numbers fits them.
+        table = document.sheet().tableAdd(
+            name, len(cases), 2, pybers.DrawableStyle(left=left, top=48)
+        )
+        left += width + 424
+        table.tableStyleSet(tableTitle=True)
+        for track, size in (("A", width), ("B", 400)):
+            document.trackStyleUpdate(
+                f"{table.reference}::{track}", pybers.TrackStyle(width=size)
+            )
+        document.cellStyleUpdate(
+            f"{table.reference}::A",
+            pybers.CellStyle(textWrap=pybers.CellStyleTextWrap.WRAP),
+        )
+        for row, (text, style, span) in enumerate(cases, start=1):
+            place = f"{table.reference}::A{row}"
+            table.cell(f"A{row}").value = text
+            table.cell(f"B{row}").value = style if span is None else (
+                f"{style}, {span[0]} at {span[1]}"
+            )
+            document.cellParagraphStyleUpdate(
+                place, pybers.parseParagraphStyle(style, typefaces)
+            )
+            if span is not None:
+                document.cellCharacterStyleUpdate(
+                    f'{place}:text("{span[0]}")',
+                    pybers.parseCharacterStyle(span[1], typefaces),
+                )
+
+
+shownFeatureText: str = (
+    "Office fjord 1/2 of 0123456789 (first) Quick waffles, THE 3rd Act"
+)
+# Each kind of value a cell shows other than text, long enough to pass its column.
+valueCases: tuple[tuple[str, pybers.CellValue], ...] = (
+    ("number", Decimal("1234567890123.75")),
+    ("currency", pybers.CurrencyAmount(Decimal("1234567890.75"), "EUR")),
+    ("date", datetime.datetime(2026, 9, 24, 13, 45)),
+    ("duration", datetime.timedelta(weeks=3, days=2, hours=5, minutes=9)),
+    ("boolean", True),
+    ("empty", None),
+)
+
+
+def setCellDimensions(document: pybers.Document) -> None:
+    """Give rows every feature a font offers, every kind of value, and hidden parts."""
+    typefaces = pybers.openTypefaces()
+    wrap = pybers.CellStyle(textWrap=pybers.CellStyleTextWrap.WRAP)
+    left = 24
+
+    def addTable(name: str, rows: int, widths: tuple[int, ...]) -> pybers.Table:
+        nonlocal left
+        table = document.sheet().tableAdd(
+            name, rows, len(widths), pybers.DrawableStyle(left=left, top=48)
+        )
+        table.tableStyleSet(tableTitle=True)
+        for column, width in enumerate(widths, start=1):
+            document.trackStyleUpdate(
+                f"{table.reference}::{pybers.toColumnLetter(column)}",
+                pybers.TrackStyle(width=width),
+            )
+        document.cellStyleUpdate(f"{table.reference}::A", wrap)
+        left += sum(widths) + 24
+        return table
+
+    def setStyle(table: pybers.Table, address: str, style: str) -> None:
+        document.cellParagraphStyleUpdate(
+            f"{table.reference}::{address}",
+            pybers.parseParagraphStyle(f"line-height: 1; {style}", typefaces),
+        )
+
+    for font in ("FiraSans-Regular", "AvenirNext-Regular"):
+        known = typefaces.font(postScriptName=font)
+        assert known is not None
+        features = pybers.Typefaces((known,)).featuresFind().fonts[0].features
+        assert isinstance(features, pybers.TypefaceFeatures)
+        # Numerals come in combinations, since a font may draw one only with another.
+        numerals = (
+            () if features.numerals is pybers.UNDETERMINED else features.numerals
+        )
+        combined = {each for drawn in numerals for each in drawn}
+        offered = ["", *(
+            str(each) for each in features.fontVariant if each not in combined
+        ), *(" ".join(drawn) for drawn in numerals if drawn)]
+        table = addTable(f"{font} features", len(offered), (120, 260))
+        for row, feature in enumerate(offered, start=1):
+            table.cell(f"A{row}").value = shownFeatureText
+            table.cell(f"B{row}").value = feature or "no feature"
+            setStyle(table, f"A{row}", f"font: {font}; font-size: 13pt" + (
+                f"; font-variant: {feature}" if feature else ""
+            ))
+    for size in (8, 26):
+        table = addTable(f"Values at {size}pt", len(valueCases), (70, 160))
+        for row, (label, value) in enumerate(valueCases, start=1):
+            table.cell(f"A{row}").value = value
+            table.cell(f"B{row}").value = label
+            setStyle(table, f"A{row}", f"font: HelveticaNeue; font-size: {size}pt")
+    tall = "font: HelveticaNeue; font-size: 30pt"
+    table = addTable("Merged and hidden", 9, (90, 90, 90))
+    document.cellStyleUpdate(f"{table.reference}::B:C", wrap)
+    for address, text in (
+        ("A1", "Merged across two columns and wrapped there"),
+        ("A3", "Merged down two rows and wrapped within them both"),
+        ("C6", "In a hidden column"), ("B8", "In a hidden row"), ("A9", "Plain"),
+    ):
+        table.cell(address).value = text
+        setStyle(table, address, tall if address in ("C6", "B8") else
+                 "font: HelveticaNeue; font-size: 14pt")
+    table.mergeAdd("A1:B1")
+    table.mergeAdd("A3:A4")
+    document.trackStyleUpdate(
+        f"{table.reference}::C, {table.reference}::8",
+        pybers.TrackStyle(pybers.TrackVisibility.COLLAPSE),
+    )
+
+
+# Each case of two spaces, the space its three paragraphs state before and after them.
+spacingCases: tuple[tuple[int, int], ...] = (
+    (0, 0), (0, 12), (12, 0), (20, 20), (8, 30),
+)
+legacyFonts: tuple[str, ...] = (
+    "Helvetica", "Times-Roman", "Courier", "Palatino-Roman",
+)
+boxTexts: tuple[str, ...] = (
+    "One automatic line", "Two automatic\nparagraphs of text",
+    "Wider, in 20 point type",
+)
+
+
+def setParagraphSpaces(document: pybers.Document) -> None:
+    """Space paragraphs in cells and text boxes, and set fonts Apple treats apart."""
+    typefaces = pybers.openTypefaces()
+    wrap = pybers.CellStyle(textWrap=pybers.CellStyleTextWrap.WRAP)
+
+    def addTable(
+        name: str, left: int, cases: list[tuple[str, str]]
+    ) -> None:
+        table = document.sheet().tableAdd(
+            name, len(cases), 2, pybers.DrawableStyle(left=left, top=48)
+        )
+        table.tableStyleSet(tableTitle=True)
+        for track, size in (("A", 160), ("B", 240)):
+            document.trackStyleUpdate(
+                f"{table.reference}::{track}", pybers.TrackStyle(width=size)
+            )
+        document.cellStyleUpdate(f"{table.reference}::A", wrap)
+        for row, (text, style) in enumerate(cases, start=1):
+            table.cell(f"A{row}").value = text
+            table.cell(f"B{row}").value = style.partition("; ")[2]
+            document.cellParagraphStyleUpdate(
+                f"{table.reference}::A{row}",
+                pybers.parseParagraphStyle(style, typefaces),
+            )
+
+    paragraphs = "First paragraph\nSecond, which is long enough to wrap\nThird"
+    addTable("Spaces", 24, [
+        (paragraphs, "font: HelveticaNeue; font-size: 12pt; "
+                     f"line-height: {lineHeight}; space-before: {before}pt; "
+                     f"space-after: {after}pt")
+        for lineHeight in ("1", "18pt", "1.5") for before, after in spacingCases
+    ])
+    addTable("Legacy fonts", 448, [
+        ("Quick waffles jumped over", f"font: {font}; font-size: {size}pt; "
+                                      f"line-height: {lineHeight}")
+        for font in legacyFonts for size, lineHeight in (
+            (10, "1"), (12, "1"), (24, "1"), (12, "1.5"), (12, "20pt"),
+        )
+    ])
+    styles = (
+        "line-height: 1; space-after: 10pt", "line-height: 1; space-after: 10pt",
+        "font-size: 20pt; line-height: 1",
+    )
+    for number, (text, style) in enumerate(zip(boxTexts, styles, strict=True)):
+        for column, wide in enumerate((None, 130)):
+            sheet = document.sheet()
+            sheet.textBoxAdd(text, pybers.DrawableStyle(
+                left=900 + 300 * column, top=48 + 130 * number,
+                width=pybers.AUTO if wide is None else wide,
+            ))
+            added = sheet.drawables[-1]
+            document.drawableParagraphStyleUpdate(
+                f"{sheet.name}::#{added.identifier}",
+                pybers.parseParagraphStyle(f"font: HelveticaNeue; {style}", typefaces),
+            )
+
+
+# Each text whose paragraphs differ in style, its paragraphs in order.
+mixedParagraphCases: tuple[tuple[tuple[str, str], ...], ...] = (
+    (("Heading set larger", "font: AvenirNext-Bold; font-size: 20pt"),
+     ("Body text that is long enough to wrap", "font: Georgia; font-size: 10pt")),
+    (("Small first", "font: HelveticaNeue; font-size: 9pt"),
+     ("Middle in Times", "font: TimesNewRomanPSMT; font-size: 16pt"),
+     ("Last in Palatino at 24", "font: Palatino-Roman; font-size: 24pt")),
+    (("Followed by 20 points", "font-size: 12pt; space-after: 20pt"),
+     ("Preceded by 8, followed by 4", "font-size: 12pt; space-before: 8pt; "
+                                      "space-after: 4pt"),
+     ("Preceded by 14", "font-size: 12pt; space-before: 14pt")),
+    (("Lines at one and a half, wrapped", "font-size: 12pt; line-height: 1.5"),
+     ("Every line exactly 20 points tall", "font-size: 12pt; line-height: 20pt"),
+     ("Lines at their natural height", "font-size: 12pt; line-height: 1")),
+    (("Indented by 18 at first, then 36", "font-size: 12pt; indent-first-line: 18pt; "
+                                          "indent-left: 36pt"),
+     ("Centered between two indents", "font-size: 12pt; text-align: center; "
+      "indent-first-line: 12pt; indent-left: 12pt; indent-right: 24pt"),
+     ("Not indented and aligned right", "font-size: 12pt; text-align: right")),
+    (("Capitals spaced wider", "font: Verdana; font-size: 11pt; letter-spacing: 6%; "
+                               "text-transform: uppercase"),
+     ("Tight lines beneath", "font: Verdana; font-size: 14pt; letter-spacing: -4%")),
+)
+# One paragraph's indents and alignment, each in a text box as wide as its text.
+indentCases: tuple[str, ...] = (
+    "indent-first-line: 0pt", "indent-first-line: 18pt", "indent-left: 36pt",
+    "indent-right: 24pt", "indent-first-line: 18pt; indent-left: 36pt",
+    "indent-first-line: 18pt; indent-right: 24pt",
+    "indent-first-line: 12pt; indent-left: 12pt; indent-right: 24pt",
+    "text-align: center; indent-first-line: 12pt; indent-left: 12pt; "
+    "indent-right: 24pt",
+    "text-align: right; indent-first-line: 18pt; indent-right: 24pt",
+)
+
+
+def setMixedParagraphs(document: pybers.Document) -> None:
+    """Style each paragraph of a text apart, in cells and in text boxes."""
+    typefaces = pybers.openTypefaces()
+    sheet = document.sheet()
+    table = sheet.tableAdd(
+        "Mixed paragraphs", len(mixedParagraphCases), 2,
+        pybers.DrawableStyle(left=24, top=48),
+    )
+    table.tableStyleSet(tableTitle=True)
+    for track, size in (("A", 170), ("B", 330)):
+        document.trackStyleUpdate(
+            f"{table.reference}::{track}", pybers.TrackStyle(width=size)
+        )
+    document.cellStyleUpdate(
+        f"{table.reference}::A:B",
+        pybers.CellStyle(textWrap=pybers.CellStyleTextWrap.WRAP),
+    )
+    for row, case in enumerate(mixedParagraphCases, start=1):
+        text = "\n".join(paragraph for paragraph, _ in case)
+        cell = f"{table.reference}::A{row}"
+        document.cellSet(cell, text)
+        table.cell(f"B{row}").value = "\n".join(style for _, style in case)
+        boxes = [
+            f"{sheet.name}::#{sheet.textBoxAdd(text, pybers.DrawableStyle(
+                left=left, top=48 + 170 * (row - 1), width=width,
+            )).identifier}" for left, width in ((580, pybers.AUTO), (900, 150))
+        ]
+        # The base style fixes a line's height, which would hide each font's own.
+        natural = pybers.parseParagraphStyle("line-height: 1")
+        document.cellParagraphStyleUpdate(cell, natural)
+        for box in boxes:
+            document.drawableParagraphStyleUpdate(box, natural)
+        for paragraph, declarations in case:
+            style = pybers.parseParagraphStyle(declarations, typefaces)
+            document.cellParagraphStyleUpdate(f'{cell}:text("{paragraph}")', style)
+            for box in boxes:
+                document.drawableParagraphStyleUpdate(
+                    f'{box}:text("{paragraph}")', style
+                )
+    for number, declarations in enumerate(indentCases):
+        indented = sheet.textBoxAdd(
+            f"Indented {number + 1}",
+            pybers.DrawableStyle(left=1100, top=48 + 40 * number),
+        )
+        document.drawableParagraphStyleUpdate(
+            f"{sheet.name}::#{indented.identifier}",
+            pybers.parseParagraphStyle(
+                f"font-size: 12pt; line-height: 1; {declarations}"
+            ),
+        )
+
+
 createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-blank-by-pybers", None, writeNothing),
     GoldenBuilder("00-created-sheets-added-by-pybers", None, addSheets),
@@ -2350,6 +2808,10 @@ createdGoldens: tuple[GoldenBuilder, ...] = (
     GoldenBuilder("00-created-headers-set-by-pybers", None, setHeaders),
     GoldenBuilder("00-created-tracks-hidden-by-pybers", None, setTrackStyles),
     GoldenBuilder("00-created-tracks-sized-by-pybers", None, setTrackSizes),
+    GoldenBuilder("00-created-text-dimensions-by-pybers", None, setTextDimensions),
+    GoldenBuilder("00-created-cell-dimensions-by-pybers", None, setCellDimensions),
+    GoldenBuilder("00-created-paragraph-spaces-by-pybers", None, setParagraphSpaces),
+    GoldenBuilder("00-created-mixed-paragraphs-by-pybers", None, setMixedParagraphs),
     GoldenBuilder("00-created-formats-chosen-by-pybers", None, chooseFormats),
     GoldenBuilder("00-created-formula-formats-chosen-by-pybers", None,
                   chooseFormulaFormats),
