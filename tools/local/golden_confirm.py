@@ -37,6 +37,7 @@ command line tools for `helper-build`.
 """
 
 import argparse
+import json
 import shutil
 import sys
 import tempfile
@@ -176,6 +177,14 @@ def runMeasure(arguments: argparse.Namespace) -> int:
             deadlineSeconds=editDeadlineSeconds + editStepSeconds * len(recipe.steps),
             logPath=Path(work) / "helper.log")
         problems = readProblems(result)
+        if result["tracks"]:
+            # A clamped size is itself a measurement, so a stopped run keeps it too.
+            reports = reportRoot / readTicketKey() / arguments.name
+            tracksTarget = reports / "tracks.json"
+            tracksTarget.parent.mkdir(parents=True, exist_ok=True)
+            tracksTarget.write_text(json.dumps(result["tracks"], indent=2) + "\n")
+            shown = tracksTarget.relative_to(repositoryRoot)
+            console.print(f"read {escape(str(shown))}")
         if problems or not saved.is_file():
             console.print(
                 f"[red]stopped after {result.get('stepsDone', 0)} of "

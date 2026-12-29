@@ -149,8 +149,8 @@ table's format list, and the automatic number format they name is the same `256`
 A created table stores 24 pt rows, one line of 11 pt text on exact 15.5 pt spacing inside
 4 pt padding, 23.5 pt in all. Numbers draws those rows at its fitted height, about 24.43 pt,
 and reports 0.34 in. `52-table-reset-styled` stored the same 24.43 as its fitting size. The
-roughly 0.93 pt beyond 23.5 is Numbers' text layout rather than rounding. Whether a cell
-border adds to the fit was unmeasured as of 14 September 2026, and belongs to PYB-87.
+roughly 0.93 pt beyond 23.5 is Numbers' text layout rather than rounding. A border adds to
+the fit (findings-03-structure.md).
 
 ## The first formula in a table
 

@@ -94,6 +94,8 @@ acts on by `sheet`, `table` and `range`, which a recipe may specify once at its 
 step. A `dataFormatSet`, `customFormatEdit`, `cellFillSet`, `tableBandSet` or
 `tableHeadersSet` step, and a `labelSet` step's wrap, read back what it changed, so a
 control Numbers did not take stops the run, as does a `fontSet` font Numbers did not take.
+A `trackSet` or `trackRead` step's sizes are written to `tracks.json` in
+`workarea/golden-confirm/<ticket>/<name>/`, a stopped run's included.
 `pdf = true` at a recipe's top also exports the saved document as a PDF into
 `workarea/golden-confirm/<ticket>/<name>/`, to read which font each run embeds.
 
@@ -126,8 +128,15 @@ cellBackgroundSet give the range's cells the opaque color in value, such as #FF3
 tableBandSet     turn the table's Alternating Row Color on or off, as value says
 tableHeadersSet  set header row count, header column count or footer row count,
                  named by setting, to the count in value
+tableControlSet  set one Table tab control of the range's cells, named by setting, to value,
+                 and valueRead for what the field shows when Numbers clamps it
+trackSet         set the row in range, such as 3, to height, or the column, such as B, to
+                 width, recording the size Numbers then reads, and heightRead or
+                 widthRead to require one
+trackRead        record the height of every row and the width of every column of the table
 cellsMerge       merge the range, as Table, Merge Cells does
 fontSet          set the range's font to the PostScript name in value, read back
+fontSizeSet      set the range's type size to the points in value, read back
 textControlSet   set one Text tab control of the range's cells, named by setting, to value
 textColorSet     give the range's text the opaque color in value, such as #FF0000
 textSelect       open the cell in range for editing and select the characters given

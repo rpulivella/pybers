@@ -1,0 +1,253 @@
+# How Numbers makes 133-track-limits: rows and columns set past each limit through its scripting.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 133-track-limits`.
+# Row entries run down, since each needs a height of its own, and columns run across.
+
+base = "00-baseline"
+document = 0
+sheet = "Limits"
+table = "Heights"
+
+[[step]]
+action = "sheetAdd"
+
+[[step]]
+action = "tableAdd"
+range = "A8"
+
+[[step]]
+action = "tableAdd"
+table = "Widths"
+range = "H2"
+
+[[step]]
+action = "tableAdd"
+table = "Labels"
+range = "A8"
+
+[[step]]
+action = "tableDelete"
+table = "Table 1"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A1"
+value = "empty, row height set to 1"
+
+[[step]]
+action = "valueSet"
+range = "A2"
+value = "Ag"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A2"
+value = "input as Ag, row height set to 1"
+
+[[step]]
+action = "valueSet"
+range = "A3"
+value = "Ag"
+
+[[step]]
+action = "fontSizeSet"
+range = "A3"
+value = "48"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A3"
+value = "input as Ag, Size 48, row height set to 1"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A4"
+value = "empty, row height set to 8.2"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A5"
+value = "empty, row height set to 8.5"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A6"
+value = "empty, row height set to 9"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A7"
+value = "empty, row height set to 10000"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A8"
+value = "empty, row height set to 1000000"
+
+[[step]]
+action = "valueSet"
+table = "Widths"
+range = "A2"
+value = "empty, column width set to 1"
+
+[[step]]
+action = "valueSet"
+table = "Widths"
+range = "B1"
+value = "Ag"
+
+[[step]]
+action = "valueSet"
+table = "Widths"
+range = "B2"
+value = "input as Ag, column width set to 1"
+
+[[step]]
+action = "valueSet"
+table = "Widths"
+range = "C1"
+value = "Ag"
+
+[[step]]
+action = "fontSizeSet"
+table = "Widths"
+range = "C1"
+value = "48"
+
+[[step]]
+action = "valueSet"
+table = "Widths"
+range = "C2"
+value = "input as Ag, Size 48, column width set to 1"
+
+[[step]]
+action = "valueSet"
+table = "Widths"
+range = "D2"
+value = "empty, column width set to 8.2"
+
+[[step]]
+action = "valueSet"
+table = "Widths"
+range = "E2"
+value = "empty, column width set to 8.5"
+
+[[step]]
+action = "valueSet"
+table = "Widths"
+range = "F2"
+value = "empty, column width set to 9"
+
+[[step]]
+action = "valueSet"
+table = "Widths"
+range = "G2"
+value = "empty, column width set to 10000"
+
+[[step]]
+action = "valueSet"
+table = "Widths"
+range = "H2"
+value = "empty, column width set to 1000000"
+
+[[step]]
+action = "trackSet"
+range = "1"
+height = 1
+
+[[step]]
+action = "trackSet"
+range = "2"
+height = 1
+
+[[step]]
+action = "trackSet"
+range = "3"
+height = 1
+
+[[step]]
+action = "trackSet"
+range = "4"
+height = 8.2
+
+[[step]]
+action = "trackSet"
+range = "5"
+height = 8.5
+
+[[step]]
+action = "trackSet"
+range = "6"
+height = 9
+
+[[step]]
+action = "trackSet"
+range = "7"
+height = 10000
+
+[[step]]
+action = "trackSet"
+range = "8"
+height = 1000000
+
+[[step]]
+action = "trackSet"
+table = "Widths"
+range = "A"
+width = 1
+
+[[step]]
+action = "trackSet"
+table = "Widths"
+range = "B"
+width = 1
+
+[[step]]
+action = "trackSet"
+table = "Widths"
+range = "C"
+width = 1
+
+[[step]]
+action = "trackSet"
+table = "Widths"
+range = "D"
+width = 8.2
+
+[[step]]
+action = "trackSet"
+table = "Widths"
+range = "E"
+width = 8.5
+
+[[step]]
+action = "trackSet"
+table = "Widths"
+range = "F"
+width = 9
+
+[[step]]
+action = "trackSet"
+table = "Widths"
+range = "G"
+width = 10000
+
+[[step]]
+action = "trackSet"
+table = "Widths"
+range = "H"
+width = 1000000
+
+[[step]]
+action = "trackRead"
+
+[[step]]
+action = "trackRead"
+table = "Widths"

@@ -1,0 +1,168 @@
+# How Numbers makes 132-row-fits: one row per driver of a row's fitted height, then sizes set past each limit.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 132-row-fits`.
+# Entries run down, since a row fits its tallest cell and entries across would share one height.
+# Their labels sit in a table of their own, since a wrapped label would set its row's height.
+
+base = "00-baseline"
+document = 0
+sheet = "Fits"
+table = "Fits"
+
+[[step]]
+action = "sheetAdd"
+
+[[step]]
+action = "tableAdd"
+range = "A9"
+
+[[step]]
+action = "tableAdd"
+table = "Labels"
+range = "A9"
+
+[[step]]
+action = "tableDelete"
+table = "Table 1"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "table", name = "Labels" }]
+left = 300
+top = 0
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "Ag"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A1"
+value = "input as Ag"
+
+[[step]]
+action = "valueSet"
+range = "A2"
+value = "Ag"
+
+[[step]]
+action = "fontSizeSet"
+range = "A2"
+value = "12"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A2"
+value = "input as Ag, Size 12"
+
+[[step]]
+action = "valueSet"
+range = "A3"
+value = "Ag"
+
+[[step]]
+action = "fontSizeSet"
+range = "A3"
+value = "24"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A3"
+value = "input as Ag, Size 24"
+
+[[step]]
+action = "valueSet"
+range = "A4"
+value = "Ag"
+
+[[step]]
+action = "fontSizeSet"
+range = "A4"
+value = "48"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A4"
+value = "input as Ag, Size 48"
+
+[[step]]
+action = "valueSet"
+range = "A5"
+value = "Ag"
+
+[[step]]
+action = "fontSizeSet"
+range = "A5"
+value = "96"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A5"
+value = "input as Ag, Size 96"
+
+[[step]]
+action = "valueSet"
+range = "A6"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A6"
+value = "TimesNewRomanPSMT"
+
+[[step]]
+action = "fontSizeSet"
+range = "A6"
+value = "24"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A6"
+value = "input as Ag, Times New Roman, Size 24"
+
+[[step]]
+action = "valueSet"
+range = "A7"
+value = "Ag"
+
+[[step]]
+action = "fontSet"
+range = "A7"
+value = "Menlo-Regular"
+
+[[step]]
+action = "fontSizeSet"
+range = "A7"
+value = "24"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A7"
+value = "input as Ag, Menlo, Size 24"
+
+[[step]]
+action = "labelSet"
+range = "A8"
+value = "Lorem ipsum dolor sit amet, consectetur adipiscing elit"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A8"
+value = "input as Lorem ipsum dolor sit amet, consectetur adipiscing elit, Wrap Text in Cell"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A9"
+value = "empty"
+
+[[step]]
+action = "trackRead"

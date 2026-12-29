@@ -138,7 +138,7 @@ recipeStepKeys: frozenset[str] = frozenset({
     "action", "document", "sheet", "table", "range", "menuItem", "format", "drawable",
     "value", "setting", "items", "left", "top", "width", "height", "rotation",
     "opacity", "locked", "description", "widthRead",
-    "heightRead",
+    "heightRead", "valueRead",
 })
 
 
@@ -160,6 +160,10 @@ numbersNotRunningKind: str = "numbersNotRunning"
 
 
 maxCaptures: int = 40
+
+
+# Numbers answers in float32 arithmetic, a fraction of a thousandth of a point off.
+trackSizeTolerance: float = 0.001
 
 
 quickLookScale: float = 3.0
@@ -899,6 +903,7 @@ def checkTableGrid(
         passed = counted == declared
         checks.append(Check("passed" if passed else "failed", subject,
                             detail if passed else f"{detail}, expected {declared}"))
+    checks += checkTrackSizes(subject, expected.trackSizes, reading)
     merged = readMerges(subject, reading["cellNames"])
     for merge in sorted({*expected.merges, *merged}, key=readMergeOrder):
         if merge not in merged:
@@ -907,6 +912,27 @@ def checkTableGrid(
             checks.append(Check("failed", subject, f"{merge} is merged, unexpectedly"))
         else:
             checks.append(Check("passed", subject, f"{merge} is merged"))
+    return checks
+
+
+def checkTrackSizes(
+    subject: str, expected: Mapping[str, Decimal], reading: dict[str, Any]
+) -> list[Check]:
+    """Compare each size a golden states with the one Numbers draws, in points."""
+    drawn = {
+        **{str(row): size for row, size in enumerate(reading["rowHeights"], start=1)},
+        **{pybers.toColumnLetter(column): size
+           for column, size in enumerate(reading["columnWidths"], start=1)},
+    }
+    checks = [
+        Check("failed", f"{subject} / {track}",
+              f"size {drawn[track]}pt, expected {size}pt")
+        for track, size in expected.items()
+        if abs(drawn[track] - float(size)) > trackSizeTolerance
+    ]
+    if expected and not checks:
+        checks.append(Check("passed", subject,
+                            f"{len(expected)} row and column sizes as pybers read"))
     return checks
 
 
