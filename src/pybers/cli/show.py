@@ -14,7 +14,7 @@ JSON is always an array of those forms, which `parseJsonForm` reads back.
 
 import functools
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from itertools import groupby
 from pathlib import Path
 
@@ -319,23 +319,26 @@ def formatHiddenTracks(table: pybers.Table, selector: str, noun: str) -> str:
 
 
 def formatTrackStyles(table: pybers.Table, extent: pybers.CellRange) -> Group:
-    """Return a hidden row's or column's style, and what else hides it, else nothing.
+    """Return a row's or a column's style, and what it computes where that differs.
 
-    A visible track prints neither, and a computed style equal to the one a person set
-    says nothing more, so it is omitted.
+    `visible` is every track's initial visibility, so it is omitted.
     """
     if not extent.isTrack:
         return Group()
     stated = table.trackStyleFind(extent)
     computed = table.trackStyleComputed(extent)
-    fields = []
-    if stated.visibility is not pybers.TrackVisibility.VISIBLE:
-        fields.append(("Track style", stated))
-    if computed != stated:
-        fields.append(("Track style computed", computed))
+    initial = pybers.TrackStyle(pybers.TrackVisibility.VISIBLE)
     return Group(*(
-        formatFields(childIndent, (label, pybers.formatTrackStyle(style)))
-        for label, style in fields
+        formatFields(childIndent, (label, pybers.formatTrackStyle(replace(
+            style, **{
+                each.name: None for each in fields(style)
+                if getattr(style, each.name) == getattr(beneath, each.name)
+            }
+        ))))
+        for label, style, beneath in (
+            ("Track style", stated, initial),
+            ("Track style computed", computed, stated),
+        ) if style != beneath
     ))
 
 

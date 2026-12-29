@@ -77,9 +77,8 @@ from pybers.table.tablestyle import (
 )
 from pybers.table.tracks import (
     TrackStyle,
-    buildTrackStyle,
-    buildTrackStyleComputed,
-    findTrackHiding,
+    findTrackStyle,
+    findTrackStyleComputed,
     findTrackStyles,
 )
 
@@ -153,7 +152,7 @@ class Table:
 
     @override
     def __eq__(self, other: object) -> bool:
-        """Compare every field equality covers, each cell's borders and hidden tracks.
+        """Compare every field equality covers, each cell's borders and track's style.
 
         Both are kept by track identity, which a table read from its JSON form does not
         share, so they compare by position.
@@ -527,11 +526,11 @@ class Table:
 
     def trackStyleFind(self, address: CellRangeLike) -> TrackStyle:
         """Return the style a person set on one row or column, such as `3` or `B`."""
-        return buildTrackStyle(findTrackHiding(self, address))
+        return findTrackStyle(self, address)
 
     def trackStyleComputed(self, address: CellRangeLike) -> TrackStyle:
-        """Return how one row or column shows, and what hides it, a filter included."""
-        return buildTrackStyleComputed(findTrackHiding(self, address))
+        """Return how one row or column shows: its size, and what hides it."""
+        return findTrackStyleComputed(self, address)
 
     def cellFillComputed(self, address: CellReferenceLike) -> Fill:
         """Return the fill a cell displays, `FillNone` where it displays none.

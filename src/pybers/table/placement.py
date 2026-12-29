@@ -21,7 +21,7 @@ from pybers.color.colors import findStoredNumber
 from pybers.drawable.drawables import DrawableStyle
 from pybers.drawable.geometry import findPosition
 from pybers.errors import composeRejection
-from pybers.table.tracks import TrackVisibility
+from pybers.table.tracks import TrackVisibility, minTrackSize
 
 if TYPE_CHECKING:
     from pybers.table.cells import Table
@@ -29,8 +29,6 @@ if TYPE_CHECKING:
 # The row height and column width of Numbers' reset, which a created table takes.
 resetRowHeight: float = 24.0
 resetColumnWidth: float = 72.0
-# The narrowest row or column Numbers draws, measured in 41b, 41c and 56k.
-leastTrackSize: Decimal = findStoredNumber(Decimal("8.35"))
 
 
 @dataclass(slots=True)
@@ -100,13 +98,13 @@ def findTrackSizes(
 ) -> dict[int, Decimal]:
     """Return every size once the rows or columns given scale to a total, as in Numbers.
 
-    Each scales on its own and stops at `leastTrackSize`, so they can sum to more than
+    Each scales on its own and stops at `minTrackSize`, so they can sum to more than
     the total (findings-07-drawables.md).
     """
     current = sum((sizes.get(track, default) for track in tracks), Decimal(0))
     return {**sizes} | {
         track: findStoredNumber(
-            max(leastTrackSize, sizes.get(track, default) * total / current)
+            max(minTrackSize, sizes.get(track, default) * total / current)
         )
         for track in tracks
     }
@@ -163,5 +161,5 @@ def findRangeStyle(table: Table, address: CellRangeLike) -> DrawableStyle:
 
 __all__ = [
     "TablePlacement", "applyTableSize", "findTrackSizes", "findRangeStyle",
-    "leastTrackSize", "resetColumnWidth", "resetRowHeight",
+    "resetColumnWidth", "resetRowHeight",
 ]

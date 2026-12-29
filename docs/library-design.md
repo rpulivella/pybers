@@ -24,7 +24,7 @@ A document is a tree of mutable owners, and everything a caller holds as a value
 | `Table` | A grid of cells, with its size, its header and footer counts and its merges. `cells` is a read-only view, and a cell changes through the table | Owner |
 | `TableHeaders` | How many header rows, header columns and footer rows a table holds | Frozen |
 | `TableRows`, `TableRow` | The rows of a table, and one row's cells | View |
-| `TrackStyle` | How one row or column shows: its `TrackVisibility` | Frozen |
+| `TrackStyle` | How one row or column shows: its `TrackVisibility`, and a row's `height` or a column's `width` | Frozen |
 | `TrackChange`, `TrackChanges` | A write's effect on one row or column, its style before and after, and on every one its selector matched, with each part it skipped | Frozen |
 | `Cell` | One cell: its value, kind, formula and presentation | Owner |
 | `CellPresentation` | How a cell shows its value: its format and its control | Frozen |
@@ -132,6 +132,12 @@ Each command answers to one public call, and the call does the work.
 - **A call returns data and prints nothing.** What it returns is a frozen dataclass, or the model itself, which the caller formats however it likes. `pybers.checkDocument` is the pattern.
 - **Every call whose time grows with something other than what its caller passed takes `onProgress`**, a callback that hears each `ProgressStep`, so the caller decides how progress looks, if at all. A document's size decides how long `pybers.open`, `Document.save` and `checkDocument` take, and the fonts installed decide how long `pybers.openTypefaces` takes, so each takes one. A step whose total the call knows carries its count, and a call given no callback reports nothing.
 - **Nothing waits for input.** A call that cannot proceed raises.
+
+## Row heights and column widths
+
+`document.trackStyleUpdate(selector, TrackStyle(height=30))` sets the height of every whole row a selector matches, and `TrackStyle(width=90)` the width of every column, in points. `height=AUTO` fits a row to its text, and a column's width is never automatic. A column skips a height, and a row a width. The minimum is 8.35pt, as in Numbers' inspector. `table.trackStyleFind("3").height` is the height a person set, or `AUTO`, and `table.trackStyleFind("B").width` always a length.
+
+**Numbers' box model is CSS's `box-sizing: border-box` with `border-collapse: collapse`.** A row's height and a column's width each include the text, its insets, and half of each border, the neighbor holding the other half. Half of a table's outer border is drawn outside its size.
 
 ## Hidden rows and columns
 

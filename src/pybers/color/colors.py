@@ -24,6 +24,8 @@ from pybers.validation import findNumberRejection
 
 # The fewest significant digits that always read back to the same float32.
 float32Digits: int = 9
+# Computed from its bits, the largest number a float32 holds.
+maxFloat32: Decimal = Decimal(struct.unpack(">f", bytes.fromhex("7f7fffff"))[0])
 hexChannelMaximum: int = 255
 
 numberPattern: str = r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?"

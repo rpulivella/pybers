@@ -441,8 +441,8 @@ style is held as given, since a document Numbers made may hold one pybers would 
 and the save judges it.
 
 **A track is rebuilt by what a person set, never by what a filter did.** `trackStyles`
-holds each track a person hid, and `trackStylesComputed` is read-only and holds each one
-not showing, by what hides it. `trackSizes` holds each row's height and column's width.
+holds each track a person hid or sized, and `trackStylesComputed` is read-only and holds
+each one not showing, by what hides it.
 The form holds no filter and no category, so a row only one of those hid is rebuilt visible: recording it as
 hidden by a person would be untrue, and a filter applied again hides it again.
 

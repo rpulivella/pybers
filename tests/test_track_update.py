@@ -230,7 +230,10 @@ def testTheCommandHidesAndShowsARow(path: Path) -> None:
     ("4", "visibility: hidden", "'hidden' is not a visibility. The choices are "
                                 "visible and collapse."),
     ("4", "visibility: filter", "'filter' is not a visibility."),
-    ("4", "height: 5pt", "'height' is not a track style property."),
+    ("4", "size: 5pt", "'size' is not a track style property."),
+    ("B", "width: auto", "A column's width is never automatic."),
+    ("4", "height: 0pt", "A track size must be greater than 0."),
+    ("4", "height: tall", "The height 'tall' is not a length in points."),
     ("1:6", "visibility: collapse", "cannot have every body row hidden"),
 ])
 def testTheCommandRejectsWhatItCannotDo(

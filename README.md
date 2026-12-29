@@ -136,13 +136,18 @@ pybers update budget.numbers "Summary::Costs" --table-style "body-vertical-gridl
 pybers update budget.numbers "Summary::Costs" --table-style "table-outline-color: #ff3b30ff; table-outline-title: true"
 ```
 
-`pybers update --track-style` hides whole rows and columns, and shows them again. A row or a column is selected by its number or its letter, by a pattern, or by whether it is hidden:
+`pybers update --track-style` sets a row's height, a column's width, and visibility. Select a row by number, a column by letter, or either by a pattern or by whether it is hidden:
 
 ```bash
+pybers update budget.numbers "Summary::Costs::3" --track-style "height: 30pt"
+pybers update budget.numbers "Summary::Costs::B:D" --track-style "width: 90pt"
+pybers update budget.numbers "Summary::Costs::3" --track-style "height: auto"
 pybers update budget.numbers "Summary::Costs::3" --track-style "visibility: collapse"
 pybers update budget.numbers "Summary::Costs::B, Summary::Costs::*:nth-row(3n)" --track-style "visibility: collapse"
 pybers update budget.numbers "Summary::Costs::*:hidden-row" --track-style "visibility: visible"
 ```
+
+A set height is fixed, and `height: auto` fits the row to its text. A column's width is never automatic. The minimum is 8.35pt. Both sizes match Row & Column Size in Numbers' inspector, and include the insets and half of each border, as CSS's `box-sizing: border-box` with `border-collapse: collapse` does.
 
 A hidden row keeps its contents, which are read and edited as any other's, and a formula still counts them. `pybers show` prints `visibility: filter` or `visibility: category` where a filter or a collapsed category hides a row, and only changing that in Numbers shows it. As in Numbers, a table keeps at least one row and one column outside its headers and footers visible.
 
@@ -866,11 +871,15 @@ document.drawableStyleUpdate(selector, DrawableStyle(lock=True))
 document.save()
 ```
 
-A script hides rows and columns through the document, and reads what hides each from its table:
+A script sets the same through the document, and reads it from the table:
 
 ```python
-from pybers import TrackStyle, TrackVisibility
+from pybers import AUTO, TrackStyle, TrackVisibility
 
+document.trackStyleUpdate("Summary::Costs::3", TrackStyle(height=30))
+document.trackStyleUpdate("Summary::Costs::B:D", TrackStyle(width=90))
+document.trackStyleUpdate("Summary::Costs::3", TrackStyle(height=AUTO))
+print(document.table("Summary::Costs").trackStyleFind("B").width)  # 90
 document.trackStyleUpdate("Summary::Costs::*:nth-row(3n)", TrackStyle(TrackVisibility.COLLAPSE))
 costs = document.table("Summary::Costs")
 for row in costs.select("*:hidden-row"):

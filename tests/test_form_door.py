@@ -47,11 +47,10 @@ hide: dict[str, str] = {"visibility": "collapse"}
 
 
 @pytest.mark.parametrize(("change", "place"), [
-    (setPart("trackSizes", {"0": 50}), "trackSizes.0"),
-    (setPart("trackSizes", {"99": 50}), "trackSizes.99"),
-    (setPart("trackSizes", {"D": 50}), "trackSizes.D"),
-    (setPart("trackSizes", {"2:3": 50}), "trackSizes.2:3"),
-    (setPart("trackSizes", {"2": -5}), "trackSizes.2"),
+    (setPart("trackStyles", {"D": {"width": 50}}), "trackStyles.D"),
+    (setPart("trackStyles", {"2:3": {"height": 50}}), "trackStyles.2:3"),
+    (setPart("trackStyles", {"2": {"height": -5}}), "trackStyles.2"),
+    (setPart("trackStyles", {"2": {"width": 50}}), "trackStyles.2"),
     (setPart("trackStyles", {"0": hide}), "trackStyles.0"),
     (setPart("trackStyles", {"99": hide}), "trackStyles.99"),
     (setPart("trackStyles", {"A1": hide}), "trackStyles.A1"),

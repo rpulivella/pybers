@@ -880,7 +880,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 29
         },
         "sheetName": {
           "anyOf": [
@@ -1252,7 +1252,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 29
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1318,7 +1318,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 29
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1408,7 +1408,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 29
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -2138,7 +2138,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 29
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -2748,7 +2748,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 29
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -2870,7 +2870,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 29
         },
         "sheetName": {
           "anyOf": [
@@ -3019,7 +3019,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 29
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -3339,12 +3339,6 @@
             "$ref": "#/$defs/CellForm"
           }
         },
-        "trackSizes": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "number"
-          }
-        },
         "defaultRowHeight": {
           "type": "number"
         },
@@ -3416,7 +3410,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 29
         },
         "sheetName": {
           "anyOf": [
@@ -3680,6 +3674,29 @@
               "type": "null"
             }
           ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "AUTO"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [],
@@ -3890,7 +3907,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 29
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"
