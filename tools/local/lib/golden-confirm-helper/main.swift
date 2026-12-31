@@ -136,6 +136,8 @@ enum EditAction: String, Codable {
     case tableBandSet
     case tableHeadersSet
     case tableControlSet
+    case filterControlSet
+    case sortControlSet
     case trackSet
     case trackRead
     case cellsMerge
@@ -239,7 +241,7 @@ struct InspectorElement: Codable {
     let role: String
     let title: String
     let label: String
-    let value: String
+    var value: String
     var setting: String = ""
 }
 
@@ -678,11 +680,22 @@ func readAlertText(_ alerts: [AXUIElement]) -> [String] {
     }
 }
 
-// A tab of the Format inspector, Cell or Table, which shows only while a table is selected.
-func openFormatTab(_ tab: String, in window: AXUIElement) throws {
+// A panel of the inspector, by its toolbar button, and the tabs it holds.
+struct InspectorPanel {
+    let button: String
+    let tabs: Set<String>
+}
+
+let formatPanel = InspectorPanel(button: "Format", tabs: ["Table", "Cell", "Text", "Arrange"])
+let organizePanel = InspectorPanel(button: "Organize", tabs: ["Categories", "Sort", "Filter"])
+
+// A tab of the inspector, such as Cell or Filter, which shows only while a table is selected.
+func openInspectorTab(
+    _ tab: String, of panel: InspectorPanel = formatPanel, in window: AXUIElement
+) throws {
     if findButton(in: window, role: kAXRadioButtonRole, description: tab) == nil,
-       let format = findButton(in: window, role: kAXRadioButtonRole, description: "Format") {
-        AXUIElementPerformAction(format, kAXPressAction as CFString)
+       let button = findButton(in: window, role: kAXRadioButtonRole, description: panel.button) {
+        AXUIElementPerformAction(button, kAXPressAction as CFString)
         Thread.sleep(forTimeInterval: 0.5)
     }
     guard let tabButton = findButton(in: window, role: kAXRadioButtonRole, description: tab) else {
@@ -802,11 +815,13 @@ func readFillControls(in window: AXUIElement) throws -> [DataFormatControl] {
     return collectSectionControls(elements[(start + 1)...], firstPopUp: "Fill")
 }
 
-// The Text tab, read from its tab button down to its first collapsed section.
-func readTabControls(_ tab: String, firstPopUp: String, in window: AXUIElement) throws -> [DataFormatControl] {
-    let isTextTab = { (element: AXUIElement) -> Bool in
+// A tab's controls, read from its panel's last tab button down to its first collapsed section.
+func readTabControls(
+    _ tab: String, of panel: InspectorPanel = formatPanel, firstPopUp: String, in window: AXUIElement
+) throws -> [DataFormatControl] {
+    let isTabButton = { (element: AXUIElement) -> Bool in
         readText(element, kAXRoleAttribute) == kAXRadioButtonRole
-            && readText(element, kAXDescriptionAttribute) == "Arrange"
+            && panel.tabs.contains(readText(element, kAXDescriptionAttribute))
     }
     var elements = collectElements(window)
     var rereads = 0
@@ -816,10 +831,10 @@ func readTabControls(_ tab: String, firstPopUp: String, in window: AXUIElement) 
         rereads += 1
         elements = collectElements(window)
     }
-    guard let start = elements.firstIndex(where: isTextTab) else {
+    guard let start = elements.lastIndex(where: isTabButton) else {
         if let locked = findSessionProblems().first { throw HelperFailure(problem: locked) }
         throw HelperFailure(problem: HelperProblem(
-            kind: "inspector", detail: "the Format inspector's tabs were not found",
+            kind: "inspector", detail: "the \(panel.button) panel's tabs were not found",
             remedy: "rerun, then read helper.log"))
     }
     let section = collectSectionControls(
@@ -843,6 +858,151 @@ func readTableControls(in window: AXUIElement) throws -> [DataFormatControl] {
         section[position].reading.setting = section[position - 1].reading.value
     }
     return section
+}
+
+// The Organize panel's Filter or Sort tab, whose rules both sit under the same kinds of control.
+func readOrganizeControls(_ tab: String, in window: AXUIElement) throws -> [DataFormatControl] {
+    // The panel's elements precede the toolbar's in the tree, so the toolbar is left out by position.
+    guard let button = findButton(in: window, role: kAXRadioButtonRole, description: tab),
+          let tabs = readFrame(button) else { return [] }
+    let popover = listPopoverElements(in: window)
+    var section = try readTabControls(tab, of: organizePanel, firstPopUp: tab, in: window)
+        .filter { control in
+            control.frame.minY >= tabs.maxY && !popover.contains { CFEqual($0, control.element) }
+        }
+    // Its buttons are titled, `Add a Filter…`, or described, `Predicate type`, and none has a label.
+    // A rule's fields have neither, so each is counted from the rule it follows.
+    var fields = 0
+    for position in section.indices {
+        let reading = section[position].reading
+        switch reading.role {
+        case kAXButtonRole, kAXMenuButtonRole:
+            var name = reading.title.hasSuffix("…") ? String(reading.title.dropLast()) : reading.label
+            if name.isEmpty, position > 0, section[position - 1].reading.role == kAXStaticTextRole {
+                name = section[position - 1].reading.value
+            }
+            if !name.isEmpty { section[position].reading.setting = name }
+            if name == filterRuleSetting {
+                // The button's title is the rule it holds, which it gives as no value.
+                section[position].reading.value = reading.title
+                fields = 0
+            }
+        case kAXTextFieldRole:
+            fields += 1
+            section[position].reading.setting = "Value \(fields)"
+        case kAXPopUpButtonRole:
+            let help = readText(section[position].element, kAXHelpAttribute)
+            if let name = sortPopUpNames[help] { section[position].reading.setting = name }
+        default:
+            continue
+        }
+    }
+    return section
+}
+
+let filterRuleSetting = "Predicate type"
+// A sort rule's two pop-ups, told apart only by their help.
+let sortPopUpNames = [
+    "Change which column to sort by.": "Column",
+    "Choose to sort this column in ascending or descending order.": "Direction",
+]
+let filterRuleKinds = ["Number", "Text", "Date", "Duration", "Cell"]
+
+func listPopoverElements(in root: AXUIElement) -> [AXUIElement] {
+    collectElements(root)
+        .filter { readText($0, kAXRoleAttribute) == kAXPopoverRole }.flatMap(collectElements)
+}
+
+func describeElement(_ element: AXUIElement) -> String {
+    let texts = [kAXTitleAttribute, kAXValueAttribute, kAXDescriptionAttribute]
+        .map { readText(element, $0) }.filter { !$0.isEmpty }
+    return "\(readText(element, kAXRoleAttribute).dropFirst(2)) '\(texts.joined(separator: " / "))'"
+}
+
+// The rules scroll, and a click on one out of view would land outside the popover and dismiss it.
+func scrollIntoView(_ button: AXUIElement, in window: AXUIElement) -> CGRect? {
+    let list = listPopoverElements(in: window)
+        .first { readText($0, kAXRoleAttribute) == kAXScrollAreaRole }
+    let scrolls = list.map { collectElements($0).contains { CFEqual($0, button) } } ?? false
+    guard scrolls, let shown = list.flatMap(readFrame) else { return readFrame(button) }
+    for _ in 0..<windowAttempts {
+        guard let frame = readFrame(button) else { return nil }
+        if shown.contains(frame) { return frame }
+        let lines: Int32 = frame.maxY > shown.maxY ? -3 : 3
+        let event = CGEvent(
+            scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: lines, wheel2: 0, wheel3: 0)
+        event?.location = CGPoint(x: shown.midX, y: shown.midY)
+        event?.post(tap: .cghidEventTap)
+        Thread.sleep(forTimeInterval: 0.3)
+    }
+    writeLog("\(describeElement(button)) stayed out of view, at \(readFrame(button) ?? .zero) in \(shown)")
+    return nil
+}
+
+// The newest filter's rule opens a popover, one tab for each kind of value and a button for each rule.
+func chooseFilterRule(_ rule: String, in window: AXUIElement) throws {
+    if listPopoverElements(in: window).isEmpty {
+        let section = try readOrganizeControls("Filter", in: window)
+        guard let button = section.last(where: { $0.reading.setting == filterRuleSetting }) else {
+            throw HelperFailure(problem: HelperProblem(
+                kind: "inspector", detail: "no filter rule among: " + describeDataFormat(section),
+                remedy: "add a filter before its rule, then rerun"))
+        }
+        AXUIElementPerformAction(button.element, kAXPressAction as CFString)
+        Thread.sleep(forTimeInterval: 1.0)
+    }
+    let parts = rule.components(separatedBy: " > ")
+    let findPopoverButton = { (title: String) -> AXUIElement? in
+        listPopoverElements(in: window).first {
+            // A rule's button also says what it takes, `Greater than: a number` or `Contains…`.
+            readText($0, kAXRoleAttribute) == kAXButtonRole
+                && [readText($0, kAXTitleAttribute), readText($0, kAXDescriptionAttribute)]
+                    .contains { $0 == title || $0.hasPrefix(title + ":") || $0 == title + "…" }
+        }
+    }
+    // The popover ignores a press through Accessibility, so it takes a real click.
+    let clickPopoverButton = { (title: String) -> Bool in
+        guard let button = findPopoverButton(title) else { return false }
+        guard let frame = scrollIntoView(button, in: window) else { return false }
+        clickPointer(at: CGPoint(x: frame.midX, y: frame.midY))
+        Thread.sleep(forTimeInterval: 1.0)
+        return true
+    }
+    if parts.count == 2 {
+        _ = clickPopoverButton(parts[0])
+        if clickPopoverButton(parts[1]) {
+            let section = try readOrganizeControls("Filter", in: window)
+            let taken = section.last { $0.reading.setting == filterRuleSetting }?.reading.value.lowercased()
+            // The section spells some rules with their kind, `Text contains`.
+            guard [parts[1], parts.joined(separator: " ")].contains(where: { $0.lowercased() == taken }) else {
+                throw HelperFailure(problem: HelperProblem(
+                    kind: "inspector", detail: "the rule was set to '\(rule)', and the Filter section now "
+                        + "reads: " + describeDataFormat(section),
+                    remedy: "spell the rule as the section reads it, then rerun"))
+            }
+            return
+        }
+    }
+    guard filterRuleKinds.contains(where: { findPopoverButton($0) != nil }) else {
+        let shown = listPopoverElements(in: window).map(describeElement)
+        postKey(escapeKey)
+        throw HelperFailure(problem: HelperProblem(
+            kind: "inspector", detail: "the popover lists no kind of rule, among: "
+                + shown.joined(separator: ", "),
+            remedy: "look at the popover in Numbers, then rerun"))
+    }
+    let offered = filterRuleKinds.map { kind -> String in
+        _ = clickPopoverButton(kind)
+        let rules = listPopoverElements(in: window)
+            .filter { readText($0, kAXRoleAttribute) == kAXButtonRole }
+            .map { readText($0, kAXTitleAttribute) + readText($0, kAXDescriptionAttribute) }
+            .filter { !$0.isEmpty && !filterRuleKinds.contains($0) }
+        return "\(kind) > [" + rules.joined(separator: ", ") + "]"
+    }
+    postKey(escapeKey)
+    throw HelperFailure(problem: HelperProblem(
+        kind: "inspector", detail: "no filter rule '\(rule)' among: " + offered.joined(separator: "; "),
+        remedy: "give a kind and a rule, such as Number > Greater than, then rerun"))
 }
 
 // A step sets "Paragraph Style" or "Character Style", because neither button has a label.
@@ -983,8 +1143,13 @@ func isCaption(_ text: DataFormatControl, of control: DataFormatControl) -> Bool
 func describeDataFormat(_ section: [DataFormatControl]) -> String {
     section.map {
         let role = $0.reading.role.dropFirst(2)
-        return $0.reading.setting.isEmpty
-            ? "\(role) '\($0.reading.value)'" : "\($0.reading.setting) \(role) = '\($0.reading.value)'"
+        if $0.reading.setting.isEmpty { return "\(role) '\($0.reading.value)'" }
+        let shown = "\($0.reading.setting) \(role) = '\($0.reading.value)'"
+        guard $0.reading.setting.hasPrefix("Unlabeled") else { return shown }
+        // What Numbers does say of a control with no label, so a recipe's author can tell which it is.
+        let hints = [$0.reading.title, $0.reading.label, readText($0.element, kAXHelpAttribute)]
+            .filter { !$0.isEmpty }
+        return hints.isEmpty ? shown : "\(shown) (\(hints.joined(separator: " / ")))"
     }.joined(separator: ", ")
 }
 
@@ -1105,12 +1270,16 @@ func findPaletteToken(_ name: String, in sheet: AXUIElement) throws -> AXUIEleme
     return token.control.element
 }
 
-// A token's menu opens inside the document window, which keeps the menu bar out of the search.
+// A token's menu, or a menu button's, opens inside the document window, which keeps the menu bar out.
+func listWindowMenuItems(_ window: AXUIElement) -> [AXUIElement] {
+    collectElements(window).filter { readText($0, kAXRoleAttribute) == kAXMenuRole }
+        .flatMap(collectElements).filter { readText($0, kAXRoleAttribute) == kAXMenuItemRole }
+}
+
 func chooseTokenItem(_ token: AXUIElement, title: String, window: AXUIElement) throws {
     AXUIElementPerformAction(token, "AXShowMenu" as CFString)
     Thread.sleep(forTimeInterval: 0.5)
-    let menus = collectElements(window).filter { readText($0, kAXRoleAttribute) == kAXMenuRole }
-    let items = menus.flatMap(collectElements).filter { readText($0, kAXRoleAttribute) == kAXMenuItemRole }
+    let items = listWindowMenuItems(window)
     guard let item = items.first(where: { readText($0, kAXTitleAttribute) == title }) else {
         postKey(escapeKey)
         let titles = items.map { readText($0, kAXTitleAttribute) }.filter { !$0.isEmpty }
@@ -1124,8 +1293,7 @@ func chooseTokenItem(_ token: AXUIElement, title: String, window: AXUIElement) t
 func readTokenItemMarked(_ token: AXUIElement, title: String, window: AXUIElement) -> Bool? {
     AXUIElementPerformAction(token, "AXShowMenu" as CFString)
     Thread.sleep(forTimeInterval: 0.5)
-    let items = collectElements(window).filter { readText($0, kAXRoleAttribute) == kAXMenuRole }
-        .flatMap(collectElements).filter { readText($0, kAXRoleAttribute) == kAXMenuItemRole }
+    let items = listWindowMenuItems(window)
     let marked = items.filter { !readText($0, kAXMenuItemMarkCharAttribute).isEmpty }
     postKey(escapeKey)
     return marked.isEmpty ? nil : marked.contains { readText($0, kAXTitleAttribute) == title }
@@ -1251,9 +1419,12 @@ func choosePopUpItem(_ popUp: AXUIElement, title choice: String, setting: String
     let (title, occurrence) = readItemChoice(choice)
     AXUIElementPerformAction(popUp, kAXPressAction as CFString)
     Thread.sleep(forTimeInterval: 0.5)
-    let items = (readAttribute(popUp, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+    var items = (readAttribute(popUp, kAXChildrenAttribute) as? [AXUIElement] ?? [])
         .filter { readText($0, kAXRoleAttribute) == kAXMenuRole }
         .flatMap { readAttribute($0, kAXChildrenAttribute) as? [AXUIElement] ?? [] }
+    if items.isEmpty, let window = readAttribute(popUp, kAXWindowAttribute) {
+        items = listWindowMenuItems(window as! AXUIElement)
+    }
     let matching = items.filter { readText($0, kAXTitleAttribute) == title }
     guard matching.count >= occurrence else {
         // A menu left open blocks every AppleScript after it, so Escape follows the cancel.
@@ -1271,19 +1442,26 @@ func choosePopUpItem(_ popUp: AXUIElement, title choice: String, setting: String
 // Read back afterward, so a control Numbers did not take fails the step rather than the fixture.
 func setSectionControl(
     _ setting: String, to value: String, showing valueRead: String? = nil, section name: String,
-    read: () throws -> [DataFormatControl]
+    newest: Bool = false, read: () throws -> [DataFormatControl]
 ) throws {
+    // Rules repeat the same controls, so a step on them acts on the newest rule's.
+    let find = { (section: [DataFormatControl]) in
+        newest ? section.last { $0.reading.setting == setting }
+            : section.first { $0.reading.setting == setting }
+    }
     let section = try read()
-    guard let control = section.first(where: { $0.reading.setting == setting }) else {
+    guard let control = find(section) else {
         throw HelperFailure(problem: HelperProblem(
             kind: "inspector",
             detail: "no \(name) setting '\(setting)' among: " + describeDataFormat(section),
             remedy: "name a setting the \(name) section shows, then rerun"))
     }
     switch control.reading.role {
-    case kAXPopUpButtonRole:
+    case kAXPopUpButtonRole, kAXMenuButtonRole:
         try choosePopUpItem(control.element, title: value, setting: setting)
-    case kAXCheckBoxRole, kAXRadioButtonRole:
+    case kAXButtonRole where control.reading.value.isEmpty:
+        AXUIElementPerformAction(control.element, kAXPressAction as CFString)
+    case kAXCheckBoxRole, kAXRadioButtonRole, kAXButtonRole:
         if control.reading.value != value {
             AXUIElementPerformAction(control.element, kAXPressAction as CFString)
         }
@@ -1299,8 +1477,20 @@ func setSectionControl(
     }
     Thread.sleep(forTimeInterval: 1.0)
     let after = try read()
+    // A button that adds or removes a rule shows no value, so the section itself must change.
+    if control.reading.role == kAXMenuButtonRole
+        || control.reading.role == kAXButtonRole && control.reading.value.isEmpty {
+        writeLog("\(name) section after '\(setting)': " + describeDataFormat(after))
+        guard after.map(\.reading.setting) != section.map(\.reading.setting) else {
+            throw HelperFailure(problem: HelperProblem(
+                kind: "inspector", detail: "'\(setting)' was pressed and the \(name) section still reads: "
+                    + describeDataFormat(after),
+                remedy: "look at the section in Numbers, then rerun"))
+        }
+        return
+    }
     let wanted = control.reading.role == kAXPopUpButtonRole ? readItemChoice(value).title : valueRead ?? value
-    guard let shown = after.first(where: { $0.reading.setting == setting }), shown.reading.value == wanted
+    guard let shown = find(after), shown.reading.value == wanted
     else {
         throw HelperFailure(problem: HelperProblem(
             kind: "inspector",
@@ -1327,7 +1517,7 @@ func setTableBand(_ value: String, in window: AXUIElement) throws {
             kind: "request", detail: "a tableBandSet step takes on or off, and was given '\(value)'",
             remedy: "give on or off as the step's value"))
     }
-    try openFormatTab("Table", in: window)
+    try openInspectorTab("Table", in: window)
     var checkBox = findBandCheckBox(in: window)
     var rereads = 0
     while checkBox == nil, rereads < windowAttempts {
@@ -1856,7 +2046,7 @@ func inspectDocument(
             continue
         }
         try selectCell(address, documentId: documentId)
-        try openFormatTab("Cell", in: window)
+        try openInspectorTab("Cell", in: window)
         reading.dataFormat = try readDataFormat(in: window)
         let path = (captureDirectory as NSString).appendingPathComponent(
             formatCaptureName(["cell", address.sheet, address.table, address.cell]))
@@ -2295,7 +2485,7 @@ func runEditStep(
                 remedy: "run the helper only through the golden confirmation"))
         }
         try selectRange(step, documentId: documentId)
-        try openFormatTab("Cell", in: window)
+        try openInspectorTab("Cell", in: window)
         try setSectionControl(setting, to: value, section: "Data Format") {
             try readDataFormatControls(in: window)
         }
@@ -2306,7 +2496,7 @@ func runEditStep(
                 remedy: "name a Fill control, such as Fill, and the value to give it"))
         }
         try selectRange(step, documentId: documentId)
-        try openFormatTab("Cell", in: window)
+        try openInspectorTab("Cell", in: window)
         try setSectionControl(setting, to: value, section: "Fill") { try readFillControls(in: window) }
     case .textControlSet:
         guard let setting = step.setting, let value = step.value else {
@@ -2316,7 +2506,7 @@ func runEditStep(
         }
         // A step with no range acts on the text a textSelect step selected.
         if step.range != nil { try selectRange(step, documentId: documentId) }
-        try openFormatTab("Text", in: window)
+        try openInspectorTab("Text", in: window)
         if [paragraphStyleSetting, characterStyleSetting].contains(setting) {
             guard let row = step.row, let rows = step.rows else {
                 throw HelperFailure(problem: HelperProblem(
@@ -2400,9 +2590,28 @@ func runEditStep(
                 remedy: "name a Table tab control, such as Height, and the value to type"))
         }
         try selectRange(step, documentId: documentId)
-        try openFormatTab("Table", in: window)
+        try openInspectorTab("Table", in: window)
         try setSectionControl(setting, to: value, showing: step.valueRead, section: "Table") {
             try readTableControls(in: window)
+        }
+    case .filterControlSet, .sortControlSet:
+        let tab = step.action == .filterControlSet ? "Filter" : "Sort"
+        guard let setting = step.setting, let value = step.value else {
+            throw HelperFailure(problem: HelperProblem(
+                kind: "request", detail: "a \(step.action.rawValue) step needs a setting and a value",
+                remedy: "name a \(tab) tab control and the value to give it"))
+        }
+        // A step with no range continues the rule before it, which selecting cells would discard.
+        if step.range != nil {
+            try selectRange(step, documentId: documentId)
+            try openInspectorTab(tab, of: organizePanel, in: window)
+        }
+        if setting == filterRuleSetting {
+            try chooseFilterRule(value, in: window)
+            return
+        }
+        try setSectionControl(setting, to: value, section: tab, newest: true) {
+            try readOrganizeControls(tab, in: window)
         }
     case .tableBandSet:
         try selectRange(step, documentId: documentId)
@@ -2432,7 +2641,7 @@ func runEditStep(
         }
         if part == "Open" {
             try selectRange(step, documentId: documentId)
-            try openFormatTab("Cell", in: window)
+            try openInspectorTab("Cell", in: window)
             try openCustomFormat(in: window)
         } else {
             try editCustomFormat(part, value: step.value ?? "", in: window)

@@ -130,6 +130,8 @@ tableHeadersSet  set header row count, header column count or footer row count,
                  named by setting, to the count in value
 tableControlSet  set one Table tab control of the range's cells, named by setting, to value,
                  and valueRead for what the field shows when Numbers clamps it
+filterControlSet set one Filter tab control, named by setting, to value
+sortControlSet   set one Sort tab control, named by setting, to value
 trackSet         set the row in range, such as 3, to height, or the column, such as B, to
                  width, recording the size Numbers then reads, and heightRead or
                  widthRead to require one
@@ -158,6 +160,16 @@ reads back within one point. Numbers Creator Studio 15.4 fails both reading and 
 document's `selection` through AppleScript and exposes no drawable through Accessibility,
 so no step selects a drawable, and grouping, reordering and flipping are made by hand.
 It reads every group's position as 0, 0, so moving a group is made by hand too.
+
+`filterControlSet` and `sortControlSet` act on the newest rule in the Organize panel's Filter
+or Sort tab. The first step of a table's rules gives a `range`, and each step after it must
+omit one, since selecting cells discards a rule Numbers is still waiting to finish. A filter
+takes `Add a Filter` with a column such as `Column A`, then `Predicate type` with a kind and
+a rule such as `Number > Greater than` or `Text > Contains`, then `Value 1` and `Value 2`
+where the rule shows them. `Filter` is `Match All Filters` or `Match Any Filters`, and
+`Filters` is `1` for on and `0` for off. A sort takes `Add a Column`, then `Direction`, such
+as `Descending (3, 2, 1...)`. A step with a name or a rule Numbers does not offer stops and
+lists those it does.
 
 `dataFormatSet` and `cellFillSet` name a control by the label Numbers shows beside it, such as
 `Decimals`, or by its caption, such as `Minimum`. A control with neither is
