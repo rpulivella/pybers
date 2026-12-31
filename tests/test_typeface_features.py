@@ -67,6 +67,22 @@ def testFiraSansDrawsEveryNumeralCombination() -> None:
     assert len(numerals) == 4
 
 
+@pytest.mark.parametrize("font", [
+    "FiraSans-Regular", "SourceSansPro-Regular", "Bitter-Regular",
+])
+def testAStyleTakesEachNumeralCombinationAFontLists(font: str) -> None:
+    known = pybers.openTypefaces().font(postScriptName=font)
+    assert known is not None
+    numerals = findFeatures(known).numerals
+    assert numerals is not pybers.UNDETERMINED and len(numerals) > 1
+    document = pybers.create("en_US")
+    for number, listed in enumerate(numerals):
+        added = document.paragraphStyleAdd(f"Numerals {number}", ParagraphStyle(
+            font=font, fontVariant=listed,
+        ), source="pybers-base")
+        assert added.after.properties.fontVariant == listed
+
+
 def testAFontWithoutFeaturesIncludesOnlyItsOwnNumerals(tmp_path: Path) -> None:
     features = findFeatures(buildBareFont(tmp_path / "bare.ttf"))
     assert (

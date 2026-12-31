@@ -161,9 +161,11 @@ def readOpenTypeFeatures(ttFont: TTFont) -> TypefaceFeatures:
 def buildNumeralValues(
     statements: NumeralStatements | UNDETERMINED,
 ) -> tuple[tuple[FontVariantValue, ...], ...] | UNDETERMINED:
-    """Return each numeral case and spacing a font draws, case first, as values.
+    """Return what a style states for each numeral case and spacing a font draws.
 
-    A case no feature decides is omitted, since the font's own digits cannot say it.
+    Both are stated, case first, unless the font draws otherwise once they are: Bitter
+    draws oldstyle numerals for `onum` alone. A case no feature decides is omitted,
+    since the font's own digits cannot say it.
     """
     if statements is UNDETERMINED:
         return UNDETERMINED
@@ -171,11 +173,16 @@ def buildNumeralValues(
     drawn = sorted(set(statements.values()), key=lambda each: (
         -1 if each[0] is None else caseTags.index(each[0]), not each[1]
     ))
-    return tuple(
-        (*(() if case is None else (byTag[case],)),
-         byTag["tnum" if tabular else "pnum"])
-        for case, tabular in drawn
-    )
+    found: list[tuple[FontVariantValue, ...]] = []
+    for case, tabular in drawn:
+        spacing = "tnum" if tabular else "pnum"
+        both = (spacing,) if case is None else (case, spacing)
+        if statements[frozenset(both)] != (case, tabular) and (
+            statements[frozenset(both[:1])] == (case, tabular)
+        ):
+            both = both[:1]
+        found.append(tuple(byTag[tag] for tag in both))
+    return tuple(found)
 
 
 def buildFontVariant(pairs: frozenset[FontVariantPair]) -> tuple[FontVariantEntry, ...]:

@@ -479,16 +479,14 @@ def resolveFeaturesIncluded(
     given = stated.fontVariant if isinstance(stated.fontVariant, tuple) else ()
     validated = kept if stated.font is not None else given
     lacking = [each for each in validated if each not in features.fontVariant]
-    carried = [
-        each for each in validated
-        if each in numeralTags and each not in given and each not in lacking
-    ]
+    numerals = [each for each in kept if each in numeralTags and each not in lacking]
+    carried = [each for each in numerals if each not in given]
     if carried and known is not None:
         from pybers.typeface._numerals import findUndrawnNumerals
 
         undrawn = findUndrawnNumerals(
             Path(known.file), known.postScriptName,
-            frozenset(numeralTags[each] for each in carried),
+            frozenset(numeralTags[each] for each in numerals),
         )
         if undrawn is not UNDETERMINED:
             lacking += [each for each in carried if numeralTags[each] in undrawn]
