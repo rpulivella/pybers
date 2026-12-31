@@ -1216,6 +1216,20 @@ decides. Width and optical size have no flag, so the name alone chooses them. Ev
 property that does not choose the font, OpenType features among them, applies to the font
 drawn, so it reaches the named font only when the flags agree with it.
 
+### macOS chooses the font a flag calls for, and Numbers draws that one
+
+`148-trait-fonts-probe` states a bold or an italic that disagrees with the font, in 28 styles
+over 19 typefaces, and `148b` is the PDF Numbers 15.4 exported from it on 31 December 2026.
+All 28 are the font CoreText's `CTFontCreateCopyWithSymbolicTraits` returns when only the
+disagreeing trait is changed, and the font itself where CoreText returns none.
+
+The choice follows no weight or name a file states. An optical size can be lost, as bold on
+`AJensonPro-Capt` draws `AJensonPro-Bold`, or kept, as on `MinionPro-Capt`. Italic on
+`Gotham-Thin` draws `Gotham-BlackItalic`, since those fonts all state one weight. Archer's
+Bold does not state a bold one, so bold on `Archer-Book` changes nothing. A rule by
+typeface, weight and slant answered wrongly for one font in five, so pybers asks macOS, and
+reports the font as unknown on any other machine.
+
 ### The bold flag is macOS's verdict on the font, which no file states
 
 `110-font-bold-threshold` sets three fonts weighing between 511 and 589 through Numbers
