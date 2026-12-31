@@ -941,6 +941,33 @@ calculated there. Numbers corrected the hidden rows of both on opening (`149b`, 
 is `149` with `refs_to_dirty` emptied, and Numbers kept the contradicted rows (`151b`). A
 filter set with no cell marked therefore shows exactly the rows the writer stored.
 
+**A filter rule is a predicate type, up to two values and a formula Numbers builds from them.**
+`152b` to `152f` hold all 57 rules Numbers 15.4 offers, each on its own table:
+
+```
+number     5 =    6 not =   7 >    8 >=   9 <    10 <=   13 between   32 not between
+           57 positive   58 negative   11 above average   12 below   30 top   31 bottom
+text       36 is   37 is not   1 starts with   61 not   2 ends with   62 not
+           3 contains   4 not
+date       18 yesterday   17 today   19 tomorrow   33 in this   24 in the next   25 in the last
+           26 exactly   27 before   28 after   29 between   20 the date   21 before the date
+           22 after the date   23 in the range
+duration   38 =   39 not =   40 >   41 >=   42 <   43 <=   44 between   45 not between
+           46 above average   47 below   48 top   49 bottom
+cell       34 blank   35 not blank   16 unique   15 duplicate   52 distinct   55 checked
+           56 not checked   59 TRUE   60 FALSE
+```
+
+- **The column is stored counted from column B.** A rule on column A holds -1, on B 0 and on D 2.
+- **`qualifier1` is the unit of a rule that takes one**: 9 percent and 10 values for top and
+  bottom, 2 days, 3 weeks and 4 months for a relative date. `qualifier2` is 6 for `days ago`.
+- **A number rule that excludes keeps empty cells and text**: not equal to and not between.
+  A duration rule that excludes hides both an empty cell and a number.
+- **A text rule ignores case**, so `is apple` keeps `Apple`.
+- **A relative date is a formula over today**, so the rows it hides depend on the day.
+- **The average, top and bottom duration rules hid no row of `152e`**, whose column also holds a
+  number. The cause is unmeasured.
+
 **Sorting moves the rows, and a filter does not.** `153` sorts `129` by column A, descending. Each
 row is stored in its new place and keeps its UUID, where `129g` keeps every row in place. The
 formula of C1 moved to C6 and kept its offsets, so `=SUM(A3:A6)` reads `=SUM(A8:A11)`, past the

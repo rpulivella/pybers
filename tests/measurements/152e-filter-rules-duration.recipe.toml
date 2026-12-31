@@ -1,0 +1,247 @@
+# How Numbers makes 152e-filter-rules-duration: each table of the Duration sheet filtered by the rule it is named for.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 152e-filter-rules-duration`.
+
+base = "152-filter-rules-probe"
+document = 0
+sheet = "Duration"
+
+[[step]]
+action = "filterControlSet"
+table = "Equal to"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Equal to"
+setting = "Predicate type"
+value = "Duration > Equal to"
+
+[[step]]
+action = "filterControlSet"
+table = "Equal to"
+setting = "Value 1"
+value = "1h"
+
+[[step]]
+action = "filterControlSet"
+table = "Not equal to"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Not equal to"
+setting = "Predicate type"
+value = "Duration > Not equal to"
+
+[[step]]
+action = "filterControlSet"
+table = "Not equal to"
+setting = "Value 1"
+value = "1h"
+
+[[step]]
+action = "filterControlSet"
+table = "Greater than"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Greater than"
+setting = "Predicate type"
+value = "Duration > Greater than"
+
+[[step]]
+action = "filterControlSet"
+table = "Greater than"
+setting = "Value 1"
+value = "1h"
+
+[[step]]
+action = "filterControlSet"
+table = "Greater than or equal to"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Greater than or equal to"
+setting = "Predicate type"
+value = "Duration > Greater than or equal to"
+
+[[step]]
+action = "filterControlSet"
+table = "Greater than or equal to"
+setting = "Value 1"
+value = "1h"
+
+[[step]]
+action = "filterControlSet"
+table = "Less than"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Less than"
+setting = "Predicate type"
+value = "Duration > Less than"
+
+[[step]]
+action = "filterControlSet"
+table = "Less than"
+setting = "Value 1"
+value = "1h"
+
+[[step]]
+action = "filterControlSet"
+table = "Less than or equal to"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Less than or equal to"
+setting = "Predicate type"
+value = "Duration > Less than or equal to"
+
+[[step]]
+action = "filterControlSet"
+table = "Less than or equal to"
+setting = "Value 1"
+value = "1h"
+
+[[step]]
+action = "filterControlSet"
+table = "Between"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Between"
+setting = "Predicate type"
+value = "Duration > Between"
+
+[[step]]
+action = "filterControlSet"
+table = "Between"
+setting = "Value 1"
+value = "30m"
+
+[[step]]
+action = "filterControlSet"
+table = "Between"
+setting = "Value 2"
+value = "1h 30m"
+
+[[step]]
+action = "filterControlSet"
+table = "Not between"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Not between"
+setting = "Predicate type"
+value = "Duration > Not between"
+
+[[step]]
+action = "filterControlSet"
+table = "Not between"
+setting = "Value 1"
+value = "30m"
+
+[[step]]
+action = "filterControlSet"
+table = "Not between"
+setting = "Value 2"
+value = "1h 30m"
+
+[[step]]
+action = "filterControlSet"
+table = "Above average"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Above average"
+setting = "Predicate type"
+value = "Duration > Above average"
+
+[[step]]
+action = "filterControlSet"
+table = "Below average"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Below average"
+setting = "Predicate type"
+value = "Duration > Below average"
+
+[[step]]
+action = "filterControlSet"
+table = "In the top"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "In the top"
+setting = "Predicate type"
+value = "Duration > In the top"
+
+[[step]]
+action = "filterControlSet"
+table = "In the top"
+setting = "Value 1"
+value = "3"
+
+[[step]]
+action = "filterControlSet"
+table = "In the top"
+setting = "Units"
+value = "values"
+
+[[step]]
+action = "filterControlSet"
+table = "In the bottom"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "In the bottom"
+setting = "Predicate type"
+value = "Duration > In the bottom"
+
+[[step]]
+action = "filterControlSet"
+table = "In the bottom"
+setting = "Value 1"
+value = "50"
+
+[[step]]
+action = "filterControlSet"
+table = "In the bottom"
+setting = "Units"
+value = "percent"
+

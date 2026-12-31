@@ -1,0 +1,158 @@
+# How Numbers makes 152c-filter-rules-text: each table of the Text sheet filtered by the rule it is named for.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 152c-filter-rules-text`.
+
+base = "152-filter-rules-probe"
+document = 0
+sheet = "Text"
+
+[[step]]
+action = "filterControlSet"
+table = "Is"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Is"
+setting = "Predicate type"
+value = "Text > Is"
+
+[[step]]
+action = "filterControlSet"
+table = "Is"
+setting = "Value 1"
+value = "apple"
+
+[[step]]
+action = "filterControlSet"
+table = "Is not"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Is not"
+setting = "Predicate type"
+value = "Text > Is not"
+
+[[step]]
+action = "filterControlSet"
+table = "Is not"
+setting = "Value 1"
+value = "apple"
+
+[[step]]
+action = "filterControlSet"
+table = "Starts with"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Starts with"
+setting = "Predicate type"
+value = "Text > Starts with"
+
+[[step]]
+action = "filterControlSet"
+table = "Starts with"
+setting = "Value 1"
+value = "apple"
+
+[[step]]
+action = "filterControlSet"
+table = "Does not start with"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Does not start with"
+setting = "Predicate type"
+value = "Text > Does not start with"
+
+[[step]]
+action = "filterControlSet"
+table = "Does not start with"
+setting = "Value 1"
+value = "apple"
+
+[[step]]
+action = "filterControlSet"
+table = "Ends with"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Ends with"
+setting = "Predicate type"
+value = "Text > Ends with"
+
+[[step]]
+action = "filterControlSet"
+table = "Ends with"
+setting = "Value 1"
+value = "apple"
+
+[[step]]
+action = "filterControlSet"
+table = "Does not end with"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Does not end with"
+setting = "Predicate type"
+value = "Text > Does not end with"
+
+[[step]]
+action = "filterControlSet"
+table = "Does not end with"
+setting = "Value 1"
+value = "apple"
+
+[[step]]
+action = "filterControlSet"
+table = "Contains"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Contains"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "Contains"
+setting = "Value 1"
+value = "apple"
+
+[[step]]
+action = "filterControlSet"
+table = "Does not contain"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Does not contain"
+setting = "Predicate type"
+value = "Text > Does not contain"
+
+[[step]]
+action = "filterControlSet"
+table = "Does not contain"
+setting = "Value 1"
+value = "apple"

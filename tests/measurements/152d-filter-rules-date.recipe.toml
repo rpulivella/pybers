@@ -1,0 +1,296 @@
+# How Numbers makes 152d-filter-rules-date: each table of the Date sheet filtered by the rule it is named for.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 152d-filter-rules-date`.
+
+base = "152-filter-rules-probe"
+document = 0
+sheet = "Date"
+
+[[step]]
+action = "filterControlSet"
+table = "Yesterday"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Yesterday"
+setting = "Predicate type"
+value = "Date > Yesterday"
+
+[[step]]
+action = "filterControlSet"
+table = "Today"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Today"
+setting = "Predicate type"
+value = "Date > Today"
+
+[[step]]
+action = "filterControlSet"
+table = "Tomorrow"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Tomorrow"
+setting = "Predicate type"
+value = "Date > Tomorrow"
+
+[[step]]
+action = "filterControlSet"
+table = "In this"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "In this"
+setting = "Predicate type"
+value = "Date > In this"
+
+[[step]]
+action = "filterControlSet"
+table = "In this"
+setting = "Value"
+value = "month"
+
+[[step]]
+action = "filterControlSet"
+table = "In the next"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "In the next"
+setting = "Predicate type"
+value = "Date > In the next"
+
+[[step]]
+action = "filterControlSet"
+table = "In the next"
+setting = "Value 1"
+value = "1"
+
+[[step]]
+action = "filterControlSet"
+table = "In the next"
+setting = "Units"
+value = "weeks"
+
+[[step]]
+action = "filterControlSet"
+table = "In the last"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "In the last"
+setting = "Predicate type"
+value = "Date > In the last"
+
+[[step]]
+action = "filterControlSet"
+table = "In the last"
+setting = "Value 1"
+value = "7"
+
+[[step]]
+action = "filterControlSet"
+table = "In the last"
+setting = "Units"
+value = "days"
+
+[[step]]
+action = "filterControlSet"
+table = "Exactly"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Exactly"
+setting = "Predicate type"
+value = "Date > Exactly"
+
+[[step]]
+action = "filterControlSet"
+table = "Exactly"
+setting = "Value 1"
+value = "3"
+
+[[step]]
+action = "filterControlSet"
+table = "Exactly"
+setting = "Units 1"
+value = "days ago"
+
+[[step]]
+action = "filterControlSet"
+table = "Before"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Before"
+setting = "Predicate type"
+value = "Date > Before"
+
+[[step]]
+action = "filterControlSet"
+table = "Before"
+setting = "Value 1"
+value = "3"
+
+[[step]]
+action = "filterControlSet"
+table = "Before"
+setting = "Units 1"
+value = "days ago"
+
+[[step]]
+action = "filterControlSet"
+table = "After"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "After"
+setting = "Predicate type"
+value = "Date > After"
+
+[[step]]
+action = "filterControlSet"
+table = "After"
+setting = "Value 1"
+value = "3"
+
+[[step]]
+action = "filterControlSet"
+table = "After"
+setting = "Units 1"
+value = "days ago"
+
+[[step]]
+action = "filterControlSet"
+table = "Between"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Between"
+setting = "Predicate type"
+value = "Date > Between"
+
+[[step]]
+action = "filterControlSet"
+table = "Between"
+setting = "Value 1"
+value = "7"
+
+[[step]]
+action = "filterControlSet"
+table = "Between"
+setting = "Value 2"
+value = "1"
+
+[[step]]
+action = "filterControlSet"
+table = "The date"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "The date"
+setting = "Predicate type"
+value = "Date > The date"
+
+[[step]]
+action = "filterControlSet"
+table = "The date"
+setting = "Value 1"
+value = "12/31/2026"
+
+[[step]]
+action = "filterControlSet"
+table = "Before the date"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Before the date"
+setting = "Predicate type"
+value = "Date > Before the date"
+
+[[step]]
+action = "filterControlSet"
+table = "Before the date"
+setting = "Value 1"
+value = "12/31/2026"
+
+[[step]]
+action = "filterControlSet"
+table = "After the date"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "After the date"
+setting = "Predicate type"
+value = "Date > After the date"
+
+[[step]]
+action = "filterControlSet"
+table = "After the date"
+setting = "Value 1"
+value = "12/31/2026"
+
+[[step]]
+action = "filterControlSet"
+table = "In the range"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "In the range"
+setting = "Predicate type"
+value = "Date > In the range"
+
+[[step]]
+action = "filterControlSet"
+table = "In the range"
+setting = "Value 1"
+value = "12/28/2026"
+
+[[step]]
+action = "filterControlSet"
+table = "In the range"
+setting = "Value 2"
+value = "1/3/2027"

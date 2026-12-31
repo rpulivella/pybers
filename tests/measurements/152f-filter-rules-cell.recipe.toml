@@ -1,0 +1,177 @@
+# How Numbers makes 152f-filter-rules-cell: each table of the Cell sheet filtered by the rule it is named for.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 152f-filter-rules-cell`.
+
+base = "152-filter-rules-probe"
+document = 0
+sheet = "Cell"
+
+[[step]]
+action = "formatSet"
+table = "Is blank"
+range = "B7:B8"
+format = "checkbox"
+
+[[step]]
+action = "formatSet"
+table = "Is not blank"
+range = "B7:B8"
+format = "checkbox"
+
+[[step]]
+action = "formatSet"
+table = "Is unique"
+range = "B7:B8"
+format = "checkbox"
+
+[[step]]
+action = "formatSet"
+table = "Is a duplicate"
+range = "B7:B8"
+format = "checkbox"
+
+[[step]]
+action = "formatSet"
+table = "Is distinct"
+range = "B7:B8"
+format = "checkbox"
+
+[[step]]
+action = "formatSet"
+table = "Is checked"
+range = "B7:B8"
+format = "checkbox"
+
+[[step]]
+action = "formatSet"
+table = "Is not checked"
+range = "B7:B8"
+format = "checkbox"
+
+[[step]]
+action = "formatSet"
+table = "Is TRUE"
+range = "B7:B8"
+format = "checkbox"
+
+[[step]]
+action = "formatSet"
+table = "Is FALSE"
+range = "B7:B8"
+format = "checkbox"
+
+[[step]]
+action = "filterControlSet"
+table = "Is blank"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Is blank"
+setting = "Predicate type"
+value = "Cell > Is blank"
+
+[[step]]
+action = "filterControlSet"
+table = "Is not blank"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Is not blank"
+setting = "Predicate type"
+value = "Cell > Is not blank"
+
+[[step]]
+action = "filterControlSet"
+table = "Is unique"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Is unique"
+setting = "Predicate type"
+value = "Cell > Is unique"
+
+[[step]]
+action = "filterControlSet"
+table = "Is a duplicate"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Is a duplicate"
+setting = "Predicate type"
+value = "Cell > Is a duplicate"
+
+[[step]]
+action = "filterControlSet"
+table = "Is distinct"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Is distinct"
+setting = "Predicate type"
+value = "Cell > Is distinct"
+
+[[step]]
+action = "filterControlSet"
+table = "Is checked"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Is checked"
+setting = "Predicate type"
+value = "Cell > Is checked"
+
+[[step]]
+action = "filterControlSet"
+table = "Is not checked"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Is not checked"
+setting = "Predicate type"
+value = "Cell > Is not checked"
+
+[[step]]
+action = "filterControlSet"
+table = "Is TRUE"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Is TRUE"
+setting = "Predicate type"
+value = "Cell > Is TRUE"
+
+[[step]]
+action = "filterControlSet"
+table = "Is FALSE"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Is FALSE"
+setting = "Predicate type"
+value = "Cell > Is FALSE"
