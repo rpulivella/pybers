@@ -25,10 +25,8 @@ lining, oldstyle = FontVariantValue.LINING_NUMS, FontVariantValue.OLDSTYLE_NUMS
 proportional, tabular = (
     FontVariantValue.PROPORTIONAL_NUMS, FontVariantValue.TABULAR_NUMS
 )
-avenirNext: Path = Path("/System/Library/Fonts/Avenir Next.ttc")
-onMacWithAvenirNext = pytest.mark.skipif(
-    not avenirNext.exists(), reason="Avenir Next is a Mac's font"
-)
+# A bundled font that draws lining numerals in either spacing, and no oldstyle tabular.
+font: str = "Bitter-Regular"
 
 
 def buildSubstitution(tag: str, source: str, target: str) -> str:
@@ -134,42 +132,38 @@ def testAFontReplacedOnDiskIsReadAgain(tmp_path: Path) -> None:
     assert findUndrawn(font, "onum", "tnum") == frozenset()
 
 
-@onMacWithAvenirNext
-def testScriptAddingAStyleAvenirNextCannotDrawIsRejected() -> None:
+def testScriptAddingAStyleItsFontCannotDrawIsRejected() -> None:
     document = pybers.create("en_US")
     with pytest.raises(pybers.WriteError) as rejected:
         document.paragraphStyleAdd("Ledger", ParagraphStyle(
-            font="AvenirNext-Regular", fontVariant=[oldstyle, tabular],
+            font=font, fontVariant=[oldstyle, tabular],
         ), source="pybers-base")
     assert str(rejected.value) == (
         "'oldstyle-nums tabular-nums' is not a numeral combination the typeface "
-        "'Avenir Next' draws. The closest is lining-nums tabular-nums. "
+        "'Bitter' draws. The closest is lining-nums tabular-nums. "
         "Nothing was written."
     )
     assert "Ledger" not in [each.name for each in document.styles.paragraphStyles]
 
 
-@onMacWithAvenirNext
-def testScriptAddingAStyleAvenirNextDrawsIsKept() -> None:
+def testScriptAddingAStyleItsFontDrawsIsKept() -> None:
     document = pybers.create("en_US")
     added = document.paragraphStyleAdd("Prose", ParagraphStyle(
-        font="AvenirNext-Regular", fontVariant=[oldstyle, proportional],
+        font=font, fontVariant=[lining, proportional],
     ), source="pybers-base")
-    assert added.after.properties.fontVariant == (oldstyle, proportional)
+    assert added.after.properties.fontVariant == (lining, proportional)
 
 
-@onMacWithAvenirNext
-def testAVariationAvenirNextCannotDrawLeavesTheCellUnwritten() -> None:
+def testAVariationItsFontCannotDrawLeavesTheCellUnwritten() -> None:
     document = pybers.create("en_US")
     document.sheets[0].tableAdd("T", rows=2, cols=2)
     with pytest.raises(pybers.WriteError):
         document.cellSet("Sheet 1::T::A1", "0123456789", paragraphStyle=ParagraphStyle(
-            font="AvenirNext-Regular", fontVariant=[proportional],
+            font=font, fontVariant=[oldstyle, tabular],
         ))
     assert document.sheets[0].table("T").cell("A1").value is None
 
 
-@onMacWithAvenirNext
 def testUpdatingAPropertyOtherThanFontOrNumeralsChecksNothing() -> None:
     document = pybers.create("en_US")
     changed = document.paragraphStyleUpdate(
@@ -178,12 +172,11 @@ def testUpdatingAPropertyOtherThanFontOrNumeralsChecksNothing() -> None:
     assert changed.after.properties.fontSize == 12
 
 
-@onMacWithAvenirNext
-def testACharacterStyleUpdateStatingAvenirNextNumeralsItCannotDrawIsRejected() -> None:
+def testACharacterStyleUpdateStatingNumeralsItsFontCannotDrawIsRejected() -> None:
     document = pybers.create("en_US")
-    with pytest.raises(pybers.WriteError, match="'Avenir Next' draws"):
+    with pytest.raises(pybers.WriteError, match="'Bitter' draws"):
         document.characterStyleUpdate("pybers-small-caps", pybers.CharacterStyle(
-            font="AvenirNext-Regular", fontVariant=[oldstyle, tabular],
+            font=font, fontVariant=[oldstyle, tabular],
         ))
     assert findCharacterFont(document, "pybers-small-caps") is None
 
@@ -203,17 +196,16 @@ def testAFontPybersDoesNotKnowIsRejectedNothing() -> None:
     assert added.after.properties.font == "PybersMissing-Regular"
 
 
-@onMacWithAvenirNext
-def testCommandAddingAStyleAvenirNextCannotDrawIsRejected(tmp_path: Path) -> None:
+def testCommandAddingAStyleItsFontCannotDrawIsRejected(tmp_path: Path) -> None:
     path = tmp_path / "created.numbers"
     pybers.create("en_US").save(path)
     result = runCommand(
         "add", path, "@paragraph-style::Ledger", "--paragraph-style",
-        "font-family: Avenir Next; font-variant-numeric: oldstyle-nums tabular-nums",
+        "font-family: Bitter; font-variant-numeric: oldstyle-nums tabular-nums",
         "--source", "pybers-base",
     )
     assert result.exit_code != 0
-    assert "is not a numeral combination the typeface 'Avenir Next' draws" in (
+    assert "is not a numeral combination the typeface 'Bitter' draws" in (
         result.stderr
     )
     assert "Ledger" not in [

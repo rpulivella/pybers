@@ -2341,6 +2341,18 @@ def setTrackSizes(document: pybers.Document) -> None:
         )
 
 
+def parseFontStyle(
+    style: str, typefaces: pybers.Typefaces
+) -> pybers.ParagraphStyle:
+    """Return a paragraph style that leaves its font's own features unless it says.
+
+    pybers drops a feature a new font lacks, which only that font's file can tell it.
+    """
+    if "font: " in style and "font-variant:" not in style:
+        style = f"{style}; font-variant: normal"
+    return pybers.parseParagraphStyle(style, typefaces)
+
+
 # The text each font sets in the dimensions golden, a sentence per type size.
 dimensionTexts: tuple[tuple[int, str], ...] = (
     (9, "Quarterly revenue rose slightly, though shipping costs (fuel, tolls and "
@@ -2351,7 +2363,7 @@ dimensionTexts: tuple[tuple[int, str], ...] = (
 )
 dimensionFonts: tuple[str, ...] = (
     "HelveticaNeue", "AvenirNext-Regular", "TimesNewRomanPSMT", "Georgia",
-    "Verdana",
+    "Verdana", "Bitter-Bold",
 )
 # Each case: its text, its paragraph style, and any span with a style of its own.
 dimensionCases: frozendict[str, tuple[tuple[str, str, tuple[str, str] | None], ...]] = (
@@ -2547,7 +2559,7 @@ def setTextDimensions(document: pybers.Document) -> None:
                 f"{style}, {span[0]} at {span[1]}"
             )
             document.cellParagraphStyleUpdate(
-                place, pybers.parseParagraphStyle(style, typefaces)
+                place, parseFontStyle(style, typefaces)
             )
             if span is not None:
                 document.cellCharacterStyleUpdate(
@@ -2568,6 +2580,21 @@ valueCases: tuple[tuple[str, pybers.CellValue], ...] = (
     ("boolean", True),
     ("empty", None),
 )
+
+
+def listOfferedFeatures(typefaces: pybers.Typefaces, font: str) -> list[str]:
+    """Return each feature a font's file offers, then each combination of numerals."""
+    known = typefaces.font(postScriptName=font)
+    assert known is not None
+    features = pybers.Typefaces((known,)).featuresFind().fonts[0].features
+    assert isinstance(features, pybers.TypefaceFeatures)
+    # Numerals come in combinations, since a font may draw one only with another.
+    numerals = () if features.numerals is pybers.UNDETERMINED else features.numerals
+    combined = {each for drawn in numerals for each in drawn}
+    return [
+        *(str(each) for each in features.fontVariant if each not in combined),
+        *(" ".join(drawn) for drawn in numerals if drawn),
+    ]
 
 
 def setCellDimensions(document: pybers.Document) -> None:
@@ -2594,22 +2621,11 @@ def setCellDimensions(document: pybers.Document) -> None:
     def setStyle(table: pybers.Table, address: str, style: str) -> None:
         document.cellParagraphStyleUpdate(
             f"{table.reference}::{address}",
-            pybers.parseParagraphStyle(f"line-height: 1; {style}", typefaces),
+            parseFontStyle(f"line-height: 1; {style}", typefaces),
         )
 
-    for font in ("FiraSans-Regular", "AvenirNext-Regular"):
-        known = typefaces.font(postScriptName=font)
-        assert known is not None
-        features = pybers.Typefaces((known,)).featuresFind().fonts[0].features
-        assert isinstance(features, pybers.TypefaceFeatures)
-        # Numerals come in combinations, since a font may draw one only with another.
-        numerals = (
-            () if features.numerals is pybers.UNDETERMINED else features.numerals
-        )
-        combined = {each for drawn in numerals for each in drawn}
-        offered = ["", *(
-            str(each) for each in features.fontVariant if each not in combined
-        ), *(" ".join(drawn) for drawn in numerals if drawn)]
+    for font in ("FiraSans-Regular", "SourceSansPro-Regular"):
+        offered = ["", *listOfferedFeatures(typefaces, font)]
         table = addTable(f"{font} features", len(offered), (120, 260))
         for row, feature in enumerate(offered, start=1):
             table.cell(f"A{row}").value = shownFeatureText
@@ -2676,8 +2692,7 @@ def setParagraphSpaces(document: pybers.Document) -> None:
             table.cell(f"A{row}").value = text
             table.cell(f"B{row}").value = style.partition("; ")[2]
             document.cellParagraphStyleUpdate(
-                f"{table.reference}::A{row}",
-                pybers.parseParagraphStyle(style, typefaces),
+                f"{table.reference}::A{row}", parseFontStyle(style, typefaces),
             )
 
     paragraphs = "First paragraph\nSecond, which is long enough to wrap\nThird"
@@ -2708,7 +2723,7 @@ def setParagraphSpaces(document: pybers.Document) -> None:
             added = sheet.drawables[-1]
             document.drawableParagraphStyleUpdate(
                 f"{sheet.name}::#{added.identifier}",
-                pybers.parseParagraphStyle(f"font: HelveticaNeue; {style}", typefaces),
+                parseFontStyle(f"font: HelveticaNeue; {style}", typefaces),
             )
 
 
@@ -2780,7 +2795,7 @@ def setMixedParagraphs(document: pybers.Document) -> None:
         for box in boxes:
             document.drawableParagraphStyleUpdate(box, natural)
         for paragraph, declarations in case:
-            style = pybers.parseParagraphStyle(declarations, typefaces)
+            style = parseFontStyle(declarations, typefaces)
             document.cellParagraphStyleUpdate(f'{cell}:text("{paragraph}")', style)
             for box in boxes:
                 document.drawableParagraphStyleUpdate(

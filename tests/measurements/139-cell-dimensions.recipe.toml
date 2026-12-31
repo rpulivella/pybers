@@ -11,7 +11,7 @@ table = "FiraSans-Regular features"
 
 [[step]]
 action = "trackRead"
-table = "AvenirNext-Regular features"
+table = "SourceSansPro-Regular features"
 
 [[step]]
 action = "trackRead"

@@ -14,10 +14,10 @@ import pytest
 import pybers
 from conftest import (
     buildNumeralFont,
-    findDocumentPath,
     findFiraSansBook,
     findLines,
     firaSansDirectory,
+    goldenDirectory,
     runCommand,
 )
 from pybers import (
@@ -255,14 +255,10 @@ def testCommandShowsAFontsFeaturesInItsJsonForm() -> None:
     assert shown.fonts[0].features == pybers.findTypefaceFeatures(findFiraSansBook())
 
 
-avenirNext: Path = Path("/System/Library/Fonts/Avenir Next.ttc")
-
-
-@pytest.mark.skipif(not avenirNext.exists(), reason="Avenir Next is a Mac's font")
 def testCommandShowsWhatADocumentsFontIncludesAboveItsDependents() -> None:
     result = runCommand(
-        "show", findDocumentPath("119-feature-font-lacks-probe"),
-        "@font::AvenirNext-Regular",
+        "show", goldenDirectory / "00-created-cell-dimensions-by-pybers.numbers",
+        "@font::FiraSans-Regular",
     )
     assert result.exit_code == 0
     lines = [line.strip() for line in result.stdout.splitlines()]
@@ -271,7 +267,7 @@ def testCommandShowsWhatADocumentsFontIncludesAboveItsDependents() -> None:
         if line.startswith("Features: ")
     )
     assert findLines(result, "Capital forms") == [
-        "Capital forms: leaves punctuation in place"
+        "Capital forms: raises punctuation"
     ]
 
 
