@@ -892,7 +892,11 @@ func readOrganizeControls(_ tab: String, in window: AXUIElement) throws -> [Data
             section[position].reading.setting = "Value \(fields)"
         case kAXPopUpButtonRole:
             let help = readText(section[position].element, kAXHelpAttribute)
-            if let name = sortPopUpNames[help] { section[position].reading.setting = name }
+            if let name = sortPopUpNames[help] {
+                section[position].reading.setting = name
+            } else if !reading.label.isEmpty {
+                section[position].reading.setting = reading.label
+            }
         default:
             continue
         }
@@ -973,8 +977,12 @@ func chooseFilterRule(_ rule: String, in window: AXUIElement) throws {
         if clickPopoverButton(parts[1]) {
             let section = try readOrganizeControls("Filter", in: window)
             let taken = section.last { $0.reading.setting == filterRuleSetting }?.reading.value.lowercased()
-            // The section spells some rules with their kind, `Text contains`.
-            guard [parts[1], parts.joined(separator: " ")].contains(where: { $0.lowercased() == taken }) else {
+            // The section spells some rules with their kind, `Text contains` or `Date is in this`.
+            let spellings = [
+                parts[1], parts.joined(separator: " "), parts.joined(separator: " is "),
+                parts[1] == "Exactly" ? "\(parts[0]) is" : parts[1],
+            ]
+            guard spellings.contains(where: { $0.lowercased() == taken }) else {
                 throw HelperFailure(problem: HelperProblem(
                     kind: "inspector", detail: "the rule was set to '\(rule)', and the Filter section now "
                         + "reads: " + describeDataFormat(section),
@@ -2610,7 +2618,9 @@ func runEditStep(
             try chooseFilterRule(value, in: window)
             return
         }
-        try setSectionControl(setting, to: value, section: tab, newest: true) {
+        try setSectionControl(
+            setting, to: value, showing: step.valueRead, section: tab, newest: true
+        ) {
             try readOrganizeControls(tab, in: window)
         }
     case .tableBandSet:

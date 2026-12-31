@@ -166,7 +166,9 @@ or Sort tab. The first step of a table's rules gives a `range`, and each step af
 omit one, since selecting cells discards a rule Numbers is still waiting to finish. A filter
 takes `Add a Filter` with a column such as `Column A`, then `Predicate type` with a kind and
 a rule such as `Number > Greater than` or `Text > Contains`, then `Value 1` and `Value 2`
-where the rule shows them. `Filter` is `Match All Filters` or `Match Any Filters`, and
+where the rule shows them. A pop-up beside them is `Units`, `Units 1` or `Value`, such as
+`values` or `percent` for `In the top`, and `valueRead` gives what a field shows when Numbers
+rewrites the value typed. `Filter` is `Match All Filters` or `Match Any Filters`, and
 `Filters` is `1` for on and `0` for off. A sort takes `Add a Column`, then `Direction`, such
 as `Descending (3, 2, 1...)`. A step with a name or a rule Numbers does not offer stops and
 lists those it does.
