@@ -935,6 +935,12 @@ identifier plus 4, and the column extent is the identifier plus 11.
 out rows 1 to 3, each an entry with `filtered: true`. `129h` hides row 3 first, and its one
 entry then holds both flags. A hidden track keeps its `size`, and hiding does not zero it.
 
+**Numbers applies a filter again on opening only where a cell is marked as edited.** `149` types
+values into `129g` that its hidden rows contradict, and `150` writes formulas not yet
+calculated there. Numbers corrected the hidden rows of both on opening (`149b`, `150b`). `151`
+is `149` with `refs_to_dirty` emptied, and Numbers kept the contradicted rows (`151b`). A
+filter set with no cell marked therefore shows exactly the rows the writer stored.
+
 **Collapsing a category marks its group, and none of its rows.** `131b` groups `Table 1-1` by
 Region and collapses West, which adds West's group UUID to the row extent's
 `collapsed_group_uids` and leaves `base_hidden_states` empty. The table's `category_owner`

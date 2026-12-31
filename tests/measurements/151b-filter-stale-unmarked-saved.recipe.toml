@@ -1,0 +1,5 @@
+# How Numbers made 151b-filter-stale-unmarked-saved: the probe `151-filter-stale-unmarked-probe`
+# opened and saved with no edit. Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 151b-filter-stale-unmarked-saved`.
+
+base = "151-filter-stale-unmarked-probe"

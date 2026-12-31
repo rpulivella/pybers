@@ -1,0 +1,5 @@
+# How Numbers made 150b-filter-stale-formulas-saved: the probe `150-filter-stale-formulas-probe` opened and
+# saved with no edit. Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 150b-filter-stale-formulas-saved`.
+
+base = "150-filter-stale-formulas-probe"
