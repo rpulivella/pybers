@@ -1,18 +1,21 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-Hiding and showing the rows and columns a selector matches.
+Hiding, showing and sizing the rows and columns a selector matches.
 
 Every match is judged before any changes, so a rejected call leaves each table as it
-was. A person's own hiding is all an edit sets: a filter, a category and a pivot keep
-hiding whatever they hide.
+was. An edit sets only a person's own hiding: a filter, a category and a pivot keep
+hiding whatever they hide. A size below the narrowest Numbers draws becomes it, as one
+typed in Numbers' inspector does.
 """
 
 from collections.abc import Iterator
-from dataclasses import replace
+from dataclasses import fields, replace
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from pybers.addressing.ranges import CellRange
+from pybers.color.colors import findStoredNumber
 from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.status import PartSkip
 from pybers.table.cells import Table
@@ -23,6 +26,7 @@ from pybers.table.tracks import (
     findBodyHiddenRejection,
     findTrackHiding,
     hidingCauses,
+    minTrackSize,
     setTrackStyle,
 )
 
@@ -52,6 +56,15 @@ def validateShowable(track: CellRange, hidden: tuple[TrackVisibility, ...]) -> N
     ))
 
 
+def findSettableStyle(trackStyle: TrackStyle, isRow: bool) -> TrackStyle:
+    """Return what a style states that a row, or a column, takes, each size settable."""
+    name = "height" if isRow else "width"
+    size = getattr(trackStyle, name)
+    if isinstance(size, Decimal):
+        size = max(minTrackSize, findStoredNumber(size))
+    return TrackStyle(trackStyle.visibility, **{name: size})
+
+
 def updateTrackStyles(
     document: Document, selector: SelectorLike, trackStyle: TrackStyle
 ) -> TrackChanges:
@@ -64,17 +77,17 @@ def updateTrackStyles(
             f"A {type(trackStyle).__name__}", "is not a track style",
             "Provide a `TrackStyle`", nothingWritten,
         ))
-    if trackStyle.visibility is None:
+    if trackStyle == TrackStyle():
         raise WriteError(composeRejection(
             "The track style given", "states no property",
-            "Provide a `visibility`", nothingWritten,
+            "Provide a `visibility`, a `height` or a `width`", nothingWritten,
         ))
     trackStyle.validate()
     collapsing = trackStyle.visibility is TrackVisibility.COLLAPSE
     skipped: list[PartSkip] = []
     changes: dict[CellRange, TrackChange] = {}
     hiding: dict[tuple[int, bool], tuple[Table, set[int]]] = {}
-    setting: list[tuple[Table, CellRange]] = []
+    setting: list[tuple[Table, CellRange, TrackStyle]] = []
     for part in selectParts(document, selector):
         table, extent = part.table, part.reference
         if table is None or not isinstance(extent, CellRange) or not (
@@ -84,29 +97,43 @@ def updateTrackStyles(
                 str(extent), f"is a {findPartKind(part)}, not a whole row or column"
             ))
             continue
+        settable = findSettableStyle(trackStyle, extent.startRow is not None)
+        if settable == TrackStyle():
+            skipped.append(PartSkip(
+                str(extent), "offers no "
+                + ("width" if extent.startRow is not None else "height")
+            ))
+            continue
         for track in iterateTracks(extent):
-            hidden = findTrackHiding(table, replace(track, table=None))
-            if not collapsing:
-                validateShowable(track, hidden)
+            if trackStyle.visibility is TrackVisibility.VISIBLE:
+                validateShowable(
+                    track, findTrackHiding(table, replace(track, table=None))
+                )
             before = table.trackStyleFind(replace(track, table=None))
-            changes[track] = TrackChange(track, before, trackStyle)
-            if before == trackStyle:
+            after = replace(before, **{
+                each.name: getattr(settable, each.name) for each in fields(settable)
+                if getattr(settable, each.name) is not None
+            })
+            changes[track] = TrackChange(track, before, after)
+            if before == after:
                 continue
             validateUnlocked(str(table.reference), table, ())
+            setting.append((table, replace(track, table=None), settable))
+            if before.visibility == after.visibility:
+                continue
             number = track.startRow or track.startCol
             assert number is not None
             _, numbers = hiding.setdefault(
                 (id(table), track.startRow is not None), (table, set())
             )
             numbers.add(number)
-            setting.append((table, replace(track, table=None)))
     if collapsing:
         for (_, rows), (table, numbers) in hiding.items():
             rejection = findBodyHiddenRejection(table, rows, numbers)
             if rejection is not None:
                 raise WriteError(rejection)
-    for table, track in setting:
-        setTrackStyle(table, track, trackStyle)
+    for table, track, settable in setting:
+        setTrackStyle(table, track, settable)
     return TrackChanges(tuple(changes.values()), tuple(skipped))
 
 

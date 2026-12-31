@@ -22,7 +22,7 @@ from pybers.style.typography import (
 )
 
 
-def resolveShownParagraph(
+def resolveComputedParagraph(
     styles: DocumentStyles, applied: ParagraphStyleApplied
 ) -> ParagraphStyle:
     """Return a paragraph's style with every property resolved."""
@@ -31,7 +31,7 @@ def resolveShownParagraph(
     )
 
 
-def listShownStyles(
+def listComputedStyles(
     styles: DocumentStyles, richText: RichText, within: slice | None
 ) -> list[tuple[ParagraphStyle, CharacterStyle]]:
     """Return the paragraph and character style of each span within a slice.
@@ -40,11 +40,11 @@ def listShownStyles(
     first, then its named character style, then its paragraph (findings-04-text.md).
     """
     span = within or slice(0, 1)
-    shown = []
+    computed = []
     for node, place in findParagraphSlices(richText):
         if not isPartReached(place, span):
             continue
-        paragraphShown = resolveShownParagraph(styles, node.paragraphStyle)
+        paragraphComputed = resolveComputedParagraph(styles, node.paragraphStyle)
         for each, spanPlace in findSpanSlices(node, place.start):
             if not isPartReached(spanPlace, span):
                 continue
@@ -52,13 +52,13 @@ def listShownStyles(
             named = None if style is None else findStyleNamed(
                 styles.characterStyles, style.name, "character"
             )[1].properties
-            shown.append((paragraphShown, resolveRunStyle(
-                paragraphShown, named, None if style is None else style.variation
+            computed.append((paragraphComputed, resolveRunStyle(
+                paragraphComputed, named, None if style is None else style.variation
             )))
-    return shown
+    return computed
 
 
-def findOneShownStyle[StyleT: (ParagraphStyle, CharacterStyle)](
+def findOneComputedStyle[StyleT: (ParagraphStyle, CharacterStyle)](
     styles: list[StyleT], place: str, kind: str, part: str
 ) -> StyleT:
     """Return the style all the text shares, or reject text with more than one."""
@@ -75,4 +75,4 @@ def findOneShownStyle[StyleT: (ParagraphStyle, CharacterStyle)](
     return styles[0]
 
 
-__all__ = ["findOneShownStyle", "listShownStyles", "resolveShownParagraph"]
+__all__ = ["findOneComputedStyle", "listComputedStyles", "resolveComputedParagraph"]

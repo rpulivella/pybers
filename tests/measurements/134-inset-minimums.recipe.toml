@@ -1,0 +1,64 @@
+# How Numbers makes 134-inset-minimums: columns whose cells vary in Text Inset, and their row, each set to 1 point.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 134-inset-minimums`.
+
+base = "31-style-inset-2pt"
+documents = ["98b-cell-box-styles", "29-style-border"]
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackRead"
+
+[[step]]
+action = "trackSet"
+range = "A"
+width = 1
+
+[[step]]
+action = "trackSet"
+range = "B"
+width = 1
+
+[[step]]
+action = "trackSet"
+range = "C"
+width = 1
+
+[[step]]
+action = "trackSet"
+range = "1"
+height = 1
+
+[[step]]
+action = "trackSet"
+document = 1
+range = "F"
+width = 1
+
+[[step]]
+action = "trackSet"
+document = 1
+range = "1"
+height = 1
+
+[[step]]
+action = "trackSet"
+document = 1
+range = "A"
+width = 1
+
+[[step]]
+action = "trackRead"
+document = 2
+table = "Table 1"
+
+[[step]]
+action = "trackRead"
+document = 2
+table = "Table 1-1"
+
+[[step]]
+action = "trackRead"
+document = 2
+table = "Table 1-1-1"

@@ -13,6 +13,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from itertools import pairwise
 
+from pybers.dimensions import Dimensions, DimensionsContext
 from pybers.errors import composeRejection
 from pybers.richtext.slices import RichTextError
 from pybers.style.typography import CharacterStyleApplied, ParagraphStyleApplied
@@ -91,6 +92,13 @@ class RichText:
     def text(self) -> str:
         """Return the concatenated text of the cell's paragraphs."""
         return "".join(each.text for each in self.paragraphs)
+
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return the size this text takes, wrapped at its context's width if any."""
+        # Imported here, as reading a font loads fontTools.
+        from pybers.richtext.dimensions import measureRichText
+
+        return measureRichText(self, context.styles, context.width)
 
 
 def buildParagraph(

@@ -1,0 +1,398 @@
+# How Numbers makes 144-font-widths: long text at 8 points in 27 fonts, and a sentence at 20 in 10 whose leading is unknown.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 144-font-widths`.
+# Entries run down, since a row fits its tallest cell.
+
+base = "00-baseline"
+document = 0
+sheet = "Fonts"
+table = "Fonts"
+
+[[step]]
+action = "sheetAdd"
+
+[[step]]
+action = "tableAdd"
+range = "B37"
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A1"
+value = "NewYorkSmall-MediumItalic"
+
+[[step]]
+action = "valueSet"
+range = "A2"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A2"
+value = "NewYorkLarge-MediumItalic"
+
+[[step]]
+action = "valueSet"
+range = "A3"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A3"
+value = "PingFangHK-Thin"
+
+[[step]]
+action = "valueSet"
+range = "A4"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A4"
+value = "PingFangMO-Regular"
+
+[[step]]
+action = "valueSet"
+range = "A5"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A5"
+value = "HoeflerText-Italic"
+
+[[step]]
+action = "valueSet"
+range = "A6"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A6"
+value = "HoeflerText-Regular"
+
+[[step]]
+action = "valueSet"
+range = "A7"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A7"
+value = "Skia-Regular_Light"
+
+[[step]]
+action = "valueSet"
+range = "A8"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A8"
+value = "Skia-Regular_Black"
+
+[[step]]
+action = "valueSet"
+range = "A9"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A9"
+value = "STIXTwoText_Medium"
+
+[[step]]
+action = "valueSet"
+range = "A10"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A10"
+value = "KefaIII-Light"
+
+[[step]]
+action = "valueSet"
+range = "A11"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A11"
+value = "Bitter-ExtraLight"
+
+[[step]]
+action = "valueSet"
+range = "A12"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A12"
+value = "Bitter-Bold"
+
+[[step]]
+action = "valueSet"
+range = "A13"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A13"
+value = "JetBrainsMono-Regular_ExtraLight"
+
+[[step]]
+action = "valueSet"
+range = "A14"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A14"
+value = "BickhamScriptPro-Bold"
+
+[[step]]
+action = "valueSet"
+range = "A15"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A15"
+value = "BriosoPro-MediumIt"
+
+[[step]]
+action = "valueSet"
+range = "A16"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A16"
+value = "BriosoPro-Light"
+
+[[step]]
+action = "valueSet"
+range = "A17"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A17"
+value = "FiraSans-Light"
+
+[[step]]
+action = "valueSet"
+range = "A18"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A18"
+value = "AvenirNextCondensed-Medium"
+
+[[step]]
+action = "valueSet"
+range = "A19"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A19"
+value = "Baskerville"
+
+[[step]]
+action = "valueSet"
+range = "A20"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A20"
+value = "Optima-Bold"
+
+[[step]]
+action = "valueSet"
+range = "A21"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A21"
+value = "GillSans-Light"
+
+[[step]]
+action = "valueSet"
+range = "A22"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A22"
+value = "Futura-Medium"
+
+[[step]]
+action = "valueSet"
+range = "A23"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A23"
+value = "Helvetica"
+
+[[step]]
+action = "valueSet"
+range = "A24"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A24"
+value = "Times-Roman"
+
+[[step]]
+action = "valueSet"
+range = "A25"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A25"
+value = "Verdana"
+
+[[step]]
+action = "valueSet"
+range = "A26"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A26"
+value = "ArialMT"
+
+[[step]]
+action = "valueSet"
+range = "A27"
+value = "Affluent customers of the first office quickly verified fifty waffle recipes, a jovial kitchen exhibition (Tuesday to Friday) where Vivian Young and William Avery tasted every batch, took notes on flavor and texture, and awarded prizes before Yvonne flew to Tokyo for Wednesday"
+
+[[step]]
+action = "fontSet"
+range = "A27"
+value = "Didot"
+
+[[step]]
+action = "valueSet"
+range = "A28"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A28"
+value = "Athelas-Italic"
+
+[[step]]
+action = "valueSet"
+range = "A29"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A29"
+value = "Ceriph0554"
+
+[[step]]
+action = "valueSet"
+range = "A30"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A30"
+value = "CommitMono-ConsoleDev-Regular"
+
+[[step]]
+action = "valueSet"
+range = "A31"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A31"
+value = "Hooge0554"
+
+[[step]]
+action = "valueSet"
+range = "A32"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A32"
+value = "Kroeger0554"
+
+[[step]]
+action = "valueSet"
+range = "A33"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A33"
+value = "Monooge0556"
+
+[[step]]
+action = "valueSet"
+range = "A34"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A34"
+value = "Palatino-Italic"
+
+[[step]]
+action = "valueSet"
+range = "A35"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A35"
+value = "Uni0563"
+
+[[step]]
+action = "valueSet"
+range = "A36"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A36"
+value = "Monoeger0555"
+
+[[step]]
+action = "valueSet"
+range = "A37"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A37"
+value = "Baskerville-Italic"
+
+[[step]]
+action = "fontSizeSet"
+range = "A1:A27"
+value = "8"
+
+[[step]]
+action = "fontSizeSet"
+range = "A28:A37"
+value = "20"
+
+[[step]]
+action = "trackRead"

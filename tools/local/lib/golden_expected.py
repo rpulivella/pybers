@@ -76,6 +76,8 @@ class ExpectedTable:
     merges: tuple[str, ...]
     cells: tuple[ExpectedCell, ...]
     alignments: tuple[tuple[str, ...], ...]
+    # Each visible row or column whose size is known, by its address, `3` or `B`.
+    trackSizes: frozendict[str, Decimal] = frozendict()
 
 
 @dataclass(frozen=True, slots=True)
@@ -217,8 +219,25 @@ def buildExpectedValues(golden: Path) -> ExpectedValues:
                 columns=table.colCount,
                 merges=tuple(str(merge.extent) for merge in table.mergeRanges),
                 cells=cells, alignments=alignments[(sheet.name, table.name)],
+                trackSizes=readTrackSizes(table),
             ))
     return ExpectedValues(golden, tuple(tables), jsonForm)
+
+
+def readTrackSizes(table: pybers.Table) -> frozendict[str, Decimal]:
+    """Return each visible track's size, a height pybers cannot compute omitted."""
+    tracks = [
+        *map(str, range(1, table.rowCount + 1)),
+        *map(pybers.toColumnLetter, range(1, table.colCount + 1)),
+    ]
+    visible = pybers.TrackVisibility.VISIBLE
+    return frozendict({
+        track: size for track in tracks
+        if table.trackStyleComputed(track).visibility is visible
+        for style in (table.trackStyleComputed(track),)
+        for size in (style.height if style.width is None else style.width,)
+        if isinstance(size, Decimal)
+    })
 
 
 def readJsonTree(value: object) -> object:

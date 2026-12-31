@@ -303,9 +303,7 @@ Numbers itself does.
 
 **A font's `case` feature need not move punctuation.** In the same probe, All Caps with
 `case` in Fira Sans raised parentheses, brackets and the hyphen to capital height. In
-Avenir Next it did not: its `case` substitutes lowercase letters with capitals and
-oldstyle numerals with lining ones, and it holds no case form of any punctuation, read
-with fontTools from Avenir Next 22.0d2e1. The OpenType registry defines `case` as
+Avenir Next it did not. The OpenType registry defines `case` as
 shifting punctuation for all-capital text. Whether a font raises punctuation is a
 question about the glyphs its `case` substitutes, not whether it has the feature.
 
@@ -343,21 +341,10 @@ when a document names it. Athelas, Iowan Old Style, Marion, Superclarendon and R
 are the same. SF Pro and New York cannot be named in a document: requesting either
 returns Times New Roman.
 
-**Seravek alone, among the typefaces every reader holds, draws all four numeral sets.**
-LP is lining proportional, LT lining tabular, OP oldstyle proportional, OT oldstyle
-tabular, and each cell gives the features that reach it:
-
-```
-typeface         LP        LT        OP          OT          case raises (of 17)  small caps
-Seravek          default   tnum      onum        onum tnum   16, not the en dash  smcp, c2sc
-Avenir Next      none      default   onum        none        0                    smcp, c2sc
-STIX Two Text    pnum      default   onum pnum   onum        0                    smcp, c2sc
-Iowan Old Style  pnum      default   onum        onum tnum   no case              smcp, c2sc
-```
-
-The 17 marks are `( ) [ ] { } - – — « » ‹ › ¡ ¿ @ ·`. Seravek's default numerals are
-proportional, so a style for columns must state `tnum`, where
-Avenir Next's default is already tabular. Seravek holds no `cpsp`, so text in
+**Seravek alone, among the typefaces every reader holds, draws all four numeral sets**,
+lining and oldstyle, each proportional and tabular, and has small capitals and a `case` that
+raises punctuation. Its default numerals are proportional, so a style for columns must state
+`tnum`. It holds no `cpsp`, so text in
 capitals gains no spacing from the font. Marion and Hoefler Text label their AAT numeral
 selectors against what they draw, so a numeral set requested in CSS terms draws the
 opposite in those two.
@@ -1229,6 +1216,20 @@ decides. Width and optical size have no flag, so the name alone chooses them. Ev
 property that does not choose the font, OpenType features among them, applies to the font
 drawn, so it reaches the named font only when the flags agree with it.
 
+### macOS chooses the font a flag calls for, and Numbers draws that one
+
+`148-trait-fonts-probe` states a bold or an italic that disagrees with the font, in 28 styles
+over 19 typefaces, and `148b` is the PDF Numbers 15.4 exported from it on 31 December 2026.
+All 28 are the font CoreText's `CTFontCreateCopyWithSymbolicTraits` returns when only the
+disagreeing trait is changed, and the font itself where CoreText returns none.
+
+The choice follows no weight or name a file states. An optical size can be lost, as bold on
+`AJensonPro-Capt` draws `AJensonPro-Bold`, or kept, as on `MinionPro-Capt`. Italic on
+`Gotham-Thin` draws `Gotham-BlackItalic`, since those fonts all state one weight. Archer's
+Bold does not state a bold one, so bold on `Archer-Book` changes nothing. A rule by
+typeface, weight and slant answered wrongly for one font in five, so pybers asks macOS, and
+reports the font as unknown on any other machine.
+
 ### The bold flag is macOS's verdict on the font, which no file states
 
 `110-font-bold-threshold` sets three fonts weighing between 511 and 589 through Numbers
@@ -1334,3 +1335,63 @@ List styles follow the same reference-and-variation model as everything else: na
 `'None'`, `'Bullet'`, `'Numbered'`, and a user-created `'Named Bullet'`, plus anonymous
 variations carrying only what differs, such as a single overridden `strings` array to change
 one glyph.
+
+## The height and width text takes
+
+Measured in Numbers 15.4 from 28 to 29 December 2026 in `132` and `138` to `147`, most of it
+against predictions saved before Numbers opened the document. pybers reads each value from
+the font on the machine, and `tests/test_row_heights.py` compares every row Numbers saved.
+
+**A line is its font's ascent, descent and gap, each scaled to the type size and rounded to
+a whole point, a half upward.** They are the `hhea` table's. The last line omits its gap,
+unrounded. In a line of several fonts the ascent and the descent are each the greatest, and
+the gap is the tallest font's.
+
+**A font whose accented capitals rise past its stated ascent gains a fifth more.** Where its
+gap rounds to nothing at the type size, each line but the last gains a fifth of the ascent and
+descent, each rounded first, and the fifth is rounded in turn. The height of `É` separates 69
+of the 70 fonts measured in `142` to `145` that draw one, as Helvetica, Times and Palatino gain
+it and Georgia and Verdana do not. Three fonts without an `É` gain nothing. The rule was found
+by searching those fonts, so `146` tested it on 40 others drawn at random, each predicted
+first: all 40 were right, six of them fonts that a rule of reaching no further than one em gets
+wrong.
+
+**No rule is known where `É` exactly meets the ascent and the font states a gap.** Didot gains
+the fifth and Big Caslon does not, so pybers reports such a font's height as unknown.
+
+**Of the 2,158 fonts with Latin letters on the measuring Mac, pybers measures 2,059.** The rest
+are 75 whose shape changes with type size (`opsz`), 17 kerned only by Apple's `kerx`, 5 at the
+tie above, one that substitutes by context in a way pybers does not follow, and one without
+widths. Numbers ignores Apple's `trak` spacing table, so pybers does too.
+
+**Line spacing applies to every line but the last:**
+
+```
+lines, m          natural + (m - 1) x (natural - gap)
+exactly, p        p, and the last line 0.8 x p + its own font's descent
+at least, p       the greater of p and natural
+between, p        natural + p
+```
+
+A fixed height therefore hides every font but the last line's, whose descent remains.
+
+**A baseline shift makes its line taller** by the shift, above for raised text and below for
+lowered, except at a fixed line height.
+
+**Lines break by Unicode's UAX #14.** A hyphen or a slash breaks after it unless a digit
+follows, so `2026-10-21` stays whole, a dash breaks after it, Japanese breaks between
+characters but not before closing punctuation, and a word wider than the line breaks within.
+A character advances by its font's width, its kerning with the next, and the letter spacing.
+
+**The larger of two paragraphs' spaces applies**, `141` drawing 20 points between one stating
+20 after and one stating 20 before, and 30 between 30 and 8. Neither shows above the first
+paragraph or below the last. Quick Look draws a paragraph's background over its space.
+
+**Numbers fits a row as though unindented when the first line has no indent.** It draws a
+left or a right indent, but a row of text indented 40 points on the right alone is fitted to
+two lines and cuts off its third. Indents typed in Numbers' own Layout tab do the same, 0.35 in
+on the left and 0.14 in on the right cutting off a fifth line. A first line indent is measured
+from the text's edge.
+
+**A text box as wide as its text ignores a right indent.** Its width is its widest line with
+that line's own first or left indent, so a right indent of 24 points adds nothing (`147`).

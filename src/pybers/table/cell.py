@@ -10,12 +10,13 @@ text, and pointing at it from anywhere, needs nothing passed in.
 import datetime
 from dataclasses import dataclass, field, fields, replace
 from decimal import Context, Decimal
-from typing import TYPE_CHECKING, NoReturn, override
+from typing import TYPE_CHECKING, override
 
 from pybers.absence import UNCHANGED, UNDETERMINED
 from pybers.addressing.ranges import CellRange
 from pybers.addressing.reference import CellAddress, CellReference
 from pybers.currency import CurrencyAmount, CurrencyError, findCurrency
+from pybers.dimensions import Dimensions, DimensionsContext
 from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.format.controls import CellControl
 from pybers.format.formats import (
@@ -34,7 +35,7 @@ from pybers.richtext.tree import RichText
 from pybers.style.cells import CellStyle, findOverrides
 from pybers.style.typography import ParagraphStyle, ParagraphStyleApplied
 from pybers.table.borders import CellBorders
-from pybers.table.changes import CellChange
+from pybers.table.changes import CellChange, raiseValueOverFormula
 from pybers.table.kinds import (
     CellKind,
     CellPresentation,
@@ -145,7 +146,6 @@ def toCellValue(
     ))
 
 
-
 def findWrittenValue(
     value: object, address: CellAddress, zone: datetime.tzinfo, current: CellValue
 ) -> CellValue:
@@ -157,14 +157,6 @@ def findWrittenValue(
     if isinstance(written, Decimal) and isinstance(current, CurrencyAmount):
         return CurrencyAmount(written, current.currency)
     return written
-
-
-def raiseValueOverFormula(where: CellReference | CellAddress) -> NoReturn:
-    """Reject a value written over a cell a formula backs, which would discard it."""
-    raise WriteError(composeRejection(
-        str(where), "holds a formula. A value written there would discard it",
-        "Replace the formula, or clear it first", nothingWritten,
-    ))
 
 
 @dataclass(slots=True)
@@ -470,6 +462,12 @@ class Cell:
             return None
         return table.cellParagraphStyleComputed(self.address)
 
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return the size this cell needs, its insets included and no border."""
+        from pybers.table.dimensions import measureCell
+
+        return measureCell(self, context)
+
     def paragraphStyleInheritedFind(self) -> ParagraphStyleApplied | None:
         """Return the section's paragraph style this cell follows, stating none itself.
 
@@ -596,5 +594,5 @@ __all__ = [
     "Cell", "CellCopy", "CellValue",
     "decimal128Context",
     "findWrittenValue",
-    "raiseValueOverFormula", "toCellValue",
+    "toCellValue",
 ]

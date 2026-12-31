@@ -1,0 +1,6 @@
+# How Numbers made 148b-trait-fonts-saved: the probe `148-trait-fonts-probe` opened and saved
+# with no edit, and the PDF that shows which font it drew for each style. Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 148b-trait-fonts-saved`.
+
+base = "148-trait-fonts-probe"
+pdf = true

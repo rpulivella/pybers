@@ -43,6 +43,8 @@ def testEveryGoldenHasExactlyOneBuilder() -> None:
     )
 
 
+# No builder sees this machine's fonts, so no golden can depend on them.
+@pytest.mark.usefixtures("withoutFonts")
 @pytest.mark.parametrize("builder", goldens, ids=lambda builder: builder.name)
 def testEachGoldenIsWhatItsBuilderWrites(
     builder: GoldenBuilder, tmp_path: Path, request: pytest.FixtureRequest

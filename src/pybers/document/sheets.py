@@ -1086,8 +1086,9 @@ class Document:
     def trackStyleUpdate(
         self, selector: SelectorLike, trackStyle: TrackStyle
     ) -> TrackChanges:
-        """Hide or show every whole row and column a selector matches.
+        """Set the height, width or visibility of every row and column matched.
 
+        `TrackStyle(height=30)` sizes each row and `TrackStyle(width=90)` each column.
         `TrackStyle(TrackVisibility.COLLAPSE)` hides each. Showing one that only a
         filter, a category or a pivot hides is rejected, and any other part skipped.
         """

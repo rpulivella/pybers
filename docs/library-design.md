@@ -24,7 +24,7 @@ A document is a tree of mutable owners, and everything a caller holds as a value
 | `Table` | A grid of cells, with its size, its header and footer counts and its merges. `cells` is a read-only view, and a cell changes through the table | Owner |
 | `TableHeaders` | How many header rows, header columns and footer rows a table holds | Frozen |
 | `TableRows`, `TableRow` | The rows of a table, and one row's cells | View |
-| `TrackStyle` | How one row or column shows: its `TrackVisibility` | Frozen |
+| `TrackStyle` | How one row or column shows: its `TrackVisibility`, and a row's `height` or a column's `width` | Frozen |
 | `TrackChange`, `TrackChanges` | A write's effect on one row or column, its style before and after, and on every one its selector matched, with each part it skipped | Frozen |
 | `Cell` | One cell: its value, kind, formula and presentation | Owner |
 | `CellPresentation` | How a cell shows its value: its format and its control | Frozen |
@@ -132,6 +132,22 @@ Each command answers to one public call, and the call does the work.
 - **A call returns data and prints nothing.** What it returns is a frozen dataclass, or the model itself, which the caller formats however it likes. `pybers.checkDocument` is the pattern.
 - **Every call whose time grows with something other than what its caller passed takes `onProgress`**, a callback that hears each `ProgressStep`, so the caller decides how progress looks, if at all. A document's size decides how long `pybers.open`, `Document.save` and `checkDocument` take, and the fonts installed decide how long `pybers.openTypefaces` takes, so each takes one. A step whose total the call knows carries its count, and a call given no callback reports nothing.
 - **Nothing waits for input.** A call that cannot proceed raises.
+
+## Row heights and column widths
+
+`document.trackStyleUpdate(selector, TrackStyle(height=30))` sets the height of every whole row a selector matches, and `TrackStyle(width=90)` the width of every column, in points. `height=AUTO` fits a row to its text, and a column's width is never automatic. A column skips a height, and a row a width. The minimum is 8.35pt, as in Numbers' inspector. `table.trackStyleFind("3").height` is the height a person set, or `AUTO`, and `table.trackStyleFind("B").width` always a length.
+
+**Numbers' box model is CSS's `box-sizing: border-box` with `border-collapse: collapse`.** A row's height and a column's width each include the text, its insets, and half of each border, the neighbor holding the other half. Half of a table's outer border is drawn outside its size.
+
+`table.rangePositionComputed("B2")` returns a cell's frame, with `contentWidth` and `contentHeight` beside its `width` and `height`: the box its insets and borders leave for text, and a merge's for the cell anchoring it.
+
+**An automatic height is known only where the text's font is.** `table.trackStyleComputed("3").height` measures the row's text in the font installed on the machine running pybers, and no value read from a font is kept. It stays `AUTO` where a font is missing or its text needs shaping, as wrapped Arabic does, and pybers never presents an estimate. A height that was set is always known, and so is text on one line at a fixed line height. `table.drawableStyle.height` is `AUTO` while any visible row is, and `sheet.drawableStyleComputed("Costs")` gives the height drawn.
+
+**Each part computes its own dimensions**, through the `SupportsDimensions` protocol: text, a control, a cell, a table and a drawable each return a `Dimensions`, asking whatever they hold.
+
+## Paragraph spaces and indents
+
+`spaceBefore` and `spaceAfter` are the space a paragraph keeps above and below it, in points. Between two paragraphs the larger applies alone, neither shows above the first or below the last, and a paragraph's background fills its space. `indentFirstLine` is measured from the text's edge, as `indentLeft` is, where CSS adds `text-indent` to the left margin, so a first line level with the rest states the same indent.
 
 ## Hidden rows and columns
 
@@ -273,7 +289,7 @@ document.drawableStyleUpdate(
 
 - **An axis takes one position.** `rightEdge` with `centerX` is rejected, and so is `left` with `leftEdge`. Nothing is stored but the `left` and `top` they come to.
 - **A size given with no position keeps the drawable's own top left corner where it shows**, as Numbers does, which changes the `left` and `top` of a rotated drawable. A position given with the size is met instead.
-- **A position that depends on an automatic size is `UNDETERMINED`**, since the layout Numbers stores can be older than the text (findings-07-drawables.md), and setting it is rejected. A group holding a text box sized to its text has no known position.
+- **A position that depends on an automatic size is `UNDETERMINED` where that size is unknown**, as where its font is not on the machine, and setting it is rejected. pybers takes no size from the layout Numbers stores, which can be older than the text (findings-07-drawables.md).
 - **A member's `left` and `top` start at its group, and its edges at the sheet.** In a rotated or flipped group the two cannot be given together.
 
 Each edit is one call, named as a cell's is, returning `DrawableChanges`, and `sheet.textBoxAdd` returns the text box it added, as `sheet.tableAdd` returns its table:

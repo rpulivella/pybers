@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-Reading which rows and columns a table hides, and what hides each.
+Reading each row's height, each column's width, and what hides either.
 
 Numbers made every document read here. `129h` hides row 3 by a person and rows 1 to 3
 by a filter, `129c` column B by a person, and `130c` every header and footer. In
@@ -38,14 +38,14 @@ def testARowStatesWhatAPersonSetAndComputesWhatShows(
     row: str, stated: TrackVisibility, shown: TrackVisibility
 ) -> None:
     table = readTable(filterAndPerson)
-    assert table.trackStyleFind(row) == TrackStyle(stated)
-    assert table.trackStyleComputed(row) == TrackStyle(shown)
+    assert table.trackStyleFind(row).visibility is stated
+    assert table.trackStyleComputed(row).visibility is shown
 
 
 def testAColumnReadsAsARowDoes() -> None:
     table = readTable("129c-column-hidden")
-    assert table.trackStyleComputed("B") == TrackStyle(collapse)
-    assert table.trackStyleComputed("A") == TrackStyle(visible)
+    assert table.trackStyleComputed("B").visibility is collapse
+    assert table.trackStyleComputed("A").visibility is visible
 
 
 @pytest.mark.parametrize("address", ["A1", "A3:E3", "3:4", "A:B", "3, 4"])
@@ -82,8 +82,8 @@ def testAFormKeepsWhatAPersonHidAndShowsWhatOnlyAFilterDid() -> None:
     rebuilt = pybers.parseJsonForm(text)
     assert isinstance(rebuilt, pybers.Document)
     table = rebuilt.table()
-    assert table.trackStyleComputed("3") == TrackStyle(collapse)
-    assert table.trackStyleComputed("1") == TrackStyle(visible)
+    assert table.trackStyleComputed("3").visibility is collapse
+    assert table.trackStyleComputed("1").visibility is visible
     assert table == document.table()
 
 
@@ -107,8 +107,8 @@ def testARowOfACollapsedCategoryIsHiddenByIt() -> None:
         "4", "5"
     ]
     assert [table.cell(f"A{row}").value for row in (4, 5)] == ["West", "West"]
-    assert table.trackStyleComputed("4") == TrackStyle(category)
-    assert table.trackStyleFind("4") == TrackStyle(visible)
+    assert table.trackStyleComputed("4").visibility is category
+    assert table.trackStyleFind("4").visibility is visible
 
 
 def testAnUncategorizedTableAndAPivotHideNoRow() -> None:
@@ -155,23 +155,26 @@ def testAFormulaWithNoTextLeavesTheRestOfItsDocumentReadable() -> None:
 
 
 @pytest.mark.parametrize(("stem", "track", "lines"), [
-    (filterAndPerson, "4", []),
-    ("129b-row-hidden", "4", ["Track style: visibility: collapse"]),
+    (filterAndPerson, "4", ["Track style: height: auto"]),
+    (filterAndPerson, "B", ["Track style: width: 98pt"]),
+    ("129b-row-hidden", "4", ["Track style: visibility: collapse; height: auto"]),
     (filterAndPerson, "1", [
-        "Track style computed: visibility: filter",
+        "Track style: height: auto", "Track style computed: visibility: filter",
     ]),
     (filterAndPerson, "3", [
-        "Track style: visibility: collapse",
+        "Track style: visibility: collapse; height: auto",
         "Track style computed: visibility: filter",
     ]),
     (filterAndPerson, "3:4", []),
 ])
-def testTheCommandShowsOnlyWhatHidesATrack(
+def testTheCommandShowsATracksSizeAndWhatHidesIt(
     stem: str, track: str, lines: list[str]
 ) -> None:
     shown = runShowCommand(findDocumentPath(stem), f"Sheet 1::Table 1::{track}").stdout
+    # What an automatic height computes to is held by the dimensions tests.
     assert [
-        each.strip() for each in shown.splitlines() if "Track style" in each
+        each.strip().split("; height: 1")[0] for each in shown.splitlines()
+        if "Track style" in each and "computed: height" not in each
     ] == lines
 
 

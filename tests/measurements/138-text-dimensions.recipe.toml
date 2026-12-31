@@ -1,0 +1,42 @@
+# How Numbers makes 138-text-dimensions: each row's height read in the document pybers created.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 138-text-dimensions`.
+
+base = "00-created-text-dimensions-by-pybers"
+document = 0
+sheet = "Sheet 1"
+
+[[step]]
+action = "trackRead"
+table = "90 points wide"
+
+[[step]]
+action = "trackRead"
+table = "150 points wide"
+
+[[step]]
+action = "trackRead"
+table = "270 points wide"
+
+[[step]]
+action = "trackRead"
+table = "Languages"
+
+[[step]]
+action = "trackRead"
+table = "Mixed"
+
+[[step]]
+action = "trackRead"
+table = "Styles"
+
+[[step]]
+action = "trackRead"
+table = "Line heights"
+
+[[step]]
+action = "trackRead"
+table = "Spacing"
+
+[[step]]
+action = "trackRead"
+table = "Breaking"

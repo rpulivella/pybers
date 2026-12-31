@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 import pybers
-from conftest import findDocumentPath, readArchiveBodies
+from conftest import bundledFont, findDocumentPath, readArchiveBodies, readKnownSize
 from pybers import DrawableStyle
 from pybers._generated import TSWPArchives_pb2 as tswp
 from pybers._persistence import readPackage
@@ -133,13 +133,17 @@ def testAnUnsavedTextBoxIsADependentOfItsStyle() -> None:
 
 def testDrawablesGivenNoPlaceNeverOverlap(tmp_path: Path) -> None:
     document = pybers.create("en_US")
+    document.paragraphStyleUpdate(
+        "pybers-base", pybers.ParagraphStyle(font=bundledFont)
+    )
     sheet = document.sheet()
     sheet.textBoxAdd("First\nof two lines")
     sheet.tableAdd("Second", rows=3, cols=2)
     sheet.textBoxAdd("Third")
     read = saveAndOpen(document, tmp_path).sheet()
     first, third = (each.drawableStyle.top for each in read.drawables)
-    second = read.tables[0].drawableStyle
+    second = read.drawableStyleComputed(read.tables[0].reference)
+    readKnownSize(second.height)
     assert second.top is not None and isinstance(second.height, Decimal)
     assert first is not None and third is not None
     placed = sorted([

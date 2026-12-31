@@ -15,11 +15,12 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import findDocumentPath, runCommand
+from conftest import bundledFont, findDocumentPath, readKnownSize, runCommand
 from pybers import DrawableStyle
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence import readPackage
 from pybers._persistence.index import ArchiveIndex
+from pybers.drawable.placing import findAutomaticPlaces
 from pybers.table._form import buildTableForm
 
 structure, geometry = "56-structure-base", "41-table-geometry"
@@ -57,9 +58,24 @@ def buildSize(field: str, given: int) -> DrawableStyle:
     return DrawableStyle(height=Decimal(given))
 
 
+def openInBundledFont() -> pybers.Document:
+    """Return the structure document with every cell's text in a bundled font."""
+    document = pybers.open(findDocumentPath(structure))
+    extent = document.sheet().table("Table 1").extent
+    document.cellParagraphStyleUpdate(
+        f"Sheet 1::Table 1::{extent}", pybers.ParagraphStyle(font=bundledFont)
+    )
+    return document
+
+
 def testAHiddenRowOrColumnCountsTowardNoSize() -> None:
-    style = readTable(findDocumentPath(structure)).drawableStyle
-    assert (style.width, style.height) == (Decimal(686), Decimal("219.229252"))
+    document = openInBundledFont()
+    table = document.sheet().table("Table 1")
+    style = document.sheet().drawableStyleComputed(table.reference)
+    assert style.width == Decimal(686)
+    # Eleven of its twelve rows show, each one line of text and its gridlines.
+    row = readKnownSize(table.trackStyleComputed("1").height)
+    assert readKnownSize(style.height) == pytest.approx(11 * row)
 
 
 @pytest.mark.parametrize(("base", "measurement", "name", "field", "given"), [
@@ -93,10 +109,11 @@ def testATrackBelowTheFloorReportsTheSizeNumbersDraws() -> None:
 
 
 def testATableGivenItsOwnSizeChangesNothing() -> None:
-    document = pybers.open(findDocumentPath(structure))
+    document = openInBundledFont()
+    computed = document.sheet().drawableStyleComputed("Table 1")
     (change,) = document.drawableStyleUpdate(
         "Sheet 1::Table 1",
-        DrawableStyle(width=Decimal(686), height=Decimal("219.229252")),
+        DrawableStyle(width=Decimal(686), height=readKnownSize(computed.height)),
     ).changes
     assert not change.changed
     assert document.sheet().table("Table 1")._placement.columnWidths == {}
@@ -147,3 +164,23 @@ def testTheCommandResizesATable(tmp_path: Path) -> None:
     assert readHeaders(path, "Table 1") == readHeaders(
         findDocumentPath("56i-table-widened"), "Table 1"
     )
+
+
+def testPlacingMeasuresOnlyWhatSitsBehindAnUnplacedDrawable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sheet = pybers.create("en_US").sheet()
+    below = DrawableStyle(left=0, top=900)
+    measured: list[str] = []
+
+    def countDrawable(drawable: object, styles: object) -> DrawableStyle:
+        assert isinstance(drawable, pybers.Table)
+        measured.append(drawable.name)
+        return drawable.drawableStyle
+
+    sheet.tableAdd("Behind", 3, 2, DrawableStyle(left=0, top=0))
+    unplaced = sheet.tableAdd("Unplaced", 3, 2)
+    sheet.tableAdd("In front", 3, 2, below)
+    monkeypatch.setattr("pybers.drawable.placing.findDrawnStyle", countDrawable)
+    assert [*findAutomaticPlaces(sheet)] == [id(unplaced)]
+    assert measured == ["Behind"]

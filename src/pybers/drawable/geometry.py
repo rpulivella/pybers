@@ -15,6 +15,7 @@ from decimal import Decimal
 
 from pybers.absence import UNDETERMINED
 from pybers.color.colors import findStoredNumber
+from pybers.dimensions import DimensionsContext
 from pybers.drawable.drawables import (
     AUTO,
     Drawable,
@@ -26,7 +27,7 @@ from pybers.drawable.drawables import (
     noFlip,
     positionFields,
 )
-from pybers.style.typography import INITIAL
+from pybers.style.typography import INITIAL, DocumentStyles
 
 # A stored frame this near its members' box fits it, float32 rounding aside.
 fitTolerance: Decimal = Decimal("0.01")
@@ -205,18 +206,28 @@ def findPosition(
     }
 
 
-def findDrawablePosition(
-    drawable: Drawable, style: DrawableStyle, groups: Sequence[DrawableGroup] = ()
-) -> dict[str, Decimal | UNDETERMINED]:
-    """Return where a drawable shows once it takes a style, by field.
+def findDrawnStyle(drawable: Drawable, styles: DocumentStyles) -> DrawableStyle:
+    """Return a drawable's style, each automatic size as drawn where it is known.
 
-    A group holding an auto-sized text box has no size pybers can know.
+    A group whose frame turns with an auto-sized member in it has no size pybers knows.
     """
+    style = drawable.drawableStyle
     if isinstance(drawable, DrawableGroup) and (
         findMembersBounds(drawable.drawables) is None
     ):
-        return dict.fromkeys(positionFields, UNDETERMINED)
-    return findPosition(style, groups)
+        style = replace(style, width=AUTO, height=AUTO)
+        if isTransformed(style):
+            return style
+    if style.width is not AUTO and style.height is not AUTO:
+        return style
+    drawn = drawable.dimensionsComputed(DimensionsContext(styles))
+    return replace(
+        style,
+        width=drawn.width if style.width is AUTO and drawn.width is not UNDETERMINED
+        else style.width,
+        height=drawn.height if style.height is AUTO
+        and drawn.height is not UNDETERMINED else style.height,
+    )
 
 
 def findMembersBounds(members: Sequence[DrawableOther]) -> DrawableBounds | None:
@@ -507,7 +518,7 @@ def resolveGroupFrame(group: DrawableGroup) -> DrawableGroup:
 
 
 __all__ = [
-    "DrawableBounds", "findDrawablePosition", "findExactPosition", "findImageFrame",
+    "DrawableBounds", "findDrawnStyle", "findExactPosition", "findImageFrame",
     "findImageScale",
     "findMembersBounds", "findPosition", "moveInnerFrame", "resolveImageCrop",
     "findStyleBounds", "isTransformed", "listCorners", "removeTransforms",

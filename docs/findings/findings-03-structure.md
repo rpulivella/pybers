@@ -576,8 +576,47 @@ message on the data store, while `columnHeaders` is a `TSP.Reference` to one. A 
 assumes both are references finds only the columns, silently.
 
 `size = 0.00` means "default", not "zero", and a reader that propagates it literally
-collapses every row to nothing. Nothing in the fixtures yet has a
-resized or hidden row, so non-default values of `size` and `hidingState` remain unmeasured.
+collapses every row to nothing.
+
+### A size a person sets prevails over the text, and a default row grows
+
+Measured on 28 December 2026 in Numbers 15.4, by recipe, in `132` through `140`.
+
+**A set size is stored whole and kept whatever the text needs.** `133` sets a row holding
+48 pt text to 1 point through scripting, and it draws at 8. A row given no size stores 0
+and draws at the height its cells need, whatever the table's default: `139` draws rows at
+23.72 in tables whose default is 24.
+
+**Wrapping never changes a set height.** `137` checks and clears Wrap Text in Cell before and
+after setting a row to 30 points, and the row stays 30 while its text needs 55.72. At its
+default height the same row draws at 20.07 without wrapping and 56.07 with it.
+
+**The minimum is a constant.** Scripting stores 8 for a size below it, on both axes, at 10
+and 48 pt text (`133`) and at insets of 0, 2, 4 and 6 pt (`134`). The inspector stores 8.35
+(`135`), as scaling a table does (findings-07-drawables.md), in tables whose lines are
+0.35 pt. Scripting stores 1,000,000 points whole, and the inspector's maximum is unmeasured.
+
+**Such a row draws at its text and insets, plus half of the thickest line above it and
+half of the thickest below.** `rows_fitting_entries` holds one entry per row, in order: the
+column whose cell decided the height, and the height without lines. Numbers draws 18 of 18
+rows across `132`, `133`, `134` and `29-style-border` at that height plus the two halves,
+from 0 points where no line shows to 2 where a 3 pt and a 1 pt border do.
+
+**Every visible cell counts toward its row, an empty one as one line of its paragraph
+style.** A number, a currency, a date, a duration or a boolean is one line however narrow
+its column (`139`), and so is a checkbox, a star rating, a slider, a stepper or a pop-up
+menu (`140`, each enlarged to 30 pt type). A cell in a hidden column counts for nothing.
+
+**A merge across columns wraps at their widths together, and one down rows grows its last
+row.** In `139`, `A3:A4` needs 103.61 points: row 3 stays 23.72, and row 4 takes the
+remaining 79.89.
+
+**A column's width includes its insets and half of each side's border.** `136` narrows a
+column until four characters 57.797 points wide wrap. With 4 pt insets and 0.35 pt lines
+they wrap between 66.3 and 65.9, where half of each line predicts 66.15. With borders of 5
+and 1 pt they wrap between 70 and 67, where it predicts 68.80. Whole borders and no borders
+each predict a width outside those. Its third document, at an inset of 0, kept one height
+at every width and shows nothing.
 
 ## A table over 256 rows splits into tiles, and both facts about tiles are traps
 

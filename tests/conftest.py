@@ -14,6 +14,7 @@ import os
 import pickle
 import shutil
 from collections.abc import Callable, Generator
+from decimal import Decimal
 from functools import cache
 from pathlib import Path
 from typing import cast
@@ -31,11 +32,18 @@ from pybers._persistence.cells import chooseOffsetUnit, decodeRow
 from pybers._persistence.index import ArchiveIndex
 from pybers._persistence.types import archiveTypes, readArchiveTypeId
 from pybers.cli._app import app
+from pybers.typeface import typefaces
+from pybers.typeface._machine import findMachineFontFiles
 
 testsDirectory: Path = Path(__file__).resolve().parent
 
 # Bundled under the SIL Open Font License, so a test resolves fonts on any machine.
+bundledFonts: tuple[Path, ...] = tuple(sorted(
+    each for each in (testsDirectory / "fonts").rglob("*.[ot]tf")
+))
 firaSansDirectory: Path = testsDirectory / "fonts" / "fira-sans"
+# Any text a test measures is set in this, so the test runs on every machine.
+bundledFont: str = "FiraSans-Regular"
 goldenDirectory: Path = testsDirectory / "golden"
 
 # Origin and measurement differ in provenance only, so no test cares which holds a stem.
@@ -420,3 +428,38 @@ def readOverrides(path: Path, table: str) -> list[str]:
             stated = style.table_properties.ListFields()
             return sorted(field.name for field, _ in stated)
     raise AssertionError(f"{path.name} holds no table named {table}")
+
+
+def findOfferedFontFiles() -> tuple[Path, ...]:
+    """Return the machine's font files and the bundled ones, which every test finds."""
+    return (*findMachineFontFiles(), *bundledFonts)
+
+
+# For the whole run, so a test in a bundled font measures its text on any machine.
+setattr(typefaces, "findMachineFontFiles", findOfferedFontFiles)  # noqa: B010
+
+
+@pytest.fixture
+def withoutFonts(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Leave no font but the bundled ones, as on a machine that is no Mac.
+
+    The catalog still names what macOS installs, and none of those files is there.
+    """
+    named = tuple(
+        dataclasses.replace(each, file=Path("/absent") / each.file.name)
+        for each in typefaces.readCatalogFonts()
+    )
+    for lookup in (
+        typefaces.readKnownTypefaces, typefaces.findKnownFont, typefaces.findTraitFont,
+    ):
+        # A fresh cache, so nothing found before this test or during it is shared.
+        monkeypatch.setattr(typefaces, lookup.__name__, cache(lookup.__wrapped__))
+    monkeypatch.setattr(typefaces, "readCatalogFonts", lambda: named)
+    monkeypatch.setattr(typefaces, "findMachineFontFiles", lambda: bundledFonts)
+    monkeypatch.setattr(typefaces, "findMachineTraitFont", lambda *traits: None)
+
+
+def readKnownSize(size: object) -> Decimal:
+    """Return a size pybers computed, failing where its text is in no bundled font."""
+    assert isinstance(size, Decimal), "set this text in a bundled font"
+    return size

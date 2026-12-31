@@ -1,0 +1,227 @@
+# How Numbers makes 136-box-model: a column narrowed until its text wraps, which shows what its width holds.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 136-box-model`.
+# The text is 57.797 points wide. Document 1 gives its cell borders of 5 and 1 points, and document 2 an inset of 0.
+
+base = "00-baseline"
+documents = ["100b-lines", "31-style-inset-2pt"]
+document = 0
+sheet = "Box"
+table = "Box"
+
+[[step]]
+action = "sheetAdd"
+
+[[step]]
+action = "tableAdd"
+range = "A1"
+
+[[step]]
+action = "tableDelete"
+table = "Table 1"
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "nnnn"
+
+[[step]]
+action = "fontSet"
+range = "A1"
+value = "Menlo-Regular"
+
+[[step]]
+action = "fontSizeSet"
+range = "A1"
+value = "24"
+
+[[step]]
+action = "trackSet"
+range = "A"
+width = 66.7
+
+[[step]]
+action = "trackRead"
+
+[[step]]
+action = "trackSet"
+range = "A"
+width = 66.3
+
+[[step]]
+action = "trackRead"
+
+[[step]]
+action = "trackSet"
+range = "A"
+width = 65.9
+
+[[step]]
+action = "trackRead"
+
+[[step]]
+action = "trackSet"
+range = "A"
+width = 65.6
+
+[[step]]
+action = "trackRead"
+
+[[step]]
+action = "valueSet"
+range = "C1"
+value = "nnnn"
+document = 1
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "fontSet"
+range = "C1"
+value = "Menlo-Regular"
+document = 1
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "fontSizeSet"
+range = "C1"
+value = "24"
+document = 1
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackSet"
+range = "C"
+width = 73
+document = 1
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackRead"
+document = 1
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackSet"
+range = "C"
+width = 70
+document = 1
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackRead"
+document = 1
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackSet"
+range = "C"
+width = 67
+document = 1
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackRead"
+document = 1
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackSet"
+range = "C"
+width = 65.6
+document = 1
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackRead"
+document = 1
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "valueSet"
+range = "C1"
+value = "nnnn"
+document = 2
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "fontSet"
+range = "C1"
+value = "Menlo-Regular"
+document = 2
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "fontSizeSet"
+range = "C1"
+value = "24"
+document = 2
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackSet"
+range = "C"
+width = 58.6
+document = 2
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackRead"
+document = 2
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackSet"
+range = "C"
+width = 58.3
+document = 2
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackRead"
+document = 2
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackSet"
+range = "C"
+width = 58.0
+document = 2
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackRead"
+document = 2
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackSet"
+range = "C"
+width = 57.6
+document = 2
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "trackRead"
+document = 2
+sheet = "Sheet 1"
+table = "Table 1"

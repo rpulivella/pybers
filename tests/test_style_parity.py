@@ -99,7 +99,8 @@ kinds: dict[str, StyleKind] = {
             "left-edge", "top-edge", "right-edge", "bottom-edge", "center-x",
             "center-y",
             # An image's own size, which a caller reads and never sets.
-            "natural-width", "natural-height",
+            "natural-width", "natural-height", "content-width",
+            "content-height",
         },
     ),
 }
@@ -127,6 +128,10 @@ values: tuple[tuple[str, str, Style, bool], ...] = (
     ("paragraph", "indent-left: -5pt", ParagraphStyle(indentLeft=-5), False),
     ("paragraph", "indent-right: 0pt", ParagraphStyle(indentRight=0), True),
     ("paragraph", "indent-right: -5pt", ParagraphStyle(indentRight=-5), False),
+    ("paragraph", "space-before: 6pt", ParagraphStyle(spaceBefore=6), True),
+    ("paragraph", "space-before: -5pt", ParagraphStyle(spaceBefore=-5), False),
+    ("paragraph", "space-after: 0pt", ParagraphStyle(spaceAfter=0), True),
+    ("paragraph", "space-after: -5pt", ParagraphStyle(spaceAfter=-5), False),
     ("paragraph", "line-height: 0",
      buildLineHeight(TextLineHeightMode.LINES, 0), False),
     ("paragraph", "line-height: 0pt",

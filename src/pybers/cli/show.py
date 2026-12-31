@@ -14,7 +14,7 @@ JSON is always an array of those forms, which `parseJsonForm` reads back.
 
 import functools
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from itertools import groupby
 from pathlib import Path
 
@@ -289,7 +289,7 @@ def formatTable(table: pybers.Table, indent: int = 0) -> Group:
         formatPosition(
             None if table.sheet is None
             else table.sheet.drawableStyleComputed(table.reference),
-            indent + childIndent,
+            indent + childIndent, table.drawableStyle,
         ),
         formatTableStyleLines(table.tableStyle, indent + childIndent),
         *listChildren([formatCell(cell, indent + childIndent) for cell in cells]),
@@ -319,23 +319,26 @@ def formatHiddenTracks(table: pybers.Table, selector: str, noun: str) -> str:
 
 
 def formatTrackStyles(table: pybers.Table, extent: pybers.CellRange) -> Group:
-    """Return a hidden row's or column's style, and what else hides it, else nothing.
+    """Return a row's or a column's style, and what it computes where that differs.
 
-    A visible track prints neither, and a computed style equal to the one a person set
-    says nothing more, so it is omitted.
+    `visible` is every track's initial visibility, so it is omitted.
     """
     if not extent.isTrack:
         return Group()
     stated = table.trackStyleFind(extent)
     computed = table.trackStyleComputed(extent)
-    fields = []
-    if stated.visibility is not pybers.TrackVisibility.VISIBLE:
-        fields.append(("Track style", stated))
-    if computed != stated:
-        fields.append(("Track style computed", computed))
+    initial = pybers.TrackStyle(pybers.TrackVisibility.VISIBLE)
     return Group(*(
-        formatFields(childIndent, (label, pybers.formatTrackStyle(style)))
-        for label, style in fields
+        formatFields(childIndent, (label, pybers.formatTrackStyle(replace(
+            style, **{
+                each.name: None for each in fields(style)
+                if getattr(style, each.name) == getattr(beneath, each.name)
+            }
+        ))))
+        for label, style, beneath in (
+            ("Track style", stated, initial),
+            ("Track style computed", computed, stated),
+        ) if style != beneath
     ))
 
 
@@ -347,15 +350,26 @@ def formatTableStyleLines(tableStyle: pybers.TableStyle, indent: int) -> Group:
     return formatListed("Table style", pybers.formatTableStyle(tableStyle), indent)
 
 
-def formatPosition(computed: pybers.DrawableStyle | None, indent: int) -> Group:
-    """Return the line saying where a part shows on its sheet, each edge by name."""
+def formatPosition(
+    computed: pybers.DrawableStyle | None, indent: int,
+    stated: pybers.DrawableStyle | None = None,
+) -> Group:
+    """Return the line saying where a part shows on its sheet, each edge by name.
+
+    An automatic size `stated` leaves to its text comes first, as it is drawn.
+    """
     if computed is None or computed.leftEdge is None:
         return Group()
     return Group(formatFields(indent, ("Drawable style computed", (
         pybers.formatDrawableStyle(pybers.DrawableStyle(
+            width=None if stated is None or stated.width is not pybers.AUTO
+            else computed.width,
+            height=None if stated is None or stated.height is not pybers.AUTO
+            else computed.height,
             leftEdge=computed.leftEdge, topEdge=computed.topEdge,
             rightEdge=computed.rightEdge, bottomEdge=computed.bottomEdge,
             centerX=computed.centerX, centerY=computed.centerY,
+            contentWidth=computed.contentWidth, contentHeight=computed.contentHeight,
         ))
     ))))
 
@@ -403,7 +417,9 @@ def formatDrawable(
             inner,
             ("Drawable style", pybers.formatDrawableStyle(drawable.drawableStyle)),
         ),
-        formatPosition(computed.get(drawable.identifier), inner),
+        formatPosition(
+            computed.get(drawable.identifier), inner, drawable.drawableStyle
+        ),
         *description,
         *text,
         *listChildren([

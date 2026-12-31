@@ -1,0 +1,35 @@
+# How Numbers makes 135-track-sizes-typed: a row height and a column width of 5 points typed in the Table tab.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 135-track-sizes-typed`.
+
+base = "00-baseline"
+document = 0
+sheet = "Typed"
+table = "Typed"
+
+[[step]]
+action = "sheetAdd"
+
+[[step]]
+action = "tableAdd"
+range = "B2"
+
+[[step]]
+action = "tableDelete"
+table = "Table 1"
+
+[[step]]
+action = "tableControlSet"
+range = "A1"
+setting = "Height"
+value = "5 pt"
+valueRead = "0.12 in"
+
+[[step]]
+action = "tableControlSet"
+range = "A1"
+setting = "Width"
+value = "5 pt"
+valueRead = "0.12 in"
+
+[[step]]
+action = "trackRead"

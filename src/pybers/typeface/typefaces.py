@@ -48,7 +48,7 @@ from pybers.status import (
     removeProgress,
 )
 from pybers.typeface._files import TypefaceError, readFileFonts, unreadableCause
-from pybers.typeface._machine import findMachineFontFiles
+from pybers.typeface._machine import findMachineFontFiles, findMachineTraitFont
 from pybers.typeface.fonts import (
     TypefaceFont,
     TypefaceSlant,
@@ -336,6 +336,26 @@ def openTypefaces(
 def readKnownTypefaces() -> Typefaces:
     """Return the typefaces pybers knows, read once, to resolve a bare font name."""
     return openTypefaces()
+
+
+@functools.cache
+def findKnownFont(postScriptName: str) -> TypefaceFont | None:
+    """Return the font pybers knows by a PostScript name, looked up once."""
+    return readKnownTypefaces().font(postScriptName=postScriptName)
+
+
+@functools.cache
+def findTraitFont(
+    font: TypefaceFont, bold: bool | None, slanted: bool | None
+) -> TypefaceFont | None:
+    """Return the font drawn in place of one whose traits a style overrules.
+
+    None leaves a trait as the font has it. Only macOS knows which font it is, since no
+    weight or name in a font's file decides it, so None is returned on any other machine
+    (findings-04-text.md).
+    """
+    drawn = findMachineTraitFont(font.postScriptName, bold, slanted)
+    return None if drawn is None else findKnownFont(drawn)
 
 
 def readFontFiles(

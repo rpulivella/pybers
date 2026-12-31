@@ -13,6 +13,7 @@ Private. Part of the font feature's read half.
 """
 
 import ctypes
+import functools
 import os
 import platform
 from collections.abc import Iterable
@@ -28,31 +29,97 @@ coreFoundationPath: str = (
 coreTextPath: str = "/System/Library/Frameworks/CoreText.framework/CoreText"
 # A file path longer than this is not one macOS creates.
 pathBufferSize: int = 4096
+utf8Encoding: int = 0x08000100
+# CoreText's bits for a font it calls italic and one it calls bold.
+italicTrait, boldTrait = 1 << 0, 1 << 1
 
 
 class FontMachineError(PybersError, RuntimeError):
     """CoreText answered in a way pybers did not expect."""
 
 
-def findMacFontFiles() -> tuple[Path, ...]:
-    """Return every font file CoreText offers, in its order, each once."""
+@functools.cache
+def openMacLibraries() -> tuple[ctypes.CDLL, ctypes.CDLL]:
+    """Return CoreFoundation and CoreText, each function pybers calls declared.
+
+    `ctypes` cannot read a function's result and argument types itself.
+    """
     pointer = ctypes.c_void_p
     coreFoundation = ctypes.CDLL(coreFoundationPath)
     coreText = ctypes.CDLL(coreTextPath)
-    # Each function's result and argument types, which ctypes cannot read itself.
     signatures: tuple[tuple[Any, Any, list[Any]], ...] = (
         (coreText.CTFontCollectionCreateFromAvailableFonts, pointer, [pointer]),
         (coreText.CTFontCollectionCreateMatchingFontDescriptors, pointer, [pointer]),
         (coreText.CTFontDescriptorCopyAttribute, pointer, [pointer, pointer]),
+        (coreText.CTFontCreateWithName, pointer, [pointer, ctypes.c_double, pointer]),
+        (coreText.CTFontGetSymbolicTraits, ctypes.c_uint32, [pointer]),
+        (coreText.CTFontCreateCopyWithSymbolicTraits, pointer,
+         [pointer, ctypes.c_double, pointer, ctypes.c_uint32, ctypes.c_uint32]),
+        (coreText.CTFontCopyPostScriptName, pointer, [pointer]),
         (coreFoundation.CFArrayGetCount, ctypes.c_long, [pointer]),
         (coreFoundation.CFArrayGetValueAtIndex, pointer, [pointer, ctypes.c_long]),
         (coreFoundation.CFURLGetFileSystemRepresentation, ctypes.c_bool,
          [pointer, ctypes.c_bool, ctypes.c_char_p, ctypes.c_long]),
+        (coreFoundation.CFStringCreateWithCString, pointer,
+         [pointer, ctypes.c_char_p, ctypes.c_uint32]),
+        (coreFoundation.CFStringGetCString, ctypes.c_bool,
+         [pointer, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]),
         (coreFoundation.CFRelease, None, [pointer]),
     )
     for function, result, arguments in signatures:
         function.restype, function.argtypes = result, arguments
-    urlKey = pointer.in_dll(coreText, "kCTFontURLAttribute")
+    return coreFoundation, coreText
+
+
+def findMacTraitFont(
+    postScriptName: str, bold: bool | None, slanted: bool | None
+) -> str | None:
+    """Return the font macOS draws in place of one, by its PostScript name.
+
+    Numbers draws the same one: only a trait that differs from the font's own is
+    changed, None leaving it, and a font macOS offers no other for draws itself
+    (148b). None is returned for a font this Mac does not hold.
+    """
+    coreFoundation, coreText = openMacLibraries()
+
+    def readName(font: int) -> str:
+        name = coreText.CTFontCopyPostScriptName(font)
+        buffer = ctypes.create_string_buffer(pathBufferSize)
+        coreFoundation.CFStringGetCString(name, buffer, pathBufferSize, utf8Encoding)
+        coreFoundation.CFRelease(name)
+        return buffer.value.decode()
+
+    asked = coreFoundation.CFStringCreateWithCString(
+        None, postScriptName.encode(), utf8Encoding
+    )
+    font = coreText.CTFontCreateWithName(asked, 0.0, None)
+    coreFoundation.CFRelease(asked)
+    try:
+        # macOS answers a name it does not know with a font of its own choice.
+        if readName(font) != postScriptName:
+            return None
+        own, changed, wanted = coreText.CTFontGetSymbolicTraits(font), 0, 0
+        for trait, stated in ((boldTrait, bold), (italicTrait, slanted)):
+            if stated is not None and stated != bool(own & trait):
+                changed |= trait
+                wanted |= trait if stated else 0
+        drawn = coreText.CTFontCreateCopyWithSymbolicTraits(
+            font, 0.0, None, wanted, changed
+        ) if changed else None
+        if not drawn:
+            return postScriptName
+        try:
+            return readName(drawn)
+        finally:
+            coreFoundation.CFRelease(drawn)
+    finally:
+        coreFoundation.CFRelease(font)
+
+
+def findMacFontFiles() -> tuple[Path, ...]:
+    """Return every font file CoreText offers, in its order, each once."""
+    coreFoundation, coreText = openMacLibraries()
+    urlKey = ctypes.c_void_p.in_dll(coreText, "kCTFontURLAttribute")
     collection = coreText.CTFontCollectionCreateFromAvailableFonts(None)
     if not collection:
         raise FontMachineError(composeFault(
@@ -105,6 +172,15 @@ def findFolderFontFiles(folders: Iterable[Path]) -> tuple[Path, ...]:
     return tuple(found)
 
 
+def findMachineTraitFont(
+    postScriptName: str, bold: bool | None, slanted: bool | None
+) -> str | None:
+    """Return the font this machine draws given traits in, None where it cannot say."""
+    if platform.system() != "Darwin":
+        return None
+    return findMacTraitFont(postScriptName, bold, slanted)
+
+
 def findMachineFontFiles() -> tuple[Path, ...]:
     """Return the font files the machine running pybers offers."""
     system = platform.system()
@@ -114,6 +190,6 @@ def findMachineFontFiles() -> tuple[Path, ...]:
 
 
 __all__ = [
-    "FontMachineError", "findFolderFontFiles", "findMacFontFiles",
-    "findMachineFontFiles", "listSystemFontFolders",
+    "FontMachineError", "findFolderFontFiles", "findMacFontFiles", "findMacTraitFont",
+    "findMachineFontFiles", "findMachineTraitFont", "listSystemFontFolders",
 ]

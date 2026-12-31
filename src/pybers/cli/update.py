@@ -66,8 +66,8 @@ from pybers.cli.show import ShownPart, findPart
 @click.option(
     "--track-style", "trackStyle", metavar="STYLE",
     help=(
-        "Whether whole rows or columns show, `visibility: collapse` to hide them "
-        "or `visibility: visible` to show them."
+        "A row's `height: 30pt` or `height: auto`, a column's `width: 90pt`, and "
+        "`visibility: collapse` to hide either or `visibility: visible` to show it."
     ),
 )
 @click.option(

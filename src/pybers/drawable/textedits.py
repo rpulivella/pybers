@@ -26,8 +26,8 @@ from pybers.drawable.update import (
     validateUnlocked,
 )
 from pybers.errors import WriteError, composeRejection, nothingWritten
+from pybers.richtext.computed import findOneComputedStyle, listComputedStyles
 from pybers.richtext.edits import SpanStyleBuilder, buildPlainRichText
-from pybers.richtext.shown import findOneShownStyle, listShownStyles
 from pybers.richtext.tree import RichText
 from pybers.selection.selector import SelectorLike
 from pybers.status import PartSkip
@@ -183,7 +183,7 @@ def applyTextStyles(
     return applyTexts(document, texts, skips)
 
 
-def listDrawableShown(
+def listComputedDrawableStyles(
     sheet: Sheet, reference: str | DrawableReference | TextSliceReference
 ) -> list[tuple[ParagraphStyle, CharacterStyle]]:
     """Return the paragraph and character style of each span in a drawable's text."""
@@ -199,7 +199,7 @@ def listDrawableShown(
             f"`{reference}`", "selects no single text box or shape",
             "Select one, such as `#907404`",
         ))
-    return listShownStyles(
+    return listComputedStyles(
         sheet.document.styles, drawable.richText, found[0].textSlice
     )
 
@@ -208,8 +208,8 @@ def findDrawableParagraphStyle(
     sheet: Sheet, reference: str | DrawableReference | TextSliceReference
 ) -> ParagraphStyle:
     """Return the paragraph style of a drawable's text, or of a slice of it."""
-    return findOneShownStyle(
-        [each for each, _ in listDrawableShown(sheet, reference)],
+    return findOneComputedStyle(
+        [each for each, _ in listComputedDrawableStyles(sheet, reference)],
         f"`{reference}`", "paragraph", "paragraph",
     )
 
@@ -218,8 +218,8 @@ def findDrawableCharacterStyle(
     sheet: Sheet, reference: str | DrawableReference | TextSliceReference
 ) -> CharacterStyle:
     """Return the character style of a drawable's text, or of a slice of it."""
-    return findOneShownStyle(
-        [each for _, each in listDrawableShown(sheet, reference)],
+    return findOneComputedStyle(
+        [each for _, each in listComputedDrawableStyles(sheet, reference)],
         f"`{reference}`", "character", "run",
     )
 

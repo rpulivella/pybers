@@ -59,9 +59,7 @@ from pybers.table.tracks import (
     TrackStyle,
     findTrackStyles,
     findTrackStylesComputed,
-    listTrackSizes,
     setDefaultTrackSizes,
-    setTrackSize,
     setTrackStyle,
 )
 
@@ -123,11 +121,9 @@ class TableForm:
     tableStyle: TableStyle
     mergeRanges: tuple[MergeRange, ...]
     cells: tuple[CellForm, ...]
-    # Each sized row or column by its address, every other taking its default.
-    trackSizes: frozendict[CellRange, Decimal] = frozendict()
     defaultRowHeight: Decimal = Decimal(resetRowHeight)
     defaultColumnWidth: Decimal = Decimal(resetColumnWidth)
-    # Each row or column a person hid, by its address, every other visible.
+    # Each row or column a person hid or sized, by its address.
     trackStyles: frozendict[CellRange, TrackStyle] = frozendict()
     # Each row or column that does not show, by what hides it.
     trackStylesComputed: frozendict[CellRange, TrackStyle] = field(
@@ -153,7 +149,6 @@ def buildTableForm(table: Table, extent: CellRange | None = None) -> TableForm:
             buildCellForm(cell) for address, cell in cells
             if extent is None or extent.covers(address)
         ),
-        trackSizes=listTrackSizes(table),
         defaultRowHeight=placement.defaultRowHeight,
         defaultColumnWidth=placement.defaultColumnWidth,
         trackStyles=findTrackStyles(table),
@@ -262,9 +257,6 @@ def buildTable(form: TableForm, path: str) -> Table:
     for index, merge in enumerate(form.mergeRanges):
         with qualifyFaults(f"{path}.mergeRanges[{index}]"):
             table.mergeAdd(merge.extent)
-    for track, size in form.trackSizes.items():
-        with qualifyFaults(f"{path}.trackSizes.{track}"):
-            setTrackSize(table, track, size)
     for track, trackStyle in form.trackStyles.items():
         with qualifyFaults(f"{path}.trackStyles.{track}"):
             setTrackStyle(table, track, trackStyle)

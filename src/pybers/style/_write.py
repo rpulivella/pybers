@@ -734,6 +734,8 @@ def applyParagraphStyle(
         ("first_line_indent", properties.indentFirstLine),
         ("left_indent", properties.indentLeft),
         ("right_indent", properties.indentRight),
+        ("space_before", properties.spaceBefore),
+        ("space_after", properties.spaceAfter),
     ):
         if length is not None:
             setattr(paragraph, field, float(length))

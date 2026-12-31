@@ -135,8 +135,12 @@ enum EditAction: String, Codable {
     case cellBackgroundSet
     case tableBandSet
     case tableHeadersSet
+    case tableControlSet
+    case trackSet
+    case trackRead
     case cellsMerge
     case fontSet
+    case fontSizeSet
     case textControlSet
     case textColorSet
     case textSelect
@@ -168,11 +172,13 @@ struct EditStep: Codable {
     // A drawable's frame in points, rotation in degrees, opacity in percent and lock.
     var left: Double?
     var top: Double?
-    var width: Int?
-    var height: Int?
+    var width: Double?
+    var height: Double?
     // The size Numbers shows when it clamps the size set, recorded by a measurement.
-    var widthRead: Int?
-    var heightRead: Int?
+    var widthRead: Double?
+    var heightRead: Double?
+    // What a Table tab field shows when Numbers clamps the value typed into it.
+    var valueRead: String?
     var rotation: Int?
     var opacity: Int?
     var locked: Bool?
@@ -260,6 +266,9 @@ struct TableReading: Codable {
     let columnCount: Int
     let cellNames: [[String]]
     let cellFacts: [[CellFact]]
+    // Each row's height, then each column's width, in points as Numbers draws them.
+    let rowHeights: [Double]
+    let columnWidths: [Double]
 }
 
 // What AppleScript answers for one cell without the inspector, so every cell is read.
@@ -271,6 +280,16 @@ struct CellFact: Codable {
     var background: [Int]?
     // The horizontal alignment Numbers applies, natural reading `auto align`.
     var alignment: String?
+}
+
+// A row's height or a column's width as Numbers' scripting reads it, `3` or `B`, and the
+// size a step set, nil where the step only read it.
+struct TrackReading: Codable {
+    let document: Int
+    let address: TableAddress
+    let track: String
+    var sizeSet: Double?
+    let sizeRead: Double
 }
 
 struct SheetCapture: Codable {
@@ -296,6 +315,7 @@ struct HelperResult: Codable {
     var alertText: [String] = []
     var cells: [CellReading] = []
     var tables: [TableReading] = []
+    var tracks: [TrackReading] = []
     var sheetCaptures: [SheetCapture] = []
     var chipCaptures: [ChipCapture] = []
     var savedCopy: Bool?
@@ -783,7 +803,7 @@ func readFillControls(in window: AXUIElement) throws -> [DataFormatControl] {
 }
 
 // The Text tab, read from its tab button down to its first collapsed section.
-func readTextControls(in window: AXUIElement) throws -> [DataFormatControl] {
+func readTabControls(_ tab: String, firstPopUp: String, in window: AXUIElement) throws -> [DataFormatControl] {
     let isTextTab = { (element: AXUIElement) -> Bool in
         readText(element, kAXRoleAttribute) == kAXRadioButtonRole
             && readText(element, kAXDescriptionAttribute) == "Arrange"
@@ -803,10 +823,25 @@ func readTextControls(in window: AXUIElement) throws -> [DataFormatControl] {
             remedy: "rerun, then read helper.log"))
     }
     let section = collectSectionControls(
-        elements[(start + 1)...], firstPopUp: "Font",
+        elements[(start + 1)...], firstPopUp: firstPopUp,
         roles: sectionRoles.union([kAXMenuButtonRole, kAXButtonRole])
     )
-    writeLog("Text tab: " + describeDataFormat(section))
+    writeLog("\(tab) tab: " + describeDataFormat(section))
+    return section
+}
+
+func readTextControls(in window: AXUIElement) throws -> [DataFormatControl] {
+    try readTabControls("Text", firstPopUp: "Font", in: window)
+}
+
+// A Table tab field sits right of its label, which carries no colon, so it takes the text before it.
+func readTableControls(in window: AXUIElement) throws -> [DataFormatControl] {
+    var section = try readTabControls("Table", firstPopUp: "Table Styles", in: window)
+    for position in section.indices.dropFirst()
+    where section[position].reading.role == kAXTextFieldRole
+        && section[position - 1].reading.role == kAXStaticTextRole {
+        section[position].reading.setting = section[position - 1].reading.value
+    }
     return section
 }
 
@@ -1235,7 +1270,7 @@ func choosePopUpItem(_ popUp: AXUIElement, title choice: String, setting: String
 
 // Read back afterward, so a control Numbers did not take fails the step rather than the fixture.
 func setSectionControl(
-    _ setting: String, to value: String, section name: String,
+    _ setting: String, to value: String, showing valueRead: String? = nil, section name: String,
     read: () throws -> [DataFormatControl]
 ) throws {
     let section = try read()
@@ -1264,7 +1299,7 @@ func setSectionControl(
     }
     Thread.sleep(forTimeInterval: 1.0)
     let after = try read()
-    let wanted = control.reading.role == kAXPopUpButtonRole ? readItemChoice(value).title : value
+    let wanted = control.reading.role == kAXPopUpButtonRole ? readItemChoice(value).title : valueRead ?? value
     guard let shown = after.first(where: { $0.reading.setting == setting }), shown.reading.value == wanted
     else {
         throw HelperFailure(problem: HelperProblem(
@@ -1889,7 +1924,12 @@ func readTable(_ address: TableAddress, documentId: String) throws -> TableReadi
             + "set end of grid to {value of cells of r, formula of cells of r, kinds, "
             + "background color of cells of r, aligns}\n"
             + "end repeat\n"
-            + "return {row count of t, column count of t, names, grid}")
+            + "return {row count of t, column count of t, names, grid, "
+            + "height of every row of t, width of every column of t}")
+    let readSizes = { (position: Int) -> [Double] in
+        let sizes = facts.atIndex(position)
+        return (0..<(sizes?.numberOfItems ?? 0)).map { sizes?.atIndex($0 + 1)?.doubleValue ?? .nan }
+    }
     let rows = facts.atIndex(3)
     let cellNames = (0..<(rows?.numberOfItems ?? 0)).map { row in
         let names = rows?.atIndex(row + 1)
@@ -1912,7 +1952,7 @@ func readTable(_ address: TableAddress, documentId: String) throws -> TableReadi
     return TableReading(
         address: address, rowCount: Int(facts.atIndex(1)?.int32Value ?? 0),
         columnCount: Int(facts.atIndex(2)?.int32Value ?? 0), cellNames: cellNames,
-        cellFacts: cellFacts)
+        cellFacts: cellFacts, rowHeights: readSizes(5), columnWidths: readSizes(6))
 }
 
 func selectCell(_ address: CellAddress, documentId: String) throws {
@@ -2165,8 +2205,8 @@ func checkDrawableProperties(_ step: EditStep, item specifier: String, named ite
     var differing: [String] = []
     if let left = step.left, abs(number(1) - left) > 1 { differing.append("left \(number(1)) for \(left)") }
     if let top = step.top, abs(number(2) - top) > 1 { differing.append("top \(number(2)) for \(top)") }
-    if let width = step.widthRead ?? step.width, abs(number(3) - Double(width)) > 1 { differing.append("width \(number(3)) for \(width)") }
-    if let height = step.heightRead ?? step.height, abs(number(4) - Double(height)) > 1 { differing.append("height \(number(4)) for \(height)") }
+    if let width = step.widthRead ?? step.width, abs(number(3) - width) > 1 { differing.append("width \(number(3)) for \(width)") }
+    if let height = step.heightRead ?? step.height, abs(number(4) - height) > 1 { differing.append("height \(number(4)) for \(height)") }
     // Numbers' scripting gives a group no locked property, so it is read only when set.
     if let locked = step.locked {
         let shown = try runAppleScript("get locked of \(specifier)").booleanValue
@@ -2191,7 +2231,56 @@ func checkDrawableProperties(_ step: EditStep, item specifier: String, named ite
     }
 }
 
-func runEditStep(_ step: EditStep, documentId: String, numbers: NSRunningApplication) throws {
+// `3` as `row 3` and `B` as `column "B"`, with the property giving its size.
+func formatTrackReference(_ track: String) -> (track: String, property: String)? {
+    if let row = Int(track), row > 0 { return ("row \(row)", "height") }
+    guard !track.isEmpty, track.allSatisfy({ $0.isASCII && $0.isUppercase }) else { return nil }
+    return ("column \(quoteAppleScript(track))", "width")
+}
+
+func setTrackSize(_ step: EditStep, documentId: String) throws -> TrackReading {
+    let table = try formatTableReference(step, documentId: documentId)
+    guard let name = step.range, let (track, property) = formatTrackReference(name),
+          let size = property == "height" ? step.height : step.width else {
+        throw HelperFailure(problem: HelperProblem(
+            kind: "request", detail: "a trackSet step needs a row such as 3 and its height, or a "
+                + "column such as B and its width",
+            remedy: "name the row or column as the step's range"))
+    }
+    let read = try runAppleScript(
+        "set t to \(table)\nset \(property) of \(track) of t to \(size)\nget \(property) of \(track) of t"
+    ).doubleValue
+    // The size is recorded rather than required, since what Numbers clamps is the measurement.
+    if let expected = property == "height" ? step.heightRead : step.widthRead,
+       abs(read - expected) > 0.01 {
+        throw HelperFailure(problem: HelperProblem(
+            kind: "edit", detail: "\(track) was set to \(size) and reads \(read), not \(expected)",
+            remedy: "correct the size the recipe records, then rerun"))
+    }
+    return TrackReading(
+        document: step.document, address: TableAddress(sheet: step.sheet!, table: step.table!),
+        track: name, sizeSet: size, sizeRead: read)
+}
+
+func readTracks(_ step: EditStep, documentId: String) throws -> [TrackReading] {
+    let table = try formatTableReference(step, documentId: documentId)
+    let sizes = try runAppleScript(
+        "set t to \(table)\nreturn {name of every row of t, height of every row of t, "
+            + "name of every column of t, width of every column of t}")
+    return [(1, 2), (3, 4)].flatMap { names, values -> [TrackReading] in
+        let count = sizes.atIndex(names)?.numberOfItems ?? 0
+        return (0..<count).map { position in
+            TrackReading(
+                document: step.document, address: TableAddress(sheet: step.sheet!, table: step.table!),
+                track: sizes.atIndex(names)?.atIndex(position + 1)?.stringValue ?? "",
+                sizeRead: sizes.atIndex(values)?.atIndex(position + 1)?.doubleValue ?? .nan)
+        }
+    }
+}
+
+func runEditStep(
+    _ step: EditStep, documentId: String, numbers: NSRunningApplication, result: inout HelperResult
+) throws {
     let (_, window) = try findDocumentWindow(documentId: documentId, pid: numbers.processIdentifier)
     AXUIElementPerformAction(window, kAXRaiseAction as CFString)
     numbers.activate()
@@ -2284,6 +2373,36 @@ func runEditStep(_ step: EditStep, documentId: String, numbers: NSRunningApplica
             throw HelperFailure(problem: HelperProblem(
                 kind: "edit", detail: "Numbers set the font to '\(shown)', not '\(font)'",
                 remedy: "check the font is installed, then rerun the recipe"))
+        }
+    case .fontSizeSet:
+        let (table, range) = try formatRangeReference(step, documentId: documentId)
+        guard let size = step.value.flatMap(Double.init), size > 0 else {
+            throw HelperFailure(problem: HelperProblem(
+                kind: "request", detail: "a fontSizeSet step needs a size in points as its value",
+                remedy: "give the size as a number, such as 24"))
+        }
+        let shown = try runAppleScript(
+            "set t to \(table)\nset font size of \(range) of t to \(size)\n"
+                + "get font size of \(range) of t").doubleValue
+        guard abs(shown - size) < 0.01 else {
+            throw HelperFailure(problem: HelperProblem(
+                kind: "edit", detail: "Numbers set the font size to \(shown), not \(size)",
+                remedy: "give a size Numbers offers, then rerun the recipe"))
+        }
+    case .trackSet:
+        result.tracks.append(try setTrackSize(step, documentId: documentId))
+    case .trackRead:
+        result.tracks += try readTracks(step, documentId: documentId)
+    case .tableControlSet:
+        guard let setting = step.setting, let value = step.value else {
+            throw HelperFailure(problem: HelperProblem(
+                kind: "request", detail: "a tableControlSet step needs a setting and a value",
+                remedy: "name a Table tab control, such as Height, and the value to type"))
+        }
+        try selectRange(step, documentId: documentId)
+        try openFormatTab("Table", in: window)
+        try setSectionControl(setting, to: value, showing: step.valueRead, section: "Table") {
+            try readTableControls(in: window)
         }
     case .tableBandSet:
         try selectRange(step, documentId: documentId)
@@ -2504,7 +2623,7 @@ func runDocumentEdit(_ request: HelperRequest) -> HelperResult {
         result.stepsDone = 0
         for step in steps {
             writeLog("step \(step.action.rawValue) in document \(step.document)")
-            try runEditStep(step, documentId: documentIds[step.document], numbers: numbers)
+            try runEditStep(step, documentId: documentIds[step.document], numbers: numbers, result: &result)
             result.stepsDone = (result.stepsDone ?? 0) + 1
         }
         endTextEditing()

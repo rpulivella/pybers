@@ -523,7 +523,11 @@ a width of 29.163 points, far narrower than that text, and the empty box stores 
 pybers stores the width given, or 0, and a height of 0. Numbers laid each box of
 `00-created-text-boxes-by-pybers` out on opening it, 24 points high for one line of
 `pybers-prose`, and its own save on 16 December 2026 left every stored size as pybers
-wrote it. pybers therefore measures no text.
+wrote it. pybers therefore computes a text box's size from its text
+(findings-04-text.md) and reads none from the file.
+
+**An auto-sized text box is one point wider than its text and insets.** Seven boxes of `33`
+store that width, and each other one there holds text edited since it was laid out.
 
 **A text box's storage states a drop cap run, and a cell's does not.** Each field of the
 shape and of the text pybers writes equals the one Numbers wrote for the box made through

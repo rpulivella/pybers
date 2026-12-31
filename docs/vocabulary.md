@@ -96,7 +96,7 @@ Each noun below keeps one meaning across the library, the command line and the d
 | fill | What paints an area: a color, a gradient or an image | CSS `background` |
 | stroke | How a line is drawn: its width, color and pattern | SVG `stroke` |
 | track | A row or a column of a table, either one | CSS Grid track |
-| visibility | Whether a track shows, the one property of a track's style: `visible`, or `collapse` where a person hid it. A computed one is `filter`, `category` or `pivot` where that hides it, whether or not a person did too | CSS `visibility`, OpenDocument `table:visibility` |
+| visibility | Whether a track shows, a property of its style beside its height or its width: `visible`, or `collapse` where a person hid it. A computed one is `filter`, `category` or `pivot` where that hides it, whether or not a person did too | CSS `visibility`, OpenDocument `table:visibility` |
 | collapse | The visibility of a track that does not show and takes no space. A track whose computed visibility is anything but `visible` is called hidden, as Numbers' Hide Row calls it, since Numbers collapses only a category's group | CSS `visibility: collapse` |
 | category | A group of rows sharing a value, which a person collapses to hide its rows | Numbers' Categories |
 | line | A stroke a table draws for itself, a gridline, a separator or its outline, or a drawable that is only a stroke, a line on a sheet | SVG `line` |
@@ -122,6 +122,9 @@ Each noun below keeps one meaning across the library, the command line and the d
 | crop | The part of an image its drawable shows, stated by `object-view-box` as a rectangle in the image's own points. The rest of the image stays in the file. PDF calls the same rectangle a CropBox | CSS `object-view-box` |
 | clip | A path cutting a drawable's visible area, `clip-path`, such as the shape an image is masked with | CSS `clip-path` |
 | vertex, control point | Where two segments of a path meet, sharp as a corner or curved. A curved vertex has two control points, which need not mirror each other in angle or distance. A path has vertices, never points, since a point is a unit | SVG path `C` command |
+| space before, space after | The room a paragraph keeps above and below it, and no other part's word. The larger of two neighboring spaces applies, as CSS margins collapse, and a paragraph's background fills its space, as CSS padding does, so neither CSS word is used | Numbers' Before Paragraph and After Paragraph |
+| content width, content height | What a cell's insets and borders leave for its text, within its own `width` and `height` | CSS content box |
+| dimensions | The width and height text takes, or that a font gives a character and a line, computed on the machine that asks | OpenType's font metrics |
 | natural size | An image's own size in pixels, `naturalWidth` and `naturalHeight`, which pybers reads and never sets | DOM `HTMLImageElement.naturalWidth` |
 | locale | The language and region whose conventions govern how a document writes its values | Numbers' Language & Region |
 | region | The country or area a locale specifies, `DE` in `de_DE` | `Intl.Locale.region` |

@@ -3,10 +3,11 @@
 """A write's changes: each cell's parts before and after, and the parts skipped."""
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
 from pybers.absence import UNDETERMINED
-from pybers.addressing.reference import CellReference
+from pybers.addressing.reference import CellAddress, CellReference
+from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.format.controls import CellControl
 from pybers.format.formats import CellFormat
 from pybers.richtext.tree import RichText
@@ -79,4 +80,12 @@ class CellChanges:
         )
 
 
-__all__ = ["CellChange", "CellChanges"]
+def raiseValueOverFormula(where: CellReference | CellAddress) -> NoReturn:
+    """Reject a value written over a cell a formula backs, which would discard it."""
+    raise WriteError(composeRejection(
+        str(where), "holds a formula. A value written there would discard it",
+        "Replace the formula, or clear it first", nothingWritten,
+    ))
+
+
+__all__ = ["CellChange", "CellChanges", "raiseValueOverFormula"]

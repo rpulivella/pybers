@@ -18,7 +18,9 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, ClassVar, final, override
 
 from pybers._family import FamilyMember, validateFamily
+from pybers.absence import UNDETERMINED
 from pybers.currency import CurrencyAmount
+from pybers.dimensions import Dimensions, DimensionsContext
 from pybers.format.formats import CellFormatFamily
 from pybers.validation import (
     Validated,
@@ -62,6 +64,21 @@ class CellControlBase(FamilyMember, Validated, ABC):
     def showsValue(self, value: CellValue) -> bool:
         """Report whether this control can show a value, so the save keeps it."""
 
+    @abstractmethod
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return the size this control takes in its cell."""
+
+
+def measureControl(context: DimensionsContext) -> Dimensions:
+    """Return the size every control measured takes: one line of its cell's text.
+
+    `140` enlarges each to 30 point type, and each row grows alike.
+    """
+    # Imported here, as reading a font loads fontTools.
+    from pybers.richtext.dimensions import measureLine
+
+    return measureLine(context)
+
 
 # A slider and a stepper hold one range.
 rangeRules: frozendict[str, ValueRule] = frozendict({
@@ -77,6 +94,11 @@ class CellControlCheckbox(CellControlBase):
     controlType: ClassVar[CellControlType] = CellControlType.CHECKBOX
 
     @override
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return one line of the cell's text."""
+        return measureControl(context)
+
+    @override
     def showsValue(self, value: CellValue) -> bool:
         """Report that a checkbox shows any value, as a typed value keeps it."""
         return True
@@ -88,6 +110,11 @@ class CellControlStarRating(CellControlBase):
     """A star rating, over a number from 0 to 5."""
 
     controlType: ClassVar[CellControlType] = CellControlType.STAR_RATING
+
+    @override
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return one line of the cell's text."""
+        return measureControl(context)
 
     @override
     def showsValue(self, value: CellValue) -> bool:
@@ -110,6 +137,11 @@ class CellControlSlider(CellControlBase):
     rules: ClassVar[Mapping[str, ValueRule]] = rangeRules
 
     @override
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return one line of the cell's text."""
+        return measureControl(context)
+
+    @override
     def showsValue(self, value: CellValue) -> bool:
         """Report whether a number lies within the range, or the value is not one."""
         amount = findRangeAmount(value)
@@ -128,6 +160,11 @@ class CellControlStepper(CellControlBase):
     increment: Decimal
 
     rules: ClassVar[Mapping[str, ValueRule]] = rangeRules
+
+    @override
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return one line of the cell's text."""
+        return measureControl(context)
 
     @override
     def showsValue(self, value: CellValue) -> bool:
@@ -152,6 +189,11 @@ class CellControlPopUpMenu(CellControlBase):
     })
 
     @override
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return one line of the cell's text."""
+        return measureControl(context)
+
+    @override
     def showsValue(self, value: CellValue) -> bool:
         """Report whether text is one of the items, or the value is not text."""
         return not isinstance(value, str) or value in self.items
@@ -169,6 +211,11 @@ class CellControlUnknown(CellControlBase):
     rules: ClassVar[Mapping[str, ValueRule]] = frozendict({
         "interactionType": findNoRejection,
     })
+
+    @override
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return no size, since what this control draws is unknown."""
+        return Dimensions(UNDETERMINED, UNDETERMINED)
 
     @override
     def showsValue(self, value: CellValue) -> bool:

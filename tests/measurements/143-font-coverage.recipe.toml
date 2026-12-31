@@ -1,0 +1,383 @@
+# How Numbers makes 143-font-coverage: one wrapped sentence in each of 36 fonts pybers could not measure.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 143-font-coverage`.
+# Entries run down, since a row fits its tallest cell.
+
+base = "00-baseline"
+document = 0
+sheet = "Fonts"
+table = "Fonts"
+
+[[step]]
+action = "sheetAdd"
+
+[[step]]
+action = "tableAdd"
+range = "B36"
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A1"
+value = "Athelas-Italic"
+
+[[step]]
+action = "valueSet"
+range = "A2"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A2"
+value = "Ceriph0564"
+
+[[step]]
+action = "valueSet"
+range = "A3"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A3"
+value = "Gotham-Medium"
+
+[[step]]
+action = "valueSet"
+range = "A4"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A4"
+value = "Hooge0456"
+
+[[step]]
+action = "valueSet"
+range = "A5"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A5"
+value = "Hooge0558"
+
+[[step]]
+action = "valueSet"
+range = "A6"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A6"
+value = "Knockout-HTF28-JuniorFeatherwt"
+
+[[step]]
+action = "valueSet"
+range = "A7"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A7"
+value = "Kroeger0554"
+
+[[step]]
+action = "valueSet"
+range = "A8"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A8"
+value = "MercuryNumericG1-Bold"
+
+[[step]]
+action = "valueSet"
+range = "A9"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A9"
+value = "Palatino-Italic"
+
+[[step]]
+action = "valueSet"
+range = "A10"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A10"
+value = "TwCenMT-Regular"
+
+[[step]]
+action = "valueSet"
+range = "A11"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A11"
+value = "Whitney-Light"
+
+[[step]]
+action = "valueSet"
+range = "A12"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A12"
+value = "WhitneyIndexBlack-RoundLt2"
+
+[[step]]
+action = "valueSet"
+range = "A13"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A13"
+value = "AndaleMono"
+
+[[step]]
+action = "valueSet"
+range = "A14"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A14"
+value = "Hooge0555"
+
+[[step]]
+action = "valueSet"
+range = "A15"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A15"
+value = "LGSmHaR"
+
+[[step]]
+action = "valueSet"
+range = "A16"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A16"
+value = "Uni0564"
+
+[[step]]
+action = "valueSet"
+range = "A17"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A17"
+value = "Cochin-Italic"
+
+[[step]]
+action = "valueSet"
+range = "A18"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A18"
+value = "Hooge0556"
+
+[[step]]
+action = "valueSet"
+range = "A19"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A19"
+value = "AppleColorEmoji"
+
+[[step]]
+action = "valueSet"
+range = "A20"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A20"
+value = "AppleMyungjo"
+
+[[step]]
+action = "valueSet"
+range = "A21"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A21"
+value = "HoeflerText-Italic"
+
+[[step]]
+action = "valueSet"
+range = "A22"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A22"
+value = "NewYork-MediumItalic"
+
+[[step]]
+action = "valueSet"
+range = "A23"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A23"
+value = "NewYorkExtraLarge-MediumItalic"
+
+[[step]]
+action = "valueSet"
+range = "A24"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A24"
+value = "NewYorkLarge-MediumItalic"
+
+[[step]]
+action = "valueSet"
+range = "A25"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A25"
+value = "NewYorkMedium-MediumItalic"
+
+[[step]]
+action = "valueSet"
+range = "A26"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A26"
+value = "NewYorkSmall-MediumItalic"
+
+[[step]]
+action = "valueSet"
+range = "A27"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A27"
+value = "PingFangHK-Thin"
+
+[[step]]
+action = "valueSet"
+range = "A28"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A28"
+value = "PingFangMO-Regular"
+
+[[step]]
+action = "valueSet"
+range = "A29"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A29"
+value = "Bitter-ExtraLight"
+
+[[step]]
+action = "valueSet"
+range = "A30"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A30"
+value = "CommitMonoV143-ExtraLight_250-Regular"
+
+[[step]]
+action = "valueSet"
+range = "A31"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A31"
+value = "JetBrainsMono-Regular_ExtraLight"
+
+[[step]]
+action = "valueSet"
+range = "A32"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A32"
+value = "KefaIII-Light"
+
+[[step]]
+action = "valueSet"
+range = "A33"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A33"
+value = "NotoSansNagMundari-Regular_SemiBold"
+
+[[step]]
+action = "valueSet"
+range = "A34"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A34"
+value = "NotoSansSyriac-Regular_Thin"
+
+[[step]]
+action = "valueSet"
+range = "A35"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A35"
+value = "STIXTwoText_Medium"
+
+[[step]]
+action = "valueSet"
+range = "A36"
+value = "Seven quick waffles jumped"
+
+[[step]]
+action = "fontSet"
+range = "A36"
+value = "Palatino-Roman"
+
+[[step]]
+action = "fontSizeSet"
+range = "A1:A36"
+value = "20"
+
+[[step]]
+action = "trackRead"

@@ -14,7 +14,13 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import findDocumentPath, removeGutter, runCommand
+from conftest import (
+    bundledFont,
+    findDocumentPath,
+    readKnownSize,
+    removeGutter,
+    runCommand,
+)
 from pybers import DrawableStyle
 
 rotated, shapeD = "121l-drawables-rotated", "Sheet 1::@shape:nth-of-type(4)"
@@ -140,6 +146,7 @@ def testAMemberIsPlacedOnItsSheetThroughItsGroup(name: str, tmp_path: Path) -> N
     ("125-text-boxes-inserted", "Sheet 1::#907268", "bottom-edge: 500pt",
      "Its height is automatic, so its `bottom-edge` is unknown"),
 ])
+@pytest.mark.usefixtures("withoutFonts")
 def testAPositionThatCannotBeMetIsRejected(
     name: str, selector: str, style: str, cause: str
 ) -> None:
@@ -149,6 +156,7 @@ def testAPositionThatCannotBeMetIsRejected(
         )
 
 
+@pytest.mark.usefixtures("withoutFonts")
 def testATextBoxReportsOnlyThePositionsItsFileHolds() -> None:
     document = openRotated("125-text-boxes-inserted")
     sized, fixed = (
@@ -198,8 +206,41 @@ def testAChartMovesToWhereNumbersMovesIt(tmp_path: Path) -> None:
     assert ours == numbers
 
 
+def setBundledFont(document: pybers.Document) -> None:
+    """Set two of the text boxes in a bundled font, one sized to its text."""
+    for box in ("#907253", "#907268"):
+        document.drawableParagraphStyleUpdate(
+            f"Sheet 1::{box}", pybers.ParagraphStyle(font=bundledFont)
+        )
+
+
+def testATextBoxReportsWhereItsTextEnds() -> None:
+    document = openRotated("125-text-boxes-inserted")
+    setBundledFont(document)
+    sized, fixed = (
+        readComputed(document, f"Sheet 1::{each}") for each in ("#907253", "#907268")
+    )
+    readKnownSize(fixed.height)
+    left, right, width = readNumbers(sized, "leftEdge", "rightEdge", "width")
+    assert right == left + width
+    top, bottom, height = readNumbers(fixed, "topEdge", "bottomEdge", "height")
+    # Two lines, as `125` labels it, where Numbers stored the height of one.
+    assert bottom == top + height and height > Decimal("19.692")
+
+
+def testATextBoxIsPlacedByItsBottomEdge() -> None:
+    document = openRotated("125-text-boxes-inserted")
+    setBundledFont(document)
+    readKnownSize(readComputed(document, "Sheet 1::#907268").height)
+    document.drawableStyleUpdate("Sheet 1::#907268", DrawableStyle(bottomEdge=500))
+    moved = readComputed(document, "Sheet 1::#907268")
+    assert readNumbers(moved, "bottomEdge") == [500]
+
+
 def testARangeReportsWhereItShows() -> None:
-    table = openRotated().sheet().table("Table 1")
+    document = openRotated()
+    document.trackStyleUpdate("Sheet 1::Table 1::1:2", pybers.TrackStyle(height=30))
+    table = document.sheet().table("Table 1")
     row, cell = (
         table.rangePositionComputed(each) for each in ("2", "B1")
     )
@@ -213,6 +254,7 @@ def testARangeReportsWhereItShows() -> None:
 
 def testAScriptPutsARotatedShapeUnderATablesRow(tmp_path: Path) -> None:
     document = openRotated()
+    document.trackStyleUpdate("Sheet 1::Table 1::1:2", pybers.TrackStyle(height=30))
     row = document.sheet().table("Table 1").rangePositionComputed("A2:C2")
     document.drawableStyleUpdate(
         shapeD, DrawableStyle(topEdge=row.bottomEdge, centerX=row.centerX)
@@ -226,6 +268,7 @@ def testAScriptPutsARotatedShapeUnderATablesRow(tmp_path: Path) -> None:
 
 def testACommandPutsARotatedShapeWhereShowSaysARowEnds(tmp_path: Path) -> None:
     path = Path(shutil.copyfile(findDocumentPath(rotated), tmp_path / "under.numbers"))
+    runCommand("update", path, "Sheet 1::Table 1::1:2", "--track-style", "height: 30pt")
     shown = removeGutter(runCommand("show", path, "Sheet 1::Table 1::A2:C2").stdout)
     (line,) = (each for each in shown.splitlines() if "style computed" in each)
     bottom = line.partition("bottom-edge: ")[2].partition(";")[0]

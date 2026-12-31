@@ -60,8 +60,8 @@ from pybers.cli.show import ShownPart, findPart
     help=(
         "Paragraph property to clear, so the text shows its named style's: font, "
         "font-weight, font-slant, font-size, text-color, letter-spacing, "
-        "baseline-shift, text-align, line-height, indent-first-line, indent-left or "
-        "indent-right."
+        "baseline-shift, text-align, line-height, indent-first-line, indent-left, "
+        "indent-right, space-before or space-after."
     ),
 )
 @click.option(

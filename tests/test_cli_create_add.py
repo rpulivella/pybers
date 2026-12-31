@@ -57,8 +57,8 @@ def testATableGivenNoPlaceLandsBelowTheLast(budget: Path) -> None:
     runTableAdd(budget, "Budget::@table::Second")
     first, second = (each.drawableStyle for each in pybers.open(budget).sheet(2).tables)
     assert first.top == 0
-    assert isinstance(first.height, Decimal)
-    assert second.top is not None and second.top > first.height
+    assert first.height is pybers.AUTO
+    assert second.top is not None and second.top > 0
 
 
 def testANameHoldingASeparatorIsReadEscaped(budget: Path) -> None:

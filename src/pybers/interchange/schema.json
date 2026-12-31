@@ -880,7 +880,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 30
         },
         "sheetName": {
           "anyOf": [
@@ -1252,7 +1252,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 30
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1318,7 +1318,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 30
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1408,7 +1408,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 30
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -1961,6 +1961,34 @@
             }
           ]
         },
+        "contentWidth": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
+        "contentHeight": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "UNDETERMINED"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "readOnly": true
+        },
         "naturalWidth": {
           "anyOf": [
             {
@@ -2138,7 +2166,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 30
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -2709,6 +2737,26 @@
             }
           ]
         },
+        "spaceBefore": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spaceAfter": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "archiveParagraphFields": {
           "type": "object",
           "additionalProperties": {
@@ -2748,7 +2796,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 30
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -2870,7 +2918,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 30
         },
         "sheetName": {
           "anyOf": [
@@ -3019,7 +3067,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 30
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -3339,12 +3387,6 @@
             "$ref": "#/$defs/CellForm"
           }
         },
-        "trackSizes": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "number"
-          }
-        },
         "defaultRowHeight": {
           "type": "number"
         },
@@ -3416,7 +3458,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 30
         },
         "sheetName": {
           "anyOf": [
@@ -3680,6 +3722,29 @@
               "type": "null"
             }
           ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "AUTO"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [],
@@ -3890,7 +3955,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 28
+          "const": 30
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

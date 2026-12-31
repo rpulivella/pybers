@@ -28,6 +28,7 @@ from pybers.addressing.reference import (
     toCellReferenceNamed,
 )
 from pybers.addressing.text import ReferenceError
+from pybers.dimensions import Dimensions, DimensionsContext
 from pybers.drawable.drawables import DrawableStyle
 from pybers.errors import WriteError, composeRejection, nothingWritten
 from pybers.formula.relocation import FormulaReferenceRelocation
@@ -49,6 +50,7 @@ from pybers.table.bordersdraw import findCellBordersByPosition, findComputedLine
 from pybers.table.bounds import findCellsMiss, validateRangeInside
 from pybers.table.cell import Cell
 from pybers.table.copy import copyCells
+from pybers.table.dimensions import measureTable
 from pybers.table.fill import CellValueFill, fillCells
 from pybers.table.headers import TableHeaders, validateHeadersFit
 from pybers.table.merges import MergeRange, addMerge
@@ -77,9 +79,8 @@ from pybers.table.tablestyle import (
 )
 from pybers.table.tracks import (
     TrackStyle,
-    buildTrackStyle,
-    buildTrackStyleComputed,
-    findTrackHiding,
+    findTrackStyle,
+    findTrackStyleComputed,
     findTrackStyles,
 )
 
@@ -153,7 +154,7 @@ class Table:
 
     @override
     def __eq__(self, other: object) -> bool:
-        """Compare every field equality covers, each cell's borders and hidden tracks.
+        """Compare every field equality covers, each cell's borders and track's style.
 
         Both are kept by track identity, which a table read from its JSON form does not
         share, so they compare by position.
@@ -186,8 +187,12 @@ class Table:
 
     @property
     def drawableStyle(self) -> DrawableStyle:
-        """Return where the table sits, its locks and its order, sized by its tracks."""
+        """Return its place, locks, order and size, `AUTO` high if a row fits text."""
         return self._placement.styleFind(self._rowIdentities, self._columnIdentities)
+
+    def dimensionsComputed(self, context: DimensionsContext) -> Dimensions:
+        """Return the size Numbers draws this table at, its visible rows and columns."""
+        return measureTable(self)
 
     @property
     def unsupported(self) -> tuple[str, ...]:
@@ -527,11 +532,11 @@ class Table:
 
     def trackStyleFind(self, address: CellRangeLike) -> TrackStyle:
         """Return the style a person set on one row or column, such as `3` or `B`."""
-        return buildTrackStyle(findTrackHiding(self, address))
+        return findTrackStyle(self, address)
 
     def trackStyleComputed(self, address: CellRangeLike) -> TrackStyle:
-        """Return how one row or column shows, and what hides it, a filter included."""
-        return buildTrackStyleComputed(findTrackHiding(self, address))
+        """Return how one row or column shows: its size, and what hides it."""
+        return findTrackStyleComputed(self, address)
 
     def cellFillComputed(self, address: CellReferenceLike) -> Fill:
         """Return the fill a cell displays, `FillNone` where it displays none.

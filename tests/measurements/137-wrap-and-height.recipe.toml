@@ -1,0 +1,151 @@
+# How Numbers makes 137-wrap-and-height: text wrapped before and after its row is given a height.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 137-wrap-and-height`.
+# Entries run down, since each needs a row of its own.
+
+base = "00-baseline"
+document = 0
+sheet = "Wrap"
+table = "Wrap"
+
+[[step]]
+action = "sheetAdd"
+
+[[step]]
+action = "tableAdd"
+range = "A5"
+
+[[step]]
+action = "tableAdd"
+table = "Labels"
+range = "A5"
+
+[[step]]
+action = "tableDelete"
+table = "Table 1"
+
+[[step]]
+action = "drawableSet"
+items = [{ drawable = "table", name = "Labels" }]
+left = 300
+top = 0
+
+[[step]]
+action = "valueSet"
+range = "A1"
+value = "Lorem ipsum dolor sit amet, consectetur adipiscing elit"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A1"
+value = "input as Lorem ipsum dolor sit amet, consectetur adipiscing elit, Wrap text in cell cleared"
+
+[[step]]
+action = "textControlSet"
+range = "A1"
+setting = "Wrap text in cell"
+value = "0"
+
+[[step]]
+action = "valueSet"
+range = "A2"
+value = "Lorem ipsum dolor sit amet, consectetur adipiscing elit"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A2"
+value = "input as Lorem ipsum dolor sit amet, consectetur adipiscing elit, Wrap text in cell cleared, then checked"
+
+[[step]]
+action = "textControlSet"
+range = "A2"
+setting = "Wrap text in cell"
+value = "0"
+
+[[step]]
+action = "textControlSet"
+range = "A2"
+setting = "Wrap text in cell"
+value = "1"
+
+[[step]]
+action = "valueSet"
+range = "A3"
+value = "Lorem ipsum dolor sit amet, consectetur adipiscing elit"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A3"
+value = "input as Lorem ipsum dolor sit amet, consectetur adipiscing elit, Wrap text in cell cleared, row height set to 30, then checked"
+
+[[step]]
+action = "textControlSet"
+range = "A3"
+setting = "Wrap text in cell"
+value = "0"
+
+[[step]]
+action = "trackSet"
+range = "3"
+height = 30
+
+[[step]]
+action = "textControlSet"
+range = "A3"
+setting = "Wrap text in cell"
+value = "1"
+
+[[step]]
+action = "valueSet"
+range = "A4"
+value = "Lorem ipsum dolor sit amet, consectetur adipiscing elit"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A4"
+value = "input as Lorem ipsum dolor sit amet, consectetur adipiscing elit, Wrap text in cell checked, row height set to 30"
+
+[[step]]
+action = "textControlSet"
+range = "A4"
+setting = "Wrap text in cell"
+value = "1"
+
+[[step]]
+action = "trackSet"
+range = "4"
+height = 30
+
+[[step]]
+action = "valueSet"
+range = "A5"
+value = "Lorem ipsum dolor sit amet, consectetur adipiscing elit"
+
+[[step]]
+action = "labelSet"
+table = "Labels"
+range = "A5"
+value = "input as Lorem ipsum dolor sit amet, consectetur adipiscing elit, Wrap text in cell checked, row height set to 30, then cleared"
+
+[[step]]
+action = "textControlSet"
+range = "A5"
+setting = "Wrap text in cell"
+value = "1"
+
+[[step]]
+action = "trackSet"
+range = "5"
+height = 30
+
+[[step]]
+action = "textControlSet"
+range = "A5"
+setting = "Wrap text in cell"
+value = "0"
+
+[[step]]
+action = "trackRead"

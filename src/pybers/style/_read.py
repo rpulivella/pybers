@@ -358,7 +358,7 @@ lineHeightModes: frozendict[int, TextLineHeightMode] = frozendict({
     spacings.kSpaceBetweenLineSpacing: TextLineHeightMode.BETWEEN,
 })
 paragraphFieldsNamed: frozenset[str] = frozenset({
-    "first_line_indent", "left_indent", "right_indent",
+    "first_line_indent", "left_indent", "right_indent", "space_before", "space_after",
 })
 
 
@@ -606,17 +606,22 @@ def readLineHeight(
     """Return a paragraph's line spacing, or None when it is kept as an archive field.
 
     A spacing is modeled only when it holds one mode Numbers' Spacing menu offers,
-    with its amount and nothing else. Any other spacing, including an empty one, is
-    kept as an archive field.
+    with its amount and nothing else. An empty one is Numbers' default, one line, and
+    any other is kept as an archive field.
     """
     if not paragraph.HasField("line_spacing"):
         return INITIAL if paragraph.line_spacing_null else None
     spacing = paragraph.line_spacing
     mode = lineHeightModes.get(int(spacing.mode))
-    if mode is None or [each.name for each, _ in spacing.ListFields()] not in (
-        ["amount"], ["mode", "amount"],
-    ):
+    held = {each.name for each, _ in spacing.ListFields()}
+    if mode is None or not held <= {"mode", "amount"}:
         return None
+    if "amount" not in held:
+        # Numbers omits both fields of its default, one line (138).
+        return (
+            TextLineHeight(mode, Decimal(1))
+            if mode is TextLineHeightMode.LINES else None
+        )
     return TextLineHeight(mode, findShortestDecimal(spacing.amount))
 
 
@@ -647,6 +652,8 @@ def readParagraphStyle(
         ),
         indentLeft=readOptionalDecimal(stated("left_indent"), paragraph.left_indent),
         indentRight=readOptionalDecimal(stated("right_indent"), paragraph.right_indent),
+        spaceBefore=readOptionalDecimal(stated("space_before"), paragraph.space_before),
+        spaceAfter=readOptionalDecimal(stated("space_after"), paragraph.space_after),
         archiveParagraphFields=listArchiveFields(paragraph, named, findName),
     )
 

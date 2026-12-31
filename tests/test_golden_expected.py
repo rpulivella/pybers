@@ -64,7 +64,8 @@ def buildReading(grid: list[list[dict[str, Any]]]) -> dict[str, Any]:
               for column in range(1, len(facts) + 1)]
              for row, facts in enumerate(grid, start=1)]
     return {"rowCount": len(grid), "columnCount": len(grid[0]), "cellNames": names,
-            "cellFacts": grid}
+            "cellFacts": grid, "rowHeights": [24.0] * len(grid),
+            "columnWidths": [72.0] * len(grid[0])}
 
 
 def buildFact(kind: str = "empty", text: str = "", formula: str | None = None,
@@ -314,3 +315,10 @@ def testACellDrawnAtAnotherAlignmentThanItsStyleStatesFails() -> None:
     assert [check.detail for check in checks if check.status == "failed"] == [
         "alignment `center`, expected `auto align`",
     ]
+
+
+@pytest.mark.parametrize(("drawn", "status"), [(40.0, "passed"), (24.07, "failed")])
+def testARowNumbersDrawsAtAnotherHeightFails(drawn: float, status: str) -> None:
+    reading = {"rowHeights": [drawn], "columnWidths": []}
+    checks = report.checkTrackSizes("Costs", {"1": Decimal(40)}, reading)
+    assert [each.status for each in checks] == [status]
