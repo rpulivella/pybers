@@ -84,15 +84,17 @@ A style specifies a font, and a person finds the font before writing the style, 
 - **Each typeface prints as a part, its fonts beneath it**, through the components a table and its cells print with: the typeface's line folds its font count, and each font is a part's line, its PostScript name and then its fields on the same line, its file left to the JSON.
 - **Beneath each font, what it includes**, so a person sees what a font offers before styling with it. `Numerals:` comes first, each numeral case and spacing the font draws, with `Capital forms:` beside it saying whether the font's `case` raises punctuation or leaves it in place, absent where the font has no `case`. `Features:` follows, each other `font-variant` value the font can draw and each pair without a keyword as `aat(TYPE SELECTOR)`, omitting an off value its on value implies. `Stylesets:` comes last, each stylistic set by its number and the name the font gives it. A value only AAT tables decide reads `undetermined`. The JSON carries every value, off values included, in each font's `features`:
 
-  ```
-  $ pybers show typefaces 'avenir next::*demi*'
-  Typeface: Avenir Next  2 fonts
-    Font: AvenirNext-DemiBold   Name: Demi Bold   Weight: 600   Slant: normal   Source: catalog
-      Numerals: lining-nums tabular-nums, oldstyle-nums proportional-nums   Capital forms: leaves punctuation in place
-      Features: diagonal-fractions ordinal small-caps all-small-caps super common-ligatures discretionary-ligatures aat(17 1) aat(17 2) aat(17 3) aat(17 4) aat(33 0)
-    Font: AvenirNext-DemiBoldItalic   Name: Demi Bold Italic   Weight: 600   Slant: italic   Source: catalog
-      Numerals: lining-nums tabular-nums, oldstyle-nums proportional-nums   Capital forms: leaves punctuation in place
-      Features: diagonal-fractions ordinal small-caps all-small-caps super common-ligatures discretionary-ligatures aat(17 1) aat(17 2) aat(17 3) aat(17 4) aat(33 0)
+  ```console
+  $ pybers show fira-sans '::SemiBold*'
+  Typeface: Fira Sans  2 fonts
+    Font: FiraSans-SemiBold   Name: SemiBold   Weight: 600   Slant: normal   Source: file
+      Numerals: lining-nums tabular-nums, lining-nums proportional-nums, oldstyle-nums tabular-nums, oldstyle-nums proportional-nums   Capital forms: raises punctuation
+      Features: diagonal-fractions ordinal slashed-zero small-caps all-small-caps super sub common-ligatures discretionary-ligatures contextual aat(17 1) aat(17 2) aat(17 3) aat(17 4) aat(17 5) aat(17 6) aat(17 7) aat(33 0)
+      Stylesets: 1 'Stylistic variants Bulgarian, different African languages'; 2 'Stylistic variants Liberian'; 3 'Stylistic variant ampersand'; 4 'Stylistic variant a'; 5 'Stylistic variant g'; 10 'Stylistic variants Greek'
+    Font: FiraSans-SemiBoldItalic   Name: SemiBold Italic   Weight: 600   Slant: italic   Source: file
+      Numerals: lining-nums tabular-nums, lining-nums proportional-nums, oldstyle-nums tabular-nums, oldstyle-nums proportional-nums   Capital forms: raises punctuation
+      Features: diagonal-fractions ordinal slashed-zero small-caps all-small-caps super sub common-ligatures discretionary-ligatures contextual aat(17 1) aat(17 2) aat(17 3) aat(17 4) aat(17 5) aat(17 6) aat(17 7) aat(33 0)
+      Stylesets: 1 'Stylistic variants Bulgarian, different African languages'; 2 'Stylistic variants Liberian'; 3 'Stylistic variant ampersand'; 10 'Stylistic variants Greek'
   ```
 
 ## Named styles

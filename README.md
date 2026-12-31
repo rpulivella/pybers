@@ -637,14 +637,21 @@ $ pybers show shapes.numbers "*::Table 2" --output-format json
 `pybers show typefaces` prints every font pybers knows: the fonts this machine offers, and a catalog of the fonts macOS installs. pybers ships that catalog, read from each macOS release, so a document built on any machine names fonts every Mac on that release carries. `pybers show FONTFILE` prints a font file's own fonts, installed or not, and a folder prints the fonts of every font file in it. A [selector](#selectors) narrows either list. Its two positions are a typeface and a font, a name is compared ignoring case, spaces and hyphens, and a quoted value ending in `s` is compared exactly. Each typeface prints as a part with one line per font beneath it, which shows the PostScript name a style needs before the style is written. Beneath each font, `Numerals:` lists each numeral case and spacing it draws, `Capital forms:` whether its `case` raises punctuation, `Features:` every other `font-variant` value it can draw and `Stylesets:` each stylistic set by number and name, so a person sees what a font offers without opening Numbers' Typography panel:
 
 ```console
-$ pybers show typefaces 'avenirnext::*demi*'
-Typeface: Avenir Next  2 fonts
-  Font: AvenirNext-DemiBold   Name: Demi Bold   Weight: 600   Slant: normal   Source: catalog
-    Numerals: lining-nums tabular-nums, oldstyle-nums proportional-nums   Capital forms: leaves punctuation in place
-    Features: diagonal-fractions ordinal small-caps all-small-caps super common-ligatures discretionary-ligatures aat(17 1) aat(17 2) aat(17 3) aat(17 4) aat(33 0)
-  Font: AvenirNext-DemiBoldItalic   Name: Demi Bold Italic   Weight: 600   Slant: italic   Source: catalog
-    Numerals: lining-nums tabular-nums, oldstyle-nums proportional-nums   Capital forms: leaves punctuation in place
-    Features: diagonal-fractions ordinal small-caps all-small-caps super common-ligatures discretionary-ligatures aat(17 1) aat(17 2) aat(17 3) aat(17 4) aat(33 0)
+$ pybers show fira-sans '::SemiBold*'
+Typeface: Fira Sans  2 fonts
+  Font: FiraSans-SemiBold   Name: SemiBold   Weight: 600   Slant: normal   Source: file
+    Numerals: lining-nums tabular-nums, lining-nums proportional-nums, oldstyle-nums tabular-nums, oldstyle-nums proportional-nums   Capital forms: raises punctuation
+    Features: diagonal-fractions ordinal slashed-zero small-caps all-small-caps super sub common-ligatures discretionary-ligatures contextual aat(17 1) aat(17 2) aat(17 3) aat(17 4) aat(17 5) aat(17 6) aat(17 7) aat(33 0)
+    Stylesets: 1 'Stylistic variants Bulgarian, different African languages'; 2 'Stylistic variants Liberian'; 3 'Stylistic variant ampersand'; 4 'Stylistic variant a'; 5 'Stylistic variant g'; 10 'Stylistic variants Greek'
+  Font: FiraSans-SemiBoldItalic   Name: SemiBold Italic   Weight: 600   Slant: italic   Source: file
+    Numerals: lining-nums tabular-nums, lining-nums proportional-nums, oldstyle-nums tabular-nums, oldstyle-nums proportional-nums   Capital forms: raises punctuation
+    Features: diagonal-fractions ordinal slashed-zero small-caps all-small-caps super sub common-ligatures discretionary-ligatures contextual aat(17 1) aat(17 2) aat(17 3) aat(17 4) aat(17 5) aat(17 6) aat(17 7) aat(33 0)
+    Stylesets: 1 'Stylistic variants Bulgarian, different African languages'; 2 'Stylistic variants Liberian'; 3 'Stylistic variant ampersand'; 10 'Stylistic variants Greek'
+```
+
+A selector can also state a font's weight, slant or exact name:
+
+```console
 $ pybers show typefaces '*[weight>=800][slant=italic]'
 $ pybers show BrandSans.otf
 $ pybers show typefaces '*[postscript="AvenirNext-DemiBold" s]' --output-format json

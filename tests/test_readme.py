@@ -1,33 +1,47 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Richard P Ulivella
 """\
-Each command sample in the README, compared with the command's own output.
+Each command sample in the docs, compared with the command's own output.
 
-Each sample runs on `20-formula-shapes`, which the README calls `shapes.numbers`. A line
-holding `…` alone ends a sample early, and `{ … }` marks an abridged object. Run
-with `--golden-write` to write each sample again.
+A sample runs on a test document or the bundled Fira Sans, never on a font of the
+machine's. A line holding `…` alone ends a sample early, and `{ … }` marks an abridged
+object. Run with `--golden-write` to write each sample again.
 """
 
 import json
 import re
 import shlex
 from pathlib import Path
+from textwrap import indent
 
 import pytest
 
-from conftest import findDocumentPath, removeGutter, runCommand
+from conftest import findDocumentPath, firaSansDirectory, removeGutter, runCommand
 
-readmePath: Path = Path(__file__).resolve().parent.parent / "README.md"
+repository: Path = Path(__file__).resolve().parent.parent
+sampledDocs: tuple[Path, ...] = (
+    repository / "README.md", repository / "docs" / "cli-design.md",
+)
+# The file behind each name a sample shows.
+samplePaths: frozendict[str, Path] = frozendict({
+    "shapes.numbers": findDocumentPath("20-formula-shapes"),
+    "fira-sans": firaSansDirectory,
+})
 samplePattern: re.Pattern[str] = re.compile(
-    r"```console\n\$ (pybers show shapes\.numbers[^\n]*)\n(.*?)```", re.DOTALL
+    r"^( *)```console\n *\$ (pybers show (?:shapes\.numbers|fira-sans)[^\n]*)\n"
+    r"(.*?)^ *```", re.DOTALL | re.MULTILINE
 )
 abridged: str = "{ … }"
 cutShort: str = "…\n"
 
 
-def readSamples() -> list[tuple[str, str]]:
-    """Return each command the README runs on its sample document, and its output."""
-    return samplePattern.findall(readmePath.read_text())
+def readSamples(path: Path) -> list[tuple[str, str]]:
+    """Return each command a doc shows on a sample file, and its output."""
+    return [
+        (command, "".join(
+            line.removeprefix(margin) for line in shown.splitlines(keepends=True)
+        )) for margin, command, shown in samplePattern.findall(path.read_text())
+    ]
 
 
 def reduceStyles(node: object) -> object:
@@ -45,7 +59,7 @@ def reduceStyles(node: object) -> object:
 def runSample(command: str, shown: str) -> str:
     """Return what a sample's command prints now, as the README abridges it."""
     arguments = shlex.split(command.removeprefix("pybers "))
-    arguments[1] = str(findDocumentPath("20-formula-shapes"))
+    arguments[1] = str(samplePaths[arguments[1]])
     output = runCommand(*arguments).stdout
     if "--output-format" in arguments:
         tree = reduceStyles(json.loads(output))
@@ -58,18 +72,19 @@ def runSample(command: str, shown: str) -> str:
     return printed
 
 
-def testEachSampleIsWhatItsCommandPrints(request: pytest.FixtureRequest) -> None:
-    samples = readSamples()
+@pytest.mark.parametrize("path", sampledDocs, ids=lambda path: path.name)
+def testEachSampleIsWhatItsCommandPrints(
+    path: Path, request: pytest.FixtureRequest
+) -> None:
+    samples = readSamples(path)
     assert samples
     current = {command: runSample(command, shown) for command, shown in samples}
     if any("unknown" in each for each in current.values()):
         pytest.skip("the font the samples' heights need is not on this machine")
     if request.config.getoption("--golden-write"):
-        text = readmePath.read_text()
-        for command, shown in samples:
-            text = text.replace(
-                f"$ {command}\n{shown}", f"$ {command}\n{current[command]}"
-            )
-        readmePath.write_text(text)
+        path.write_text(samplePattern.sub(
+            lambda found: f"{found[1]}```console\n{found[1]}$ {found[2]}\n"
+            f"{indent(current[found[2]], found[1])}{found[1]}```", path.read_text()
+        ))
         return
     assert dict(samples) == current

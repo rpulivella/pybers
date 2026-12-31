@@ -303,9 +303,7 @@ Numbers itself does.
 
 **A font's `case` feature need not move punctuation.** In the same probe, All Caps with
 `case` in Fira Sans raised parentheses, brackets and the hyphen to capital height. In
-Avenir Next it did not: its `case` substitutes lowercase letters with capitals and
-oldstyle numerals with lining ones, and it holds no case form of any punctuation, read
-with fontTools from Avenir Next 22.0d2e1. The OpenType registry defines `case` as
+Avenir Next it did not. The OpenType registry defines `case` as
 shifting punctuation for all-capital text. Whether a font raises punctuation is a
 question about the glyphs its `case` substitutes, not whether it has the feature.
 
@@ -343,21 +341,10 @@ when a document names it. Athelas, Iowan Old Style, Marion, Superclarendon and R
 are the same. SF Pro and New York cannot be named in a document: requesting either
 returns Times New Roman.
 
-**Seravek alone, among the typefaces every reader holds, draws all four numeral sets.**
-LP is lining proportional, LT lining tabular, OP oldstyle proportional, OT oldstyle
-tabular, and each cell gives the features that reach it:
-
-```
-typeface         LP        LT        OP          OT          case raises (of 17)  small caps
-Seravek          default   tnum      onum        onum tnum   16, not the en dash  smcp, c2sc
-Avenir Next      none      default   onum        none        0                    smcp, c2sc
-STIX Two Text    pnum      default   onum pnum   onum        0                    smcp, c2sc
-Iowan Old Style  pnum      default   onum        onum tnum   no case              smcp, c2sc
-```
-
-The 17 marks are `( ) [ ] { } - – — « » ‹ › ¡ ¿ @ ·`. Seravek's default numerals are
-proportional, so a style for columns must state `tnum`, where
-Avenir Next's default is already tabular. Seravek holds no `cpsp`, so text in
+**Seravek alone, among the typefaces every reader holds, draws all four numeral sets**,
+lining and oldstyle, each proportional and tabular, and has small capitals and a `case` that
+raises punctuation. Its default numerals are proportional, so a style for columns must state
+`tnum`. It holds no `cpsp`, so text in
 capitals gains no spacing from the font. Marion and Hoefler Text label their AAT numeral
 selectors against what they draw, so a numeral set requested in CSS terms draws the
 opposite in those two.
