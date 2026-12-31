@@ -382,7 +382,7 @@ def findStyleFont(style: TextStyleBase) -> TypefaceFont | None:
 def findDrawnFont(style: TextStyleBase) -> TypefaceFont | None:
     """Return the font Numbers draws a resolved style in, or None where unknown here.
 
-    A bold or italic flag that disagrees with the font chooses another of its typeface
+    A bold or italic flag that disagrees with the font chooses another, as macOS does
     (findings-04-text.md).
     """
     known = findStyleFont(style)
@@ -397,8 +397,8 @@ def findDrawnFont(style: TextStyleBase) -> TypefaceFont | None:
         known,
         None if style.fontWeight in (None, weight)
         else style.fontWeight is TypefaceWeight.BOLD,
-        (slant if style.fontSlant is None else style.fontSlant)
-        is not TypefaceSlant.NORMAL,
+        None if style.fontSlant in (None, slant)
+        else style.fontSlant is not TypefaceSlant.NORMAL,
     )
 
 

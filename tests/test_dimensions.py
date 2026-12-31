@@ -8,7 +8,7 @@ unknown font, a control, a merge, and a font's own substitutions.
 """
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from enum import StrEnum
 from typing import ClassVar
@@ -27,6 +27,7 @@ from pybers.format.controls import CellControlCheckbox, CellControlUnknown
 from pybers.richtext.edits import buildPlainRichText
 from pybers.style.typography import ParagraphStyleApplied
 from pybers.table.dimensions import findCellHeight, findRowHeights
+from pybers.typeface import typefaces
 from pybers.typeface._substitution import GlyphTable, applySubstitutions
 
 
@@ -62,6 +63,26 @@ def testAFixedLineHeightIsKnownWhateverTheTextOnOneLine(text: str) -> None:
     plain = measureText("x", context)
     assert plain.height is not UNDETERMINED
     assert measureText(text, context) == Dimensions(UNDETERMINED, plain.height)
+
+
+def testABoldFlagIsMeasuredInTheFontTheMachineNamesAndUnknownWithoutOne(
+    monkeypatch: pytest.MonkeyPatch, withoutFonts: None
+) -> None:
+    light = buildContext("font: FiraSans-Light")
+    assert light.paragraphStyle is not None
+    bold = replace(light, paragraphStyle=ParagraphStyleApplied(
+        "pybers-base", pybers.ParagraphStyle(
+            font="FiraSans-Light", fontWeight=pybers.TypefaceWeight.BOLD
+        )
+    ))
+    assert measureText("Lorem", bold) == Dimensions(UNDETERMINED, UNDETERMINED)
+    monkeypatch.setattr(
+        typefaces, "findMachineTraitFont", lambda *traits: "FiraSans-Bold"
+    )
+    typefaces.findTraitFont.cache_clear()
+    drawn = measureText("Lorem", bold).width
+    assert drawn == measureText("Lorem", buildContext("font: FiraSans-Bold")).width
+    assert drawn != measureText("Lorem", light).width
 
 
 def testAMissingFontLeavesEverySizeUndetermined() -> None:

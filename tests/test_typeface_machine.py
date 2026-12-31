@@ -17,6 +17,7 @@ from pybers.typeface._machine import (
     coreTextPath,
     findFolderFontFiles,
     findMacFontFiles,
+    findMacTraitFont,
     listSystemFontFolders,
 )
 from pybers.typeface.fonts import TypefaceSource
@@ -96,3 +97,16 @@ def testWindowsFoldersFollowItsEnvironment(
         tmp_path / "Windows" / "Fonts",
         tmp_path / "Local" / "Microsoft" / "Windows" / "Fonts",
     )
+
+
+@pytest.mark.skipif(not onMac, reason="CoreText exists only on a Mac")
+@pytest.mark.parametrize(("font", "bold", "slanted", "drawn"), [
+    ("HelveticaNeue-Light", True, None, "HelveticaNeue-Bold"),
+    ("HelveticaNeue", None, True, "HelveticaNeue-Italic"),
+    ("HelveticaNeue-Bold", True, None, "HelveticaNeue-Bold"),
+    ("PybersMissing-Regular", True, None, None),
+])
+def testMacOSNamesTheFontItDrawsForATrait(
+    font: str, bold: bool | None, slanted: bool | None, drawn: str | None
+) -> None:
+    assert findMacTraitFont(font, bold, slanted) == drawn

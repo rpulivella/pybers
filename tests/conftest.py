@@ -456,6 +456,7 @@ def withoutFonts(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(typefaces, lookup.__name__, cache(lookup.__wrapped__))
     monkeypatch.setattr(typefaces, "readCatalogFonts", lambda: named)
     monkeypatch.setattr(typefaces, "findMachineFontFiles", lambda: bundledFonts)
+    monkeypatch.setattr(typefaces, "findMachineTraitFont", lambda *traits: None)
 
 
 def readKnownSize(size: object) -> Decimal:

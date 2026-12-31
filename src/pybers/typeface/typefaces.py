@@ -48,7 +48,7 @@ from pybers.status import (
     removeProgress,
 )
 from pybers.typeface._files import TypefaceError, readFileFonts, unreadableCause
-from pybers.typeface._machine import findMachineFontFiles
+from pybers.typeface._machine import findMachineFontFiles, findMachineTraitFont
 from pybers.typeface.fonts import (
     TypefaceFont,
     TypefaceSlant,
@@ -86,16 +86,6 @@ typefaceScheme: SelectorScheme[TypefaceFont] = SelectorScheme(
     conditionExamples=("[weight>=600]",),
     exclusionExample="Avenir*:not(Avenir Next Condensed)",
 )
-
-
-# The words of a font's name that state only its weight or its slant, Fira's `Two` to
-# `Eight` and Fieldwork's `Hair` among them.
-traitWords: frozenset[str] = frozenset({
-    "regular", "roman", "book", "normal", "italic", "oblique", "bold", "semibold",
-    "demibold", "extrabold", "ultrabold", "light", "ultralight", "extralight",
-    "medium", "heavy", "black", "thin", "hairline", "demi", "semi", "extra", "ultra",
-    "plain", "semilight", "hair", "two", "four", "eight",
-})
 
 
 @functools.cache
@@ -356,42 +346,16 @@ def findKnownFont(postScriptName: str) -> TypefaceFont | None:
 
 @functools.cache
 def findTraitFont(
-    font: TypefaceFont, bold: bool | None, slanted: bool
+    font: TypefaceFont, bold: bool | None, slanted: bool | None
 ) -> TypefaceFont | None:
-    """Return the font of a typeface macOS draws in place of one, given its flags.
+    """Return the font drawn in place of one whose traits a style overrules.
 
-    `bold` is None where the weight stays, else the typeface's Bold or its Regular. The
-    width stays, so Helvetica Neue draws Bold and never Condensed Bold. A typeface with
-    no such slant draws upright (findings-04-text.md).
+    None leaves a trait as the font has it. Only macOS knows which font it is, since no
+    weight or name in a font's file decides it, so None is returned on any other machine
+    (findings-04-text.md).
     """
-    # Imported here, as `_files` loads fontTools and the style model reaches this one.
-    from pybers.style.typography import TypefaceWeight, findFontFlags
-    from pybers.typeface._files import boldWeight
-
-    weight = font.weight if bold is None else boldWeight if bold else regularWeight
-    alike = [
-        each for each in readKnownTypefaces().fonts
-        if each.typeface == font.typeface
-        and listDesignWords(each) == listDesignWords(font)
-        and (bold is None or bold is (
-            findFontFlags(each, None, None)[1] is TypefaceWeight.BOLD
-        ))
-    ]
-    leaning = [each for each in alike if each.slant is not TypefaceSlant.NORMAL]
-    upright = [each for each in alike if each.slant is TypefaceSlant.NORMAL]
-    offered = (leaning or upright) if slanted else upright
-    return min(offered, key=lambda each: abs(each.weight - weight), default=None)
-
-
-def listDesignWords(font: TypefaceFont) -> frozenset[str]:
-    """Return the words of a font's name beyond weight and slant, such as its width.
-
-    A word holding a digit states a weight too, such as Hiragino's `W6` or `65 Bold`.
-    """
-    return frozenset(
-        each for each in font.name.lower().split()
-        if each not in traitWords and not any(map(str.isdigit, each))
-    )
+    drawn = findMachineTraitFont(font.postScriptName, bold, slanted)
+    return None if drawn is None else findKnownFont(drawn)
 
 
 def readFontFiles(
