@@ -16,6 +16,17 @@ from .nodes import Formula
 from .precedents import resolveFormulaPrecedents
 
 
+def findRegisteredEnd(begin: int, end: int, size: int) -> int:
+    """Return the last row or column a range is registered to, in a table of a size.
+
+    A range reaching past its table ends at the edge, measured 2026-09-23 in
+    `60b-move-cut-pasted`, where `SUM(E7:E18)` in a table of twelve rows was registered
+    as reading rows 7 to 12. One starting past the edge stays as written, measured
+    2026-12-31 in `153-sort-descending`, where `SUM(A8:A11)` has a table of six rows.
+    """
+    return end if begin >= size else min(end, size - 1)
+
+
 def resolveFormulaDependencies(
     formula: Formula,
     host: CellAddress,
@@ -29,10 +40,6 @@ def resolveFormulaDependencies(
     The formula says which table by identity and where by offset; the engine wants
     an internal owner id and an absolute coordinate, so this is where the two meet.
     `extents` holds each table's row and column count, the host's under None.
-
-    **A range reaching past its table is registered up to the table's edge**,
-    measured 2026-09-23 in `60b-move-cut-pasted`, where `SUM(E7:E18)` in a table of
-    twelve rows was registered as reading rows 7 to 12.
     """
 
     def findOwner(identity: str | None) -> int:
@@ -75,8 +82,12 @@ def resolveFormulaDependencies(
             RangeEdge(
                 top=extent.top,
                 left=extent.left,
-                bottom=min(extent.bottom, findOwnerSize(extent.tableId)[0] - 1),
-                right=min(extent.right, findOwnerSize(extent.tableId)[1] - 1),
+                bottom=findRegisteredEnd(
+                    extent.top, extent.bottom, findOwnerSize(extent.tableId)[0]
+                ),
+                right=findRegisteredEnd(
+                    extent.left, extent.right, findOwnerSize(extent.tableId)[1]
+                ),
                 owner=findOwner(extent.tableId),
             )
             for extent in reads.ranges

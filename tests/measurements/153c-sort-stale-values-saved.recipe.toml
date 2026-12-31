@@ -1,0 +1,5 @@
+# How Numbers made 153c-sort-stale-values-saved: the probe `153b-sort-stale-values-probe` opened
+# and saved with no edit. Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 153c-sort-stale-values-saved`.
+
+base = "153b-sort-stale-values-probe"

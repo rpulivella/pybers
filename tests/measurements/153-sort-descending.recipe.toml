@@ -1,0 +1,18 @@
+# How Numbers makes 153-sort-descending: the whole table sorted by column A, descending.
+# Made by `.venv/bin/python3 -m tools.local.golden_confirm measure 153-sort-descending`.
+
+base = "129-tracks-base"
+document = 0
+sheet = "Sheet 1"
+table = "Table 1"
+
+[[step]]
+action = "sortControlSet"
+range = "A1"
+setting = "Add a Column"
+value = "Column A"
+
+[[step]]
+action = "sortControlSet"
+setting = "Direction"
+value = "Descending (3, 2, 1...)"

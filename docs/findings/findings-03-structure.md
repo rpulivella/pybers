@@ -941,6 +941,15 @@ calculated there. Numbers corrected the hidden rows of both on opening (`149b`, 
 is `149` with `refs_to_dirty` emptied, and Numbers kept the contradicted rows (`151b`). A
 filter set with no cell marked therefore shows exactly the rows the writer stored.
 
+**Sorting moves the rows, and a filter does not.** `153` sorts `129` by column A, descending. Each
+row is stored in its new place and keeps its UUID, where `129g` keeps every row in place. The
+formula of C1 moved to C6 and kept its offsets, so `=SUM(A3:A6)` reads `=SUM(A8:A11)`, past the
+table's last row, and no longer has a value. The rule stays in the model's `sort_order`, as a
+column's position and a direction.
+
+**Numbers does not sort again on opening, even where a cell is marked as edited.** `153b` types a
+value into `153` that breaks its order, and Numbers left the rows as they were (`153c`).
+
 **Collapsing a category marks its group, and none of its rows.** `131b` groups `Table 1-1` by
 Region and collapses West, which adds West's group UUID to the row extent's
 `collapsed_group_uids` and leaves `base_hidden_states` empty. The table's `category_owner`

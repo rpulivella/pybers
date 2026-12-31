@@ -228,18 +228,20 @@ def readRegisters(path: Path, sheet: str, table: str) -> list[str]:
     return lines
 
 
-def testRewritingNumbersOwnFormulasReproducesItsRegisters(tmp_path: Path) -> None:
-    """Strip the eight formulas of `20-formula-shapes` and write them back."""
-    source = findDocumentPath("20-formula-shapes")
-    references = ("A11", "B11", "C11", "D11", "E11", "F11", "G11", "H11")
-    kept = {
-        reference: pybers.open(source).sheet("Sheet 1").table("Table 1")
-        .cell(reference).formula
-        for reference in references
-    }
+@pytest.mark.parametrize(("stem", "references"), [
+    ("20-formula-shapes", ("A11", "B11", "C11", "D11", "E11", "F11", "G11", "H11")),
+    # C6 reads A8:A11, wholly past a table of six rows.
+    ("153-sort-descending", ("C6", "D6")),
+])
+def testRewritingNumbersOwnFormulasReproducesItsRegisters(
+    stem: str, references: tuple[str, ...], tmp_path: Path
+) -> None:
+    source = findDocumentPath(stem)
     stripped = pybers.open(source)
+    table = stripped.sheet("Sheet 1").table("Table 1")
+    kept = {reference: table.cell(reference).formula for reference in references}
     for reference in references:
-        stripped.sheet("Sheet 1").table("Table 1").cell(reference).formula = None
+        table.cell(reference).formula = None
     stripped.save(tmp_path / "stripped.numbers")
     rewritten = pybers.open(tmp_path / "stripped.numbers")
     for reference, formula in kept.items():
