@@ -154,6 +154,15 @@ def testScriptAddingAStyleItsFontDrawsIsKept() -> None:
     assert added.after.properties.fontVariant == (lining, proportional)
 
 
+def testCaseIsReadFromTheFiguresAndNotFromTheFeatureThatChangedThem() -> None:
+    # Bitter's `pnum` alone turns its digits oldstyle, before `onum` reaches them.
+    document = pybers.create("en_US")
+    added = document.paragraphStyleAdd("Prose", ParagraphStyle(
+        font=font, fontVariant=[oldstyle, proportional],
+    ), source="pybers-base")
+    assert added.after.properties.fontVariant == (oldstyle, proportional)
+
+
 def testAVariationItsFontCannotDrawLeavesTheCellUnwritten() -> None:
     document = pybers.create("en_US")
     document.sheets[0].tableAdd("T", rows=2, cols=2)

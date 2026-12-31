@@ -5,17 +5,19 @@ Which numeral features a font draws as stated, read from its own tables on this 
 
 A font holds one set of digit glyphs per numeral combination it offers, each glyph
 carrying its own width, and `lnum`, `onum`, `pnum` and `tnum` substitute one set for
-another. Following those substitutions from the ten digits, and reading the widths
-they reach, decides a statement without drawing anything. Nothing read here leaves
-this module but the features a font fails to draw.
+another. Following those substitutions from the ten digits, and reading the widths they
+reach and how high they stand, decides a statement. Nothing read here
+leaves this module but the features a font fails to draw.
 
 Private. The font feature's read half for numerals, reached by a style's check.
 """
 
 import functools
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from pathlib import Path
+from statistics import median
 
+from fontTools.pens.boundsPen import BoundsPen
 from fontTools.ttLib import TTCollection, TTFont
 
 from pybers.absence import UNDETERMINED
@@ -24,6 +26,9 @@ from pybers.typeface._files import openFontFile, postScriptNameId, unreadable
 caseTags: tuple[str, str] = ("lnum", "onum")
 spacingTags: tuple[str, str] = ("pnum", "tnum")
 digits: str = "0123456789"
+# How much lower, in ems, a font's oldstyle digits reach than its lining ones at the
+# least. Where all reach alike, the feature that changed a digit names its case.
+leastDifference: float = 0.05
 singleSubstitution: int = 1
 extensionSubstitution: int = 7
 # Numbers draws Latin text, so its script's default language decides the lookups.
@@ -119,7 +124,7 @@ def readFontNumerals(ttFont: TTFont) -> NumeralStatements | UNDETERMINED:
         index: readLookupMappings(ttFont, index)
         for indices in features.values() for index in indices
     }
-    widths = ttFont["hmtx"].metrics
+    widths, tops = ttFont["hmtx"].metrics, readGlyphTops(ttFont)
     statements = [
         frozenset(tag for tag in (case, spacing) if tag is not None)
         for case in (None, *caseTags) for spacing in (None, *spacingTags)
@@ -129,13 +134,36 @@ def readFontNumerals(ttFont: TTFont) -> NumeralStatements | UNDETERMINED:
         for statement in statements
     }
     defaultCase = findDefaultCase(substituted)
+    # Oldstyle digits sit lower, whether a design hangs or shortens them.
+    reaches = {
+        statement: median(tops(glyph) for glyph in drawn)
+        for statement, (drawn, _) in substituted.items()
+    }
+    oldstyle, lining = min(reaches.values()), max(reaches.values())
+    isApart = defaultCase is not None and (
+        lining - oldstyle > leastDifference * ttFont["head"].unitsPerEm
+    )
     return {
         statement: (
-            findDrawnCase(statement, changers, defaultCase),
+            # The figures decide it, since a font's `pnum` may turn them oldstyle too.
+            ("onum" if 2 * reaches[statement] < lining + oldstyle else "lnum")
+            if isApart else findDrawnCase(statement, changers, defaultCase),
             len({widths[glyph][0] for glyph in drawn}) == 1,
         )
         for statement, (drawn, changers) in substituted.items()
     }
+
+
+def readGlyphTops(ttFont: TTFont) -> Callable[[str], float]:
+    """Return a lookup of how high a font draws each glyph, in its own units."""
+    glyphs = ttFont.getGlyphSet()
+
+    def findTop(glyph: str) -> float:
+        pen = BoundsPen(glyphs)
+        glyphs[glyph].draw(pen)
+        return 0.0 if pen.bounds is None else float(pen.bounds[3])
+
+    return findTop
 
 
 def applyNumeralFeatures(
