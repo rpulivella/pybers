@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import readKnownSize, runCommand
+from conftest import bundledFont, readKnownSize, runCommand
 from pybers import ParagraphStyle
 
 cell: str = "Sheet 1::Notes::A1"
@@ -21,6 +21,7 @@ cell: str = "Sheet 1::Notes::A1"
 @pytest.fixture
 def document() -> pybers.Document:
     created = pybers.create("en_US")
+    created.paragraphStyleUpdate("pybers-base", ParagraphStyle(font=bundledFont))
     table = created.sheet().tableAdd("Notes", 2, 2)
     table.cell("A1").value = "First\nSecond\nThird"
     return created
@@ -91,6 +92,9 @@ def testARightIndentWidensNoAutomaticTextBox(document: pybers.Document) -> None:
     sheet = document.sheet()
     box = sheet.textBoxAdd("Indented", pybers.DrawableStyle(left=0, top=400))
     place = f"#{box.identifier}"
+    document.drawableParagraphStyleUpdate(
+        f"{sheet.name}::{place}", ParagraphStyle(font=bundledFont)
+    )
 
     def readWidth(style: str) -> Decimal:
         document.drawableParagraphStyleUpdate(

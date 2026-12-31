@@ -14,7 +14,13 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import findDocumentPath, readKnownSize, removeGutter, runCommand
+from conftest import (
+    bundledFont,
+    findDocumentPath,
+    readKnownSize,
+    removeGutter,
+    runCommand,
+)
 from pybers import DrawableStyle
 
 rotated, shapeD = "121l-drawables-rotated", "Sheet 1::@shape:nth-of-type(4)"
@@ -200,8 +206,17 @@ def testAChartMovesToWhereNumbersMovesIt(tmp_path: Path) -> None:
     assert ours == numbers
 
 
+def setBundledFont(document: pybers.Document) -> None:
+    """Set two of the text boxes in a bundled font, one sized to its text."""
+    for box in ("#907253", "#907268"):
+        document.drawableParagraphStyleUpdate(
+            f"Sheet 1::{box}", pybers.ParagraphStyle(font=bundledFont)
+        )
+
+
 def testATextBoxReportsWhereItsTextEnds() -> None:
     document = openRotated("125-text-boxes-inserted")
+    setBundledFont(document)
     sized, fixed = (
         readComputed(document, f"Sheet 1::{each}") for each in ("#907253", "#907268")
     )
@@ -215,6 +230,7 @@ def testATextBoxReportsWhereItsTextEnds() -> None:
 
 def testATextBoxIsPlacedByItsBottomEdge() -> None:
     document = openRotated("125-text-boxes-inserted")
+    setBundledFont(document)
     readKnownSize(readComputed(document, "Sheet 1::#907268").height)
     document.drawableStyleUpdate("Sheet 1::#907268", DrawableStyle(bottomEdge=500))
     moved = readComputed(document, "Sheet 1::#907268")

@@ -42,6 +42,8 @@ bundledFonts: tuple[Path, ...] = tuple(sorted(
     each for each in (testsDirectory / "fonts").rglob("*.[ot]tf")
 ))
 firaSansDirectory: Path = testsDirectory / "fonts" / "fira-sans"
+# Any text a test measures is set in this, so the test runs on every machine.
+bundledFont: str = "FiraSans-Regular"
 goldenDirectory: Path = testsDirectory / "golden"
 
 # Origin and measurement differ in provenance only, so no test cares which holds a stem.
@@ -457,7 +459,6 @@ def withoutFonts(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def readKnownSize(size: object) -> Decimal:
-    """Return a size pybers computed, skipping a test on a machine without its font."""
-    if not isinstance(size, Decimal):
-        pytest.skip("the font this text needs is not on this machine")
+    """Return a size pybers computed, failing where its text is in no bundled font."""
+    assert isinstance(size, Decimal), "set this text in a bundled font"
     return size

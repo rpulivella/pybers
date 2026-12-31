@@ -72,6 +72,17 @@ def runSample(command: str, shown: str) -> str:
     return printed
 
 
+def normalizeSizes(shown: str, printed: str) -> str:
+    """Return a sample with each size this machine lacks the font for as it prints."""
+    lines = shown.splitlines(keepends=True)
+    for number, line in enumerate(printed.splitlines()[:len(lines)]):
+        for name, unsized in re.findall(r"([a-z-]+): (unknown|auto)", line):
+            lines[number] = re.sub(
+                rf"(?<![a-z-]){name}: [\d.]+pt", f"{name}: {unsized}", lines[number]
+            )
+    return "".join(lines)
+
+
 @pytest.mark.parametrize("path", sampledDocs, ids=lambda path: path.name)
 def testEachSampleIsWhatItsCommandPrints(
     path: Path, request: pytest.FixtureRequest
@@ -79,12 +90,11 @@ def testEachSampleIsWhatItsCommandPrints(
     samples = readSamples(path)
     assert samples
     current = {command: runSample(command, shown) for command, shown in samples}
-    if any("unknown" in each for each in current.values()):
-        pytest.skip("the font the samples' heights need is not on this machine")
     if request.config.getoption("--golden-write"):
         path.write_text(samplePattern.sub(
             lambda found: f"{found[1]}```console\n{found[1]}$ {found[2]}\n"
             f"{indent(current[found[2]], found[1])}{found[1]}```", path.read_text()
         ))
         return
-    assert dict(samples) == current
+    for command, shown in samples:
+        assert normalizeSizes(shown, current[command]) == current[command]

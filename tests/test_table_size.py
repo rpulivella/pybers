@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 import pybers
-from conftest import findDocumentPath, readKnownSize, runCommand
+from conftest import bundledFont, findDocumentPath, readKnownSize, runCommand
 from pybers import DrawableStyle
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers._persistence import readPackage
@@ -58,13 +58,24 @@ def buildSize(field: str, given: int) -> DrawableStyle:
     return DrawableStyle(height=Decimal(given))
 
 
+def openInBundledFont() -> pybers.Document:
+    """Return the structure document with every cell's text in a bundled font."""
+    document = pybers.open(findDocumentPath(structure))
+    extent = document.sheet().table("Table 1").extent
+    document.cellParagraphStyleUpdate(
+        f"Sheet 1::Table 1::{extent}", pybers.ParagraphStyle(font=bundledFont)
+    )
+    return document
+
+
 def testAHiddenRowOrColumnCountsTowardNoSize() -> None:
-    table = readTable(findDocumentPath(structure))
-    assert table.sheet is not None
-    style = table.sheet.drawableStyleComputed(table.reference)
+    document = openInBundledFont()
+    table = document.sheet().table("Table 1")
+    style = document.sheet().drawableStyleComputed(table.reference)
     assert style.width == Decimal(686)
     # Eleven of its twelve rows show, each one line of text and its gridlines.
-    assert readKnownSize(style.height) == pytest.approx(11 * Decimal("20.07"))
+    row = readKnownSize(table.trackStyleComputed("1").height)
+    assert readKnownSize(style.height) == pytest.approx(11 * row)
 
 
 @pytest.mark.parametrize(("base", "measurement", "name", "field", "given"), [
@@ -98,7 +109,7 @@ def testATrackBelowTheFloorReportsTheSizeNumbersDraws() -> None:
 
 
 def testATableGivenItsOwnSizeChangesNothing() -> None:
-    document = pybers.open(findDocumentPath(structure))
+    document = openInBundledFont()
     computed = document.sheet().drawableStyleComputed("Table 1")
     (change,) = document.drawableStyleUpdate(
         "Sheet 1::Table 1",
