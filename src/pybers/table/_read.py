@@ -68,13 +68,14 @@ from ._borders import readTableBorders
 from ._cellstyles import readOwnCellStyles, readSectionVariations
 from ._filters import readTableFilter
 from ._tablestyle import readTableStyle
-from .cell import Cell, CellValue
+from .cell import Cell
 from .cells import Table
 from .headers import TableHeaders
 from .kinds import CellKind, CellPresentation, CellStorage, emptyStorage
 from .merges import MergeRange
 from .placement import TablePlacement
 from .tracks import TrackVisibility, hidingOrder
+from .values import CellValue
 
 # Record type bytes whose value is a four-byte key into a pooled list, not the value.
 stringTypeByte: int = 3

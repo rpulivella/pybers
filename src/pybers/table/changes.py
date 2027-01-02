@@ -18,7 +18,7 @@ from pybers.table.borders import CellBorders
 from pybers.table.kinds import CellKind, isSameValue
 
 if TYPE_CHECKING:
-    from pybers.table.cell import CellValue
+    from pybers.table.values import CellValue
 
 
 @dataclass(frozen=True, slots=True)

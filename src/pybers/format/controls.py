@@ -31,7 +31,7 @@ from pybers.validation import (
 )
 
 if TYPE_CHECKING:
-    from pybers.table.cell import CellValue
+    from pybers.table.values import CellValue
 
 starRatingMaximum: Decimal = Decimal(5)
 

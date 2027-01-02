@@ -38,7 +38,8 @@ from pybers.format.formats import (
 from pybers.table.kinds import CellKind, findCellKind, isSameValue, kindFormatFamilies
 
 if TYPE_CHECKING:
-    from pybers.table.cell import Cell, CellValue
+    from pybers.table.cell import Cell
+    from pybers.table.values import CellValue
 
 
 # The formats a rejection offers instead, each family pybers can write an entry for.

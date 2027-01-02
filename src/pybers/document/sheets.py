@@ -147,7 +147,7 @@ from pybers.table.bordersdraw import (
     findMergedBlock,
 )
 from pybers.table.bounds import findGridSizeRejection
-from pybers.table.cell import Cell, findWrittenValue
+from pybers.table.cell import Cell
 from pybers.table.cells import Table
 from pybers.table.changes import CellChange, CellChanges
 from pybers.table.placement import TablePlacement
@@ -158,6 +158,7 @@ from pybers.table.tablestyle import (
     resetParagraphStyleName,
     sectionFields,
 )
+from pybers.table.values import findWrittenValue
 from pybers.timezone import TimeZoneLike, machineTimeZone, toTimeZone
 from pybers.validation import Validated, findEnumMember
 

@@ -29,7 +29,7 @@ from pybers.table.borders import (
     CellBorderStyle,
 )
 from pybers.table.bordersdraw import formatCellBorders
-from pybers.table.cell import Cell, CellValue
+from pybers.table.cell import Cell
 from pybers.table.cells import Table
 from pybers.table.changes import CellChange, CellChanges
 from pybers.table.fill import CellValueFill
@@ -75,6 +75,7 @@ from pybers.table.tracks import (
     formatTrackStyle,
     parseTrackStyle,
 )
+from pybers.table.values import CellValue
 
 __all__ = [
     "CellComparison",

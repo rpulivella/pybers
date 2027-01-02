@@ -43,7 +43,7 @@ from pybers.table.borders import (
     borderOrderInitial,
 )
 from pybers.table.bounds import findGridSizeRejection
-from pybers.table.cell import Cell, CellValue
+from pybers.table.cell import Cell
 from pybers.table.cells import Table
 from pybers.table.filters import TableFilter
 from pybers.table.headers import TableHeaders
@@ -63,6 +63,7 @@ from pybers.table.tracks import (
     setDefaultTrackSizes,
     setTrackStyle,
 )
+from pybers.table.values import CellValue
 
 # Kinds whose cell holds no value, so a value of None needs no formula to explain it.
 valuelessKinds: frozenset[CellKind] = frozenset(

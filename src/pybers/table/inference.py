@@ -19,8 +19,8 @@ from decimal import Decimal, InvalidOperation
 from pybers.currency import CurrencyAmount, CurrencyError, findCurrency
 from pybers.errors import WriteError, composeChoiceRejection, composeRejection
 from pybers.interchange._leaves import parseIsoDuration
-from pybers.table.cell import CellValue
 from pybers.table.kinds import CellKind
+from pybers.table.values import CellValue
 
 # The words a boolean is written as, compared without case; Numbers shows the first.
 booleanWords: frozendict[str, bool] = frozendict({"true": True, "false": False})

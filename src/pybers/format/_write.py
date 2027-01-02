@@ -23,7 +23,7 @@ from ._read import currencyFormatType, findFormatOfType
 from .formats import CellFormatFamily, CellFormatShown
 
 if TYPE_CHECKING:
-    from ..table.cell import CellValue
+    from ..table.values import CellValue
 
 # Numbers' Automatic format for each kind it gives one, as the documents store it:
 # the number in `11-value-types-noformats` and `20-formula-shapes`, and the boolean a

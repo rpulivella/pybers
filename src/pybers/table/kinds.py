@@ -23,7 +23,7 @@ from pybers.style.cells import CellStyle
 from pybers.style.typography import ParagraphStyleApplied
 
 if TYPE_CHECKING:
-    from pybers.table.cell import CellValue
+    from pybers.table.values import CellValue
 
 
 class CellKind(StrEnum):
