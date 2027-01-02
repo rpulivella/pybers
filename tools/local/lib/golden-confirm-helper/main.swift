@@ -1485,11 +1485,13 @@ func setSectionControl(
     }
     Thread.sleep(forTimeInterval: 1.0)
     let after = try read()
-    // A button that adds or removes a rule shows no value, so the section itself must change.
+    // A button that adds or removes a rule shows no value, so the section changes or a popover asks for the rule.
     if control.reading.role == kAXMenuButtonRole
         || control.reading.role == kAXButtonRole && control.reading.value.isEmpty {
         writeLog("\(name) section after '\(setting)': " + describeDataFormat(after))
-        guard after.map(\.reading.setting) != section.map(\.reading.setting) else {
+        let window = readAttribute(control.element, kAXWindowAttribute)
+        let isRuleAsked = window.map { !listPopoverElements(in: $0 as! AXUIElement).isEmpty } ?? false
+        guard isRuleAsked || after.map(\.reading.setting) != section.map(\.reading.setting) else {
             throw HelperFailure(problem: HelperProblem(
                 kind: "inspector", detail: "'\(setting)' was pressed and the \(name) section still reads: "
                     + describeDataFormat(after),
