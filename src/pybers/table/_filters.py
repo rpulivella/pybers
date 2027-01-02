@@ -21,16 +21,16 @@ from pybers._persistence.decimal128 import Decimal128
 from pybers._persistence.index import ArchiveIndex
 from pybers.addressing.reference import firstColumn
 from pybers.errors import PybersError, composeFault
-from pybers.table.filters import (
+from pybers.table.comparisons import (
     CellComparison,
     DateTimeComparison,
     DurationComparison,
     NumberComparison,
-    TableFilter,
-    TableFilterColumn,
     TableFilterDateUnit,
-    TableFilterMatch,
     TableFilterRankUnit,
+    TextComparison,
+)
+from pybers.table.filterrules import (
     TableFilterRule,
     TableFilterRuleCell,
     TableFilterRuleDateTime,
@@ -38,7 +38,11 @@ from pybers.table.filters import (
     TableFilterRuleNumber,
     TableFilterRuleText,
     TableFilterRuleUnknown,
-    TextComparison,
+)
+from pybers.table.filters import (
+    TableFilter,
+    TableFilterColumn,
+    TableFilterMatch,
 )
 
 type FilterComparison = (

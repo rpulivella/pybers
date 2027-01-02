@@ -32,17 +32,17 @@ from pybers.table.bordersdraw import formatCellBorders
 from pybers.table.cell import Cell
 from pybers.table.cells import Table
 from pybers.table.changes import CellChange, CellChanges
-from pybers.table.fill import CellValueFill
-from pybers.table.filters import (
+from pybers.table.comparisons import (
     CellComparison,
     DateTimeComparison,
     DurationComparison,
     NumberComparison,
-    TableFilter,
-    TableFilterColumn,
     TableFilterDateUnit,
-    TableFilterMatch,
     TableFilterRankUnit,
+    TextComparison,
+)
+from pybers.table.fill import CellValueFill
+from pybers.table.filterrules import (
     TableFilterRule,
     TableFilterRuleCell,
     TableFilterRuleDateTime,
@@ -51,7 +51,11 @@ from pybers.table.filters import (
     TableFilterRuleNumber,
     TableFilterRuleText,
     TableFilterRuleUnknown,
-    TextComparison,
+)
+from pybers.table.filters import (
+    TableFilter,
+    TableFilterColumn,
+    TableFilterMatch,
 )
 from pybers.table.filtertext import formatTableFilter
 from pybers.table.headers import TableHeaders

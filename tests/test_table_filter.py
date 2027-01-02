@@ -9,11 +9,17 @@ rule read must be that one.
 
 import datetime
 import re
+from pathlib import Path
 
 import pytest
 
 import pybers
-from conftest import findDocumentPath, openSharedDocument, runShowCommand
+from conftest import (
+    allDocuments,
+    findDocumentPath,
+    openSharedDocument,
+    runShowCommand,
+)
 from pybers import (
     CellComparison,
     DateTimeComparison,
@@ -35,6 +41,9 @@ from pybers import (
 )
 from pybers._generated import TSTArchives_pb2 as tst
 from pybers.table._filters import readFilterColumns
+from pybers.table.filtercells import FilterDay, formatJoinedText
+from pybers.table.filters import matchBodyRows
+from pybers.table.tracks import listHiddenTracks
 
 hour = datetime.timedelta(hours=1)
 values, percent = TableFilterRankUnit.VALUES, TableFilterRankUnit.PERCENT
@@ -314,3 +323,66 @@ def testAPartOfAnotherTypeIsRejected() -> None:
         "The filter on column B holds 'x', which is not a `TableFilterRule`."
     )):
         held.validate()
+
+
+# The day each measurement was saved, which its relative dates count from.
+savedDay = FilterDay(datetime.date(2026, 12, 31), weekStart=6)
+# Each holds rows its filter contradicts, or was saved before Numbers applied it.
+staleStems = {
+    "149-filter-stale-values-probe", "150-filter-stale-formulas-probe",
+    "151-filter-stale-unmarked-probe", "151b-filter-stale-unmarked-saved",
+}
+filteredTables = [
+    (path, sheet.name, position)
+    for path in allDocuments if path.stem not in staleStems
+    for sheet in openSharedDocument(path).sheets
+    for position, table in enumerate(sheet.tables) if table.filter is not None
+]
+
+
+@pytest.mark.parametrize(
+    ("path", "sheet", "position"), filteredTables,
+    ids=[f"{path.stem}-{position}" for path, _, position in filteredTables],
+)
+def testAFilterShowsExactlyTheRowsNumbersShows(
+    path: Path, sheet: str, position: int
+) -> None:
+    table = openSharedDocument(path).sheet(sheet).tables[position]
+    assert table.filter is not None
+    hidden = {
+        row for row, causes in listHiddenTracks(table, rows=True).items()
+        if pybers.TrackVisibility.FILTER in causes
+    }
+    matched = matchBodyRows(table, table.filter, savedDay)
+    assert {row for row, shown in matched.items() if shown is not True} == hidden
+    assert pybers.UNDETERMINED not in matched.values()
+
+
+@pytest.mark.parametrize("stem", ["157b-value-text-saved", "157c-value-text-de-saved"])
+def testATextRuleReadsAValueAsNumbersWritesIt(stem: str) -> None:
+    table = next(
+        each for sheet in openSharedDocument(findDocumentPath(stem)).sheets
+        for each in sheet.tables if each.name == "Text"
+    )
+    for row in range(1, table.rowCount + 1):
+        held = table.cells.get(pybers.CellAddress(row, 2))
+        text = "" if held is None else formatJoinedText(held)
+        if text is pybers.UNDETERMINED:
+            # Numbers writes a date before 1582 in the Julian calendar.
+            assert table.cell(f"C{row}").value == "0986-12-28"
+            continue
+        assert text == (table.cell(f"C{row}").value or ""), row
+
+
+def testAWeekNoMeasurementCoversIsUnknown() -> None:
+    table = readTable("154e-filter-variants-date", "Date", "This week")
+    assert table.filter is not None
+    day = FilterDay(datetime.date(2026, 12, 31))
+    assert {*matchBodyRows(table, table.filter, day).values()} == {pybers.UNDETERMINED}
+
+
+def testAFilterThatIsOffShowsEveryRow() -> None:
+    table = readTable("152b-filter-rules-number", "Number", "Equal to")
+    assert table.filter is not None
+    off = TableFilter(table.filter.columns, isEnabled=False)
+    assert {*matchBodyRows(table, off, savedDay).values()} == {True}

@@ -12,8 +12,7 @@ from decimal import Decimal
 from pybers.drawable.text import unknownKeyword
 from pybers.format.text import formatBoolean
 from pybers.richtext.slices import formatSliceText
-from pybers.table.filters import (
-    TableFilter,
+from pybers.table.filterrules import (
     TableFilterRule,
     TableFilterRuleCell,
     TableFilterRuleDateTime,
@@ -21,6 +20,9 @@ from pybers.table.filters import (
     TableFilterRuleNumber,
     TableFilterRuleText,
     TableFilterRuleUnknown,
+)
+from pybers.table.filters import (
+    TableFilter,
 )
 from pybers.table.inference import formatCellValue
 
