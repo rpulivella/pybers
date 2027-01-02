@@ -53,6 +53,7 @@ from ..table.cells import Table
 from ..table.tablestyle import resetParagraphStyleName
 from ._create import buildModelPackage, createSheets
 from ._locale import writeLocale
+from ._read import setAwaitedCells
 from ._validate import validateDocument
 from .sheets import Document, documentSuffix
 
@@ -310,13 +311,16 @@ def applySave(
     document._references = None
     updateCellOrigins(document)
     tables.storageUpdate(target)
+    setAwaitedCells(document, ArchiveIndex(package))
 
 
 def updateCellOrigins(document: Document) -> None:
     """Record where each saved cell's record now sits, since the save moved it there."""
     for sheet in document.sheets:
         for table in sheet.tables:
+            table._storedCellCount = 0
             for cell in table.cells.values():
+                cell._storedFormula = cell.formula
                 copy = cell._copiedFrom
                 copied = None if copy is None else copy.source
                 cell._copiedFrom = None
@@ -329,6 +333,7 @@ def updateCellOrigins(document: Document) -> None:
                     or copied is not None and copied._origin is not None
                 ):
                     cell._origin = cell.address
+                table._storedCellCount += cell._origin is not None
 
 
 # `Document.save` reaches `writeDocument` and nothing else, and no other module in

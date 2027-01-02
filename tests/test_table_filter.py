@@ -386,3 +386,14 @@ def testAFilterThatIsOffShowsEveryRow() -> None:
     assert table.filter is not None
     off = TableFilter(table.filter.columns, isEnabled=False)
     assert {*matchBodyRows(table, off, savedDay).values()} == {True}
+
+
+def testARowWaitingOnAFormulaIsUnknownAndNoOther() -> None:
+    table = pybers.open(
+        findDocumentPath("150-filter-stale-formulas-probe")
+    ).table()
+    assert table.filter is not None
+    matched = matchBodyRows(table, table.filter, savedDay)
+    assert {row for row, shown in matched.items() if shown is pybers.UNDETERMINED} == {
+        3, 5
+    }

@@ -99,6 +99,10 @@ class Cell:
     _storedValue: CellValue = field(
         default=None, repr=False, compare=False, kw_only=True
     )
+    # The formula that value was calculated from, None for a value typed or unknown.
+    _storedFormula: Formula | None = field(
+        default=None, repr=False, compare=False, kw_only=True
+    )
     # Where the file stores this cell's record, so a save can tell that it moved.
     _origin: CellAddress | None = field(
         default=None, repr=False, compare=False, kw_only=True

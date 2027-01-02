@@ -12,7 +12,11 @@ there, across tables and across sheets.
 from .._generated import TSCEArchives_pb2 as tsce
 from .._persistence.index import ArchiveIndex
 from ..errors import WriteError, composeRejection, nothingWritten
-from .owners import findCalculationEngine, readTableOwnerIds
+from .owners import (
+    findCalculationEngine,
+    findCalculationEngineHeld,
+    readTableOwnerIds,
+)
 
 
 def buildDirtySet(
@@ -64,6 +68,23 @@ def readDirtySet(
     return cells
 
 
+def readAwaitedCells(index: ArchiveIndex) -> dict[int, list[tuple[int, int]]]:
+    """Return the cells a file lists for Numbers to recalculate from, by their table.
+
+    Keyed by each table's archive. Numbers empties the list when it saves.
+    """
+    engine = findCalculationEngineHeld(index)
+    if engine is None or not engine.HasField("refs_to_dirty"):
+        return {}
+    dirty = readDirtySet(
+        index.resolve(engine.refs_to_dirty, tsce.ReferencesToDirtyArchive)
+    )
+    return {
+        table: dirty[owner]
+        for table, owner in readTableOwnerIds(index, engine).items() if owner in dirty
+    }
+
+
 def requestRecalculation(
     index: ArchiveIndex, written: dict[int, list[tuple[int, int]]]
 ) -> int:
@@ -107,6 +128,6 @@ def requestRecalculation(
 
 
 __all__ = [
-    "buildDirtySet", "readDirtySet",
+    "buildDirtySet", "readAwaitedCells", "readDirtySet",
     "requestRecalculation",
 ]

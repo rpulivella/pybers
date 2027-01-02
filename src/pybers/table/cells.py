@@ -147,6 +147,12 @@ class Table:
         default_factory=TablePlacement, repr=False, compare=False, kw_only=True
     )
 
+    # How many cells the file stores, which tells a cell moved or removed from none.
+    _storedCellCount: int = field(default=0, repr=False, compare=False, kw_only=True)
+    # The cells the file lists for Numbers to calculate what depends on them.
+    _awaitedCells: frozenset[CellAddress] = field(
+        default=frozenset(), repr=False, compare=False, kw_only=True
+    )
     # Excluded from equality, since the JSON form does not rebuild it.
     _filter: TableFilter | None = field(
         default=None, repr=False, compare=False, kw_only=True

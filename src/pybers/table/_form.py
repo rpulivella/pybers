@@ -381,6 +381,7 @@ def setFormulas(table: Table, form: TableForm, path: str) -> None:
             )
         if isinstance(formula, Formula):
             cell.formula = formula
+            cell._storedFormula = formula if cell.value is not None else None
             if cell.formulaText != text:
                 raise JsonFormError(composeRejection(
                     f"{where}.formulaText {text!r}", "differs from what its nodes "
@@ -394,6 +395,7 @@ def setFormulas(table: Table, form: TableForm, path: str) -> None:
             ))
         with qualifyFaults(f"{where}.formulaText"):
             cell.formulaSet(text)
+        cell._storedFormula = cell.formula if cell.value is not None else None
 
 
 __all__ = [

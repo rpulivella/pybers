@@ -31,6 +31,7 @@ from .owners import (
     readTableOwnerIds,
 )
 from .recalculation import (
+    readAwaitedCells,
     requestRecalculation,
 )
 from .registration import (
@@ -55,6 +56,7 @@ __all__ = [
     "findCalculationEngineHeld",
     "findOwnerEntry",
     "listRegisteredCells",
+    "readAwaitedCells",
     "readTableIdentities",
     "readTableOwnerEntries",
     "readTableOwnerIds",

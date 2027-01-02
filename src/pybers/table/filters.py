@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from pybers.addressing.reference import CellAddress, toColumnLetter, toColumnNumber
 from pybers.errors import WriteError, composeRejection, nothingWritten
+from pybers.table.calculation import findUncalculatedCells
 from pybers.table.filtercells import (
     FilterCell,
     FilterDay,
@@ -143,14 +144,16 @@ def matchBodyRows(
     Header and footer rows always show, so no filter judges them (`156c`).
     """
     headers = table.headers
+    uncalculated = findUncalculatedCells(table)
     rows = range(headers.headerRows + 1, table.rowCount - headers.footerRows + 1)
     columns = [
         [
             readFilterCell(
-                None if column.column is None
-                else table.cells.get(CellAddress(row, toColumnNumber(column.column)))
-            ) for row in rows
+                table.cells.get(address), address not in uncalculated
+            ) for address in (CellAddress(row, number) for row in rows)
         ] for column in tableFilter.columns
+        # A column the file does not state holds only rules that match nothing known.
+        for number in (toColumnNumber(column.column or "A"),)
     ]
     return dict(zip(rows, tableFilter._rowsMatch(columns, day), strict=True))
 

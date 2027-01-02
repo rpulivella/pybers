@@ -481,8 +481,9 @@ def readTable(
         # Each cell is given its own Formula even where the archive is shared, so
         # an edit to one cannot reach another. Frozen, so sharing would be safe
         # anyway; built per cell so that neither guarantee depends on the other.
-        cell.formula = resolveFormula(record, formulas)
+        cell.formula = cell._storedFormula = resolveFormula(record, formulas)
         cell._origin = reference
+        table._storedCellCount += 1
         key = findSlotValue(record, conditionalSlot)
         if key is not None:
             cell._conditions = conditions.get(key, ())

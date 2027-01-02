@@ -33,13 +33,14 @@ import itertools
 from collections.abc import Callable
 from pathlib import Path
 
-from .._engine import readTableIdentities
+from .._engine import readAwaitedCells, readTableIdentities
 from .._generated import TNArchives_pb2 as tn
 from .._generated import TSPMessages_pb2 as tsp
 from .._generated import TSTArchives_pb2 as tst
 from .._persistence import NumbersPackage, readPackage
 from .._persistence.index import ArchiveIndex, findRoot
 from .._persistence.types import findArchiveTypeId
+from ..addressing.reference import CellAddress, originOffset
 from ..drawable._read import DrawableReading, readDrawables
 from ..errors import ReadError
 from ..status import ProgressListener, composeProgressCount, removeProgress
@@ -134,6 +135,17 @@ def open(  # noqa: A001
     return document
 
 
+def setAwaitedCells(document: Document, index: ArchiveIndex) -> None:
+    """Record on each table the cells its file lists for Numbers to calculate from."""
+    awaited = readAwaitedCells(index)
+    for sheet in document.sheets:
+        for table in sheet.tables:
+            table._awaitedCells = frozenset(
+                CellAddress(row + originOffset, column + originOffset)
+                for row, column in awaited.get(table._identifier or 0, ())
+            )
+
+
 def readDocument(
     package: NumbersPackage,
     source: Path | None,
@@ -176,7 +188,8 @@ def readDocument(
             paragraphStylesRead, pivoted, charted,
         ))
     document._ownersSet()
+    setAwaitedCells(document, index)
     return document
 
 
-__all__ = ["ArchiveIndex", "ReadError", "open", "readDocument"]
+__all__ = ["ArchiveIndex", "ReadError", "open", "readDocument", "setAwaitedCells"]

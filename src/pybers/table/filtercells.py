@@ -193,10 +193,12 @@ def formatJoinedDuration(value: datetime.timedelta, units: tuple[str, ...]) -> s
     return sign + " ".join(parts) if parts else f"0{units[0]}"
 
 
-def readFilterCell(cell: Cell | None) -> FilterCell:
+def readFilterCell(cell: Cell | None, isCalculated: bool) -> FilterCell:
     """Return a cell as a filter reads it, a position holding none being empty."""
     if cell is None:
         return emptyFilterCell
+    if not isCalculated:
+        return FilterCell(UNDETERMINED, UNDETERMINED)
     return FilterCell(
         cell.order, formatJoinedText(cell),
         isinstance(cell.presentation.control, CellControlCheckbox),
