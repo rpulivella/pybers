@@ -17,7 +17,6 @@ one, which is the write-path half of the contract the frozen model keeps on the
 read path.
 """
 
-import struct
 from decimal import Decimal
 from typing import assert_never, cast
 
@@ -40,7 +39,7 @@ from .._persistence.pool import EntryPool
 from ..addressing.identity import parseTableIdentity
 from ..addressing.reference import originOffset
 from ..errors import WriteError, composeFault, nothingWritten
-from ._read import ColonTractAxis, decimalHalfFormat, readFormulaTable
+from ._read import ColonTractAxis, readFormulaTable
 from .nodes import (
     Coordinate,
     Formula,
@@ -118,9 +117,7 @@ def encodeFormulaNode(
         case Decimal():
             # decimal128 and the float64 copy beside it, because Numbers writes both
             # and a reader of either has to find the same number.
-            low, high = struct.unpack(
-                decimalHalfFormat, Decimal128(content).asBytes()
-            )
+            low, high = Decimal128(content).asHalves()
             archive.AST_number_node_decimal_low = low
             archive.AST_number_node_decimal_high = high
             archive.AST_number_node_number = float(content)

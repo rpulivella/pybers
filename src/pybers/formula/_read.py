@@ -17,7 +17,6 @@ error, which is why each is handled here and not left to a caller:
   ordinary numbers they name a cell far outside the table and raise nothing.
 """
 
-import struct
 from collections.abc import Sequence
 from typing import cast
 
@@ -69,9 +68,6 @@ from .nodes import (
     unknownFunctionNodeType,
     variableNodeType,
 )
-
-# A number literal carries decimal128 as two 64-bit halves rather than as bytes.
-decimalHalfFormat: str = "<QQ"
 
 # The GENERATED message for one axis of a colon tract, not a model type: the
 # model's own is `Span`. Apple declares the relative and absolute forms as two
@@ -248,12 +244,9 @@ def readFormulaNode(
         # decimal128, never the float64 copy beside it. The float is a
         # convenience Apple stores as well, and reading it would introduce binary
         # rounding error into a document that never had any.
-        packed = struct.pack(
-            decimalHalfFormat,
-            node.AST_number_node_decimal_low,
-            node.AST_number_node_decimal_high,
-        )
-        content = Decimal128.fromBytes(packed).value
+        content = Decimal128.fromHalves(
+            node.AST_number_node_decimal_low, node.AST_number_node_decimal_high
+        ).value
     elif kind == booleanNodeType:
         content = node.AST_boolean_node_boolean
     elif kind == stringNodeType:

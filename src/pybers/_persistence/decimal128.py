@@ -148,6 +148,18 @@ class Decimal128:
             Decimal((negative, tuple(int(d) for d in str(coefficient)), exponent))
         )
 
+    @classmethod
+    def fromHalves(cls, low: int, high: int) -> Decimal128:
+        """Decode the two 64-bit halves a formula and a filter rule store."""
+        return cls.fromBytes(
+            low.to_bytes(8, "little") + high.to_bytes(8, "little")
+        )
+
+    def asHalves(self) -> tuple[int, int]:
+        """Encode as the low and the high 64 bits, as `fromHalves` reads them."""
+        raw = self.asBytes()
+        return int.from_bytes(raw[:8], "little"), int.from_bytes(raw[8:], "little")
+
     def asBytes(self) -> bytes:
         """Encode as 16 bytes of little-endian binary-integer decimal128.
 
