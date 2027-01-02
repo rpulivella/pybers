@@ -101,6 +101,7 @@ Each noun below keeps one meaning across the library, the command line and the d
 | filter | What a table holds to decide which of its rows show: its filter columns, whether a row must match all of them or any, and whether it is on. It belongs to the table and is no part of a style, though the visibility it computes for a row is `filter` | Numbers' Filter tab |
 | filter column | One column a filter judges, with its rules. A row matches the column when its cell matches any one of them | One column's block in Numbers' Filter tab |
 | filter rule | One comparison a cell is judged by, for one kind of value: a number, text, a date, a duration or the cell itself | Numbers' Choose a Rule |
+| order | A cell's value as it compares with any other, `cell.order`, so that cells of every kind sort together. A number comes first, then a duration, a date, text, a boolean, an empty cell and an error | Python `sorted`'s `key` |
 | comparison | How a filter rule judges a cell, such as `greater-than`, `contains` or `in-this` | Numbers' rule names |
 | operand | What a filter rule compares a cell with. A comparison decides how many it takes, `between` two and `today` none, and a `unit` says what an operand counts, such as 3 `values` or -3 `day` | Python `ast.Compare` comparators |
 | category | A group of rows sharing a value, which a person collapses to hide its rows | Numbers' Categories |

@@ -44,6 +44,7 @@ from pybers.table.kinds import (
     isSameValue,
 )
 from pybers.table.merges import MergeRange
+from pybers.table.order import CellOrder, findCellOrder
 from pybers.table.values import CellValue, findWrittenValue
 from pybers.timezone import machineTimeZone
 
@@ -187,6 +188,19 @@ class Cell:
     def value(self, value: CellValue | int | datetime.date) -> None:
         """Set this cell's value whatever it held, rejecting a `float`."""
         self._valueSet(value)
+
+    @property
+    def order(self) -> CellOrder | UNDETERMINED:
+        """Return this cell's value as it compares with any other, in `sorted` or `<`.
+
+        `UNDETERMINED` for a formula not yet calculated.
+        """
+        if (
+            self.formula is not None and self.value is None
+            and self._stored.kind is not CellKind.ERROR
+        ):
+            return UNDETERMINED
+        return findCellOrder(self.value, self.kind)
 
     @property
     def valueCached(self) -> bool:

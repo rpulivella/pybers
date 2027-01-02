@@ -58,6 +58,17 @@ from pybers.table.headers import TableHeaders
 from pybers.table.inference import formatCellValue, parseCellValue
 from pybers.table.kinds import CellKind, CellPresentation
 from pybers.table.merges import MergeRange
+from pybers.table.order import (
+    CellOrder,
+    CellOrderBoolean,
+    CellOrderDateTime,
+    CellOrderDuration,
+    CellOrderEmpty,
+    CellOrderError,
+    CellOrderKind,
+    CellOrderNumber,
+    CellOrderText,
+)
 from pybers.table.rows import TableRow, TableRows
 from pybers.table.tablestyle import (
     TableBand,
@@ -78,6 +89,15 @@ from pybers.table.tracks import (
 from pybers.table.values import CellValue
 
 __all__ = [
+    "CellOrder",
+    "CellOrderBoolean",
+    "CellOrderDateTime",
+    "CellOrderDuration",
+    "CellOrderEmpty",
+    "CellOrderError",
+    "CellOrderKind",
+    "CellOrderNumber",
+    "CellOrderText",
     "CellComparison",
     "DateTimeComparison",
     "DurationComparison",
