@@ -89,7 +89,7 @@ from pybers.selection.selector import (
     toSelector,
 )
 from pybers.status import PartSkip
-from pybers.table.bounds import findCellsMiss
+from pybers.table.bounds import findCellsMiss, resolveBoundedRange
 from pybers.table.cells import Table
 
 type SelectionOwner = Document | Sheet | Table
@@ -876,7 +876,7 @@ def findBlockTarget(
         CellRange.fromReferences(cells, cells) if isinstance(cells, CellAddress)
         else cells
     )
-    return table, table._boundedRangeResolve(block, action)
+    return table, resolveBoundedRange(table, block, action)
 
 
 def findExtendTarget(

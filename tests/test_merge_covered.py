@@ -32,6 +32,7 @@ from pybers._persistence.index import ArchiveIndex
 from pybers._persistence.types import readArchiveTypeId
 from pybers.addressing import ReferenceError as CellReferenceError
 from pybers.table import MergeRange, Table
+from pybers.table.bounds import resolveBoundedRange
 
 importedFixture: Path = findDocumentPath("22e-merge-imported")
 overpaintFixture: Path = findDocumentPath("22c-merge-overpaints")
@@ -126,7 +127,7 @@ def testAMergeAlreadyInTheFileIsNotTreatedAsAdded() -> None:
         model.ParseFromString(archive.messages[0].data)
         assert findAddedMerges(table, model) == []
         table.mergeRanges.append(
-            MergeRange(table._boundedRangeResolve("A4:B4", "merge"))
+            MergeRange(resolveBoundedRange(table, "A4:B4", "merge"))
         )
         assert len(findAddedMerges(table, model)) == 1
         return

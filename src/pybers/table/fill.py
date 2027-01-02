@@ -21,7 +21,7 @@ from pybers.addressing.reference import CellAddress
 from pybers.addressing.text import ReferenceError
 from pybers.errors import composeChoiceRejection, composeRejection, nothingWritten
 from pybers.formula.relocation import FormulaReferenceRelocation, moveFormula
-from pybers.table.bounds import listRangePositions
+from pybers.table.bounds import listRangePositions, resolveBoundedRange
 from pybers.table.kinds import CellKind
 from pybers.table.relocation import findBlockCorners, toRelocationRule
 from pybers.table.series import SeedValue, findSeriesContinuation
@@ -159,7 +159,7 @@ def fillCells(
         toRelocationRule(references) is FormulaReferenceRelocation.PRESERVE_NAMED_CELL
     )
     rule = toValueRule(values)
-    extent = table._boundedRangeResolve(source, "fill")
+    extent = resolveBoundedRange(table, source, "fill")
     validateBlockUnmerged(table, extent)
     targets = [
         position for position in listRangePositions(table, through)

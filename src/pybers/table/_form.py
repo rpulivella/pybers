@@ -45,6 +45,7 @@ from pybers.table.borders import (
 from pybers.table.bounds import findGridSizeRejection
 from pybers.table.cell import Cell, CellValue
 from pybers.table.cells import Table
+from pybers.table.filters import TableFilter
 from pybers.table.headers import TableHeaders
 from pybers.table.kinds import (
     CellKind,
@@ -129,7 +130,11 @@ class TableForm:
     trackStylesComputed: frozendict[CellRange, TrackStyle] = field(
         default=frozendict(), metadata={jsonFormReadOnly: True}
     )
-    # What the table held that this form does not, since pybers cannot write it.
+    # Which rows its rules show, and how, kept for reading since a save cannot write it.
+    filter: TableFilter | None = field(
+        default=None, metadata={jsonFormReadOnly: True}
+    )
+    # What a rebuilt table lacks, since pybers cannot write it.
     unsupported: tuple[str, ...] = ()
     # Its width and height are its visible tracks' sums, computed on writing.
     drawableStyle: DrawableStyle | None = field(
@@ -153,6 +158,7 @@ def buildTableForm(table: Table, extent: CellRange | None = None) -> TableForm:
         defaultColumnWidth=placement.defaultColumnWidth,
         trackStyles=findTrackStyles(table),
         trackStylesComputed=findTrackStylesComputed(table),
+        filter=table.filter,
         # A part of a table is read back as that part, which holds none of these.
         unsupported=table.unsupported if extent is None else (),
         drawableStyle=findPlacedStyle(table.sheet, table),

@@ -29,7 +29,7 @@ from pybers.formula.relocation import (
     clampFormulaRanges,
     moveFormula,
 )
-from pybers.table.bounds import validateRangeInside
+from pybers.table.bounds import resolveBoundedRange, validateRangeInside
 
 if TYPE_CHECKING:
     from pybers.table.cell import Cell
@@ -235,7 +235,7 @@ def moveCells(
     from pybers.table.merges import MergeRange
 
     rule = toRelocationRule(references)
-    extent = table._boundedRangeResolve(source, "move")
+    extent = resolveBoundedRange(table, source, "move")
     landing = table._addressResolve(anchor)
     startRow, startCol, _, _ = findBlockCorners(extent)
     move = CellsMove(extent, landing.row - startRow, landing.col - startCol)

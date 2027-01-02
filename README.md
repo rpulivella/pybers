@@ -321,7 +321,7 @@ Each table's `tableStyle`, its lines, its band and the box each section shows, i
 $ pybers show shapes.numbers "Sheet 1::Table 1::A11" --output-format json
 [
   {
-    "jsonFormVersion": 30,
+    "jsonFormVersion": 31,
     "sheetName": "Sheet 1",
     "cell": "A11",
     "table": {
@@ -413,6 +413,7 @@ $ pybers show shapes.numbers "Sheet 1::Table 1::A11" --output-format json
       "defaultColumnWidth": 98,
       "trackStyles": {},
       "trackStylesComputed": {},
+      "filter": null,
       "unsupported": [],
       "drawableStyle": {
         "left": 0,
@@ -479,7 +480,7 @@ $ pybers show shapes.numbers "Sheet 1::Table 1::A11" --output-format json
 $ pybers show shapes.numbers "*::Table 2" --output-format json
 [
   {
-    "jsonFormVersion": 30,
+    "jsonFormVersion": 31,
     "sheetName": "Sheet 1",
     "table": {
       "name": "Table 2",
@@ -570,6 +571,7 @@ $ pybers show shapes.numbers "*::Table 2" --output-format json
       "defaultColumnWidth": 98,
       "trackStyles": {},
       "trackStylesComputed": {},
+      "filter": null,
       "unsupported": [],
       "drawableStyle": {
         "left": 0,

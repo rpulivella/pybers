@@ -66,6 +66,7 @@ from ..style.cells import CellStyle
 from ..style.typography import ParagraphStyleApplied
 from ._borders import readTableBorders
 from ._cellstyles import readOwnCellStyles, readSectionVariations
+from ._filters import readTableFilter
 from ._tablestyle import readTableStyle
 from .cell import Cell, CellValue
 from .cells import Table
@@ -453,6 +454,7 @@ def readTable(
         _borders=readTableBorders(index, model, rowIdentities, columnIdentities),
         _tableStyle=readTableStyle(index, model, read),
         _placement=tracks.placement,
+        _filter=readTableFilter(index, model),
     )
     paragraphStyles = readCellParagraphStyles(index, dataStore, read)
     formatTypes = readFormatTypes(index, dataStore)

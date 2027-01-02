@@ -443,8 +443,15 @@ and the save judges it.
 **A track is rebuilt by what a person set, never by what a filter did.** `trackStyles`
 holds each track a person hid or sized, and `trackStylesComputed` is read-only and holds
 each one not showing, by what hides it.
-The form holds no filter and no category, so a row only one of those hid is rebuilt visible: recording it as
+The form rebuilds no filter and no category, so a row only one of those hid is rebuilt visible: recording it as
 hidden by a person would be untrue, and a filter applied again hides it again.
+
+**A filter belongs to its table, and is no part of a style.** Numbers keeps one filter for a
+table's rows, beside its hidden states, and a cell, a column or a range holds none of it. It
+judges what cells hold, so `table.filter` and the JSON form's `filter` stand apart from
+`tableStyle` and `trackStyles`, and only its effect on a row, the computed visibility `filter`,
+reads as a style does. A group of rules for each column is kept, since rules on one column match
+any of them whichever way the columns are joined.
 
 **A form lists what pybers cannot write, and never holds it.** A table's `unsupported` is
 its model's own property, such as `filter` or `conditional highlighting`. Raw archive data

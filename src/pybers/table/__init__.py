@@ -33,6 +33,27 @@ from pybers.table.cell import Cell, CellValue
 from pybers.table.cells import Table
 from pybers.table.changes import CellChange, CellChanges
 from pybers.table.fill import CellValueFill
+from pybers.table.filters import (
+    CellComparison,
+    DateTimeComparison,
+    DurationComparison,
+    NumberComparison,
+    TableFilter,
+    TableFilterColumn,
+    TableFilterDateUnit,
+    TableFilterMatch,
+    TableFilterRankUnit,
+    TableFilterRule,
+    TableFilterRuleCell,
+    TableFilterRuleDateTime,
+    TableFilterRuleDuration,
+    TableFilterRuleKind,
+    TableFilterRuleNumber,
+    TableFilterRuleText,
+    TableFilterRuleUnknown,
+    TextComparison,
+)
+from pybers.table.filtertext import formatTableFilter
 from pybers.table.headers import TableHeaders
 from pybers.table.inference import formatCellValue, parseCellValue
 from pybers.table.kinds import CellKind, CellPresentation
@@ -56,6 +77,24 @@ from pybers.table.tracks import (
 )
 
 __all__ = [
+    "CellComparison",
+    "DateTimeComparison",
+    "DurationComparison",
+    "NumberComparison",
+    "TableFilter",
+    "TableFilterColumn",
+    "TableFilterDateUnit",
+    "TableFilterMatch",
+    "TableFilterRankUnit",
+    "TableFilterRule",
+    "TableFilterRuleCell",
+    "TableFilterRuleDateTime",
+    "TableFilterRuleDuration",
+    "TableFilterRuleKind",
+    "TableFilterRuleNumber",
+    "TableFilterRuleText",
+    "TableFilterRuleUnknown",
+    "TextComparison",
     "Cell",
     "CellBorder",
     "CellBorderPosition",
@@ -85,6 +124,7 @@ __all__ = [
     "TableRows",
     "formatCellBorders",
     "formatCellValue",
+    "formatTableFilter",
     "formatTableStyle",
     "formatTrackStyle",
     "parseCellValue",

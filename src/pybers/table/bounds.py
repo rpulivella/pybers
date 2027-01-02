@@ -77,6 +77,30 @@ def validateRangeInside(table: Table, item: CellRange) -> None:
         raise ReferenceError(miss)
 
 
+def resolveBoundedRange(
+    table: Table, address: CellRangeLike, action: str
+) -> CellRange:
+    """Return the one bounded rectangle an address selects, inside a table.
+
+    An unbounded range is rejected rather than bounded by the table, because a block
+    that follows the grid as it grows is not a block.
+    """
+    ranges = toCellRanges(address)
+    if len(ranges) != 1:
+        raise ReferenceError(composeRejection(
+            str(address), f"selects {len(ranges)} blocks. A {action} covers only one",
+            notDone=nothingWritten,
+        ))
+    item = table._rangeResolve(ranges[0])
+    if item.rowsUnbounded or item.colsUnbounded:
+        raise ReferenceError(composeRejection(
+            str(item), "is open on an axis", "Bound its rows and its columns",
+            nothingWritten,
+        ))
+    validateRangeInside(table, item)
+    return item
+
+
 def findGridSizeRejection(rows: object, columns: object) -> Message | None:
     """Return why a table cannot be made with these counts, or None."""
     for axis, count, limit in (

@@ -239,10 +239,16 @@ def formatDependentsListed(
     ))
 
 
-def formatListed(label: str, items: Iterable[str], indent: int = 0) -> Group:
-    """Return a heading, then each item a value on its own line beneath it."""
+def formatListed(
+    label: str, items: Iterable[str], indent: int = 0, summary: str | None = None
+) -> Group:
+    """Return a heading, then each item a value on its own line beneath it.
+
+    A summary describes the whole list, so it follows the label on the heading's line.
+    """
     return Group(
-        formatHeading(label, indent),
+        formatHeading(label, indent) if summary is None
+        else formatFields(indent, (label, summary)),
         *(applyIndent(Text(item, "value"), indent + childIndent) for item in items),
     )
 

@@ -21,7 +21,7 @@ from pybers.addressing.reference import (
 from pybers.addressing.text import ReferenceError
 from pybers.errors import composeRejection, nothingWritten
 from pybers.formula.relocation import FormulaReferenceRelocation, clampFormulaRanges
-from pybers.table.bounds import validateRangeInside
+from pybers.table.bounds import resolveBoundedRange, validateRangeInside
 from pybers.table.fill import copyCellContent
 from pybers.table.merges import MergeRange
 from pybers.table.relocation import (
@@ -47,7 +47,7 @@ def copyCells(
 
     rule = toRelocationRule(references)
     named = rule is FormulaReferenceRelocation.PRESERVE_NAMED_CELL
-    extent = table._boundedRangeResolve(source, "copy")
+    extent = resolveBoundedRange(table, source, "copy")
     landing = table._addressResolve(anchor)
     startRow, startCol, _, _ = findBlockCorners(extent)
     copy = CellsMove(extent, landing.row - startRow, landing.col - startCol)

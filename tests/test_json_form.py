@@ -33,6 +33,7 @@ def removeUnsupported(document: pybers.Document) -> None:
     for sheet in document.sheets:
         for table in sheet.tables:
             table._reliances = ()
+            table._filter = None
             for cell in table.cells.values():
                 cell._conditions = ()
 
@@ -72,7 +73,7 @@ def testADocumentWritesTheSameBytesOnEveryRun(path: Path) -> None:
 def showFilteredTracks(document: pybers.Document) -> None:
     """Show every track only a filter hides, and keep a person's hiding of the rest.
 
-    The form holds no filter, so it rebuilds a track by what a person set alone.
+    The form rebuilds no filter, so it rebuilds a track by what a person set alone.
     """
     person = pybers.TrackVisibility.COLLAPSE
     for sheet in document.sheets:

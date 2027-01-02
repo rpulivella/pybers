@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, override
 
 from pybers.absence import MIXED
 from pybers.addressing.identity import parseTableIdentity
-from pybers.addressing.ranges import CellRange, CellRangeLike, toCellRanges
+from pybers.addressing.ranges import CellRange, CellRangeLike
 from pybers.addressing.reference import (
     CellAddress,
     CellReference,
@@ -47,11 +47,15 @@ from pybers.table.borders import (
     TableBorders,
 )
 from pybers.table.bordersdraw import findCellBordersByPosition, findComputedLine
-from pybers.table.bounds import findCellsMiss, validateRangeInside
+from pybers.table.bounds import (
+    findCellsMiss,
+    resolveBoundedRange,
+)
 from pybers.table.cell import Cell
 from pybers.table.copy import copyCells
 from pybers.table.dimensions import measureTable
 from pybers.table.fill import CellValueFill, fillCells
+from pybers.table.filters import TableFilter
 from pybers.table.headers import TableHeaders, validateHeadersFit
 from pybers.table.merges import MergeRange, addMerge
 from pybers.table.placement import TablePlacement, findRangeStyle
@@ -143,6 +147,11 @@ class Table:
         default_factory=TablePlacement, repr=False, compare=False, kw_only=True
     )
 
+    # Excluded from equality, since the JSON form does not rebuild it.
+    _filter: TableFilter | None = field(
+        default=None, repr=False, compare=False, kw_only=True
+    )
+
     def __post_init__(self) -> None:
         """Identify every track that arrived without identities, and judge its own."""
         if self.identifier:
@@ -228,6 +237,11 @@ class Table:
                 raise TableStyleError(exc.message) from exc
         self._tableStyle = after
         return TableStyleChange(self.reference, before, after)
+
+    @property
+    def filter(self) -> TableFilter | None:
+        """Return the filter deciding which rows show, or None where there is none."""
+        return self._filter
 
     @property
     def headers(self) -> TableHeaders:
@@ -462,7 +476,7 @@ class Table:
         where its own merge covers (`22-merge-2x2`). A merge imported from Excel keeps
         a style-only record at each, which a save preserves.
         """
-        return addMerge(self, self._boundedRangeResolve(address, "merge"))
+        return addMerge(self, resolveBoundedRange(self, address, "merge"))
 
     def mergeRemove(self, address: CellReferenceLike) -> MergeRange:
         """Unmerge the block occupying a cell, and return the merge that was removed.
@@ -480,27 +494,6 @@ class Table:
             ))
         self.mergeRanges.remove(merge)
         return merge
-
-    def _boundedRangeResolve(self, address: CellRangeLike, action: str) -> CellRange:
-        """Return the one bounded rectangle an address selects, inside this table.
-
-        An unbounded range is rejected rather than bounded by the table, because a block
-        that follows the grid as it grows is not a block.
-        """
-        ranges = toCellRanges(address)
-        if len(ranges) != 1:
-            raise ReferenceError(composeRejection(
-                str(address), f"selects {len(ranges)} blocks. A {action} covers only "
-                "one", notDone=nothingWritten,
-            ))
-        item = self._rangeResolve(ranges[0])
-        if item.rowsUnbounded or item.colsUnbounded:
-            raise ReferenceError(composeRejection(
-                str(item), "is open on an axis", "Bound its rows and its columns",
-                nothingWritten,
-            ))
-        validateRangeInside(self, item)
-        return item
 
     def _bordersRead(self, address: CellAddress) -> CellBorders:
         """Return the sides of the cell at an address, a merge's spanning all of it."""

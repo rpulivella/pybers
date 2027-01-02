@@ -98,6 +98,11 @@ Each noun below keeps one meaning across the library, the command line and the d
 | track | A row or a column of a table, either one | CSS Grid track |
 | visibility | Whether a track shows, a property of its style beside its height or its width: `visible`, or `collapse` where a person hid it. A computed one is `filter`, `category` or `pivot` where that hides it, whether or not a person did too | CSS `visibility`, OpenDocument `table:visibility` |
 | collapse | The visibility of a track that does not show and takes no space. A track whose computed visibility is anything but `visible` is called hidden, as Numbers' Hide Row calls it, since Numbers collapses only a category's group | CSS `visibility: collapse` |
+| filter | What a table holds to decide which of its rows show: its filter columns, whether a row must match all of them or any, and whether it is on. It belongs to the table and is no part of a style, though the visibility it computes for a row is `filter` | Numbers' Filter tab |
+| filter column | One column a filter judges, with its rules. A row matches the column when its cell matches any one of them | One column's block in Numbers' Filter tab |
+| filter rule | One comparison a cell is judged by, for one kind of value: a number, text, a date, a duration or the cell itself | Numbers' Choose a Rule |
+| comparison | How a filter rule judges a cell, such as `greater-than`, `contains` or `in-this` | Numbers' rule names |
+| operand | What a filter rule compares a cell with. A comparison decides how many it takes, `between` two and `today` none, and a `unit` says what an operand counts, such as 3 `values` or -3 `day` | Python `ast.Compare` comparators |
 | category | A group of rows sharing a value, which a person collapses to hide its rows | Numbers' Categories |
 | line | A stroke a table draws for itself, a gridline, a separator or its outline, or a drawable that is only a stroke, a line on a sheet | SVG `line` |
 | border | A stroke a part draws along its edge: a cell on each of its sides apart, and a shape or a line as one stroke | CSS `border` |

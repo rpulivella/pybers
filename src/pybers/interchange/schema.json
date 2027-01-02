@@ -123,6 +123,19 @@
       "required": [],
       "additionalProperties": false
     },
+    "CellComparison": {
+      "enum": [
+        "blank",
+        "not-blank",
+        "unique",
+        "duplicate",
+        "distinct",
+        "checked",
+        "not-checked",
+        "true",
+        "false"
+      ]
+    },
     "CellControlCheckbox": {
       "type": "object",
       "description": "A checkbox, over a true or false value.",
@@ -880,7 +893,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 30
+          "const": 31
         },
         "sheetName": {
           "anyOf": [
@@ -1252,7 +1265,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 30
+          "const": 31
         },
         "characterStyle": {
           "$ref": "#/$defs/CharacterStyleNamed"
@@ -1318,7 +1331,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 30
+          "const": 31
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1371,6 +1384,24 @@
       ],
       "additionalProperties": false
     },
+    "DateTimeComparison": {
+      "enum": [
+        "on",
+        "before",
+        "after",
+        "between",
+        "today",
+        "yesterday",
+        "tomorrow",
+        "in-this",
+        "in-next",
+        "in-last",
+        "on-relative",
+        "before-relative",
+        "after-relative",
+        "between-relative"
+      ]
+    },
     "DocumentForm": {
       "type": "object",
       "description": "One document as the JSON form holds it, its language and region first.",
@@ -1408,7 +1439,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 30
+          "const": 31
         },
         "document": {
           "$ref": "#/$defs/DocumentForm"
@@ -2101,6 +2132,22 @@
       ],
       "additionalProperties": false
     },
+    "DurationComparison": {
+      "enum": [
+        "equal-to",
+        "not-equal-to",
+        "greater-than",
+        "greater-than-or-equal-to",
+        "less-than",
+        "less-than-or-equal-to",
+        "between",
+        "not-between",
+        "above-average",
+        "below-average",
+        "top",
+        "bottom"
+      ]
+    },
     "FillGradient": {
       "type": "object",
       "description": "A gradient fill, carried as stored.",
@@ -2166,7 +2213,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 30
+          "const": 31
         },
         "fontDependents": {
           "$ref": "#/$defs/FontDependents"
@@ -2562,6 +2609,24 @@
       ],
       "additionalProperties": false
     },
+    "NumberComparison": {
+      "enum": [
+        "equal-to",
+        "not-equal-to",
+        "greater-than",
+        "greater-than-or-equal-to",
+        "less-than",
+        "less-than-or-equal-to",
+        "between",
+        "not-between",
+        "positive",
+        "negative",
+        "above-average",
+        "below-average",
+        "top",
+        "bottom"
+      ]
+    },
     "ParagraphStyle": {
       "type": "object",
       "description": "The paragraph and character properties a paragraph style states.",
@@ -2796,7 +2861,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 30
+          "const": 31
         },
         "paragraphStyle": {
           "$ref": "#/$defs/ParagraphStyleNamed"
@@ -2918,7 +2983,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 30
+          "const": 31
         },
         "sheetName": {
           "anyOf": [
@@ -3067,7 +3132,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 30
+          "const": 31
         },
         "sheet": {
           "$ref": "#/$defs/SheetForm"
@@ -3353,6 +3418,267 @@
       ],
       "additionalProperties": false
     },
+    "TableFilter": {
+      "type": "object",
+      "description": "Which rows a table shows: its filter columns, how they join, and its state.",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TableFilterColumn"
+          }
+        },
+        "match": {
+          "$ref": "#/$defs/TableFilterMatch"
+        },
+        "isEnabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "additionalProperties": false
+    },
+    "TableFilterColumn": {
+      "type": "object",
+      "description": "The rules on one column, such as `B`, any one of which a cell must match.",
+      "properties": {
+        "column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/TableFilterRuleNumber"
+              },
+              {
+                "$ref": "#/$defs/TableFilterRuleText"
+              },
+              {
+                "$ref": "#/$defs/TableFilterRuleDateTime"
+              },
+              {
+                "$ref": "#/$defs/TableFilterRuleDuration"
+              },
+              {
+                "$ref": "#/$defs/TableFilterRuleCell"
+              },
+              {
+                "$ref": "#/$defs/TableFilterRuleUnknown"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "column",
+        "rules"
+      ],
+      "additionalProperties": false
+    },
+    "TableFilterDateUnit": {
+      "enum": [
+        "day",
+        "week",
+        "month",
+        "quarter",
+        "year"
+      ]
+    },
+    "TableFilterMatch": {
+      "enum": [
+        "all",
+        "any"
+      ]
+    },
+    "TableFilterRankUnit": {
+      "enum": [
+        "values",
+        "percent"
+      ]
+    },
+    "TableFilterRuleCell": {
+      "type": "object",
+      "description": "A rule on a cell of any kind, such as `BLANK` or `DUPLICATE`.",
+      "properties": {
+        "ruleKind": {
+          "const": "cell"
+        },
+        "comparison": {
+          "$ref": "#/$defs/CellComparison"
+        }
+      },
+      "required": [
+        "ruleKind",
+        "comparison"
+      ],
+      "additionalProperties": false
+    },
+    "TableFilterRuleDateTime": {
+      "type": "object",
+      "description": "A rule on a date, given one or counting from today.",
+      "properties": {
+        "ruleKind": {
+          "const": "date-time"
+        },
+        "comparison": {
+          "$ref": "#/$defs/DateTimeComparison"
+        },
+        "operands": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?$"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          }
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TableFilterDateUnit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ruleKind",
+        "comparison"
+      ],
+      "additionalProperties": false
+    },
+    "TableFilterRuleDuration": {
+      "type": "object",
+      "description": "A rule on a duration, such as `LESS_THAN` an hour, or `TOP` 3 `VALUES`.",
+      "properties": {
+        "ruleKind": {
+          "const": "duration"
+        },
+        "comparison": {
+          "$ref": "#/$defs/DurationComparison"
+        },
+        "operands": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(-)?P(?!$)(?:(\\d+)D)?(?:T(?=\\d)(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)(?:\\.(\\d{1,6}))?S)?)?$"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          }
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TableFilterRankUnit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ruleKind",
+        "comparison"
+      ],
+      "additionalProperties": false
+    },
+    "TableFilterRuleNumber": {
+      "type": "object",
+      "description": "A rule on a number, such as `GREATER_THAN` 15, or `TOP` 3 `VALUES`.",
+      "properties": {
+        "ruleKind": {
+          "const": "number"
+        },
+        "comparison": {
+          "$ref": "#/$defs/NumberComparison"
+        },
+        "operands": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TableFilterRankUnit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ruleKind",
+        "comparison"
+      ],
+      "additionalProperties": false
+    },
+    "TableFilterRuleText": {
+      "type": "object",
+      "description": "A rule on a value's text, such as `CONTAINS` \"total\".",
+      "properties": {
+        "ruleKind": {
+          "const": "text"
+        },
+        "comparison": {
+          "$ref": "#/$defs/TextComparison"
+        },
+        "operands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "ruleKind",
+        "comparison"
+      ],
+      "additionalProperties": false
+    },
+    "TableFilterRuleUnknown": {
+      "type": "object",
+      "description": "A rule pybers does not recognize, by the predicate type its file states.",
+      "properties": {
+        "ruleKind": {
+          "const": "unknown"
+        },
+        "predicateType": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ruleKind",
+        "predicateType"
+      ],
+      "additionalProperties": false
+    },
     "TableForm": {
       "type": "object",
       "description": "One table as the JSON form holds it, its cells in row order.",
@@ -3404,6 +3730,17 @@
           "additionalProperties": {
             "$ref": "#/$defs/TrackStyle"
           },
+          "readOnly": true
+        },
+        "filter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TableFilter"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "readOnly": true
         },
         "unsupported": {
@@ -3458,7 +3795,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 30
+          "const": 31
         },
         "sheetName": {
           "anyOf": [
@@ -3643,6 +3980,18 @@
         "center",
         "right",
         "justify"
+      ]
+    },
+    "TextComparison": {
+      "enum": [
+        "is",
+        "is-not",
+        "starts-with",
+        "not-starts-with",
+        "ends-with",
+        "not-ends-with",
+        "contains",
+        "not-contains"
       ]
     },
     "TextLineHeight": {
@@ -3955,7 +4304,7 @@
       "properties": {
         "jsonFormVersion": {
           "type": "integer",
-          "const": 30
+          "const": 31
         },
         "typefaces": {
           "$ref": "#/$defs/Typefaces"

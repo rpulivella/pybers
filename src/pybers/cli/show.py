@@ -292,6 +292,7 @@ def formatTable(table: pybers.Table, indent: int = 0) -> Group:
             indent + childIndent, table.drawableStyle,
         ),
         formatTableStyleLines(table.tableStyle, indent + childIndent),
+        formatFilterLines(table.filter, indent + childIndent),
         *listChildren([formatCell(cell, indent + childIndent) for cell in cells]),
     )
 
@@ -348,6 +349,14 @@ def formatTableStyleLines(tableStyle: pybers.TableStyle, indent: int) -> Group:
     Each line pastes back into `pybers update --table-style`.
     """
     return formatListed("Table style", pybers.formatTableStyle(tableStyle), indent)
+
+
+def formatFilterLines(tableFilter: pybers.TableFilter | None, indent: int) -> Group:
+    """Return a table's filter as declarations under their label, or nothing."""
+    if tableFilter is None:
+        return Group()
+    summary, *columns = pybers.formatTableFilter(tableFilter)
+    return formatListed("Filter", columns, indent, summary)
 
 
 def formatPosition(
