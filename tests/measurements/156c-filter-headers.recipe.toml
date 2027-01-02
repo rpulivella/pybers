@@ -1,0 +1,45 @@
+# How Numbers makes 156c-filter-headers: a table filtered by a body column, and one by its header column.
+# Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 156c-filter-headers`.
+
+base = "156-filter-text-and-headers-probe"
+document = 0
+sheet = "Headers"
+
+[[step]]
+action = "filterControlSet"
+table = "Body column"
+range = "A1"
+setting = "Add a Filter"
+value = "Third"
+
+[[step]]
+action = "filterControlSet"
+table = "Body column"
+setting = "Predicate type"
+value = "Number > Greater than"
+
+[[step]]
+action = "filterControlSet"
+table = "Body column"
+setting = "Value 1"
+value = "15"
+
+[[step]]
+action = "filterControlSet"
+table = "Header column"
+range = "A1"
+setting = "Add a Filter"
+value = "First"
+
+[[step]]
+action = "filterControlSet"
+table = "Header column"
+setting = "Predicate type"
+value = "Number > Greater than"
+
+[[step]]
+action = "filterControlSet"
+table = "Header column"
+setting = "Value 1"
+value = "15"

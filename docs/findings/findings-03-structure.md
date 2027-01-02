@@ -970,10 +970,14 @@ cell       34 blank   35 not blank   16 unique   15 duplicate   52 distinct   55
   20.
 - **A number rule reads a currency as its amount.** No other kind passes an ordering rule, and
   every other kind passes not equal to and not between (`154b`).
-- **A text rule searches a value's text**, so `contains 2` keeps -20, 20, a date in 2026 and 20
-  euros.
+- **A text rule searches a value as a formula joins it to text**, `=""&B1`, and not as its cell
+  shows it (`156b`). `157b` holds each text in `en_US` and `157c` in `de_DE`: `1234.5` and
+  `1234,5` with no grouping, `€20.00` and `20,00 €` with two decimals, `2026-12-31`, and
+  `2026-12-31 09:05` in both. The language writes `TRUE` as `WAHR` and a day as `T`, and the
+  region the decimal separator. A date before 1582 is written in the Julian calendar.
 - **This week begins on Sunday** in the `en_US` document of `154e`.
-- **A header row is never hidden** (`155d`). Whether a footer row can be is unmeasured.
+- **A header row and a footer row are never hidden, and a header column filters as any other**
+  (`156c`).
 - **A number rule that excludes keeps empty cells and text**: not equal to and not between.
   A duration rule that excludes hides both an empty cell and a number.
 - **An ordering rule reads an empty cell as 0**, so less than 20 keeps one, and so does less than

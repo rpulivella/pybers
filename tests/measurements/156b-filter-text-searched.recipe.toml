@@ -1,0 +1,292 @@
+# How Numbers makes 156b-filter-text-searched: each table of the Searched sheet keeping rows that contain its name.
+# Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 156b-filter-text-searched`.
+
+base = "156-filter-text-and-headers-probe"
+document = 0
+sheet = "Searched"
+
+[[step]]
+action = "filterControlSet"
+table = "2026-12"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "2026-12"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "2026-12"
+setting = "Value 1"
+value = "2026-12"
+
+[[step]]
+action = "filterControlSet"
+table = "/2026"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "/2026"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "/2026"
+setting = "Value 1"
+value = "/2026"
+
+[[step]]
+action = "filterControlSet"
+table = "Dec"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Dec"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "Dec"
+setting = "Value 1"
+value = "Dec"
+
+[[step]]
+action = "filterControlSet"
+table = "9:05"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "9:05"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "9:05"
+setting = "Value 1"
+value = "9:05"
+
+[[step]]
+action = "filterControlSet"
+table = "00:00"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "00:00"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "00:00"
+setting = "Value 1"
+value = "00:00"
+
+[[step]]
+action = "filterControlSet"
+table = "€"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "€"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "€"
+setting = "Value 1"
+value = "€"
+
+[[step]]
+action = "filterControlSet"
+table = "EUR"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "EUR"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "EUR"
+setting = "Value 1"
+value = "EUR"
+
+[[step]]
+action = "filterControlSet"
+table = "20."
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "20."
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "20."
+setting = "Value 1"
+value = "20."
+
+[[step]]
+action = "filterControlSet"
+table = "1234"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "1234"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "1234"
+setting = "Value 1"
+value = "1234"
+
+[[step]]
+action = "filterControlSet"
+table = "1,234"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "1,234"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "1,234"
+setting = "Value 1"
+value = "1,234"
+
+[[step]]
+action = "filterControlSet"
+table = "0.5"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "0.5"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "0.5"
+setting = "Value 1"
+value = "0.5"
+
+[[step]]
+action = "filterControlSet"
+table = "h"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "h"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "h"
+setting = "Value 1"
+value = "h"
+
+[[step]]
+action = "filterControlSet"
+table = "30"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "30"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "30"
+setting = "Value 1"
+value = "30"
+
+[[step]]
+action = "filterControlSet"
+table = "TRUE"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "TRUE"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "TRUE"
+setting = "Value 1"
+value = "TRUE"
+
+[[step]]
+action = "filterControlSet"
+table = "0"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "0"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "0"
+setting = "Value 1"
+value = "0"

@@ -1,0 +1,5 @@
+# How Numbers made 157c-value-text-de-saved: the probe `157-value-text-de` opened and saved with no edit,
+# which calculated each text. Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 157c-value-text-de-saved`.
+
+base = "157-value-text-de"
