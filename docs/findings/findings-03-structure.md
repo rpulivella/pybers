@@ -991,6 +991,13 @@ cell       34 blank   35 not blank   16 unique   15 duplicate   52 distinct   55
   average of `152b`, or a duration's seconds (`154d`). A column mixing kinds with no common
   average, as in `152e` and `154b`, gives a nil threshold, and the rule hides no row.
 
+**A filter runs in an owner of its own in the calculation engine.** It is the owner of kind 4,
+whose identifier is the table's plus 4. Each row has a cell there, in column index 1, whose
+record lists the cells the filter reads, which is why a rule counts its column from B. `158`
+writes one filter five ways into tables pybers created, which hold no such owner. Numbers kept
+all five rules (`158b`), and applied only the two with an owner. It wrote each rule's formula
+itself where pybers wrote none, and `needs_formula_rewrite_for_import` changed nothing.
+
 **Sorting moves the rows, and a filter does not.** `153` sorts `129` by column A, descending. Each
 row is stored in its new place and keeps its UUID, where `129g` keeps every row in place. The
 formula of C1 moved to C6 and kept its offsets, so `=SUM(A3:A6)` reads `=SUM(A8:A11)`, past the

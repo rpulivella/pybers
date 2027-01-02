@@ -136,6 +136,7 @@ archiveVersions: frozendict[type[Message], tuple[int, ...]] = frozendict({
     tschStyles.ChartSeriesStyleArchive: (1, 0, 5),
     tschStyles.ReferenceLineStyleArchive: (1, 0, 5),
     tstStyles.TableStylePresetArchive: (1, 0, 5),
+    tst.FilterSetArchive: (1, 0, 5),
     tst.TableStyleNetworkArchive: (2, 4, 0),
     tspArchive.PackageMetadata: (1, 0, 5),
     tsk.TreeNode: (1, 0, 5),

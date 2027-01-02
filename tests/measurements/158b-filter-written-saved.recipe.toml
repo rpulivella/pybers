@@ -1,0 +1,5 @@
+# How Numbers made 158b-filter-written-saved: the probe `158-filter-written-probe` opened and
+# saved with no edit. Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 158b-filter-written-saved`.
+
+base = "158-filter-written-probe"

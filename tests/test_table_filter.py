@@ -331,12 +331,16 @@ savedDay = FilterDay(datetime.date(2026, 12, 31), weekStart=6)
 staleStems = {
     "149-filter-stale-values-probe", "150-filter-stale-formulas-probe",
     "151-filter-stale-unmarked-probe", "151b-filter-stale-unmarked-saved",
+    "158-filter-written-probe",
 }
+# Written without the engine owner Numbers applies a filter through.
+ownerlessNames = {"Rule alone", "Rewrite asked", "With formula"}
 filteredTables = [
     (path, sheet.name, position)
     for path in allDocuments if path.stem not in staleStems
     for sheet in openSharedDocument(path).sheets
-    for position, table in enumerate(sheet.tables) if table.filter is not None
+    for position, table in enumerate(sheet.tables)
+    if table.filter is not None and table.name not in ownerlessNames
 ]
 
 
