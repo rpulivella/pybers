@@ -1,0 +1,182 @@
+# How Numbers makes 154c-filter-variants-rank: each table of the Rank sheet filtered as it is named.
+# Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 154c-filter-variants-rank`.
+
+base = "154-filter-variants-probe"
+document = 0
+sheet = "Rank"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 20 percent"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 20 percent"
+setting = "Predicate type"
+value = "Number > In the top"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 20 percent"
+setting = "Value 1"
+value = "20"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 20 percent"
+setting = "Units"
+value = "percent"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 30 percent"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 30 percent"
+setting = "Predicate type"
+value = "Number > In the top"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 30 percent"
+setting = "Value 1"
+value = "30"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 30 percent"
+setting = "Units"
+value = "percent"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 40 percent"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 40 percent"
+setting = "Predicate type"
+value = "Number > In the top"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 40 percent"
+setting = "Value 1"
+value = "40"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 40 percent"
+setting = "Units"
+value = "percent"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 4 values"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 4 values"
+setting = "Predicate type"
+value = "Number > In the top"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 4 values"
+setting = "Value 1"
+value = "4"
+
+[[step]]
+action = "filterControlSet"
+table = "Top 4 values"
+setting = "Units"
+value = "values"
+
+[[step]]
+action = "filterControlSet"
+table = "Bottom 20 percent"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Bottom 20 percent"
+setting = "Predicate type"
+value = "Number > In the bottom"
+
+[[step]]
+action = "filterControlSet"
+table = "Bottom 20 percent"
+setting = "Value 1"
+value = "20"
+
+[[step]]
+action = "filterControlSet"
+table = "Bottom 20 percent"
+setting = "Units"
+value = "percent"
+
+[[step]]
+action = "filterControlSet"
+table = "Bottom 30 percent"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Bottom 30 percent"
+setting = "Predicate type"
+value = "Number > In the bottom"
+
+[[step]]
+action = "filterControlSet"
+table = "Bottom 30 percent"
+setting = "Value 1"
+value = "30"
+
+[[step]]
+action = "filterControlSet"
+table = "Bottom 30 percent"
+setting = "Units"
+value = "percent"
+
+[[step]]
+action = "filterControlSet"
+table = "Bottom 4 values"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Bottom 4 values"
+setting = "Predicate type"
+value = "Number > In the bottom"
+
+[[step]]
+action = "filterControlSet"
+table = "Bottom 4 values"
+setting = "Value 1"
+value = "4"
+
+[[step]]
+action = "filterControlSet"
+table = "Bottom 4 values"
+setting = "Units"
+value = "values"

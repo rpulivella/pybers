@@ -960,13 +960,32 @@ cell       34 blank   35 not blank   16 unique   15 duplicate   52 distinct   55
 
 - **The column is stored counted from column B.** A rule on column A holds -1, on B 0 and on D 2.
 - **`qualifier1` is the unit of a rule that takes one**: 9 percent and 10 values for top and
-  bottom, 2 days, 3 weeks and 4 months for a relative date. `qualifier2` is 6 for `days ago`.
+  bottom, and 2 day, 3 week, 4 month, 8 quarter and 5 year for a relative date. `qualifier2` is
+  6 for `ago` and 7 for `from now`.
+- **Rules on one column match any of them, and `type` joins the columns.** `154f` gives column B
+  two rules and column C one. `filter_offsets` holds 0, 2 and 3, the first rule of each column's
+  group and then the count. The pre-pivot copy lists each rule as a group of its own.
+- **A percentage is rounded down to a count of values, and ties are kept.** Of eight values, 20,
+  30 and 40 percent keep one, two and three (`154c`). The top four of them keep five, since two are
+  20.
+- **A number rule reads a currency as its amount.** No other kind passes an ordering rule, and
+  every other kind passes not equal to and not between (`154b`).
+- **A text rule searches a value's text**, so `contains 2` keeps -20, 20, a date in 2026 and 20
+  euros.
+- **This week begins on Sunday** in the `en_US` document of `154e`.
+- **A header row is never hidden** (`155d`). Whether a footer row can be is unmeasured.
 - **A number rule that excludes keeps empty cells and text**: not equal to and not between.
   A duration rule that excludes hides both an empty cell and a number.
+- **An ordering rule reads an empty cell as 0**, so less than 20 keeps one, and so does less than
+  or equal to 20.
+- **The formula states the rule exactly.** Between accepts its bounds in either order, as
+  `IF(10<=30,AND(X>=10,X<=30),AND(X>=30,X<=10))`, and `is` compares lengths before it searches,
+  as `IF(LEN("apple")=LEN(X),FIND.CASEINSENSITIVE("apple",X)=1)`.
 - **A text rule ignores case**, so `is apple` keeps `Apple`.
 - **A relative date is a formula over today**, so the rows it hides depend on the day.
-- **The average, top and bottom duration rules hid no row of `152e`**, whose column also holds a
-  number. The cause is unmeasured.
+- **An average, top or bottom rule keeps its threshold in `threshold_value`**, 15.0625 for the
+  average of `152b`, or a duration's seconds (`154d`). A column mixing kinds with no common
+  average, as in `152e` and `154b`, gives a nil threshold, and the rule hides no row.
 
 **Sorting moves the rows, and a filter does not.** `153` sorts `129` by column A, descending. Each
 row is stored in its new place and keeps its UUID, where `129g` keeps every row in place. The
@@ -976,6 +995,23 @@ column's position and a direction.
 
 **Numbers does not sort again on opening, even where a cell is marked as edited.** `153b` types a
 value into `153` that breaks its order, and Numbers left the rows as they were (`153c`).
+
+**Numbers sorts every value, of any kind.** `155b` sorts ascending and `155c` descending:
+
+```
+ascending    number and currency, duration, date, text, FALSE, TRUE, empty, error
+descending   TRUE, FALSE, text, date, duration, currency and number, empty, error
+```
+
+- **Empty cells and errors come last in both directions**, empty before error.
+- **Currencies sort by amount alone**, whatever the currency, among plain numbers.
+- **Equal values keep their order in both directions**, so a descending sort is not an ascending
+  one reversed.
+- **A heading in an ordinary row is sorted as text**, rich text alike. A header row and a footer
+  row stay in place (`155d`), and the empty cell above that footer sorts last in the body.
+- **Text ignores case and compares letters before accents**: `Äpfel`, `apple`, and `eclair`,
+  `éclair`, while `banana` and `Banana` are equal. A space comes before `_`, digits and letters,
+  and `10` comes before `9`.
 
 **Collapsing a category marks its group, and none of its rows.** `131b` groups `Table 1-1` by
 Region and collapses West, which adds West's group UUID to the row extent's

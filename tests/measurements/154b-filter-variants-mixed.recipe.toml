@@ -1,0 +1,184 @@
+# How Numbers makes 154b-filter-variants-mixed: each table of the Mixed sheet filtered as it is named.
+# Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 154b-filter-variants-mixed`.
+
+base = "154-filter-variants-probe"
+document = 0
+sheet = "Mixed"
+
+[[step]]
+action = "filterControlSet"
+table = "Equal to 0"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Equal to 0"
+setting = "Predicate type"
+value = "Number > Equal to"
+
+[[step]]
+action = "filterControlSet"
+table = "Equal to 0"
+setting = "Value 1"
+value = "0"
+
+[[step]]
+action = "filterControlSet"
+table = "Not equal to 0"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Not equal to 0"
+setting = "Predicate type"
+value = "Number > Not equal to"
+
+[[step]]
+action = "filterControlSet"
+table = "Not equal to 0"
+setting = "Value 1"
+value = "0"
+
+[[step]]
+action = "filterControlSet"
+table = "At least 0"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "At least 0"
+setting = "Predicate type"
+value = "Number > Greater than or equal to"
+
+[[step]]
+action = "filterControlSet"
+table = "At least 0"
+setting = "Value 1"
+value = "0"
+
+[[step]]
+action = "filterControlSet"
+table = "Less than 10"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Less than 10"
+setting = "Predicate type"
+value = "Number > Less than"
+
+[[step]]
+action = "filterControlSet"
+table = "Less than 10"
+setting = "Value 1"
+value = "10"
+
+[[step]]
+action = "filterControlSet"
+table = "Between -5 and 5"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Between -5 and 5"
+setting = "Predicate type"
+value = "Number > Between"
+
+[[step]]
+action = "filterControlSet"
+table = "Between -5 and 5"
+setting = "Value 1"
+value = "-5"
+
+[[step]]
+action = "filterControlSet"
+table = "Between -5 and 5"
+setting = "Value 2"
+value = "5"
+
+[[step]]
+action = "filterControlSet"
+table = "Not between -5 and 5"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Not between -5 and 5"
+setting = "Predicate type"
+value = "Number > Not between"
+
+[[step]]
+action = "filterControlSet"
+table = "Not between -5 and 5"
+setting = "Value 1"
+value = "-5"
+
+[[step]]
+action = "filterControlSet"
+table = "Not between -5 and 5"
+setting = "Value 2"
+value = "5"
+
+[[step]]
+action = "filterControlSet"
+table = "Above average"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Above average"
+setting = "Predicate type"
+value = "Number > Above average"
+
+[[step]]
+action = "filterControlSet"
+table = "Contains 2"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Contains 2"
+setting = "Predicate type"
+value = "Text > Contains"
+
+[[step]]
+action = "filterControlSet"
+table = "Contains 2"
+setting = "Value 1"
+value = "2"
+
+[[step]]
+action = "filterControlSet"
+table = "Is not text"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Is not text"
+setting = "Predicate type"
+value = "Text > Is not"
+
+[[step]]
+action = "filterControlSet"
+table = "Is not text"
+setting = "Value 1"
+value = "text"

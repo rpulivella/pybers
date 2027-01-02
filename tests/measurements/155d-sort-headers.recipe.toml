@@ -1,0 +1,33 @@
+# How Numbers makes 155d-sort-headers: a table with a header and a footer row sorted, and another filtered.
+# Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 155d-sort-headers`.
+
+base = "155-sort-kinds-probe"
+document = 0
+sheet = "Headers"
+
+[[step]]
+action = "sortControlSet"
+table = "Sorted"
+range = "A1"
+setting = "Add a Column"
+value = "Amount"
+
+[[step]]
+action = "filterControlSet"
+table = "Filtered"
+range = "A1"
+setting = "Add a Filter"
+value = "Amount"
+
+[[step]]
+action = "filterControlSet"
+table = "Filtered"
+setting = "Predicate type"
+value = "Number > Greater than"
+
+[[step]]
+action = "filterControlSet"
+table = "Filtered"
+setting = "Value 1"
+value = "15"

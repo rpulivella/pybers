@@ -1,0 +1,77 @@
+# How Numbers makes 155b-sort-ascending: each table of the Ascending sheet sorted by column B.
+# Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 155b-sort-ascending`.
+
+base = "155-sort-kinds-probe"
+document = 0
+sheet = "Ascending"
+
+[[step]]
+action = "sortControlSet"
+table = "Text heading"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Rich text heading"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Empty between"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Equal values"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Every kind"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Currencies"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Text"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Booleans"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Dates"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Durations"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"

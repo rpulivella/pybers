@@ -1,0 +1,160 @@
+# How Numbers makes 154f-filter-variants-grouped: two rules on column B, alone and with a rule on column C.
+# Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 154f-filter-variants-grouped`.
+
+base = "154-filter-variants-probe"
+document = 0
+sheet = "Grouped"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules"
+setting = "Predicate type"
+value = "Number > Less than"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules"
+setting = "Value 1"
+value = "5"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules"
+setting = "Add a Rule"
+value = "press"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules"
+setting = "Predicate type"
+value = "Number > Greater than"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules"
+setting = "Value 1"
+value = "15"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, all"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, all"
+setting = "Predicate type"
+value = "Number > Less than"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, all"
+setting = "Value 1"
+value = "5"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, all"
+setting = "Add a Rule"
+value = "press"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, all"
+setting = "Predicate type"
+value = "Number > Greater than"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, all"
+setting = "Value 1"
+value = "15"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, all"
+setting = "Add a Filter"
+value = "Column C"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, all"
+setting = "Predicate type"
+value = "Text > Is"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, all"
+setting = "Value 1"
+value = "yes"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, any"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, any"
+setting = "Predicate type"
+value = "Number > Less than"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, any"
+setting = "Value 1"
+value = "5"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, any"
+setting = "Add a Rule"
+value = "press"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, any"
+setting = "Predicate type"
+value = "Number > Greater than"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, any"
+setting = "Value 1"
+value = "15"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, any"
+setting = "Add a Filter"
+value = "Column C"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, any"
+setting = "Predicate type"
+value = "Text > Is"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, any"
+setting = "Value 1"
+value = "yes"
+
+[[step]]
+action = "filterControlSet"
+table = "Two rules and a column, any"
+setting = "Filter"
+value = "Match Any Filters"

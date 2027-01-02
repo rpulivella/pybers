@@ -1,0 +1,364 @@
+# How Numbers makes 154e-filter-variants-date: each table of the Date sheet filtered as it is named.
+# Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 154e-filter-variants-date`.
+
+base = "154-filter-variants-probe"
+document = 0
+sheet = "Date"
+
+[[step]]
+action = "filterControlSet"
+table = "This week"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "This week"
+setting = "Predicate type"
+value = "Date > In this"
+
+[[step]]
+action = "filterControlSet"
+table = "This week"
+setting = "Value"
+value = "week"
+
+[[step]]
+action = "filterControlSet"
+table = "This quarter"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "This quarter"
+setting = "Predicate type"
+value = "Date > In this"
+
+[[step]]
+action = "filterControlSet"
+table = "This quarter"
+setting = "Value"
+value = "quarter"
+
+[[step]]
+action = "filterControlSet"
+table = "This year"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "This year"
+setting = "Predicate type"
+value = "Date > In this"
+
+[[step]]
+action = "filterControlSet"
+table = "This year"
+setting = "Value"
+value = "year"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 2 days"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 2 days"
+setting = "Predicate type"
+value = "Date > In the next"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 2 days"
+setting = "Value 1"
+value = "2"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 2 days"
+setting = "Units"
+value = "days"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 1 month"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 1 month"
+setting = "Predicate type"
+value = "Date > In the next"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 1 month"
+setting = "Value 1"
+value = "1"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 1 month"
+setting = "Units"
+value = "months"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 1 quarter"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 1 quarter"
+setting = "Predicate type"
+value = "Date > In the next"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 1 quarter"
+setting = "Value 1"
+value = "1"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 1 quarter"
+setting = "Units"
+value = "quarters"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 1 year"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 1 year"
+setting = "Predicate type"
+value = "Date > In the next"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 1 year"
+setting = "Value 1"
+value = "1"
+
+[[step]]
+action = "filterControlSet"
+table = "Next 1 year"
+setting = "Units"
+value = "years"
+
+[[step]]
+action = "filterControlSet"
+table = "Last 1 month"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Last 1 month"
+setting = "Predicate type"
+value = "Date > In the last"
+
+[[step]]
+action = "filterControlSet"
+table = "Last 1 month"
+setting = "Value 1"
+value = "1"
+
+[[step]]
+action = "filterControlSet"
+table = "Last 1 month"
+setting = "Units"
+value = "months"
+
+[[step]]
+action = "filterControlSet"
+table = "3 days from now"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "3 days from now"
+setting = "Predicate type"
+value = "Date > Exactly"
+
+[[step]]
+action = "filterControlSet"
+table = "3 days from now"
+setting = "Value 1"
+value = "3"
+
+[[step]]
+action = "filterControlSet"
+table = "3 days from now"
+setting = "Units 1"
+value = "days from now"
+
+[[step]]
+action = "filterControlSet"
+table = "2 weeks ago"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "2 weeks ago"
+setting = "Predicate type"
+value = "Date > Exactly"
+
+[[step]]
+action = "filterControlSet"
+table = "2 weeks ago"
+setting = "Value 1"
+value = "2"
+
+[[step]]
+action = "filterControlSet"
+table = "2 weeks ago"
+setting = "Units 1"
+value = "weeks ago"
+
+[[step]]
+action = "filterControlSet"
+table = "1 month ago"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "1 month ago"
+setting = "Predicate type"
+value = "Date > Exactly"
+
+[[step]]
+action = "filterControlSet"
+table = "1 month ago"
+setting = "Value 1"
+value = "1"
+
+[[step]]
+action = "filterControlSet"
+table = "1 month ago"
+setting = "Units 1"
+value = "months ago"
+
+[[step]]
+action = "filterControlSet"
+table = "1 quarter ago"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "1 quarter ago"
+setting = "Predicate type"
+value = "Date > Exactly"
+
+[[step]]
+action = "filterControlSet"
+table = "1 quarter ago"
+setting = "Value 1"
+value = "1"
+
+[[step]]
+action = "filterControlSet"
+table = "1 quarter ago"
+setting = "Units 1"
+value = "quarters ago"
+
+[[step]]
+action = "filterControlSet"
+table = "1 year from now"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "1 year from now"
+setting = "Predicate type"
+value = "Date > Exactly"
+
+[[step]]
+action = "filterControlSet"
+table = "1 year from now"
+setting = "Value 1"
+value = "1"
+
+[[step]]
+action = "filterControlSet"
+table = "1 year from now"
+setting = "Units 1"
+value = "years from now"
+
+[[step]]
+action = "filterControlSet"
+table = "Before 1 month ago"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "Before 1 month ago"
+setting = "Predicate type"
+value = "Date > Before"
+
+[[step]]
+action = "filterControlSet"
+table = "Before 1 month ago"
+setting = "Value 1"
+value = "1"
+
+[[step]]
+action = "filterControlSet"
+table = "Before 1 month ago"
+setting = "Units 1"
+value = "months ago"
+
+[[step]]
+action = "filterControlSet"
+table = "After 1 week from now"
+range = "A1"
+setting = "Add a Filter"
+value = "Column B"
+
+[[step]]
+action = "filterControlSet"
+table = "After 1 week from now"
+setting = "Predicate type"
+value = "Date > After"
+
+[[step]]
+action = "filterControlSet"
+table = "After 1 week from now"
+setting = "Value 1"
+value = "1"
+
+[[step]]
+action = "filterControlSet"
+table = "After 1 week from now"
+setting = "Units 1"
+value = "weeks from now"

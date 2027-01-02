@@ -1,0 +1,137 @@
+# How Numbers makes 155c-sort-descending: each table of the Descending sheet sorted by column B, descending.
+# Made by
+# `.venv/bin/python3 -m tools.local.golden_confirm measure 155c-sort-descending`.
+
+base = "155-sort-kinds-probe"
+document = 0
+sheet = "Descending"
+
+[[step]]
+action = "sortControlSet"
+table = "Text heading"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Text heading"
+setting = "Direction"
+value = "Descending (3, 2, 1...)"
+
+[[step]]
+action = "sortControlSet"
+table = "Rich text heading"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Rich text heading"
+setting = "Direction"
+value = "Descending (3, 2, 1...)"
+
+[[step]]
+action = "sortControlSet"
+table = "Empty between"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Empty between"
+setting = "Direction"
+value = "Descending (3, 2, 1...)"
+
+[[step]]
+action = "sortControlSet"
+table = "Equal values"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Equal values"
+setting = "Direction"
+value = "Descending (3, 2, 1...)"
+
+[[step]]
+action = "sortControlSet"
+table = "Every kind"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Every kind"
+setting = "Direction"
+value = "Descending (3, 2, 1...)"
+
+[[step]]
+action = "sortControlSet"
+table = "Currencies"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Currencies"
+setting = "Direction"
+value = "Descending (3, 2, 1...)"
+
+[[step]]
+action = "sortControlSet"
+table = "Text"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Text"
+setting = "Direction"
+value = "Descending (3, 2, 1...)"
+
+[[step]]
+action = "sortControlSet"
+table = "Booleans"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Booleans"
+setting = "Direction"
+value = "Descending (3, 2, 1...)"
+
+[[step]]
+action = "sortControlSet"
+table = "Dates"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Dates"
+setting = "Direction"
+value = "Descending (3, 2, 1...)"
+
+[[step]]
+action = "sortControlSet"
+table = "Durations"
+range = "A1"
+setting = "Add a Column"
+value = "Column B"
+
+[[step]]
+action = "sortControlSet"
+table = "Durations"
+setting = "Direction"
+value = "Descending (3, 2, 1...)"
